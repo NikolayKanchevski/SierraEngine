@@ -172,7 +172,12 @@ namespace SierraEngine
         AssetHeader header = { };
         blob.ReadAs<AssetHeader>(header);
 
-        if (header.signature != GetSignature())
+        if (header.signature.type != TYPE_SIGNATURE)
+        {
+            return std::nullopt;
+        }
+
+        if (header.signature.format != FORMAT_SIGNATURE)
         {
             APP_WARNING("Cannot YAML import model, as it was not serialized with YAML");
             return std::nullopt;

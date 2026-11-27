@@ -19,6 +19,9 @@ namespace Sierra
             bool optional = false;
         };
 
+        // NOTE: The validation layer is only requested (and only if present), while what it validates, and how it reports it, is left to the user, who configures it outside of the application,
+        // through the Vulkan Configurator of the Vulkan SDK, a vk_layer_settings.txt (within the working directory, or at VK_LAYER_SETTINGS_PATH), or environment variables (any of which can also
+        // disable it, or inject other layers)
         constexpr std::array<VulkanInstanceLayer, SR_ENABLE_LOGGING> REQUESTED_INSTANCE_LAYERS
         {
             #if SR_ENABLE_LOGGING
@@ -128,6 +131,7 @@ namespace Sierra
             .descriptorBindingSampledImageUpdateAfterBind = VK_TRUE,
             .descriptorBindingStorageImageUpdateAfterBind = VK_TRUE,
             .descriptorBindingStorageBufferUpdateAfterBind = VK_TRUE,
+            .descriptorBindingUpdateUnusedWhilePending = VK_TRUE,
             .descriptorBindingPartiallyBound = VK_TRUE,
             .runtimeDescriptorArray = VK_TRUE
         };
@@ -196,10 +200,17 @@ namespace Sierra
 
         #if SR_ENABLE_LOGGING
             // NOTE: Callback is a function of its own, rather than a lambda, as calling conventions (such as __stdcall on Windows) cannot be specified for lambdas on every compiler
-            VKAPI_ATTR VkBool32 VKAPI_CALL DebugMessengerCallback(const VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity, const VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT* callbackData, void*)
+            VKAPI_ATTR VkBool32 VKAPI_CALL DebugMessengerCallback(const VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity, const VkDebugUtilsMessageTypeFlagsEXT messageType, const VkDebugUtilsMessengerCallbackDataEXT* callbackData, void*)
             {
+                // NOTE: Which messages layers report is decided by the user's settings for them, so all are passed on, except for general information, which the loader floods with
                 switch (messageSeverity)
                 {
+                    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+                    {
+                        if (messageType == VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT) break;
+                        SR_INFO("Vulkan {0}", callbackData->pMessage);
+                        break;
+                    }
                     case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
                     {
                         SR_WARNING("Vulkan {0}", callbackData->pMessage);
@@ -314,6 +325,9 @@ namespace Sierra
                         layers[layerCount] = requestedLayer.name.data();
                         layerCount++;
 
+                        // NOTE: Only the first of the layers of a given name the loader finds is listed, which tells apart multiple installations of it (such as one of the Vulkan SDK, and one of the system)
+                        SR_INFO("Enabling Vulkan instance layer [{0}] of version [{1}.{2}.{3}]", supportedLayer.layerName, VK_API_VERSION_MAJOR(supportedLayer.specVersion), VK_API_VERSION_MINOR(supportedLayer.specVersion), VK_API_VERSION_PATCH(supportedLayer.specVersion));
+
                         layerFound = true;
                         break;
                     }
@@ -343,8 +357,8 @@ namespace Sierra
             if (debugUtilsExtensionEnabled)
             {
                 debugMessengerCreateInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-                debugMessengerCreateInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-                debugMessengerCreateInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+                debugMessengerCreateInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+                debugMessengerCreateInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
                 debugMessengerCreateInfo.pfnUserCallback = DebugMessengerCallback;
 
                 AddToPNextChain(&instanceCreateInfo, &debugMessengerCreateInfo);
@@ -398,6 +412,22 @@ namespace Sierra
             // Set up device features
             VkPhysicalDeviceFeatures2 physicalDeviceFeatures { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
             functionTable.vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures.features);
+
+            // Resources write themselves to the bindless descriptor set while it is bound to command buffers, which requires these features (devices lacking any are discarded)
+            VkPhysicalDeviceDescriptorIndexingFeaturesEXT supportedDescriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT };
+            VkPhysicalDeviceFeatures2 supportedFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &supportedDescriptorIndexingFeatures };
+            functionTable.vkGetPhysicalDeviceFeatures2(physicalDevice, &supportedFeatures);
+            if (
+                !supportedDescriptorIndexingFeatures.runtimeDescriptorArray ||
+                !supportedDescriptorIndexingFeatures.descriptorBindingPartiallyBound ||
+                !supportedDescriptorIndexingFeatures.descriptorBindingUpdateUnusedWhilePending ||
+                !supportedDescriptorIndexingFeatures.descriptorBindingSampledImageUpdateAfterBind ||
+                !supportedDescriptorIndexingFeatures.descriptorBindingStorageImageUpdateAfterBind ||
+                !supportedDescriptorIndexingFeatures.descriptorBindingStorageBufferUpdateAfterBind
+            ) continue;
+
+            // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so it is only requested where supported (see VulkanDevice, which checks for it)
+            descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind = supportedDescriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind;
 
             // Define extensions array
             if (!REQUESTED_DEVICE_EXTENSIONS.empty())

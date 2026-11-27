@@ -22,7 +22,6 @@
 #include "MetalComputePipeline.h"
 #include "MetalRenderPass.h"
 #include "MetalFramebuffer.h"
-#include "MetalResourceTable.h"
 
 namespace Sierra
 {
@@ -48,7 +47,6 @@ namespace Sierra
         void CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo) override;
         void GenerateMipMapsForImage(const Image& image) override;
 
-        void BindResourceTable(const ResourceTable& resourceTable) override;
         void PushConstants(std::span<const uint8> buffer) override;
 
         void BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
@@ -118,7 +116,6 @@ namespace Sierra
         uint32 timestampRegionCount = 0;
         std::string currentTimestampRegionName = { };
 
-        const MetalResourceTable* currentResourceTable = nullptr;
 
         int32 currentSubpass = -1;
         const MetalRenderPass* currentRenderPass = nullptr;

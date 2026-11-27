@@ -85,15 +85,85 @@ namespace Sierra
         };
 
         // Create framebuffer
-        const VkResult result = device->GetFunctionTable().vkCreateFramebuffer(device->GetVulkanDevice(), &framebufferCreateInfo, nullptr, &framebuffer);
+        VkResult result = device->GetFunctionTable().vkCreateFramebuffer(device->GetVulkanDevice(), &framebufferCreateInfo, nullptr, &framebuffer);
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create framebuffer [{0}]", createInfo.name));
         device->SetResourceName(framebuffer, VK_OBJECT_TYPE_FRAMEBUFFER, createInfo.name);
+
+        // Every subpass with inputs reads them through a descriptor set pointing to this framebuffer's attachments
+        uint32 inputSubpassCount = 0;
+        uint32 inputCount = 0;
+        for (uint32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
+        {
+            const size subpassInputCount = vulkanTemplateRenderPass.GetSubpassInputs(i).size();
+            inputSubpassCount += subpassInputCount != 0;
+            inputCount += static_cast<uint32>(subpassInputCount);
+        }
+        if (inputCount == 0) return;
+
+        const VkDescriptorPoolSize descriptorPoolSize
+        {
+            .type = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT,
+            .descriptorCount = inputCount
+        };
+
+        const VkDescriptorPoolCreateInfo descriptorPoolCreateInfo
+        {
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+            .maxSets = inputSubpassCount,
+            .poolSizeCount = 1,
+            .pPoolSizes = &descriptorPoolSize
+        };
+
+        result = device->GetFunctionTable().vkCreateDescriptorPool(device->GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &inputDescriptorPool);
+        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create input descriptor pool of framebuffer [{0}]", createInfo.name));
+        device->SetResourceName(inputDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Input descriptor pool of framebuffer [{0}]", createInfo.name));
+
+        inputDescriptorSets.resize(vulkanTemplateRenderPass.GetSubpassCount(), VK_NULL_HANDLE);
+        for (uint32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
+        {
+            const std::span<const uint32> inputs = vulkanTemplateRenderPass.GetSubpassInputs(i);
+            if (inputs.empty()) continue;
+
+            VkDescriptorSetLayout descriptorSetLayout = vulkanTemplateRenderPass.GetSubpassInputDescriptorSetLayout(i);
+            const VkDescriptorSetAllocateInfo descriptorSetAllocateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                .descriptorPool = inputDescriptorPool,
+                .descriptorSetCount = 1,
+                .pSetLayouts = &descriptorSetLayout
+            };
+
+            result = device->GetFunctionTable().vkAllocateDescriptorSets(device->GetVulkanDevice(), &descriptorSetAllocateInfo, &inputDescriptorSets[i]);
+            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not allocate input descriptor set of subpass [{0}] of framebuffer [{1}]", i, createInfo.name));
+            device->SetResourceName(inputDescriptorSets[i], VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Input descriptor set of subpass [{0}] of framebuffer [{1}]", i, createInfo.name));
+
+            // Layout must match the one the render pass references inputs with
+            std::vector<VkDescriptorImageInfo> imageInfos(inputs.size());
+            for (size j = 0; j < inputs.size(); j++)
+            {
+                SR_THROW_IF(inputs[j] >= createInfo.attachments.size(), ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as input [{1}] of subpass [{2}] of its template render pass [{3}] refers to a missing attachment", createInfo.name, j, i, vulkanTemplateRenderPass.GetName()), inputs[j], uint32(0), static_cast<uint32>(createInfo.attachments.size()) - 1));
+                imageInfos[j] = { .sampler = VK_NULL_HANDLE, .imageView = attachments[inputs[j]], .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+            }
+
+            const VkWriteDescriptorSet writeDescriptorSet
+            {
+                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                .dstSet = inputDescriptorSets[i],
+                .dstBinding = 0,
+                .dstArrayElement = 0,
+                .descriptorCount = static_cast<uint32>(imageInfos.size()),
+                .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT,
+                .pImageInfo = imageInfos.data()
+            };
+            device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        }
     }
 
     /* --- DESTRUCTOR --- */
 
     VulkanFramebuffer::~VulkanFramebuffer() noexcept
     {
+        if (inputDescriptorPool != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyDescriptorPool(device->GetVulkanDevice(), inputDescriptorPool, nullptr);
         device->GetFunctionTable().vkDestroyFramebuffer(device->GetVulkanDevice(), framebuffer, nullptr);
     }
 

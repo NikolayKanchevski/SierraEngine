@@ -20,6 +20,8 @@ namespace SierraEngine
     struct EditorCreateInfo
     {
         Sierra::Window& window;
+        const Sierra::Device& device;
+
         EditorTheme theme = EditorTheme::Dark;
     };
 
@@ -39,7 +41,7 @@ namespace SierraEngine
 
         Viewport& CreateViewport(ViewportID& ID, const ViewportCreateInfo& createInfo);
         void ForEachViewport(const ViewportEnumerationPredicate& Predicate);
-        bool DestroyViewport(ViewportID ID);
+        bool DestroyViewport(const DrawFrame& drawFrame, ViewportID ID);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] Scene& GetScene() noexcept { return scene; }
@@ -75,6 +77,7 @@ namespace SierraEngine
         FrameInfoPanel frameInfoPanel = { };
 
         Sierra::HandleManager<ViewportID, Viewport> viewports = { };
+        std::optional<uint32> fullscreenViewportIndex = std::nullopt; // Index of the viewport covering the whole window, as shown in the title of its panel
 
         ImGuiStyle style = { };
 

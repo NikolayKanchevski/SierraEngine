@@ -23,6 +23,10 @@ namespace SierraEngine
         constexpr uint32 STORAGE_IMAGE_CAPACITY = 8192;
         constexpr uint32 SAMPLER_CAPACITY = 1024;
 
+        // Must match the input attachment set of Sierra.slang (the Metal backend binds the inputs of a subpass at the texture indices of their order within it)
+        constexpr uint32 INPUT_ATTACHMENT_SET = 1;
+        constexpr uint32 MAX_INPUT_ATTACHMENT_COUNT = 8;
+
         constexpr std::array<spirv_cross::MSLResourceBinding, 5> BINDLESS_BINDINGS
         {
             spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 0, .count = UNIFORM_BUFFER_CAPACITY },
@@ -136,6 +140,20 @@ namespace SierraEngine
                     currentIndex += binding.count;
                 }
 
+                // Metal renders every subpass separately, so inputs are read as plain textures, rather than through framebuffer fetch
+                compiler.add_discrete_descriptor_set(INPUT_ATTACHMENT_SET);
+                for (uint32 i = 0; i < MAX_INPUT_ATTACHMENT_COUNT; i++)
+                {
+                    spirv_cross::MSLResourceBinding inputBinding = { };
+                    inputBinding.basetype = spirv_cross::SPIRType::Image;
+                    inputBinding.stage = executionModel;
+                    inputBinding.desc_set = INPUT_ATTACHMENT_SET;
+                    inputBinding.binding = i;
+                    inputBinding.count = 1;
+                    inputBinding.msl_texture = i;
+                    compiler.add_msl_resource_binding(inputBinding);
+                }
+
                 spirv_cross::MSLResourceBinding pushConstantBinding = { };
                 pushConstantBinding.basetype = spirv_cross::SPIRType::Void;
                 pushConstantBinding.stage = executionModel;
@@ -214,7 +232,7 @@ namespace SierraEngine
 
                 Slang::ComPtr<slang::IComponentType> program = { };
                 const std::array<slang::IComponentType*, 2> components = { module, slangEntryPoint.get() };
-                if (SLANG_FAILED(session.createCompositeComponentType(components.data(), static_cast<SlangInt>(components.size()), program.writeRef(), diagnostics.writeRef())))
+                if (SLANG_FAILED(session.createCompositeComponentType(components.data(), components.size(), program.writeRef(), diagnostics.writeRef())))
                 {
                     APP_ERROR("Could not compile Slang shader [{0}]: {1}", source.filePath, BlobToString(diagnostics));
                     return std::nullopt;

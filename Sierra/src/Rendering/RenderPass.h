@@ -23,16 +23,8 @@ namespace Sierra
         Discard
     };
 
-    enum class RenderPassAttachmentType : bool
-    {
-        Color,
-        Depth
-    };
-
     struct RenderPassAttachment
     {
-        RenderPassAttachmentType type = RenderPassAttachmentType::Color;
-
         ImageFormat format = ImageFormat::Undefined;
         ImageSampling sampling = ImageSampling::x1;
 
@@ -42,8 +34,8 @@ namespace Sierra
 
     struct SubpassDescription
     {
-        std::span<const uint32> renderTargets = { };
         std::span<const uint32> inputs = { };
+        std::span<const uint32> renderTargets = { };
     };
 
     struct RenderPassCreateInfo

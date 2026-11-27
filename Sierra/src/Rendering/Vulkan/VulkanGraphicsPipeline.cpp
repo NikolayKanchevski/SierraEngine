@@ -18,7 +18,7 @@ namespace Sierra
     {
         switch (cullMode)
         {
-            case CullMode::None:        return VK_CULL_MODE_NONE;
+            case CullMode::None:        break;
             case CullMode::Front:       return VK_CULL_MODE_FRONT_BIT;
             case CullMode::Back:        return VK_CULL_MODE_BACK_BIT;
         }
@@ -30,7 +30,7 @@ namespace Sierra
     {
         switch (shadeMode)
         {
-            case ShadeMode::Fill:           return VK_POLYGON_MODE_FILL;
+            case ShadeMode::Fill:           break;
             case ShadeMode::Wireframe:      return VK_POLYGON_MODE_LINE;
         }
 
@@ -41,7 +41,7 @@ namespace Sierra
     {
         switch (frontFaceMode)
         {
-            case FrontFaceMode::Clockwise:              return VK_FRONT_FACE_CLOCKWISE;
+            case FrontFaceMode::Clockwise:              break;
             case FrontFaceMode::CounterClockwise:       return VK_FRONT_FACE_COUNTER_CLOCKWISE;
         }
 
@@ -58,6 +58,36 @@ namespace Sierra
 
         SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with template render pass [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
+        SR_THROW_IF(createInfo.subpassIndex >= vulkanRenderPass.GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot create graphics pipeline [{0}] for invalid subpass [{1}] of template render pass [{2}]", createInfo.name, createInfo.subpassIndex, vulkanRenderPass.GetName()), createInfo.subpassIndex, uint32(0), vulkanRenderPass.GetSubpassCount() - 1));
+        const bool hasDepthAttachment = vulkanRenderPass.SubpassHasDepthAttachment(createInfo.subpassIndex);
+
+        // Pipelines of subpasses with inputs bind them as a second set, after the bindless one, so they need a layout of their own (push constants are laid out as in the device's ones)
+        if (const VkDescriptorSetLayout inputDescriptorSetLayout = vulkanRenderPass.GetSubpassInputDescriptorSetLayout(createInfo.subpassIndex); inputDescriptorSetLayout != VK_NULL_HANDLE)
+        {
+            std::array<VkDescriptorSetLayout, 2> descriptorSetLayouts = { };
+            descriptorSetLayouts[VulkanDevice::BINDLESS_SET] = device->GetDescriptorSetLayout();
+            descriptorSetLayouts[VulkanDevice::INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
+
+            const VkPushConstantRange pushConstantRange
+            {
+                .stageFlags = VK_SHADER_STAGE_ALL,
+                .offset = 0,
+                .size = createInfo.pushConstantSize
+            };
+
+            const VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+                .setLayoutCount = static_cast<uint32>(descriptorSetLayouts.size()),
+                .pSetLayouts = descriptorSetLayouts.data(),
+                .pushConstantRangeCount = createInfo.pushConstantSize != 0,
+                .pPushConstantRanges = createInfo.pushConstantSize != 0 ? &pushConstantRange : nullptr
+            };
+
+            const VkResult result = device->GetFunctionTable().vkCreatePipelineLayout(device->GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &inputPipelineLayout);
+            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create pipeline layout of graphics pipeline [{0}]", createInfo.name));
+            device->SetResourceName(inputPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout of graphics pipeline [{0}]", createInfo.name));
+        }
 
         // Set up shader stages
         std::vector<VkPipelineShaderStageCreateInfo> shaderStages(1 + (createInfo.fragmentShader != nullptr));
@@ -205,8 +235,8 @@ namespace Sierra
         const VkPipelineDepthStencilStateCreateInfo depthStencilStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-            .depthTestEnable = vulkanRenderPass.HasDepthAttachment(),
-            .depthWriteEnable = createInfo.depthMode == DepthMode::WriteDepth,
+            .depthTestEnable = hasDepthAttachment,
+            .depthWriteEnable = hasDepthAttachment,
             .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
             .depthBoundsTestEnable = VK_FALSE,
             .stencilTestEnable = VK_FALSE,
@@ -226,7 +256,7 @@ namespace Sierra
             .alphaBlendOp = VK_BLEND_OP_ADD,
             .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
         };
-        std::vector<VkPipelineColorBlendAttachmentState> colorAttachmentStates(createInfo.templateRenderPass.GetColorAttachmentCount(), blendingAttachmentState);
+        std::vector<VkPipelineColorBlendAttachmentState> colorAttachmentStates(vulkanRenderPass.GetSubpassColorAttachmentCount(createInfo.subpassIndex), blendingAttachmentState);
 
         // Set up color blending state
         const VkPipelineColorBlendStateCreateInfo blendingStateCreateInfo
@@ -264,10 +294,10 @@ namespace Sierra
             .pViewportState = &viewportStateCreateInfo,
             .pRasterizationState = &rasterizationStateCreateInfo,
             .pMultisampleState = &multisampleStateCreateInfo,
-            .pDepthStencilState = vulkanRenderPass.HasDepthAttachment() ? &depthStencilStateCreateInfo : nullptr,
+            .pDepthStencilState = hasDepthAttachment ? &depthStencilStateCreateInfo : nullptr,
             .pColorBlendState = &blendingStateCreateInfo,
             .pDynamicState = &dynamicStateCreateInfo,
-            .layout = device->GetPipelineLayout(createInfo.pushConstantSize),
+            .layout = GetVulkanPipelineLayout(),
             .renderPass = vulkanRenderPass.GetVulkanRenderPass(),
             .subpass = createInfo.subpassIndex,
             .basePipelineHandle = VK_NULL_HANDLE,
@@ -287,6 +317,7 @@ namespace Sierra
     VulkanGraphicsPipeline::~VulkanGraphicsPipeline() noexcept
     {
         device->GetFunctionTable().vkDestroyPipeline(device->GetVulkanDevice(), pipeline, nullptr);
+        if (inputPipelineLayout != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyPipelineLayout(device->GetVulkanDevice(), inputPipelineLayout, nullptr);
     }
 
 }

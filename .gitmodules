@@ -1,46 +1,61 @@
 [submodule "Sierra/vendor/fmt"]
 	path = Sierra/vendor/fmt
 	url = https://github.com/fmtlib/fmt/
+	ignore = dirty
 [submodule "Sierra/vendor/ios-cmake"]
 	path = Sierra/vendor/ios-cmake
 	url = https://github.com/leetal/ios-cmake
+	ignore = dirty
 [submodule "Sierra/vendor/imgui"]
 	path = SierraEngineEditor/vendor/imgui
 	url = https://github.com/ocornut/imgui/
 	branch = docking
+	ignore = dirty
 [submodule "Sierra/vendor/vma"]
 	path = Sierra/vendor/vma
 	url = https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+	ignore = dirty
 [submodule "Sierra/vendor/glm"]
 	path = Sierra/vendor/glm
 	url = https://github.com/g-truc/glm
+	ignore = dirty
 [submodule "Sierra/vendor/spdlog"]
 	path = Sierra/vendor/spdlog
 	url = https://github.com/gabime/spdlog
+	ignore = dirty
 [submodule "SierraEngine/vendor/entt"]
 	path = SierraEngine/vendor/entt
 	url = https://github.com/skypjack/entt
+	ignore = dirty
 [submodule "SierraEngine/vendor/basis_universal"]
 	path = SierraEngine/vendor/basis_universal
 	url = https://github.com/binomialLLC/basis_universal
+	ignore = dirty
 [submodule "SierraEngine/vendor/meshoptimizer"]
 	path = SierraEngine/vendor/meshoptimizer
 	url = https://github.com/zeux/meshoptimizer
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/stb"]
 	path = SierraEngineEditor/vendor/stb
 	url = https://github.com/nothings/stb
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/rapidyaml"]
 	path = SierraEngineEditor/vendor/rapidyaml
 	url = https://github.com/biojppm/rapidyaml
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/fastgltf"]
 	path = SierraEngineEditor/vendor/fastgltf
 	url = https://github.com/spnda/fastgltf
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/easy-args"]
 	path = SierraEngineEditor/vendor/easy-args
 	url = https://github.com/gouwsxander/easy-args
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/slang"]
 	path = SierraEngineEditor/vendor/slang
 	url = https://github.com/shader-slang/slang
+	ignore = dirty
 [submodule "SierraEngineEditor/vendor/SPIRV-Cross"]
 	path = SierraEngineEditor/vendor/SPIRV-Cross
 	url = https://github.com/KhronosGroup/SPIRV-Cross
+	ignore = dirty

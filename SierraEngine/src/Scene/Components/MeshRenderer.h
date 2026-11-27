@@ -17,8 +17,17 @@ namespace SierraEngine
         /* --- CONSTRUCTORS --- */
         explicit MeshRenderer(const MeshView& mesh) noexcept;
 
+        /* --- SETTER METHODS --- */
+        void SetAlbedoColor(ColorRGB albedoColor) noexcept;
+        void SetSpecularStrength(float32 specularStrength) noexcept;
+        void SetShininess(float32 shininess) noexcept;
+
         /* --- GETTER METHODS --- */
         [[nodiscard]] const MeshView& GetMesh() const noexcept { return mesh; }
+
+        [[nodiscard]] ColorRGB GetAlbedoColor() const noexcept { return albedoColor; }
+        [[nodiscard]] float32 GetSpecularStrength() const noexcept { return specularStrength; }
+        [[nodiscard]] float32 GetShininess() const noexcept { return shininess; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Mesh Renderer"; }
@@ -36,6 +45,10 @@ namespace SierraEngine
 
     private:
         MeshView mesh = { };
+
+        ColorRGB albedoColor = { 1.0f, 1.0f, 1.0f };
+        float32 specularStrength = 0.5f;
+        float32 shininess = 32.0f;
 
     };
 

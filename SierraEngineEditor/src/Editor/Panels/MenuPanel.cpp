@@ -7,6 +7,7 @@
 #include "../Wizards/Assets/MaterialSerializeWizard.h"
 #include "../Wizards/Assets/TextureSerializeWizard.h"
 #include "../Wizards/Assets/ModelSerializeWizard.h"
+#include "../Wizards/Assets/ShaderSerializeWizard.h"
 
 namespace SierraEngine
 {
@@ -15,7 +16,7 @@ namespace SierraEngine
     {
         void SerializeMaterial(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
         {
-            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetPath();
+            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetDirectoryPath();
 
             const MaterialSerializeWizardCreateInfo createInfo
             {
@@ -32,7 +33,7 @@ namespace SierraEngine
             const std::vector<Sierra::Path> filePath = applicationFrame.platformContext.OpenPathSelectionDialog({ .allowedFileExtensions = TextureSerializeWizard::INPUT_FILE_EXTENSIONS });
             if (filePath.empty()) return;
 
-            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetPath();
+            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetDirectoryPath();
 
             const TextureSerializeWizardCreateInfo createInfo
             {
@@ -51,7 +52,7 @@ namespace SierraEngine
             if (filePath.empty()) return;
 
             // TODO: Figure out a way to pass path views
-            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetPath();
+            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetDirectoryPath();
 
             const ModelSerializeWizardCreateInfo createInfo
             {
@@ -61,6 +62,24 @@ namespace SierraEngine
             };
 
             std::unique_ptr<Modal> modal = std::make_unique<ModelSerializeWizard>(createInfo);
+            editorFrame.modalManager.PushModal(std::move(modal));
+        }
+
+        void SerializeShader(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
+        {
+            const std::vector<Sierra::Path> filePath = applicationFrame.platformContext.OpenPathSelectionDialog({ .allowedFileExtensions = ShaderSerializeWizard::INPUT_FILE_EXTENSIONS });
+            if (filePath.empty()) return;
+
+            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetDirectoryPath();
+
+            const ShaderSerializeWizardCreateInfo createInfo
+            {
+                .platformContext = applicationFrame.platformContext,
+                .inputFilePath = &filePath.front(),
+                .outputDirectoryPath = &assetsDirectoryPath
+            };
+
+            std::unique_ptr<Modal> modal = std::make_unique<ShaderSerializeWizard>(createInfo);
             editorFrame.modalManager.PushModal(std::move(modal));
         }
 
@@ -82,6 +101,10 @@ namespace SierraEngine
                 if (ImGui::MenuItem("Model"))
                 {
                     SerializeModel(applicationFrame, editorFrame);
+                }
+                if (ImGui::MenuItem("Shader"))
+                {
+                    SerializeShader(applicationFrame, editorFrame);
                 }
 
                 ImGui::EndMenu();

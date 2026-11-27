@@ -11,9 +11,9 @@ namespace SierraEngine
     {
         Unknown,
         Texture,
-        Shader,
         Material,
-        Model
+        Model,
+        Shader
     };
 
     class SIERRA_ENGINE_API Asset

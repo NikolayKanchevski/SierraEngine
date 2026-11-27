@@ -19,7 +19,7 @@ namespace SierraEngine
 
         /* --- SETTER METHODS --- */
         void SetParent(EntityID parent) noexcept;
-        void RemoveParent() noexcept;
+        bool RemoveParent() noexcept;
 
         void AddChild(EntityID child) noexcept;
         bool RemoveChild(EntityID child) noexcept;

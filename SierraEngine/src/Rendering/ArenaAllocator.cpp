@@ -7,24 +7,37 @@
 namespace SierraEngine
 {
 
-    constexpr float64 VERTEX_BUFFER_GROWTH_FACTOR = 1.8f;
-    constexpr float64 INDEX_BUFFER_GROWTH_FACTOR = VERTEX_BUFFER_GROWTH_FACTOR * 3.6f;
+    namespace
+    {
+        constexpr std::string_view VERTEX_BUFFER_NAME = "Vertex Buffer of Arena Allocator";
+        constexpr std::string_view STAGING_VERTEX_BUFFER_NAME = "Staging Vertex Buffer of Arena Allocator";
+
+        constexpr std::string_view INDEX_BUFFER_NAME = "Index Buffer of Arena Allocator";
+        constexpr std::string_view STAGING_INDEX_BUFFER_NAME = "Staging Index Buffer of Arena Allocator";
+
+        constexpr Sierra::BufferUsage BUFFER_USAGE = Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory;
+        constexpr Sierra::BufferUsage VERTEX_BUFFER_USAGE = Sierra::BufferUsage::Vertex | BUFFER_USAGE;
+        constexpr Sierra::BufferUsage INDEX_BUFFER_USAGE = Sierra::BufferUsage::Index | BUFFER_USAGE;
+
+        constexpr float64 VERTEX_BUFFER_GROWTH_FACTOR = 1.8f;
+        constexpr float64 INDEX_BUFFER_GROWTH_FACTOR = VERTEX_BUFFER_GROWTH_FACTOR * 3.6f;
+    }
 
     /* --- CONSTRUCTORS --- */
 
     ArenaAllocator::ArenaAllocator(const ArenaAllocatorCreateInfo& createInfo)
     {
         vertexBuffer = createInfo.device.CreateBuffer({
-            .name = "Arena Allocator Vertex Buffer",
+            .name = VERTEX_BUFFER_NAME,
             .memorySize = createInfo.initialVertexBufferCapacity * sizeof(Vertex),
-            .usage = Sierra::BufferUsage::Vertex | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory,
+            .usage = VERTEX_BUFFER_USAGE,
             .memoryLocation = Sierra::BufferMemoryLocation::GPU
         });
 
         indexBuffer = createInfo.device.CreateBuffer({
-            .name = "Arena Allocator Index Buffer",
+            .name = INDEX_BUFFER_NAME,
             .memorySize = createInfo.initialIndexBufferCapacity * sizeof(uint32),
-            .usage = Sierra::BufferUsage::Index | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory,
+            .usage = INDEX_BUFFER_USAGE,
             .memoryLocation = Sierra::BufferMemoryLocation::GPU
         });
     }
@@ -52,9 +65,9 @@ namespace SierraEngine
         {
             // Create temporary buffer to house both old and new vertex data
             std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
-                .name = "Staging Buffer of Arena Allocator Vertex Data",
+                .name = STAGING_VERTEX_BUFFER_NAME,
                 .memorySize = endVertexOffset,
-                .usage = Sierra::BufferUsage::Vertex | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory,
+                .usage = VERTEX_BUFFER_USAGE,
                 .memoryLocation = Sierra::BufferMemoryLocation::RAM
             });
             stagingBuffer->Write(currentVertexOffset, { reinterpret_cast<const uint8*>(vertices.data()), vertices.size_bytes() });
@@ -70,9 +83,9 @@ namespace SierraEngine
 
             // Recreate vertex buffer with more space
             vertexBuffer = drawFrame.device.CreateBuffer({
-                .name = "Arena Allocator Vertex Buffer",
+                .name = VERTEX_BUFFER_NAME,
                 .memorySize = glm::max(endVertexOffset, static_cast<size>(static_cast<float64>(oldVertexBufferSize) * VERTEX_BUFFER_GROWTH_FACTOR)),
-                .usage = Sierra::BufferUsage::Vertex | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory
+                .usage = VERTEX_BUFFER_USAGE
             });
 
             // Copy vertex data over to GPU buffer
@@ -88,7 +101,7 @@ namespace SierraEngine
         {
             // Create temporary buffer to house new vertex data
             std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
-                .name = "Staging Buffer of Arena Allocator Vertex Data",
+                .name = STAGING_VERTEX_BUFFER_NAME,
                 .memorySize = vertices.size_bytes(),
                 .usage = Sierra::BufferUsage::SourceMemory,
                 .memoryLocation = Sierra::BufferMemoryLocation::RAM
@@ -111,9 +124,9 @@ namespace SierraEngine
         {
             // Create temporary buffer to house both old and new index data
             std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
-                .name = "Staging Buffer of Arena Allocator Index Data",
+                .name = STAGING_INDEX_BUFFER_NAME,
                 .memorySize = endIndexOffset,
-                .usage = Sierra::BufferUsage::Index | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory,
+                .usage = INDEX_BUFFER_USAGE,
                 .memoryLocation = Sierra::BufferMemoryLocation::RAM
             });
             stagingBuffer->Write(currentIndexOffset, { reinterpret_cast<const uint8*>(indices.data()), indices.size_bytes() });
@@ -128,11 +141,10 @@ namespace SierraEngine
             drawFrame.destructionScheduler.QueueResource(std::move(indexBuffer));
 
             // Recreate index buffer with more space
-            drawFrame.destructionScheduler.QueueResource(std::move(indexBuffer));
             indexBuffer = drawFrame.device.CreateBuffer({
-                .name = "Arena Allocator Index Buffer",
+                .name = INDEX_BUFFER_NAME,
                 .memorySize = glm::max(endIndexOffset, static_cast<size>(static_cast<float64>(oldIndexBufferSize) * INDEX_BUFFER_GROWTH_FACTOR)),
-                .usage = Sierra::BufferUsage::Index | Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory
+                .usage = INDEX_BUFFER_USAGE
             });
 
             // Copy index data over to GPU buffer
@@ -148,7 +160,7 @@ namespace SierraEngine
         {
             // Create temporary buffer to house new index data
             std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
-                .name = "Staging Buffer of Arena Allocator Index Data",
+                .name = STAGING_INDEX_BUFFER_NAME,
                 .memorySize = indices.size_bytes(),
                 .usage = Sierra::BufferUsage::SourceMemory,
                 .memoryLocation = Sierra::BufferMemoryLocation::RAM

@@ -4,31 +4,36 @@
 
 #include "EditorAssetManager.h"
 
-#include "../Editor/Wizards/AssetSerializeWizard.h"
+#include "../Editor/Wizards/Assets/MaterialSerializeWizard.h"
+#include "../Editor/Wizards/Assets/ModelSerializeWizard.h"
+#include "../Editor/Wizards/Assets/ShaderSerializeWizard.h"
+#include "../Editor/Wizards/Assets/TextureSerializeWizard.h"
+#include "Materials/Importers/AutoMaterialImporter.h"
+#include "Models/Importers/AutoModelImporter.h"
+
 #include "Textures/Importers/AutoTextureImporter.h"
 #include "Shaders/Importers/AutoShaderImporter.h"
-#include "Shaders/Serializers/YAMLShaderSerializer.h"
 
 namespace SierraEngine
 {
 
-    const std::unordered_map<std::string_view, AssetType> ASSET_FILE_EXTENSION_MAP
-    {
-        { ".texture", AssetType::Texture },
-        { ".material", AssetType::Material },
-        { ".model", AssetType::Model },
-    };
-
     namespace
     {
-        constexpr std::string_view SHADER_FILE_EXTENSION = ".shader";
-        constexpr std::string_view BUILT_IN_SHADER_DIRECTORY_NAME = "Shaders";
+        [[nodiscard]] std::string_view ShaderTypeToString(const Sierra::ShaderType shaderType) noexcept
+        {
+            if (shaderType == Sierra::ShaderType::Vertex) return "Vertex";
+            if (shaderType == Sierra::ShaderType::Fragment) return "Fragment";
+            if (shaderType == Sierra::ShaderType::Compute) return "Compute";
+
+            return "Undefined";
+        }
     }
+
 
     /* --- CONSTRUCTORS --- */
 
     EditorAssetManager::EditorAssetManager(const EditorAssetManagerCreateInfo& createInfo)
-        : AssetManager({ }), device(&createInfo.device), fileManager(&createInfo.fileManager)
+        : device(&createInfo.device), fileManager(&createInfo.fileManager)
     {
 
     }
@@ -40,109 +45,150 @@ namespace SierraEngine
 
     }
 
-    void EditorAssetManager::LoadProjectAssets(const ApplicationFrame& frame)
+    bool EditorAssetManager::ImportTexture(const Sierra::Path& filePath)
     {
-//        const Sierra::Path assetDirectoryPath = project.GetAssetPath();
-//        fileManager.EnumerateDirectoryFiles(assetDirectoryPath, true, [this, &fileManager](const Sierra::Path& filePath) -> void
-//        {
-//            if (!filePath.has_extension())
-//                return;
-//
-//            const std::string extension = filePath.extension().string();
-//            if (const auto iterator = ASSET_FILE_EXTENSION_MAP.find(extension); iterator != ASSET_FILE_EXTENSION_MAP.end())
-//            {
-//                std::vector<uint8> assetData = fileManager.ReadFile(filePath.string());
-//                switch (iterator->second)
-//                {
-//                    case AssetType::Texture:
-//                    {
-//                        const Sierra::Path blobFilePath = Sierra::Path(filePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
-//                        if (!fileManager.FileExists(blobFilePath))
-//                        {
-//                            APP_WARNING("Asset manager cannot load asset [{0}], as its corresponding memory [.blob] file [{1}] is missing", filePath.string(), blobFilePath.string());
-//                            return;
-//                        }
-//
-//                        std::vector<uint8> assetBlob = fileManager.ReadFile(blobFilePath);
-//                        const SerializedTexture serializedTexture
-//                        {
-//                            .data = std::move(assetData),
-//                            .blob = std::move(assetBlob)
-//                        };
-//
-//                        const std::optional<ImportedTexture> importedTexture = AutoTextureImporter::Import({
-//                            .serializedTexture = serializedTexture,
-//                            .format = Sierra::ImageFormat::R8G8B8A8_UNorm
-//                        });
-//
-//                        if (!importedTexture.has_value())
-//                        {
-//                            APP_WARNING("Asset manager could not load asset [{0}]", filePath.string());
-//                            return;
-//                        }
-//
-//                        ImportTexture(importedTexture.value());
-//                        APP_INFO("Texture Imported - [{0}]", filePath.string());
-//                        break;
-//                    }
-//                    case AssetType::Shader:
-//                    case AssetType::Material:
-//                    case AssetType::Model:
-//                    case AssetType::Unknown:
-//                    {
-//                        return;
-//                    }
-//                }
-//            }
-//        });
-    }
+        if (filePath.GetExtension() != TextureSerializeWizard::OUTPUT_FILE_EXTENSION)
+            return false;
 
-    std::optional<ShaderID> EditorAssetManager::LoadBuiltInShader(const BuiltInShaderLoadInfo& loadInfo)
-    {
-        LoadedShader shader
+        std::optional<ImportedTexture> importedTexture = { };
         {
-            .name = std::string(loadInfo.name),
-            .sourceFilePath = loadInfo.sourceFilePath,
-            .assetFilePath = fileManager->GetResourcesDirectoryPath() / BUILT_IN_SHADER_DIRECTORY_NAME / SR_FORMAT("{0}{1}", loadInfo.name, SHADER_FILE_EXTENSION)
-        };
+            AssetHeader header = { };
+            SerializedTexture serializedTexture = { };
+            if (!ReadAsset(filePath, header, serializedTexture) || header.signature.type != TextureImporter::TYPE_SIGNATURE)
+            {
+                return false;
+            }
 
-        // The shader compiled the last time (if any) is used as-is if its source is missing (as is the case outside of the repository), or fails to compile
-        std::optional<ImportedShader> importedShader = ImportShaderFiles(shader.assetFilePath);
-        if (!importedShader.has_value())
-        {
-            APP_ERROR("Could not load built-in shader [{0}], as neither could it be compiled from [{1}], nor has it been compiled before", shader.name, shader.sourceFilePath.GetString());
-            return std::nullopt;
+            importedTexture = AutoTextureImporter::Import({ .serializedTexture = serializedTexture, .format = Sierra::ImageFormat::R8G8B8A8_UNorm });
         }
 
-        CreateShaderEntryPoints(shader, *importedShader);
+        if (!importedTexture.has_value())
+            return false;
 
-        const ShaderID ID = importedShader->ID;
-        shaders.insert_or_assign(ID.GetValue(), std::move(shader));
-        return ID;
+        return ImportTexture(std::move(*importedTexture));
     }
 
-    void EditorAssetManager::ImportTexture(const ImportedTexture& importedTexture)
+    bool EditorAssetManager::ImportTexture(ImportedTexture&& texture)
     {
-
+        return false;
     }
 
-    void EditorAssetManager::ImportMaterial(const ImportedMaterial& importedMaterial)
+    bool EditorAssetManager::ImportMaterial(const Sierra::Path& filePath)
     {
+        if (filePath.GetExtension() != MaterialSerializeWizard::OUTPUT_FILE_EXTENSION)
+            return false;
 
+        std::optional<ImportedMaterial> importedMaterial = { };
+        {
+            AssetHeader header = { };
+            SerializedMaterial serializedMaterial = { };
+            if (!ReadAsset(filePath, header, serializedMaterial) || header.signature.type != MaterialImporter::TYPE_SIGNATURE)
+            {
+                return false;
+            }
+
+            importedMaterial = AutoMaterialImporter::Import({ .serializedMaterial = serializedMaterial });
+        }
+
+        if (!importedMaterial.has_value())
+            return false;
+
+        return ImportMaterial(std::move(*importedMaterial));
+    }
+
+    bool EditorAssetManager::ImportMaterial(ImportedMaterial&& material)
+    {
+        materials[material.ID.GetValue()] = std::move(material);
+        return true;
+    }
+
+    bool EditorAssetManager::ImportModel(const Sierra::Path& filePath)
+    {
+        if (filePath.GetExtension() != ModelSerializeWizard::OUTPUT_FILE_EXTENSION)
+            return false;
+
+        std::optional<ImportedModel> importedModel = { };
+        {
+            AssetHeader header = { };
+            SerializedModel serializedModel = { };
+            if (!ReadAsset(filePath, header, serializedModel) || header.signature.type != ModelImporter::TYPE_SIGNATURE)
+            {
+                return false;
+            }
+
+            importedModel = AutoModelImporter::Import({ .serializedModel = serializedModel });
+        }
+
+        if (!importedModel.has_value())
+            return false;
+
+        return ImportModel(std::move(*importedModel));
+    }
+
+    bool EditorAssetManager::ImportModel(ImportedModel&& model)
+    {
+        return false;
     }
 
     /* --- GETTER METHODS --- */
 
-    const Sierra::Shader* EditorAssetManager::GetShader(const ShaderID ID, const std::string_view entryPointName) const noexcept
+    bool EditorAssetManager::ImportShader(const Sierra::Path& filePath)
+    {
+        if (filePath.GetExtension() != ShaderSerializeWizard::OUTPUT_FILE_EXTENSION)
+            return false;
+
+        std::optional<ImportedShader> importedShader = { };
+        {
+            AssetHeader header = { };
+            SerializedShader serializedShader = { };
+            if (!ReadAsset(filePath, header, serializedShader) || header.signature.type != ShaderImporter::TYPE_SIGNATURE)
+            {
+                return false;
+            }
+
+            importedShader = AutoShaderImporter::Import({ .serializedShader = serializedShader, .backendType = device->GetBackendType() });
+        }
+
+        if (!importedShader.has_value())
+            return false;
+
+        return ImportShader(std::move(*importedShader));
+    }
+
+    bool EditorAssetManager::ImportShader(ImportedShader&& shader)
+    {
+        ShaderCache cache = { .metadata = std::move(shader.metadata) };
+        cache.entryPoints.reserve(shader.properties.entryPoints.size());
+
+        for (const ShaderEntryPointProperties& entryPoint : shader.properties.entryPoints)
+        {
+            ShaderEntryPointCache entryPointCache = { .type = entryPoint.type };
+            entryPointCache.shader = device->CreateShader({
+                .name = SR_FORMAT("[{0}] Entry Point of Shader [{1}]", ShaderTypeToString(entryPoint.type), cache.metadata.name),
+                .shaderType = entryPoint.type,
+                .code = std::span(shader.buffer).subspan(entryPoint.codeOffset, entryPoint.codeMemorySize)
+            });
+
+            cache.entryPoints.emplace_back(std::move(entryPointCache));
+        }
+
+        shaders[shader.ID.GetValue()] = std::move(cache);
+        return true;
+    }
+
+    /* --- GETTER METHODS --- */
+
+    const Sierra::Shader* EditorAssetManager::GetShader(const ShaderID ID, const Sierra::ShaderType entryPointType) const noexcept
     {
         const auto iterator = shaders.find(ID.GetValue());
-        if (iterator == shaders.end())
-            return nullptr;
+        if (iterator == shaders.end()) return nullptr;
 
-        for (const ShaderEntryPointObject& entryPoint : iterator->second.entryPoints)
+        for (const ShaderEntryPointCache& entryPoint : iterator->second.entryPoints)
         {
-            if (entryPoint.name == entryPointName)
+            if (entryPoint.type == entryPointType)
+            {
                 return entryPoint.shader.get();
+            }
         }
 
         return nullptr;
@@ -150,40 +196,37 @@ namespace SierraEngine
 
     /* --- PRIVATE METHODS --- */
 
-    std::optional<ImportedShader> EditorAssetManager::ImportShaderFiles(const Sierra::Path& assetFilePath) const
+    bool EditorAssetManager::ReadAsset(const Sierra::Path& assetFilePath, AssetHeader& outHeader, SerializedAsset& outAsset) const
     {
-        SerializedShader serializedShader = { };
-        if (!fileManager->IsFile(assetFilePath) || fileManager->ReadFile(assetFilePath, serializedShader.data).has_value())
-            return std::nullopt;
+        std::unique_ptr<Sierra::FileStream> assetStream = nullptr;
+        if (fileManager->OpenFileStream({ .filePath = assetFilePath, .access = Sierra::StreamAccess::ReadOnly }, assetStream) != Sierra::PathResult::Success)
+        {
+            APP_WARNING("Could not read asset at [{0}]", assetFilePath.GetString());
+            return false;
+        }
 
         const Sierra::Path blobFilePath = Sierra::Path(assetFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
-        if (!fileManager->IsFile(blobFilePath) || fileManager->ReadFile(blobFilePath, serializedShader.blob).has_value())
+
+        std::unique_ptr<Sierra::FileStream> blobStream = nullptr;
+        if (fileManager->OpenFileStream({ .filePath = blobFilePath, .access = Sierra::StreamAccess::ReadOnly }, blobStream) != Sierra::PathResult::Success)
         {
-            APP_WARNING("Could not import shader [{0}], as its corresponding [{1}] file [{2}] could not be read", assetFilePath.GetString(), AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION, blobFilePath.GetString());
-            return std::nullopt;
+            return false;
         }
 
-        return AutoShaderImporter::Import({ .serializedShader = serializedShader, .backendType = device->GetBackendType() });
-    }
-
-    void EditorAssetManager::CreateShaderEntryPoints(LoadedShader& shader, const ImportedShader& importedShader) const
-    {
-        shader.entryPoints.reserve(importedShader.properties.entryPoints.size());
-
-        const std::span<const uint8> buffer = importedShader.buffer;
-        for (const ShaderEntryPointProperties& entryPointProperties : importedShader.properties.entryPoints)
+        if (blobStream->PeekAs(outHeader) != Sierra::StreamResult::Success)
         {
-            const std::span<const uint8> code = buffer.subspan(entryPointProperties.codeOffset, entryPointProperties.codeMemorySize);
-
-            shader.entryPoints.push_back({
-                .name = entryPointProperties.name,
-                .shader = device->CreateShader({
-                    .name = SR_FORMAT("Entry point [{0}] of shader [{1}]", entryPointProperties.name, shader.name),
-                    .shaderType = entryPointProperties.type,
-                    .code = code
-                })
-            });
+            return false;
         }
-    }
 
+        if (assetStream->ReadAll(outAsset.data) != Sierra::StreamResult::Success)
+        {
+            return false;
+        }
+        if (blobStream->ReadAll(outAsset.blob) != Sierra::StreamResult::Success)
+        {
+            return false;
+        }
+
+        return true;
+    }
 }

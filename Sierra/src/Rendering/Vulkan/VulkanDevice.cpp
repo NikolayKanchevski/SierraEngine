@@ -231,22 +231,29 @@ namespace Sierra
                 }
             };
 
-            // Set up flags
-            constexpr std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> BINDING_FLAGS
+            // Set up flags (resources write themselves to the set once created, which happens while it is bound to command buffers being recorded, or executed, so bindings are updatable while
+            // bound, and while their unused slots are pending, and slots of resources never used, or already destroyed, need not hold valid descriptors)
+            constexpr VkDescriptorBindingFlagsEXT BINDING_FLAGS = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT_EXT;
+
+            // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so their binding is only kept updatable while unused slots are pending
+            VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT };
+            GetPhysicalDeviceFeatures2(&descriptorIndexingFeatures);
+
+            const std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> bindingFlags
             {
-                VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | (SR_PLATFORM_APPLE * VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
-                VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | (SR_PLATFORM_APPLE * VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
-                VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | (SR_PLATFORM_APPLE * VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
-                VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | (SR_PLATFORM_APPLE * VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
-                VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | (SR_PLATFORM_APPLE * VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT)
+                descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
+                BINDING_FLAGS,
+                BINDING_FLAGS,
+                BINDING_FLAGS,
+                BINDING_FLAGS
             };
 
             // Set up flags create info
             const VkDescriptorSetLayoutBindingFlagsCreateInfoEXT bindingFlagsCreateInfo
             {
                 .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO_EXT,
-                .bindingCount = BINDING_FLAGS.size(),
-                .pBindingFlags = BINDING_FLAGS.data()
+                .bindingCount = bindingFlags.size(),
+                .pBindingFlags = bindingFlags.data()
             };
 
             // Set up layout create info
@@ -254,7 +261,7 @@ namespace Sierra
             {
                 .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
                 .pNext = &bindingFlagsCreateInfo,
-                .flags = SR_PLATFORM_APPLE * VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
+                .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
                 .bindingCount = descriptorSetBindings.size(),
                 .pBindings = descriptorSetBindings.data()
             };
@@ -297,6 +304,9 @@ namespace Sierra
                 SetResourceName(pipelineLayouts[i], VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout [{0}] of device [{1}]", i, createInfo.name));
             }
         }
+
+        // Every resource accessible from shaders is written to this single set, which command buffers bind themselves
+        resourceTable = std::make_unique<VulkanResourceTable>(*this);
     }
 
     /* --- POLLING METHODS --- */
@@ -344,11 +354,6 @@ namespace Sierra
     std::unique_ptr<ComputePipeline> VulkanDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const
     {
         return std::make_unique<VulkanComputePipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<ResourceTable> VulkanDevice::CreateResourceTable(const ResourceTableCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanResourceTable>(*this, createInfo);
     }
 
     std::unique_ptr<Queue> VulkanDevice::CreateQueue(const QueueCreateInfo& createInfo) const
@@ -616,6 +621,9 @@ namespace Sierra
 
     VulkanDevice::~VulkanDevice() noexcept
     {
+        // NOTE: Every resource of the device has been destroyed by now, and the table must go before the device itself
+        resourceTable = nullptr;
+
         for (const VkPipelineLayout& pipelineLayout : pipelineLayouts) functionTable.vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
         functionTable.vkDestroyDescriptorSetLayout(device, descriptorSetLayout, nullptr);
 

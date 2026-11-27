@@ -5,7 +5,6 @@
 #pragma once
 
 #include <imgui.h>
-#include <imgui_stdlib.h>
 #include <imgui_internal.h>
 
 #include "../../Core/ApplicationFrame.h"
@@ -22,7 +21,6 @@ namespace SierraEngine
     struct ImGuiRendererCreateInfo
     {
         const Sierra::Device& device;
-        Sierra::ResourceTable& resourceTable;
 
         uint32 concurrentFrameCount = 1;
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
@@ -58,7 +56,6 @@ namespace SierraEngine
         struct Texture
         {
             std::unique_ptr<Sierra::Image> image = nullptr;
-            Sierra::SampledImageID ID = { };
         };
 
         struct PushConstant
@@ -69,7 +66,6 @@ namespace SierraEngine
         };
 
         ImGuiContext* context = nullptr;
-        Sierra::ResourceTable& resourceTable;
 
         uint32 concurrentFrameCount = 0;
         uint32 currentFrame = 0;
@@ -81,7 +77,6 @@ namespace SierraEngine
         std::vector<std::unique_ptr<Sierra::Buffer>> indexBuffers = { };
 
         std::unique_ptr<Sierra::Sampler> sampler = nullptr;
-        Sierra::SamplerID samplerID = { };
         std::vector<std::unique_ptr<Texture>> textures = { };
 
         void UpdateTexture(const DrawFrame& drawFrame, ImTextureData& textureData);

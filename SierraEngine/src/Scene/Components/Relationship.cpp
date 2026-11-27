@@ -14,9 +14,12 @@ namespace SierraEngine
         parent = givenParent;
     }
 
-    void Relationship::RemoveParent() noexcept
+    bool Relationship::RemoveParent() noexcept
     {
+        const EntityID oldParent = parent;
+
         parent = 0;
+        return oldParent != parent;
     }
 
     void Relationship::AddChild(const EntityID child) noexcept
@@ -26,7 +29,7 @@ namespace SierraEngine
 
     bool Relationship::RemoveChild(const EntityID child) noexcept
     {
-        const auto iterator = std::find(children.begin(), children.end(), child);
+        const auto iterator = std::ranges::find(children, child);
         if (iterator != children.end())
         {
             children.erase(iterator);

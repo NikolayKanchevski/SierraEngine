@@ -52,6 +52,9 @@ namespace Sierra
         // Create synchronization
         semaphore = [device newSharedEvent];
         SR_THROW_IF(semaphore == nil, UnknownDeviceError(SR_FORMAT("Could not create device [{0}], as creation of shared signal semaphore failed", GetName())));
+
+        // Every resource accessible from shaders is written to this single argument buffer, which encoders bind themselves
+        resourceTable = std::make_unique<MetalResourceTable>(*this);
     }
 
     /* --- POLLING METHODS --- */
@@ -131,11 +134,6 @@ namespace Sierra
     std::unique_ptr<ComputePipeline> MetalDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const
     {
         return std::make_unique<MetalComputePipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<ResourceTable> MetalDevice::CreateResourceTable(const ResourceTableCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalResourceTable>(*this, createInfo);
     }
 
     std::unique_ptr<Queue> MetalDevice::CreateQueue(const QueueCreateInfo& createInfo) const
@@ -296,6 +294,9 @@ namespace Sierra
 
     MetalDevice::~MetalDevice() noexcept
     {
+        // NOTE: Every resource of the device has been destroyed by now, and the table must go before the device itself
+        resourceTable = nullptr;
+
         [semaphore release];
         [commandQueue release];
         [device release];

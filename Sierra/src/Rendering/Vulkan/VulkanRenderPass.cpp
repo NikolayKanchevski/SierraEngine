@@ -42,6 +42,9 @@ namespace Sierra
         // Set attachment descriptions
         std::vector<VkAttachmentDescription> attachmentDescriptions(createInfo.attachments.size());
         attachmentDescriptions.reserve(createInfo.attachments.size() * 2); // NOTE: We are reserving twice the space, so we can potentially put resolve attachments at back without reallocating and invalidating pointer connections
+
+        // Index of the multisampled description of every multisampled attachment, which are appended after all others, in the order of the attachments they belong to (as framebuffers do with their resolve images)
+        std::vector<uint32> multisampledAttachmentIndices(createInfo.attachments.size(), 0);
         for (size i = 0; i < createInfo.attachments.size(); i++)
         {
             const RenderPassAttachment& attachment = createInfo.attachments[i];
@@ -56,24 +59,15 @@ namespace Sierra
             attachmentDescription.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
             attachmentDescription.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
-            switch (attachment.type)
-            {
-                case RenderPassAttachmentType::Color:
-                {
-                    attachmentDescription.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-                    colorAttachmentCount++;
-                    break;
-                }
-                case RenderPassAttachmentType::Depth:
-                {
-                    attachmentDescription.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-                    hasDepthAttachment = true;
-                    break;
-                }
-            }
+            const bool depthAttachment = IsImageFormatDepth(attachment.format);
+            attachmentDescription.finalLayout = depthAttachment ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+            colorAttachmentCount += !depthAttachment;
+            hasDepthAttachment = hasDepthAttachment || depthAttachment;
 
             if (attachment.sampling != ImageSampling::x1)
             {
+                multisampledAttachmentIndices[i] = static_cast<uint32>(attachmentDescriptions.size());
                 VkAttachmentDescription& resolveAttachmentDescription = attachmentDescriptions.emplace_back();
                 resolveAttachmentDescription.format = attachmentDescription.format;
                 resolveAttachmentDescription.samples = ImageSamplingToVkSampleCountFlags(attachment.sampling);
@@ -97,11 +91,9 @@ namespace Sierra
         std::vector<std::vector<VkAttachmentReference>> resolveAttachmentReferences(subpassCount);
         std::vector<std::vector<VkAttachmentReference>> inputAttachmentReferences(subpassCount);
 
-        VkAttachmentReference depthAttachmentReference
-        {
-            .attachment = 0,
-            .layout = VK_IMAGE_LAYOUT_UNDEFINED
-        };
+        // Only subpasses rendering to the depth attachment reference it as such, as others may take it as an input, which requires a different layout
+        std::vector<VkAttachmentReference> depthAttachmentReferences(subpassCount, { .attachment = VK_ATTACHMENT_UNUSED, .layout = VK_IMAGE_LAYOUT_UNDEFINED });
+        subpasses.resize(subpassCount);
 
         // Set subpass descriptions
         for (size i = 0; i < subpassCount; i++)
@@ -115,13 +107,18 @@ namespace Sierra
                 const RenderPassAttachment& renderTarget = createInfo.attachments[renderTargetIndex];
 
                 // Check attachment type, then create and assign a VkAttachmentReference
-                if (renderTarget.type == RenderPassAttachmentType::Color)
+                const bool depthAttachment = IsImageFormatDepth(renderTarget.format);
+                if (!depthAttachment)
                 {
-                    colorAttachmentReferences[i].push_back({ .attachment = (renderTarget.sampling != ImageSampling::x1) * static_cast<uint32_t>(createInfo.attachments.size() + renderTargetIndex), .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
+                    // Multisampled attachments are drawn to through their multisampled description, and then resolved into their own one
+                    const uint32 colorAttachmentIndex = renderTarget.sampling != ImageSampling::x1 ? multisampledAttachmentIndices[renderTargetIndex] : renderTargetIndex;
+                    colorAttachmentReferences[i].push_back({ .attachment = colorAttachmentIndex, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
                 }
-                else if (renderTarget.type == RenderPassAttachmentType::Depth)
+                else
                 {
-                    depthAttachmentReference = { .attachment = renderTargetIndex, .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
+                    depthAttachmentReferences[i] = { .attachment = renderTargetIndex, .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
+                    subpasses[i].hasDepthAttachment = true;
+                    writesToDepthAttachment = true;
                 }
 
                 if (renderTarget.sampling != ImageSampling::x1)
@@ -135,79 +132,53 @@ namespace Sierra
             {
                 inputAttachmentReferences[i].push_back({ .attachment = inputIndex, .layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
             }
+            subpasses[i].inputs.assign(subpass.inputs.begin(), subpass.inputs.end());
 
             // Reference subpass attachments
             subpassDescriptions[i].inputAttachmentCount = static_cast<uint32>(inputAttachmentReferences[i].size());
             subpassDescriptions[i].pInputAttachments = inputAttachmentReferences[i].data();
             subpassDescriptions[i].colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size());
             subpassDescriptions[i].pColorAttachments = colorAttachmentReferences[i].data();
-            subpassDescriptions[i].pDepthStencilAttachment = hasDepthAttachment ? &depthAttachmentReference : nullptr;
+            subpassDescriptions[i].pDepthStencilAttachment = subpasses[i].hasDepthAttachment ? &depthAttachmentReferences[i] : nullptr;
             subpassDescriptions[i].pResolveAttachments = resolveAttachmentReferences[i].data();
+
+            subpasses[i].colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size());
         }
 
-        // Create subpass dependencies
-        std::vector<VkSubpassDependency> subpassDependencies = { };
-        if (subpassCount != 1)
+        // Create subpass dependencies (one before the first subpass, one between every two consecutive ones, and one after the last)
+        std::vector<VkSubpassDependency> subpassDependencies(subpassCount + 1);
+
+        // Create entry dependency
+        VkSubpassDependency& firstDependency = subpassDependencies.front();
+        firstDependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+        firstDependency.dstSubpass = 0;
+        firstDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        firstDependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        firstDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        firstDependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        firstDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+
+        // Create inner dependencies (by region, as attachments of previous subpasses are only read as inputs, at the pixel being shaded)
+        for (size i = 1; i < subpassDependencies.size() - 1; i++)
         {
-            // Resize dependencies (we need one before the first, one after the last and one between each two subpasses)
-            subpassDependencies.resize(subpassCount + 1);
-
-            // Create entry dependency
-            VkSubpassDependency& firstDependency = subpassDependencies.front();
-            firstDependency.srcSubpass = VK_SUBPASS_EXTERNAL;
-            firstDependency.dstSubpass = 0;
-            firstDependency.srcStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-            firstDependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-            firstDependency.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT;
-            firstDependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-            firstDependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-            firstDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-
-            // Create inner dependencies
-            for (size i = 1; i < subpassDependencies.size() - 1; i++)
-            {
-                subpassDependencies[i].srcSubpass = i - 1;
-                subpassDependencies[i].dstSubpass = i;
-                subpassDependencies[i].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-                subpassDependencies[i].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-                subpassDependencies[i].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                subpassDependencies[i].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-                subpassDependencies[i].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-            }
-
-            // Create exit dependency
-            VkSubpassDependency& lastDependency = subpassDependencies.back();
-            lastDependency.srcSubpass = static_cast<uint32>(subpassCount) - 1;
-            lastDependency.dstSubpass = VK_SUBPASS_EXTERNAL;
-            lastDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-            lastDependency.dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-            lastDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-            lastDependency.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT;
-            lastDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+            subpassDependencies[i].srcSubpass = i - 1;
+            subpassDependencies[i].dstSubpass = i;
+            subpassDependencies[i].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+            subpassDependencies[i].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+            subpassDependencies[i].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+            subpassDependencies[i].dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+            subpassDependencies[i].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
         }
-        else
-        {
-            // Resize dependencies (we need just two - one before and one after the single subpass)
-            subpassDependencies.resize(2);
 
-            // Create entry dependency
-            subpassDependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
-            subpassDependencies[0].dstSubpass = 0;
-            subpassDependencies[0].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            subpassDependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            subpassDependencies[0].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            subpassDependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            subpassDependencies[0].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-
-            // Create exit dependency
-            subpassDependencies[1].srcSubpass = 0;
-            subpassDependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
-            subpassDependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            subpassDependencies[1].dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-            subpassDependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            subpassDependencies[1].dstAccessMask = VK_ACCESS_NONE;
-            subpassDependencies[1].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-        }
+        // Create exit dependency
+        VkSubpassDependency& lastDependency = subpassDependencies.back();
+        lastDependency.srcSubpass = subpassCount - 1;
+        lastDependency.dstSubpass = VK_SUBPASS_EXTERNAL;
+        lastDependency.srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        lastDependency.dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
+        lastDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        lastDependency.dstAccessMask = VK_ACCESS_NONE;
+        lastDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
 
         // Set up render pass create info
         const VkRenderPassCreateInfo renderPassCreateInfo
@@ -225,12 +196,40 @@ namespace Sierra
         VkResult result = device->GetFunctionTable().vkCreateRenderPass(device->GetVulkanDevice(), &renderPassCreateInfo, nullptr, &renderPass);
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create render pass [{0}]", createInfo.name));
         device->SetResourceName(renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
+
+        // Inputs of a subpass are read through a descriptor set of their own, with one binding per input, in the order the subpass lists them (framebuffers allocate and write the sets)
+        for (size i = 0; i < subpassCount; i++)
+        {
+            Subpass& subpass = subpasses[i];
+            if (subpass.inputs.empty()) continue;
+
+            std::vector<VkDescriptorSetLayoutBinding> inputBindings(subpass.inputs.size());
+            for (size j = 0; j < inputBindings.size(); j++)
+            {
+                inputBindings[j] = { .binding = static_cast<uint32>(j), .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT };
+            }
+
+            const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+                .bindingCount = static_cast<uint32>(inputBindings.size()),
+                .pBindings = inputBindings.data()
+            };
+
+            result = device->GetFunctionTable().vkCreateDescriptorSetLayout(device->GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &subpass.inputDescriptorSetLayout);
+            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+            device->SetResourceName(subpass.inputDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+        }
     }
 
     /* --- DESTRUCTOR --- */
 
     VulkanRenderPass::~VulkanRenderPass() noexcept
     {
+        for (const Subpass& subpass : subpasses)
+        {
+            if (subpass.inputDescriptorSetLayout != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyDescriptorSetLayout(device->GetVulkanDevice(), subpass.inputDescriptorSetLayout, nullptr);
+        }
         device->GetFunctionTable().vkDestroyRenderPass(device->GetVulkanDevice(), renderPass, nullptr);
     }
 

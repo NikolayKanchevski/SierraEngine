@@ -8,75 +8,59 @@
     namespace Sierra
     {
         using MTLBuffer = void;
+        using MTLTexture = void;
+        using MTLSamplerState = void;
+        using MTLArgumentEncoder = void;
+        using MTLRenderCommandEncoder = void;
+        using MTLComputeCommandEncoder = void;
     }
 #endif
 
-#include "../ResourceTable.h"
 #include "MetalResource.h"
-
-#include "MetalDevice.h"
+#include "../ResourceID.h"
+#include "../../Core/HandleManager.hpp"
 
 namespace Sierra
 {
 
-    class SIERRA_API MetalResourceTable final : public ResourceTable, public MetalResource
+    class MetalDevice;
+
+    // Bindless argument buffer of a device, which resources accessible from shaders write themselves to once created, and remove themselves from once destroyed (see ResourceID.h)
+    class SIERRA_API MetalResourceTable final
     {
     public:
         /* --- CONSTRUCTORS --- */
-        MetalResourceTable(const MetalDevice& device, const ResourceTableCreateInfo& createInfo);
+        explicit MetalResourceTable(const MetalDevice& device);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] UniformBufferID ReserveUniformBuffer() override;
-        void UpdateUniformBuffer(UniformBufferID ID, const Buffer& buffer, uint64 offset, uint64 memorySize) override;
-        bool FreeUniformBuffer(UniformBufferID ID) override;
+        [[nodiscard]] UniformBufferID AddUniformBuffer(id<MTLBuffer> buffer);
+        [[nodiscard]] StorageBufferID AddStorageBuffer(id<MTLBuffer> buffer);
+        [[nodiscard]] SampledImageID AddSampledImage(id<MTLTexture> texture);
+        [[nodiscard]] StorageImageID AddStorageImage(id<MTLTexture> texture);
+        [[nodiscard]] SamplerID AddSampler(id<MTLSamplerState> samplerState);
 
-        [[nodiscard]] StorageBufferID ReserveStorageBuffer() override;
-        void UpdateStorageBuffer(StorageBufferID ID, const Buffer& buffer, uint64 offset, uint64 memorySize) override;
-        bool FreeStorageBuffer(StorageBufferID ID) override;
+        void RemoveUniformBuffer(UniformBufferID ID) noexcept;
+        void RemoveStorageBuffer(StorageBufferID ID) noexcept;
+        void RemoveSampledImage(SampledImageID ID) noexcept;
+        void RemoveStorageImage(StorageImageID ID) noexcept;
+        void RemoveSampler(SamplerID ID) noexcept;
 
-        [[nodiscard]] SampledImageID ReserveSampledImage() override;
-        void UpdateSampledImage(SampledImageID ID, const Image& image) override;
-        bool FreeSampledImage(SampledImageID ID) override;
-
-        [[nodiscard]] StorageImageID ReserveStorageImage() override;
-        void UpdateStorageImage(StorageImageID ID, const Image& image) override;
-        bool FreeStorageImage(StorageImageID ID) override;
-
-        [[nodiscard]] SamplerID ReserveSampler() override;
-        void UpdateSampler(SamplerID ID, const Sampler& sampler) override;
-        bool FreeSampler(SamplerID ID) override;
-
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetUniformBufferCapacity() const noexcept override { return UNIFORM_BUFFER_CAPACITY; }
-        [[nodiscard]] uint32 GetStorageBufferCapacity() const noexcept override { return STORAGE_BUFFER_CAPACITY; }
-
-        [[nodiscard]] uint32 GetSampledImageCapacity() const noexcept override { return SAMPLED_IMAGE_CAPACITY; }
-        [[nodiscard]] uint32 GetStorageImageCapacity() const noexcept override { return STORAGE_IMAGE_CAPACITY; }
-        [[nodiscard]] uint32 GetSamplerCapacity() const noexcept override { return SAMPLER_CAPACITY; }
-
-        [[nodiscard]] id<MTLBuffer> GetMetalArgumentBuffer() const noexcept { return argumentBuffer; }
-        [[nodiscard]] const HandleManager<UniformBufferID, id<MTLBuffer>>& GetUniformBuffers() const noexcept { return uniformBuffers; }
-        [[nodiscard]] const HandleManager<StorageBufferID, id<MTLBuffer>>& GetStorageBuffers() const noexcept { return storageBuffers; }
-        [[nodiscard]] const HandleManager<SampledImageID, id<MTLTexture>>& GetSampledImages() const noexcept { return sampledImages; }
-        [[nodiscard]] const HandleManager<StorageImageID, id<MTLTexture>>& GetStorageImages() const noexcept { return storageImages; }
+        // Binds the argument buffer, and makes every resource within it resident, for the duration of the encoder
+        void BindToRenderEncoder(id<MTLRenderCommandEncoder> renderEncoder) const;
+        void BindToComputeEncoder(id<MTLComputeCommandEncoder> computeEncoder) const;
 
         /* --- COPY SEMANTICS --- */
         MetalResourceTable(const MetalResourceTable&) = delete;
         MetalResourceTable& operator=(const MetalResourceTable&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        MetalResourceTable(MetalResourceTable&&) noexcept = default;
-        MetalResourceTable& operator=(MetalResourceTable&&) noexcept = default;
+        MetalResourceTable(MetalResourceTable&&) = delete;
+        MetalResourceTable& operator=(MetalResourceTable&&) = delete;
 
         /* --- DESTRUCTOR --- */
-        ~MetalResourceTable() noexcept override;
+        ~MetalResourceTable() noexcept;
 
     private:
-        #if !defined(__OBJC__)
-            using MTLArgumentEncoder = void;
-            using MTLResource = void;
-        #endif
-
         // NOTE: These must match the argument buffer layout shaders are translated to Metal with (see SierraEngineEditor/src/Assets/Shaders/Compilers/SlangShaderCompiler.cpp)
         constexpr static uint32 UNIFORM_BUFFER_CAPACITY         = 8192;
         constexpr static uint32 STORAGE_BUFFER_CAPACITY         = 8192;
@@ -90,14 +74,17 @@ namespace Sierra
         constexpr static uint32 STORAGE_IMAGE_INDEX         = SAMPLED_IMAGE_INDEX + SAMPLED_IMAGE_CAPACITY;
         constexpr static uint32 SAMPLER_INDEX               = STORAGE_IMAGE_INDEX + STORAGE_IMAGE_CAPACITY;
 
+        const MetalDevice* device = nullptr;
+
         id<MTLArgumentEncoder> argumentEncoder = nil;
         id<MTLBuffer> argumentBuffer = nil;
 
+        mutable std::mutex mutex = { }; // Guards the encoder and the handle managers, as resources may be created and destroyed (and command buffers be encoded) from any thread
         HandleManager<UniformBufferID, id<MTLBuffer>> uniformBuffers = { };
         HandleManager<StorageBufferID, id<MTLBuffer>> storageBuffers = { };
         HandleManager<SampledImageID, id<MTLTexture>> sampledImages = { };
         HandleManager<StorageImageID, id<MTLTexture>> storageImages = { };
-        HandleManager<SamplerID> samplers = { };
+        HandleManager<SamplerID> samplers = { }; // NOTE: Sampler states are not resources, so they need not be made resident
 
     };
 

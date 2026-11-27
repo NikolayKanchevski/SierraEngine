@@ -227,7 +227,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalImage::MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Image(createInfo), width(createInfo.width), height(createInfo.height), depth(createInfo.depth), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling)
+        : MetalResource(createInfo.name), Image(createInfo), device(&device), width(createInfo.width), height(createInfo.height), depth(createInfo.depth), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling)
     {
         SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.width, uint32(0), device.GetLimits().maxLineImageDimensions));
         SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.height, uint32(0), device.GetLimits().maxLineImageDimensions));
@@ -270,6 +270,10 @@ namespace Sierra
         device.SetResourceName(texture, createInfo.name);
 
         [textureDescriptor release];
+
+        // Make image accessible from shaders, for whichever of its usages they can access it with
+        if (createInfo.usage & ImageUsage::Sample) sampledImageID = device.GetResourceTable().AddSampledImage(texture);
+        if (createInfo.usage & ImageUsage::Storage) storageImageID = device.GetResourceTable().AddStorageImage(texture);
     }
 
     MetalImage::MetalImage(const MetalDevice& device, const SwapchainImageCreateInfo& createInfo)
@@ -290,6 +294,13 @@ namespace Sierra
 
     MetalImage::~MetalImage() noexcept
     {
+        // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
+        if (device != nullptr)
+        {
+            device->GetResourceTable().RemoveSampledImage(sampledImageID);
+            device->GetResourceTable().RemoveStorageImage(storageImageID);
+        }
+
         if (!swapchainImage) [texture release];
     }
 

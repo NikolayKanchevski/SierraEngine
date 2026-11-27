@@ -51,11 +51,11 @@ namespace SierraEngine
         std::vector<std::unique_ptr<Sierra::CommandBuffer>> commandBuffers = { };
 
         std::optional<EditorSurface> surface;
-        std::shared_ptr<SceneRenderer> sceneRenderer = nullptr;
+        std::shared_ptr<Renderer> renderer = nullptr;
 
-        ArenaAllocator arenaAllocator;
         EditorAssetManager assetManager;
         std::optional<Editor> editor = std::nullopt;
+        EntityID lightRig = { };
 
     };
 

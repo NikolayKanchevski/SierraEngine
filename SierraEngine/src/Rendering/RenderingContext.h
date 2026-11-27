@@ -25,7 +25,6 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] const Sierra::Device& GetDevice() const noexcept { return *device; }
-        [[nodiscard]] Sierra::ResourceTable& GetResourceTable() const noexcept { return *resourceTable; }
         [[nodiscard]] Sierra::DestructionScheduler& GetDestructionScheduler() const noexcept { return *destructionScheduler; }
 
         /* --- COPY SEMANTICS --- */
@@ -41,7 +40,6 @@ namespace SierraEngine
 
     private:
         std::unique_ptr<Sierra::Device> device = nullptr;
-        std::unique_ptr<Sierra::ResourceTable> resourceTable = nullptr;
         std::unique_ptr<Sierra::DestructionScheduler> destructionScheduler = nullptr;
 
     };

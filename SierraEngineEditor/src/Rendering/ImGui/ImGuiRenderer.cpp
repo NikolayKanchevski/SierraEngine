@@ -189,7 +189,7 @@ namespace SierraEngine
     /* --- CONSTRUCTORS --- */
 
     ImGuiRenderer::ImGuiRenderer(const ImGuiRendererCreateInfo& createInfo)
-        : resourceTable(createInfo.resourceTable), concurrentFrameCount(createInfo.concurrentFrameCount)
+        : concurrentFrameCount(createInfo.concurrentFrameCount)
     {
         APP_THROW_IF(createInfo.fontCreateInfos.empty(), Sierra::InvalidValueError("Cannot create ImGui renderer, as specified fonts must not be empty"));
         APP_THROW_IF(createInfo.concurrentFrameCount == 0, Sierra::InvalidValueError("Cannot create ImGui renderer, as specified concurrent frame count must be greater than [0]"));
@@ -288,7 +288,6 @@ namespace SierraEngine
         indexBuffers.resize(concurrentFrameCount);
 
         sampler = createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear });
-        samplerID = resourceTable.BindSampler(*sampler);
     }
 
     /* --- POLLING METHODS --- */
@@ -419,7 +418,7 @@ namespace SierraEngine
 
         PushConstant pushConstant
         {
-            .samplerIndex = samplerID.GetValue(),
+            .samplerIndex = sampler->GetID().GetValue(),
             .scale = { 2.0f / drawData->DisplaySize.x, -2.0f / drawData->DisplaySize.y }
         };
 
@@ -493,8 +492,7 @@ namespace SierraEngine
                 const ImTextureRect wholeRect = { 0, 0, static_cast<unsigned short>(textureData.Width), static_cast<unsigned short>(textureData.Height) };
                 UploadTexturePixels(drawFrame, textureData, *texture->image, wholeRect, true);
 
-                texture->ID = resourceTable.BindSampledImage(*texture->image);
-                textureData.SetTexID(texture->ID.GetValue());
+                textureData.SetTexID(texture->image->GetSampledID().GetValue());
                 textureData.BackendUserData = texture.get();
                 textureData.SetStatus(ImTextureStatus_OK);
 
@@ -512,10 +510,7 @@ namespace SierraEngine
             }
             case ImTextureStatus_WantDestroy:
             {
-                // Its slot in the resource table is freed right away, so every frame that could still be sampling it must have finished first
-                if (textureData.UnusedFrames < static_cast<int>(concurrentFrameCount))
-                    break;
-
+                // NOTE: Frames in flight may still be sampling it, which is why it is only queued for destruction (which is also when its index gets freed)
                 DestroyTexture(textureData, &drawFrame.destructionScheduler);
                 break;
             }
@@ -532,7 +527,6 @@ namespace SierraEngine
         if (texture == nullptr)
             return;
 
-        resourceTable.FreeSampledImage(texture->ID);
         if (destructionScheduler != nullptr)
         {
             destructionScheduler->QueueResource(std::move(texture->image));
@@ -553,7 +547,6 @@ namespace SierraEngine
         {
             DestroyTexture(*textureData, nullptr);
         }
-        resourceTable.FreeSampler(samplerID);
 
         ImGui::DestroyContext(context);
     }

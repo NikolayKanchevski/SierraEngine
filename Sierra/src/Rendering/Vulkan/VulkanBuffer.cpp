@@ -72,6 +72,10 @@ namespace Sierra
             vmaMapMemory(device->GetVulkanMemoryAllocator(), allocation, &mappedMemory);
             std::memset(mappedMemory, 0, createInfo.memorySize);
         }
+
+        // Make buffer accessible from shaders, for whichever of its usages they can access it with
+        if (createInfo.usage & BufferUsage::Uniform) uniformID = device->GetResourceTable().AddUniformBuffer(buffer, createInfo.memorySize);
+        if (createInfo.usage & BufferUsage::Storage) storageID = device->GetResourceTable().AddStorageBuffer(buffer, createInfo.memorySize);
     }
 
     /* --- POLLING METHODS --- */
@@ -84,7 +88,7 @@ namespace Sierra
         if (mappedMemory == nullptr)
             return false;
 
-        std::memcpy(reinterpret_cast<uint8*>(mappedMemory) + destinationOffset, givenBuffer.data(), givenBuffer.size());
+        std::memcpy(static_cast<uint8*>(mappedMemory) + destinationOffset, givenBuffer.data(), givenBuffer.size());
         vmaFlushAllocation(device->GetVulkanMemoryAllocator(), allocation, destinationOffset, givenBuffer.size());
 
         return true;
@@ -94,6 +98,9 @@ namespace Sierra
 
     VulkanBuffer::~VulkanBuffer() noexcept
     {
+        device->GetResourceTable().RemoveUniformBuffer(uniformID);
+        device->GetResourceTable().RemoveStorageBuffer(storageID);
+
         if (mappedMemory != nullptr) vmaUnmapMemory(device->GetVulkanMemoryAllocator(), allocation);
         vmaDestroyBuffer(device->GetVulkanMemoryAllocator(), buffer, allocation);
     }

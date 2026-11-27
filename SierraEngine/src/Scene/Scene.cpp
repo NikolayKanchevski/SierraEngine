@@ -7,37 +7,61 @@
 #include "Components/Tag.h"
 #include "Components/Transform.h"
 #include "Components/Relationship.h"
+#include "Components/WorldTransform.h"
 
 namespace SierraEngine
 {
 
+    namespace
+    {
+        void UpdateWorldTransform(Scene& scene, const EntityID entityID, const Matrix4x4& parentWorldMatrix)
+        {
+            const Matrix4x4 worldMatrix = parentWorldMatrix * scene.GetEntityComponent<Transform>(entityID)->GetTransformationMatrix();
+            scene.GetEntityComponent<WorldTransform>(entityID)->SetMatrix(worldMatrix);
+
+            for (const EntityID childID : scene.GetEntityChildren(entityID))
+            {
+                UpdateWorldTransform(scene, childID, worldMatrix);
+            }
+        }
+    }
+
     /* --- CONSTRUCTORS --- */
 
     Scene::Scene(const SceneCreateInfo& createInfo)
-        : name(createInfo.name)
+        : name(createInfo.name), arenaAllocator({ .device = createInfo.device })
     {
         APP_THROW_IF(createInfo.name.empty(), Sierra::InvalidValueError("Cannot create scene, as specified name must not be empty"));
     }
 
     /* --- POLLING METHODS --- */
 
+    void Scene::Update()
+    {
+        for (const EntityID rootEntityID : rootEntities)
+        {
+            UpdateWorldTransform(*this, rootEntityID, Matrix4x4(1.0f));
+        }
+    }
+
     EntityID Scene::CreateEntity(const std::string_view tag)
     {
         const EntityID entityID = EntityID(static_cast<EntityID::ValueType>(registry.create()));
         AddEntityComponent<Tag>(entityID, tag);
-        AddEntityComponent<Transform>(entityID);
         AddEntityComponent<Relationship>(entityID);
+        AddEntityComponent<Transform>(entityID);
+        AddEntityComponent<WorldTransform>(entityID);
 
         rootEntities.push_back(entityID);
         return entityID;
     }
 
-    void Scene::DestroyEntity(const EntityID entityID)
+    bool Scene::DestroyEntity(const EntityID entityID)
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot destroy invalid entity");
-            return;
+            APP_WARNING("Cannot destroy invalid entity [{0}]", entityID.GetValue());
+            return false;
         }
 
         RemoveEntityParent(entityID);
@@ -47,26 +71,27 @@ namespace SierraEngine
         }
 
         registry.destroy(static_cast<entt::entity>(entityID.GetValue()));
+        return true;
     }
 
     /* --- SETTER METHODS --- */
 
-    void Scene::SetEntityParent(const EntityID entityID, const EntityID parentID) noexcept
+    bool Scene::SetEntityParent(const EntityID entityID, const EntityID parentID) noexcept
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot set parent of invalid entity");
-            return;
+            APP_WARNING("Cannot set parent of invalid entity [{0}]", entityID.GetValue());
+            return false;
         }
 
-        if (!EntityExists(entityID))
+        if (!EntityExists(parentID))
         {
-            APP_WARNING("Cannot assign invalid entity as parent of entity [{0}]", GetEntityComponent<Tag>(entityID)->GetName());
-            return;
+            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetEntityComponent<Tag>(entityID)->GetName());
+            return false;
         }
 
-        Relationship* const relationship = GetEntityComponent<Relationship>(entityID);
-        Relationship* const newParentRelationship = GetEntityComponent<Relationship>(parentID);
+        Relationship* relationship = GetEntityComponent<Relationship>(entityID);
+        Relationship* newParentRelationship = GetEntityComponent<Relationship>(parentID);
 
         if (const EntityID currentParentID = relationship->GetParentID(); currentParentID != 0)
         {
@@ -77,16 +102,18 @@ namespace SierraEngine
         relationship->SetParent(parentID);
         newParentRelationship->AddChild(entityID);
 
-        const auto iterator = std::find(rootEntities.begin(), rootEntities.end(), entityID);
+        const auto iterator = std::ranges::find(rootEntities, entityID);
         if (iterator != rootEntities.end()) rootEntities.erase(iterator);
+
+        return true;
     }
 
-    void Scene::RemoveEntityParent(const EntityID entityID) noexcept
+    bool Scene::RemoveEntityParent(const EntityID entityID) noexcept
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot remove parent of invalid entity");
-            return;
+            APP_WARNING("Cannot remove parent of invalid entity [{0}]", entityID.GetValue());
+            return false;
         }
 
         Relationship* const relationship = GetEntityComponent<Relationship>(entityID);
@@ -96,24 +123,25 @@ namespace SierraEngine
         parentRelationship->RemoveChild(entityID);
 
         rootEntities.push_back(entityID);
+        return true;
     }
 
-    void Scene::AddEntityChild(const EntityID entityID, const EntityID childID) noexcept
+    bool Scene::AddEntityChild(const EntityID entityID, const EntityID childID) noexcept
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot add child to invalid entity");
-            return;
+            APP_WARNING("Cannot add child to invalid entity [{0}]", entityID.GetValue());
+            return false;
         }
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot add invalid child to entity [{0}]", GetEntityComponent<Tag>(childID)->GetName());
-            return;
+            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetEntityComponent<Tag>(childID)->GetName());
+            return false;
         }
 
-        Relationship* const relationship = GetEntityComponent<Relationship>(entityID);
-        Relationship* const childRelationship = GetEntityComponent<Relationship>(childID);
+        Relationship* relationship = GetEntityComponent<Relationship>(entityID);
+        Relationship* childRelationship = GetEntityComponent<Relationship>(childID);
 
         if (const EntityID currentParentID = childRelationship->GetParentID(); currentParentID != 0)
         {
@@ -122,26 +150,28 @@ namespace SierraEngine
         }
         else
         {
-            const auto iterator = std::find(rootEntities.begin(), rootEntities.end(), childID);
+            const auto iterator = std::ranges::find(rootEntities, childID);
             if (iterator != rootEntities.end()) rootEntities.erase(iterator);
         }
 
         relationship->AddChild(childID);
         childRelationship->SetParent(entityID);
+
+        return true;
     }
 
-    void Scene::RemoveEntityChild(const EntityID entityID, const EntityID childID) noexcept
+    bool Scene::RemoveEntityChild(const EntityID entityID, const EntityID childID) noexcept
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot remove child of invalid entity");
-            return;
+            APP_WARNING("Cannot remove child of invalid entity [{0}]", entityID.GetValue());
+            return false;
         }
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot remove invalid child from entity [{0}]", GetEntityComponent<Tag>(entityID)->GetTag());
-            return;
+            APP_WARNING("Cannot remove invalid child [{0}] from entity [{1}]", childID.GetValue(), GetEntityComponent<Tag>(entityID)->GetTag());
+            return false;
         }
 
         Relationship* const relationship = GetEntityComponent<Relationship>(entityID);
@@ -151,6 +181,7 @@ namespace SierraEngine
         childRelationship->RemoveParent();
 
         rootEntities.push_back(childID);
+        return true;
     }
 
     /* --- GETTER METHODS --- */
@@ -164,7 +195,7 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot check parent of invalid entity");
+            APP_WARNING("Cannot check parent of invalid entity [{0}]", entityID.GetValue());
             return false;
         }
 
@@ -175,7 +206,7 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot get parent of invalid entity");
+            APP_WARNING("Cannot get parent of invalid entity [{0}]", entityID.GetValue());
             return EntityID(0);
         }
 
@@ -186,7 +217,7 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot get children of invalid entity");
+            APP_WARNING("Cannot get children of invalid entity [{0}]", entityID.GetValue());
             return { };
         }
 

@@ -84,12 +84,6 @@ namespace Sierra
         Wireframe
     };
 
-    enum class DepthMode : bool
-    {
-        None,
-        WriteDepth
-    };
-
     enum class BlendMode : bool
     {
         None,
@@ -124,9 +118,8 @@ namespace Sierra
         uint32 subpassIndex = 0;
 
         ShadeMode shadeMode = ShadeMode::Fill;
-        DepthMode depthMode = DepthMode::None;
         BlendMode blendMode = BlendMode::None;
-        CullMode cullMode = CullMode::Back;
+        CullMode cullMode = CullMode::None;
         FrontFaceMode frontFaceMode = FrontFaceMode::CounterClockwise;
     };
 

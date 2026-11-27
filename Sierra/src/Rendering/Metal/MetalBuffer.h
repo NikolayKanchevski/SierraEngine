@@ -36,6 +36,9 @@ namespace Sierra
         [[nodiscard]] std::string_view GetName() const noexcept override;
         [[nodiscard]] uint64 GetMemorySize() const noexcept override;
 
+        [[nodiscard]] UniformBufferID GetUniformBufferID() const noexcept override { return uniformBufferID; }
+        [[nodiscard]] StorageBufferID GetStorageBufferID() const noexcept override { return storageBufferID; }
+
         [[nodiscard]] id<MTLBuffer> GetMetalBuffer() const noexcept { return buffer; }
 
         /* --- COPY SEMANTICS --- */
@@ -50,7 +53,11 @@ namespace Sierra
         ~MetalBuffer() noexcept override;
 
     private:
+        const MetalDevice* device = nullptr;
         id<MTLBuffer> buffer = nil;
+
+        UniformBufferID uniformBufferID = { };
+        StorageBufferID storageBufferID = { };
 
     };
 

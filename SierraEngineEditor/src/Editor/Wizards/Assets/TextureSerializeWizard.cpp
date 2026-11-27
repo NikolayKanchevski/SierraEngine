@@ -58,8 +58,8 @@ namespace SierraEngine
             if (!preview.has_value())
                 return;
 
+            // NOTE: Frames in flight may still be drawing it, which is why it is only queued for destruction (which is also when its index gets freed)
             drawFrame.destructionScheduler.QueueResource(std::move(preview->image));
-            drawFrame.resourceTable.FreeSampledImage(preview->ID);
 
             preview = std::nullopt;
         }
@@ -278,11 +278,7 @@ namespace SierraEngine
                 layer.previewOutdated = false;
 
                 std::optional<ImagePreview> preview = ImagePreviewer::Preview(drawFrame, { .image = level.images[layerIndex] });
-                if (preview.has_value())
-                {
-                    preview->ID = drawFrame.resourceTable.BindSampledImage(*preview->image);
-                }
-                else
+                if (!preview.has_value())
                 {
                     APP_WARNING("Could not create a preview of image [{0}]", layer.filePath.GetString());
                 }
@@ -517,7 +513,7 @@ namespace SierraEngine
 
                 const ImGuiImageInputInfo inputInfo
                 {
-                    .previewID = layer.preview.has_value() ? std::optional(layer.preview->ID) : std::nullopt,
+                    .previewID = layer.preview.has_value() ? std::optional(layer.preview->image->GetSampledID()) : std::nullopt,
                     .allowedFileExtensions = INPUT_FILE_EXTENSIONS,
                     .imageWidth = image.width,
                     .imageHeight = image.height,

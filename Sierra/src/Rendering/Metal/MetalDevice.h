@@ -19,6 +19,7 @@
 #include "MetalResource.h"
 
 #include "MetalInstance.h"
+#include "MetalResourceTable.h"
 
 namespace Sierra
 {
@@ -42,7 +43,6 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<ComputePipeline> CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const override;
 
-        [[nodiscard]] std::unique_ptr<ResourceTable> CreateResourceTable(const ResourceTableCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<Queue> CreateQueue(const QueueCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const override;
 
@@ -66,6 +66,8 @@ namespace Sierra
         [[nodiscard]] id<MTLCommandQueue> GetMetalCommandQueue() const noexcept { return commandQueue; }
         [[nodiscard]] id<MTLSharedEvent> GetSemaphore() const noexcept { return semaphore; }
         [[nodiscard]] uint64 GetLastSemaphoreSignalValue() const; // As of the last commit
+
+        [[nodiscard]] MetalResourceTable& GetResourceTable() const noexcept { return *resourceTable; } // Bindless argument buffer every encoder binds, which resources write themselves to
 
         /* --- SETTER METHODS --- */
         void SetResourceName(const MTLResource* resource, std::string_view name) const noexcept;
@@ -106,6 +108,8 @@ namespace Sierra
         id<MTLSharedEvent> semaphore = nil;
         mutable uint64 lastSemaphoreSignalValue = 0;
         std::unique_ptr<std::mutex> commitMutex = std::make_unique<std::mutex>(); // Guards the last signal value (and is kept behind a pointer so that the device stays movable)
+
+        std::unique_ptr<MetalResourceTable> resourceTable = nullptr;
 
         // NOTE: These must match the argument buffer layout shaders are translated to Metal with (see SierraEngineEditor/src/Assets/Shaders/Compilers/SlangShaderCompiler.cpp)
         constexpr static uint32 RESOURCE_TABLE_UNIFORM_BUFFER_CAPACITY         = 8192;

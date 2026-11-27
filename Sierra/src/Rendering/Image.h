@@ -5,6 +5,7 @@
 #pragma once
 
 #include "RenderingResource.h"
+#include "ResourceID.h"
 
 namespace Sierra
 {
@@ -118,6 +119,8 @@ namespace Sierra
         ASTC_8x8_SRGB
     };
 
+    [[nodiscard]] SIERRA_API bool IsImageFormatDepth(ImageFormat format);
+
     /* --- CONVERSIONS --- */
     [[nodiscard]] SIERRA_API float32 ImageFormatToPixelMemorySize(ImageFormat format);
     [[nodiscard]] SIERRA_API uint8 ImageFormatToChannelCount(ImageFormat format);
@@ -189,6 +192,9 @@ namespace Sierra
         ImageMemoryLocation memoryLocation = ImageMemoryLocation::GPU;
     };
 
+    struct SampledImageID  final : ResourceID { };
+    struct StorageImageID  final : ResourceID { };
+
     class SIERRA_API Image : public virtual RenderingResource
     {
     public:
@@ -203,6 +209,9 @@ namespace Sierra
         [[nodiscard]] virtual uint32 GetLevelCount() const noexcept = 0;
         [[nodiscard]] virtual uint32 GetLayerCount() const noexcept = 0;
         [[nodiscard]] virtual ImageSampling GetSampling() const noexcept = 0;
+
+        [[nodiscard]] virtual SampledImageID GetSampledID() const noexcept = 0;
+        [[nodiscard]] virtual StorageImageID GetStorageID() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         Image(const Image&) = delete;

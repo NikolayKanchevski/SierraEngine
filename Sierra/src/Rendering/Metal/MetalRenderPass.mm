@@ -57,7 +57,8 @@ namespace Sierra
                 {
                     case RenderPassAttachmentType::Color:
                     {
-                        attachmentDescriptor = [[subpassDescriptor colorAttachments] objectAtIndexedSubscript: renderTarget];
+                        // NOTE: Color attachments are indexed by their order within the subpass (which is what fragment outputs and pipeline color formats use), and not by their index within the render pass
+                        attachmentDescriptor = [[subpassDescriptor colorAttachments] objectAtIndexedSubscript: subpass.colorFormats.size()];
                         subpass.colorFormats.emplace_back(attachment.format);
                         colorAttachmentCount++;
                         break;

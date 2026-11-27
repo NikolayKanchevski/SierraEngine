@@ -93,7 +93,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalSampler::MetalSampler(const MetalDevice& device, const SamplerCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Sampler(createInfo)
+        : MetalResource(createInfo.name), Sampler(createInfo), device(&device)
     {
         SR_THROW_IF(!device.IsSamplerAnisotropySupported(createInfo.anisotropy), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create sampler [{1}] with unsupported anisotropy - use Device::IsSamplerAnisotropySupported() to query support", device.GetName(), createInfo.name)));
 
@@ -120,6 +120,9 @@ namespace Sierra
         SR_THROW_IF(samplerState == nil, UnknownDeviceError(SR_FORMAT("Could not create sampler [{0}]", createInfo.name)));
 
         [samplerDescriptor release];
+
+        // Make sampler accessible from shaders
+        samplerID = device.GetResourceTable().AddSampler(samplerState);
     }
 
     /* --- GETTER METHODS --- */
@@ -133,6 +136,9 @@ namespace Sierra
 
     MetalSampler::~MetalSampler() noexcept
     {
+        // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
+        device->GetResourceTable().RemoveSampler(samplerID);
+
         [samplerState release];
     }
 

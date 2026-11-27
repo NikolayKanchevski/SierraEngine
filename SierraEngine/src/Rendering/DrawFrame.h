@@ -11,8 +11,6 @@ namespace SierraEngine
     {
         const Sierra::Device& device;
         Sierra::CommandBuffer& commandBuffer;
-
-        Sierra::ResourceTable& resourceTable;
         Sierra::DestructionScheduler& destructionScheduler;
     };
 

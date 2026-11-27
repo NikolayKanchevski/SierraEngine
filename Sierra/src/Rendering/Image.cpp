@@ -7,6 +7,11 @@
 namespace Sierra
 {
 
+    bool IsImageFormatDepth(const ImageFormat format)
+    {
+        return format == ImageFormat::D16_UNorm || format == ImageFormat::D32_Float;
+    }
+
     /* --- CONVERSIONS --- */
 
     float32 ImageFormatToChannelMemorySize(const ImageFormat format)

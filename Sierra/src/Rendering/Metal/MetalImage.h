@@ -52,6 +52,9 @@ namespace Sierra
         [[nodiscard]] uint32 GetLayerCount() const noexcept override { return layerCount; }
         [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
 
+        [[nodiscard]] SampledImageID GetSampledImageID() const noexcept override { return sampledImageID; }
+        [[nodiscard]] StorageImageID GetStorageImageID() const noexcept override { return storageImageID; }
+
         [[nodiscard]] id<MTLTexture> GetMetalTexture() const noexcept { return texture; }
 
         /* --- COPY SEMANTICS --- */
@@ -66,6 +69,8 @@ namespace Sierra
         ~MetalImage() noexcept override;
 
     private:
+        const MetalDevice* device = nullptr; // Of images created by it (and not by a swapchain)
+
         uint32 width = 0;
         uint32 height = 0;
         uint32 depth = 0;
@@ -77,6 +82,9 @@ namespace Sierra
 
         id<MTLTexture> texture = nil;
         bool swapchainImage = false;
+
+        SampledImageID sampledImageID = { };
+        StorageImageID storageImageID = { };
 
         friend class MetalSwapchain;
         struct SwapchainImageCreateInfo

@@ -13,12 +13,16 @@ namespace SierraEngine
     {
         std::string_view title = "Viewport";
         Viewport& viewport;
+        const DrawFrame& drawFrame;
         Sierra::TimeStep timeStep = { };
+
+        bool fullscreen = false;
     };
 
     namespace ViewportPanel
     {
-        void Draw(const ViewportPanelDrawInfo& drawInfo);
+        // Returns whether the viewport is to be fullscreen from the next frame on
+        [[nodiscard]] bool Draw(const ViewportPanelDrawInfo& drawInfo);
     }
 
 }

@@ -45,7 +45,7 @@
 #include "../../src/Rendering/RenderingInstance.h"
 #include "../../src/Rendering/RenderingResource.h"
 #include "../../src/Rendering/RenderPass.h"
-#include "../../src/Rendering/ResourceTable.h"
+#include "../../src/Rendering/ResourceID.h"
 #include "../../src/Rendering/Sampler.h"
 #include "../../src/Rendering/Shader.h"
 #include "../../src/Rendering/Swapchain.h"

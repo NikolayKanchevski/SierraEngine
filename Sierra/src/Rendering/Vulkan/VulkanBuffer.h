@@ -30,6 +30,9 @@ namespace Sierra
         [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] uint64 GetMemorySize() const noexcept override { return memorySize; }
 
+        [[nodiscard]] UniformBufferID GetUniformID() const noexcept override { return uniformID; }
+        [[nodiscard]] StorageBufferID GetStorageID() const noexcept override { return storageID; }
+
         [[nodiscard]] VkBuffer GetVulkanBuffer() const noexcept { return buffer; }
 
         /* --- COPY SEMANTICS --- */
@@ -52,6 +55,9 @@ namespace Sierra
 
         void* mappedMemory = nullptr;
         size memorySize = 0;
+
+        UniformBufferID uniformID = { };
+        StorageBufferID storageID = { };
 
     };
 

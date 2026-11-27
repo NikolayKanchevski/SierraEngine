@@ -7,11 +7,4 @@
 namespace SierraEngine
 {
 
-    /* --- CONSTRUCTORS --- */
-
-    AssetManager::AssetManager(const AssetManagerCreateInfo& createInfo) noexcept
-    {
-
-    }
-
 }

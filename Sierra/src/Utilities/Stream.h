@@ -27,14 +27,14 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual StreamResult Write(std::span<const uint8> memory);
         virtual StreamResult Read(std::span<uint8> outMemory);
+        [[nodiscard]] virtual StreamResult Write(std::span<const uint8> memory);
 
         [[nodiscard]] StreamResult ReadToEnd(std::vector<uint8>& outMemory);
         [[nodiscard]] StreamResult ReadAll(std::vector<uint8>& outMemory);
 
         template<typename T>
-        StreamResult ReadAs(T& outT)
+        StreamResult ReadAs(T& outValue)
         {
             std::vector<uint8> buffer = { };
             buffer.resize(sizeof(T));
@@ -42,7 +42,22 @@ namespace Sierra
             if (const StreamResult result = Read(buffer); result != StreamResult::Success)
                 return result;
 
-            outT = reinterpret_cast<const T&>(buffer.front());
+            outValue = reinterpret_cast<const T&>(buffer.front());
+            return StreamResult::Success;
+        }
+
+        [[nodiscard]] StreamResult Peek(std::span<uint8> outMemory);
+
+        template<typename T>
+        [[nodiscard]] StreamResult PeekAs(T& outValue)
+        {
+            std::vector<uint8> buffer = { };
+            buffer.resize(sizeof(T));
+
+            if (const StreamResult result = Peek(buffer); result != StreamResult::Success)
+                return result;
+
+            outValue = reinterpret_cast<const T&>(buffer.front());
             return StreamResult::Success;
         }
 

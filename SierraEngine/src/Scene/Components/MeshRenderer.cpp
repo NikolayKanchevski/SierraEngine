@@ -15,4 +15,21 @@ namespace SierraEngine
 
     }
 
+    /* --- SETTER METHODS --- */
+
+    void MeshRenderer::SetAlbedoColor(const ColorRGB givenAlbedoColor) noexcept
+    {
+        albedoColor = givenAlbedoColor;
+    }
+
+    void MeshRenderer::SetSpecularStrength(const float32 givenSpecularStrength) noexcept
+    {
+        specularStrength = givenSpecularStrength;
+    }
+
+    void MeshRenderer::SetShininess(const float32 givenShininess) noexcept
+    {
+        shininess = givenShininess;
+    }
+
 }

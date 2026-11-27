@@ -5,6 +5,7 @@
 #pragma once
 
 #include "RenderingResource.h"
+#include "ResourceID.h"
 
 namespace Sierra
 {
@@ -66,9 +67,14 @@ namespace Sierra
         SamplerBorderColor borderColor = SamplerBorderColor::Black;
     };
 
+    struct SamplerID final : ResourceID { };
+
     class SIERRA_API Sampler : public virtual RenderingResource
     {
     public:
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] virtual SamplerID GetID() const noexcept = 0;
+
         /* --- COPY SEMANTICS --- */
         Sampler(const Sampler&) = delete;
         Sampler& operator=(const Sampler&) = delete;

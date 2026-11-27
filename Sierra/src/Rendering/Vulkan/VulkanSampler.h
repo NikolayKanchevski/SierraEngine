@@ -28,6 +28,7 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
+        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
 
         [[nodiscard]] VkSampler GetVulkanSampler() const noexcept { return sampler; }
 
@@ -47,6 +48,7 @@ namespace Sierra
         const VulkanDevice* device = nullptr;
 
         VkSampler sampler = VK_NULL_HANDLE;
+        SamplerID samplerID = { };
 
     };
 

@@ -39,6 +39,9 @@ namespace Sierra
         [[nodiscard]] uint32 GetLayerCount() const noexcept override { return layerCount; }
         [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
 
+        [[nodiscard]] SampledImageID GetSampledID() const noexcept override { return sampledID; }
+        [[nodiscard]] StorageImageID GetStorageID() const noexcept override { return storageID; }
+
         [[nodiscard]] VkImage GetVulkanImage() const noexcept { return image; }
         [[nodiscard]] VkImageView GetVulkanImageView() const noexcept { return imageView; }
         [[nodiscard]] VkImageAspectFlags GetVulkanAspectFlags() const noexcept { return aspectFlags; }
@@ -75,6 +78,9 @@ namespace Sierra
 
         VkImageAspectFlags aspectFlags = 0;
         VmaAllocation allocation = nullptr;
+
+        SampledImageID sampledID = { };
+        StorageImageID storageID = { };
 
         friend class VulkanSwapchain;
         struct SwapchainImageCreateInfo

@@ -16,7 +16,7 @@ namespace SierraEngine
 
     void Transform::SetRotation(const Vector3 givenRotation) noexcept
     {
-        rotation = givenRotation;
+        rotation = glm::mod(givenRotation, 360.0f);
     }
 
     void Transform::SetScale(const Vector3 givenScale) noexcept

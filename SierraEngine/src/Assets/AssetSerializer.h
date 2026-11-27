@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "AssetID.h"
 #include "AssetHeader.h"
 
 namespace SierraEngine

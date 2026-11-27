@@ -1,0 +1,27 @@
+#!/bin/sh
+# Refuses to push commits whose submodules point at commits that are not on their remotes (ones made locally, for example), as nobody could check them out then, CI included
+# Enabled once per clone with: git config core.hooksPath .githooks
+
+UNPUBLISHED_SUBMODULES=$(
+    while read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
+        # Deleting a branch pushes no commits
+        case "$LOCAL_SHA" in *[!0]*) ;; *) continue ;; esac
+
+        git ls-tree -r "$LOCAL_SHA" | grep '^160000 ' | while read -r MODE TYPE SHA SUBMODULE_PATH; do
+            # Submodules which are not checked out cannot be verified (but then they have not been changed locally either)
+            [ -e "$SUBMODULE_PATH/.git" ] || continue
+
+            # A published commit is one which a remote branch or tag contains
+            if [ -z "$(git -C "$SUBMODULE_PATH" for-each-ref --count=1 --contains "$SHA" refs/remotes refs/tags 2>/dev/null)" ]; then
+                echo "    $SUBMODULE_PATH -> $SHA"
+            fi
+        done
+    done | sort -u
+)
+
+if [ -n "$UNPUBLISHED_SUBMODULES" ]; then
+    echo "Push refused, as these submodules point at commits which are not on their remotes:" >&2
+    echo "$UNPUBLISHED_SUBMODULES" >&2
+    echo "Check out a published commit within each (fetching first, if it is a new upstream one), then commit the submodules again" >&2
+    exit 1
+fi

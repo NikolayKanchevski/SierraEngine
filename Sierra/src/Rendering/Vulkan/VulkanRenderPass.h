@@ -31,6 +31,12 @@ namespace Sierra
         [[nodiscard]] bool HasDepthAttachment() const noexcept override { return hasDepthAttachment; }
 
         [[nodiscard]] VkRenderPass GetVulkanRenderPass() const noexcept { return renderPass; }
+        [[nodiscard]] bool WritesToDepthAttachment() const noexcept { return writesToDepthAttachment; }
+
+        [[nodiscard]] uint32 GetSubpassColorAttachmentCount(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].colorAttachmentCount; }
+        [[nodiscard]] bool SubpassHasDepthAttachment(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].hasDepthAttachment; }
+        [[nodiscard]] std::span<const uint32> GetSubpassInputs(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputs; }
+        [[nodiscard]] VkDescriptorSetLayout GetSubpassInputDescriptorSetLayout(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputDescriptorSetLayout; } // Null for subpasses without inputs
 
         /* --- COPY SEMANTICS --- */
         VulkanRenderPass(const VulkanRenderPass&) = delete;
@@ -52,6 +58,17 @@ namespace Sierra
 
         uint32 colorAttachmentCount = 0;
         bool hasDepthAttachment = false;
+        bool writesToDepthAttachment = false;
+
+        struct Subpass
+        {
+            uint32 colorAttachmentCount = 0;
+            bool hasDepthAttachment = false;
+
+            std::vector<uint32> inputs = { };
+            VkDescriptorSetLayout inputDescriptorSetLayout = VK_NULL_HANDLE;
+        };
+        std::vector<Subpass> subpasses = { };
 
     };
 

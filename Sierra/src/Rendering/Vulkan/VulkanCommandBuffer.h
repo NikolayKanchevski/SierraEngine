@@ -12,6 +12,7 @@
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanComputePipeline.h"
 #include "VulkanRenderPass.h"
+#include "VulkanFramebuffer.h"
 #include "VulkanResourceTable.h"
 #include "VulkanBuffer.h"
 #include "VulkanImage.h"
@@ -43,7 +44,6 @@ namespace Sierra
         void CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo) override;
         void GenerateMipMapsForImage(const Image& image) override;
 
-        void BindResourceTable(const ResourceTable& resourceTable) override;
         void PushConstants(std::span<const uint8> buffer) override;
 
         void BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
@@ -109,10 +109,10 @@ namespace Sierra
         bool timestampRegionStarted = false; // Whether the start of the current region has been written, which happens right before the first pass within it
         std::vector<std::string> timestampRegionNames = { }; // Of every region begun within the current recording, the [i]-th one using queries [2i] and [2i + 1]
         std::vector<TimestampRegion> timestampRegions = { };
-        const VulkanResourceTable* currentResourceTable = nullptr;
 
         uint32 currentSubpass = 0;
         const VulkanRenderPass* currentRenderPass = nullptr;
+        const VulkanFramebuffer* currentFramebuffer = nullptr;
 
         const VulkanGraphicsPipeline* currentGraphicsPipeline = nullptr;
         const VulkanComputePipeline* currentComputePipeline = nullptr;

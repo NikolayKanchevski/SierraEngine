@@ -6,6 +6,7 @@
 
 #include "EntityID.h"
 #include "Component.h"
+#include "../Rendering/ArenaAllocator.h"
 
 namespace SierraEngine
 {
@@ -13,6 +14,7 @@ namespace SierraEngine
     struct SceneCreateInfo
     {
         std::string_view name = "Scene";
+        const Sierra::Device& device;
     };
 
     class SIERRA_ENGINE_API Scene final
@@ -26,8 +28,10 @@ namespace SierraEngine
         explicit Scene(const SceneCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
+        void Update();
+
         [[nodiscard]] EntityID CreateEntity(std::string_view tag = "Entity");
-        void DestroyEntity(EntityID entityID);
+        bool DestroyEntity(EntityID entityID);
 
         template<ComponentType Component, typename... Args>
         Component& AddEntityComponent(const EntityID entityID, Args&&... args)
@@ -66,14 +70,16 @@ namespace SierraEngine
         }
 
         /* --- SETTER METHODS --- */
-        void SetEntityParent(EntityID entityID, EntityID parentID) noexcept;
-        void RemoveEntityParent(EntityID entityID) noexcept;
+        bool SetEntityParent(EntityID entityID, EntityID parentID) noexcept;
+        bool RemoveEntityParent(EntityID entityID) noexcept;
 
-        void AddEntityChild(EntityID entityID, EntityID childID) noexcept;
-        void RemoveEntityChild(EntityID entityID, EntityID childID) noexcept;
+        bool AddEntityChild(EntityID entityID, EntityID childID) noexcept;
+        bool RemoveEntityChild(EntityID entityID, EntityID childID) noexcept;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept { return name; }
+        [[nodiscard]] ArenaAllocator& GetArenaAllocator() noexcept { return arenaAllocator; }
+        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const noexcept { return arenaAllocator; }
 
         [[nodiscard]] bool EntityExists(EntityID entityID) const noexcept;
         [[nodiscard]] uint32 GetEntityCount() const noexcept { return entityCount; }
@@ -119,6 +125,7 @@ namespace SierraEngine
         uint32 entityCount = 0;
         entt::registry registry = { };
 
+        ArenaAllocator arenaAllocator;
         std::vector<EntityID> rootEntities;
 
     };

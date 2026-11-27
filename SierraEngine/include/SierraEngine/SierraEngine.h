@@ -13,8 +13,9 @@
 #include "../../src/Rendering/ArenaAllocator.h"
 #include "../../src/Rendering/DrawFrame.h"
 #include "../../src/Rendering/Mesh.h"
+#include "../../src/Rendering/MeshPrimitives.h"
 #include "../../src/Rendering/MeshView.h"
-#include "../../src/Rendering/SceneRenderer.h"
+#include "../../src/Rendering/Renderer.h"
 #include "../../src/Rendering/RenderingContext.h"
 #include "../../src/Rendering/Vertex.h"
 
@@ -56,7 +57,10 @@
 #include "../../src/Scene/Scene.h"
 
 #include "../../src/Scene/Components/Camera.h"
+#include "../../src/Scene/Components/DirectionalLight.h"
 #include "../../src/Scene/Components/MeshRenderer.h"
+#include "../../src/Scene/Components/PointLight.h"
 #include "../../src/Scene/Components/Relationship.h"
 #include "../../src/Scene/Components/Tag.h"
 #include "../../src/Scene/Components/Transform.h"
+#include "../../src/Scene/Components/WorldTransform.h"

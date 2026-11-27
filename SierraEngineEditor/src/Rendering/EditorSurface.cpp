@@ -34,7 +34,6 @@ namespace SierraEngine
         {
             return ImGuiRenderer({
                 .device = drawFrame.device,
-                .resourceTable = drawFrame.resourceTable,
                 .concurrentFrameCount = swapchain.GetConcurrentFrameCount(),
                 .format = swapchain.GetCurrentImage().GetFormat(),
                 .fontCreateInfos = {{
@@ -59,7 +58,6 @@ namespace SierraEngine
             .name = "Editor render pass",
             .attachments = {{
                 Sierra::RenderPassAttachment {
-                    .type = Sierra::RenderPassAttachmentType::Color,
                     .format = swapchain->GetCurrentImage().GetFormat(),
                     .loadOperation = Sierra::RenderPassAttachmentLoadOperation::Clear,
                     .storeOperation = Sierra::RenderPassAttachmentStoreOperation::Store
@@ -103,21 +101,9 @@ namespace SierraEngine
             const uint32 index = viewportIndex++;
             if (viewport.IsHidden()) return;
 
-            const SceneRenderInfo renderInfo
-            {
-                .renderTarget = viewport.GetRenderTarget(),
-                .width = viewport.GetWidth(),
-                .height = viewport.GetHeight(),
-                .scene = editor.GetScene(),
-                .camera = viewport.GetCamera(),
-                .eye = viewport.GetTransform()
-            };
-
             drawFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
-            const Sierra::Image& image = viewport.GetRenderer().Render(drawFrame, renderInfo);
+            viewport.Render(drawFrame, editor.GetScene());
             drawFrame.commandBuffer.EndTimestampRegion();
-
-            drawFrame.resourceTable.UpdateSampledImage(viewport.GetImageID(), image);
         });
 
         drawFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::ColorWrite });

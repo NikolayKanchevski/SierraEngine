@@ -80,13 +80,13 @@ namespace Sierra
         switch (imageCommandUsage)
         {
             case ImageCommandUsage::None:              return VK_ACCESS_NONE;
-            case ImageCommandUsage::MemoryRead:        return VK_ACCESS_MEMORY_READ_BIT;
+            case ImageCommandUsage::MemoryRead:        return VK_ACCESS_TRANSFER_READ_BIT;
             case ImageCommandUsage::ColorRead:         return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
             case ImageCommandUsage::DepthRead:         return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
             case ImageCommandUsage::GraphicsRead:
             case ImageCommandUsage::ComputeRead:       return VK_ACCESS_SHADER_READ_BIT;
 
-            case ImageCommandUsage::MemoryWrite:       return VK_ACCESS_MEMORY_WRITE_BIT;
+            case ImageCommandUsage::MemoryWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
             case ImageCommandUsage::ColorWrite:        return VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
             case ImageCommandUsage::DepthWrite:        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
             case ImageCommandUsage::GraphicsWrite:
@@ -220,8 +220,6 @@ namespace Sierra
         // End command buffer
         const VkResult result = queue->GetDevice().GetFunctionTable().vkEndCommandBuffer(commandBuffer);
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not end command buffer [{0}]", GetName()));
-
-        currentResourceTable = nullptr;
 
         currentVertexBuffer = nullptr;
         currentIndexBuffer = nullptr;
@@ -419,18 +417,6 @@ namespace Sierra
         operations |= QueueOperations::Transfer;
     }
 
-    void VulkanCommandBuffer::BindResourceTable(const ResourceTable& resourceTable)
-    {
-        SR_THROW_IF(resourceTable.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot bind resource table [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", resourceTable.GetName(), GetName())));
-        const VulkanResourceTable& vulkanResourceTable = static_cast<const VulkanResourceTable&>(resourceTable);
-
-        CommandBuffer::BindResourceTable(vulkanResourceTable);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot bind resource table [{0}], as current render pass [{1}] has not been ended, and resource table binding must be done prior to beginning a render pass", vulkanResourceTable.GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot bind resource table [{0}], as current compute pipeline [{1}] has not been ended, and resource table binding must be done prior to beginning a compute pipeline", vulkanResourceTable.GetName(), currentComputePipeline->GetName())));
-
-        currentResourceTable = &vulkanResourceTable;
-    }
-
     void VulkanCommandBuffer::PushConstants(std::span<const uint8> buffer)
     {
         CommandBuffer::PushConstants(buffer);
@@ -512,6 +498,7 @@ namespace Sierra
 
         currentSubpass = 0;
         currentRenderPass = &vulkanRenderPass;
+        currentFramebuffer = &vulkanFramebuffer;
 
         operations |= QueueOperations::Graphics;
     }
@@ -534,6 +521,7 @@ namespace Sierra
         queue->GetDevice().GetFunctionTable().vkCmdEndRenderPass(commandBuffer);
 
         currentRenderPass = nullptr;
+        currentFramebuffer = nullptr;
         currentSubpass = 0;
     }
 
@@ -546,10 +534,16 @@ namespace Sierra
         SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as no render pass has been begun", vulkanGraphicsPipeline.GetName(), GetName())));
         SR_THROW_IF(currentGraphicsPipeline != nullptr && currentGraphicsPipeline != &vulkanGraphicsPipeline, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as current graphics pipeline [{2}] has not been ended", vulkanGraphicsPipeline.GetName(), GetName(), currentGraphicsPipeline->GetName())));
 
-        if (currentResourceTable != nullptr)
+        // Every resource accessible from shaders lives in the resource table of the device, so it is always bound
+        VkDescriptorSet descriptorSet = queue->GetDevice().GetResourceTable().GetDescriptorSet();
+        queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
+
+        // Inputs of the current subpass are read through the framebuffer's set for it
+        if (vulkanGraphicsPipeline.ReadsSubpassInputs())
         {
-            VkDescriptorSet descriptorSet = currentResourceTable->GetDescriptorSet();
-            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
+            VkDescriptorSet inputDescriptorSet = currentFramebuffer->GetSubpassInputDescriptorSet(currentSubpass);
+            SR_THROW_IF(inputDescriptorSet == VK_NULL_HANDLE, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as it reads inputs, while current subpass [{2}] of render pass [{3}] has none", vulkanGraphicsPipeline.GetName(), GetName(), currentSubpass, currentRenderPass->GetName())));
+            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), VulkanDevice::INPUT_ATTACHMENT_SET, 1, &inputDescriptorSet, 0, nullptr);
         }
 
         queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipeline());
@@ -646,11 +640,9 @@ namespace Sierra
         SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and compute pipelines can only be begun outside of render passes", vulkanComputePipeline.GetName(), GetName(), currentRenderPass->GetName())));
         SR_THROW_IF(currentComputePipeline != nullptr && currentComputePipeline != &vulkanComputePipeline, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended", vulkanComputePipeline.GetName(), GetName(), currentComputePipeline->GetName())));
 
-        if (currentResourceTable != nullptr)
-        {
-            VkDescriptorSet descriptorSet = currentResourceTable->GetDescriptorSet();
-            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, vulkanComputePipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
-        }
+        // Every resource accessible from shaders lives in the resource table of the device, so it is always bound
+        VkDescriptorSet descriptorSet = queue->GetDevice().GetResourceTable().GetDescriptorSet();
+        queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, vulkanComputePipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
 
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, vulkanComputePipeline.GetVulkanPipeline());

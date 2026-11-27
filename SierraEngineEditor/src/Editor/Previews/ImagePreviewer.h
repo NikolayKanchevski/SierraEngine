@@ -14,8 +14,7 @@ namespace SierraEngine
 
     struct ImagePreview
     {
-        Sierra::SampledImageID ID = { };
-        std::unique_ptr<Sierra::Image> image = nullptr;
+        std::unique_ptr<Sierra::Image> image = nullptr; // Drawn through its sampled image index
     };
 
     namespace ImagePreviewer

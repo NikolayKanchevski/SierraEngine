@@ -11,6 +11,7 @@
 
 #include "VulkanInstance.h"
 #include "VulkanDeviceFunctionTable.h"
+#include "VulkanResourceTable.h"
 
 namespace Sierra
 {
@@ -54,7 +55,6 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<ComputePipeline> CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const override;
 
-        [[nodiscard]] std::unique_ptr<ResourceTable> CreateResourceTable(const ResourceTableCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<Queue> CreateQueue(const QueueCreateInfo& createInfo) const override;
         [[nodiscard]] std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const override;
 
@@ -89,6 +89,7 @@ namespace Sierra
         [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every family, as of the last submission to it
 
         [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout() const noexcept { return descriptorSetLayout; }
+        [[nodiscard]] VulkanResourceTable& GetResourceTable() const noexcept { return *resourceTable; } // Bindless descriptor set every command buffer binds, which resources write themselves to
         [[nodiscard]] VkPipelineLayout GetPipelineLayout(const uint16 pushConstantSize) const { return pipelineLayouts[pushConstantSize / 4]; }
 
         [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const noexcept;
@@ -109,6 +110,9 @@ namespace Sierra
         constexpr static uint32 BINDLESS_SAMPLED_IMAGE_BINDING          = 2;
         constexpr static uint32 BINDLESS_STORAGE_IMAGE_BINDING          = 3;
         constexpr static uint32 BINDLESS_SAMPLER_BINDING                = 4;
+
+        constexpr static uint32 BINDLESS_SET                            = 0;
+        constexpr static uint32 INPUT_ATTACHMENT_SET                    = 1;
 
         constexpr static uint32 MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE  = 8192;
         constexpr static uint32 MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE  = 8192;
@@ -162,6 +166,7 @@ namespace Sierra
 
         VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
         std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / 4 + 1> pipelineLayouts = { };
+        std::unique_ptr<VulkanResourceTable> resourceTable = nullptr;
 
         template<typename T>
         struct DestructionQueueEntry

@@ -8,7 +8,6 @@
 #include "Buffer.h"
 #include "RenderPass.h"
 #include "Framebuffer.h"
-#include "ResourceTable.h"
 #include "ComputePipeline.h"
 #include "GraphicsPipeline.h"
 #include "RenderingResource.h"
@@ -109,7 +108,6 @@ namespace Sierra
         virtual void CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo);
         virtual void GenerateMipMapsForImage(const Image& image);
 
-        virtual void BindResourceTable(const ResourceTable& resourceTable);
         virtual void PushConstants(std::span<const uint8> buffer);
 
         template<typename T>

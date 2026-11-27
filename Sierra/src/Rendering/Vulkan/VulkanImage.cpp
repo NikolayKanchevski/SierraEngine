@@ -310,10 +310,14 @@ namespace Sierra
         // Set object names
         device->SetResourceName(image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
         device->SetResourceName(imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
+
+        // Make image accessible from shaders, for whichever of its usages they can access it with
+        if (createInfo.usage & ImageUsage::Sample) sampledID = device->GetResourceTable().AddSampledImage(imageView);
+        if (createInfo.usage & ImageUsage::Storage) storageID = device->GetResourceTable().AddStorageImage(imageView);
     }
 
     VulkanImage::VulkanImage(const VulkanDevice& givenDevice, const SwapchainImageCreateInfo& createInfo)
-        : name(createInfo.name), Image({ .name = createInfo.name, .width = createInfo.width, .height = createInfo.height, .format = SwapchainVkFormatToImageFormat(createInfo.format), .usage = ImageUsage::SourceMemory | ImageUsage::ColorAttachment, .memoryLocation = ImageMemoryLocation::GPU }), device(&givenDevice),
+        : Image({ .name = createInfo.name, .width = createInfo.width, .height = createInfo.height, .format = SwapchainVkFormatToImageFormat(createInfo.format), .usage = ImageUsage::SourceMemory | ImageUsage::ColorAttachment, .memoryLocation = ImageMemoryLocation::GPU }), name(createInfo.name), device(&givenDevice),
           width(createInfo.width), height(createInfo.height), format(SwapchainVkFormatToImageFormat(createInfo.format)),
           image(createInfo.image), aspectFlags(VK_IMAGE_ASPECT_COLOR_BIT), swapchainImage(true)
     {
@@ -355,6 +359,10 @@ namespace Sierra
 
     VulkanImage::~VulkanImage() noexcept
     {
+        // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
+        device->GetResourceTable().RemoveSampledImage(sampledID);
+        device->GetResourceTable().RemoveStorageImage(storageID);
+
         device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), imageView, nullptr);
         if (!swapchainImage) vmaDestroyImage(device->GetVulkanMemoryAllocator(), image, allocation);
     }

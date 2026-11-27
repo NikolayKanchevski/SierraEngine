@@ -4,10 +4,7 @@
 
 #include "MetalResourceTable.h"
 
-#include "MetalBuffer.h"
-#include "MetalImage.h"
-#include "MetalSampler.h"
-
+#include "MetalDevice.h"
 #include "../DeviceErrors.h"
 
 namespace Sierra
@@ -15,10 +12,10 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalResourceTable::MetalResourceTable(const MetalDevice& device, const ResourceTableCreateInfo& createInfo)
-        : MetalResource(createInfo.name), ResourceTable(createInfo)
+    MetalResourceTable::MetalResourceTable(const MetalDevice& givenDevice)
+        : device(&givenDevice)
     {
-        SR_THROW_IF(device.GetMetalDevice().argumentBuffersSupport != MTLArgumentBuffersTier2, UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create resource table [{1}]", device.GetName(), GetName())));
+        SR_THROW_IF(device->GetMetalDevice().argumentBuffersSupport != MTLArgumentBuffersTier2, UnsupportedFeatureError(SR_FORMAT("Cannot create resource table of device [{0}], as it does not support tier 2 argument buffers", device->GetName())));
 
         // Set up argument descriptors
         constexpr uint32 ARGUMENT_BUFFER_INDEX_COUNT = 5;
@@ -57,13 +54,13 @@ namespace Sierra
         [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setArrayLength: SAMPLER_CAPACITY];
 
         // Create encoder
-        argumentEncoder = [device.GetMetalDevice() newArgumentEncoderWithArguments: argumentDescriptors];
-        device.SetResourceName(argumentEncoder, SR_FORMAT("Argument encoder of resource table [{0}]", GetName()));
+        argumentEncoder = [device->GetMetalDevice() newArgumentEncoderWithArguments: argumentDescriptors];
+        device->SetResourceName(argumentEncoder, SR_FORMAT("Argument encoder of resource table of device [{0}]", device->GetName()));
 
         // Create argument buffer
-        argumentBuffer = [device.GetMetalDevice() newBufferWithLength: [argumentEncoder encodedLength] options: MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
-        SR_THROW_IF(argumentBuffer == nil, UnknownDeviceError(SR_FORMAT("Could not create resource table [{0}], as creation of argument buffer failed", GetName())));
-        device.SetResourceName(argumentBuffer, SR_FORMAT("Argument buffer of resource table [{0}]", GetName()));
+        argumentBuffer = [device->GetMetalDevice() newBufferWithLength: [argumentEncoder encodedLength] options: MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
+        SR_THROW_IF(argumentBuffer == nil, UnknownDeviceError(SR_FORMAT("Could not create resource table of device [{0}], as creation of argument buffer failed", device->GetName())));
+        device->SetResourceName(argumentBuffer, SR_FORMAT("Argument buffer of resource table of device [{0}]", device->GetName()));
 
         // Assign argument buffer
         [argumentEncoder setArgumentBuffer: argumentBuffer offset: 0];
@@ -71,139 +68,151 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    UniformBufferID MetalResourceTable::ReserveUniformBuffer()
+    UniformBufferID MetalResourceTable::AddUniformBuffer(const id<MTLBuffer> buffer)
     {
-        return uniformBuffers.AddItem();
-    }
+        const std::lock_guard lock(mutex);
 
-    void MetalResourceTable::UpdateUniformBuffer(const UniformBufferID ID, const Buffer& buffer, const uint64 offset, const uint64 memorySize)
-    {
-        ResourceTable::UpdateUniformBuffer(ID, buffer, offset, memorySize);
-
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind uniform buffer [{0}] to resource table [{1}], as its backend type differs from [RenderingBackendType::Metal]", buffer.GetName(), GetName())));
-        const MetalBuffer& metalBuffer = static_cast<const MetalBuffer&>(buffer);
-
-        [argumentEncoder setBuffer: metalBuffer.GetMetalBuffer() offset: offset atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
-        *uniformBuffers.GetItem(ID) = metalBuffer.GetMetalBuffer();
-    }
-
-    bool MetalResourceTable::FreeUniformBuffer(const UniformBufferID ID)
-    {
-        if (uniformBuffers.RemoveItem(ID))
+        const UniformBufferID ID = uniformBuffers.AddItem(buffer);
+        if (ID.GetValue() >= UNIFORM_BUFFER_CAPACITY)
         {
-            [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
-            return true;
+            uniformBuffers.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add uniform buffer to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), UNIFORM_BUFFER_CAPACITY)));
+            return { };
         }
 
-        return false;
+        [argumentEncoder setBuffer: buffer offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
+        return ID;
     }
 
-    StorageBufferID MetalResourceTable::ReserveStorageBuffer()
+    StorageBufferID MetalResourceTable::AddStorageBuffer(const id<MTLBuffer> buffer)
     {
-        return storageBuffers.AddItem();
-    }
+        const std::lock_guard lock(mutex);
 
-    void MetalResourceTable::UpdateStorageBuffer(const StorageBufferID ID, const Buffer& buffer, const uint64 offset, const uint64 memorySize)
-    {
-        ResourceTable::UpdateStorageBuffer(ID, buffer, offset, memorySize);
-
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind storage buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", buffer.GetName(), GetName())));
-        const MetalBuffer& metalBuffer = static_cast<const MetalBuffer&>(buffer);
-
-        [argumentEncoder setBuffer: metalBuffer.GetMetalBuffer() offset: offset atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
-        *storageBuffers.GetItem(ID) = metalBuffer.GetMetalBuffer();
-    }
-
-    bool MetalResourceTable::FreeStorageBuffer(const StorageBufferID ID)
-    {
-        if (storageBuffers.RemoveItem(ID))
+        const StorageBufferID ID = storageBuffers.AddItem(buffer);
+        if (ID.GetValue() >= STORAGE_BUFFER_CAPACITY)
         {
-            [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
-            return true;
+            storageBuffers.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add storage buffer to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), STORAGE_BUFFER_CAPACITY)));
+            return { };
         }
 
-        return false;
+        [argumentEncoder setBuffer: buffer offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
+        return ID;
     }
 
-    SampledImageID MetalResourceTable::ReserveSampledImage()
+    SampledImageID MetalResourceTable::AddSampledImage(const id<MTLTexture> texture)
     {
-        return sampledImages.AddItem();
-    }
+        const std::lock_guard lock(mutex);
 
-    void MetalResourceTable::UpdateSampledImage(const SampledImageID ID, const Image& image)
-    {
-        ResourceTable::UpdateSampledImage(ID, image);
-
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind sampled image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", image.GetName(), GetName())));
-        const MetalImage& metalImage = static_cast<const MetalImage&>(image);
-
-        [argumentEncoder setTexture: metalImage.GetMetalTexture() atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
-        *sampledImages.GetItem(ID) = metalImage.GetMetalTexture();
-    }
-
-    bool MetalResourceTable::FreeSampledImage(const SampledImageID ID)
-    {
-        if (sampledImages.RemoveItem(ID))
+        const SampledImageID ID = sampledImages.AddItem(texture);
+        if (ID.GetValue() >= SAMPLED_IMAGE_CAPACITY)
         {
-            [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
-            return true;
+            sampledImages.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add sampled image to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), SAMPLED_IMAGE_CAPACITY)));
+            return { };
         }
 
-        return false;
+        [argumentEncoder setTexture: texture atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
+        return ID;
     }
 
-    StorageImageID MetalResourceTable::ReserveStorageImage()
+    StorageImageID MetalResourceTable::AddStorageImage(const id<MTLTexture> texture)
     {
-        return storageImages.AddItem();
-    }
+        const std::lock_guard lock(mutex);
 
-    void MetalResourceTable::UpdateStorageImage(const StorageImageID ID, const Image& image)
-    {
-        ResourceTable::UpdateStorageImage(ID, image);
-
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind storage image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", image.GetName(), GetName())));
-        const MetalImage& metalImage = static_cast<const MetalImage&>(image);
-
-        [argumentEncoder setTexture: metalImage.GetMetalTexture() atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
-        *storageImages.GetItem(ID) = metalImage.GetMetalTexture();
-    }
-
-    bool MetalResourceTable::FreeStorageImage(const StorageImageID ID)
-    {
-        if (storageImages.RemoveItem(ID))
+        const StorageImageID ID = storageImages.AddItem(texture);
+        if (ID.GetValue() >= STORAGE_IMAGE_CAPACITY)
         {
-            [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
-            return true;
+            storageImages.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add storage image to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), STORAGE_IMAGE_CAPACITY)));
+            return { };
         }
 
-        return false;
+        [argumentEncoder setTexture: texture atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
+        return ID;
     }
 
-    SamplerID MetalResourceTable::ReserveSampler()
+    SamplerID MetalResourceTable::AddSampler(const id<MTLSamplerState> samplerState)
     {
-        return samplers.AddItem();
-    }
+        const std::lock_guard lock(mutex);
 
-    void MetalResourceTable::UpdateSampler(const SamplerID ID, const Sampler& sampler)
-    {
-        ResourceTable::UpdateSampler(ID, sampler);
-
-        SR_THROW_IF(sampler.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind sampler [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", sampler.GetName(), GetName())));
-        const MetalSampler& metalSampler = static_cast<const MetalSampler&>(sampler);
-
-        [argumentEncoder setSamplerState: metalSampler.GetSamplerState() atIndex: SAMPLER_INDEX + ID.GetValue()];
-        // NOTE: Sampler states do not derive from MTLResource, so we do not need to add them to bound resource map
-    }
-
-    bool MetalResourceTable::FreeSampler(const SamplerID ID)
-    {
-        if (samplers.RemoveItem(ID))
+        const SamplerID ID = samplers.AddItem();
+        if (ID.GetValue() >= SAMPLER_CAPACITY)
         {
-            [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + ID.GetValue()];
-            return true;
+            samplers.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add sampler to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), SAMPLER_CAPACITY)));
+            return { };
         }
 
-        return false;
+        [argumentEncoder setSamplerState: samplerState atIndex: SAMPLER_INDEX + ID.GetValue()];
+        return ID;
+    }
+
+    // NOTE: Resources are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be cleared, and reused, right away
+
+    void MetalResourceTable::RemoveUniformBuffer(const UniformBufferID ID) noexcept
+    {
+        if (!ID.HasValue()) return;
+
+        const std::lock_guard lock(mutex);
+        if (uniformBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
+    }
+
+    void MetalResourceTable::RemoveStorageBuffer(const StorageBufferID ID) noexcept
+    {
+        if (!ID.HasValue()) return;
+
+        const std::lock_guard lock(mutex);
+        if (storageBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
+    }
+
+    void MetalResourceTable::RemoveSampledImage(const SampledImageID ID) noexcept
+    {
+        if (!ID.HasValue()) return;
+
+        const std::lock_guard lock(mutex);
+        if (sampledImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
+    }
+
+    void MetalResourceTable::RemoveStorageImage(const StorageImageID ID) noexcept
+    {
+        if (!ID.HasValue()) return;
+
+        const std::lock_guard lock(mutex);
+        if (storageImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
+    }
+
+    void MetalResourceTable::RemoveSampler(const SamplerID ID) noexcept
+    {
+        if (!ID.HasValue()) return;
+
+        const std::lock_guard lock(mutex);
+        if (samplers.RemoveItem(ID)) [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + ID.GetValue()];
+    }
+
+    void MetalResourceTable::BindToRenderEncoder(const id<MTLRenderCommandEncoder> renderEncoder) const
+    {
+        [renderEncoder setVertexBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
+        [renderEncoder setFragmentBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
+
+        // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
+        const std::lock_guard lock(mutex);
+        uniformBuffers.ForEach([renderEncoder](const id<MTLBuffer> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
+        storageBuffers.ForEach([renderEncoder](const id<MTLBuffer> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
+        sampledImages.ForEach([renderEncoder](const id<MTLTexture> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
+        storageImages.ForEach([renderEncoder](const id<MTLTexture> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
+    }
+
+    void MetalResourceTable::BindToComputeEncoder(const id<MTLComputeCommandEncoder> computeEncoder) const
+    {
+        [computeEncoder setBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
+
+        // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
+        const std::lock_guard lock(mutex);
+        uniformBuffers.ForEach([computeEncoder](const id<MTLBuffer> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead]; });
+        storageBuffers.ForEach([computeEncoder](const id<MTLBuffer> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
+        sampledImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead]; });
+        storageImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
     }
 
     /* --- DESTRUCTOR --- */

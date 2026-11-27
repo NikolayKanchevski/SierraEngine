@@ -34,6 +34,8 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override;
+        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
+
         [[nodiscard]] id<MTLSamplerState> GetSamplerState() const noexcept { return samplerState; }
 
         /* --- COPY SEMANTICS --- */
@@ -48,7 +50,9 @@ namespace Sierra
         ~MetalSampler() noexcept override;
 
     private:
+        const MetalDevice* device = nullptr;
         id<MTLSamplerState> samplerState = nil;
+        SamplerID samplerID = { };
 
     };
 

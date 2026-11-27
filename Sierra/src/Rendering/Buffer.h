@@ -5,6 +5,7 @@
 #pragma once
 
 #include "RenderingResource.h"
+#include "ResourceID.h"
 
 namespace Sierra
 {
@@ -35,6 +36,9 @@ namespace Sierra
         BufferMemoryLocation memoryLocation = BufferMemoryLocation::GPU;
     };
 
+    struct UniformBufferID final : ResourceID { };
+    struct StorageBufferID final : ResourceID { };
+
     class SIERRA_API Buffer : public virtual RenderingResource
     {
     public:
@@ -49,6 +53,9 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual uint64 GetMemorySize() const noexcept = 0;
+
+        [[nodiscard]] virtual UniformBufferID GetUniformID() const noexcept = 0;
+        [[nodiscard]] virtual StorageBufferID GetStorageID() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         Buffer(const Buffer&) = delete;

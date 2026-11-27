@@ -102,8 +102,6 @@ namespace Sierra
             currentBlitEncoder = nil;
         }
 
-        currentResourceTable = nullptr;
-
         initialVertexBufferOffset = 0;
         currentVertexBuffer = nullptr;
 
@@ -201,18 +199,6 @@ namespace Sierra
         UpdateBlitEncoder();
         [currentBlitEncoder optimizeContentsForGPUAccess: metalImage.GetMetalTexture()];
         [currentBlitEncoder generateMipmapsForTexture: metalImage.GetMetalTexture()];
-    }
-
-    void MetalCommandBuffer::BindResourceTable(const ResourceTable& resourceTable)
-    {
-        SR_THROW_IF(resourceTable.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind resource table [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", resourceTable.GetName(), GetName())));
-        const MetalResourceTable& metalResourceTable = static_cast<const MetalResourceTable&>(resourceTable);
-
-        CommandBuffer::BindResourceTable(metalResourceTable);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot bind resource table [{0}], as current render pass [{1}] has not been ended, and resource table binding must be done prior to beginning a render pass", metalResourceTable.GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot bind resource table [{0}], as current compute pipeline [{1}] has not been ended, and resource table binding must be done prior to beginning a compute pipeline", metalResourceTable.GetName(), currentComputePipeline->GetName())));
-
-        currentResourceTable = &metalResourceTable;
     }
 
     void MetalCommandBuffer::PushConstants(std::span<const uint8> buffer)
@@ -330,17 +316,8 @@ namespace Sierra
         // Set scissor
         [currentRenderEncoder setScissorRect: scissor];
 
-        // Bind bindless argument buffer
-        if (currentResourceTable != nullptr)
-        {
-            [currentRenderEncoder setVertexBuffer: currentResourceTable->GetMetalArgumentBuffer() offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
-            [currentRenderEncoder setFragmentBuffer: currentResourceTable->GetMetalArgumentBuffer() offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
-
-            currentResourceTable->GetUniformBuffers().ForEach([this](const id<MTLBuffer> resource) -> void { if (resource == nil) { return; } [currentRenderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; }); // TODO:
-            currentResourceTable->GetStorageBuffers().ForEach([this](const id<MTLBuffer> resource) -> void { if (resource == nil) { return; } [currentRenderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-            currentResourceTable->GetSampledImages().ForEach([this](const id<MTLTexture> resource) -> void { if (resource == nil) { return; } [currentRenderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-            currentResourceTable->GetStorageImages().ForEach([this](const id<MTLTexture> resource) -> void { if (resource == nil) { return; } [currentRenderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-        }
+        // Bind bindless argument buffer (every resource accessible from shaders lives in the one of the device, so it is always bound)
+        queue->GetDevice().GetResourceTable().BindToRenderEncoder(currentRenderEncoder);
 
         // Re-bind assigned vertex buffer
         [currentRenderEncoder setVertexBuffer: currentVertexBuffer->GetMetalBuffer() offset: initialVertexBufferOffset atIndex: MetalDevice::VERTEX_BUFFER_INDEX];
@@ -471,16 +448,8 @@ namespace Sierra
         [currentComputeEncoder setComputePipelineState: metalComputePipeline.GetComputePipelineState()];
         currentComputePipeline = &metalComputePipeline;
 
-        // Bind bindless argument buffer
-        if (currentResourceTable != nullptr)
-        {
-            [currentComputeEncoder setBuffer: currentResourceTable->GetMetalArgumentBuffer() offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
-
-            currentResourceTable->GetUniformBuffers().ForEach([this](const id<MTLBuffer> resource) -> void { [currentComputeEncoder useResource: resource usage: MTLResourceUsageRead]; });
-            currentResourceTable->GetStorageBuffers().ForEach([this](const id<MTLBuffer> resource) -> void { [currentComputeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
-            currentResourceTable->GetSampledImages().ForEach([this](const id<MTLTexture> resource) -> void { [currentComputeEncoder useResource: resource usage: MTLResourceUsageRead]; });
-            currentResourceTable->GetStorageImages().ForEach([this](const id<MTLTexture> resource) -> void { [currentComputeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
-        }
+        // Bind bindless argument buffer (every resource accessible from shaders lives in the one of the device, so it is always bound)
+        queue->GetDevice().GetResourceTable().BindToComputeEncoder(currentComputeEncoder);
     }
 
     void MetalCommandBuffer::EndComputePipeline()

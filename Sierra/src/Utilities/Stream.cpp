@@ -20,15 +20,6 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult Stream::Write(std::span<const uint8> memory)
-    {
-        // NOTE: Unlike reads, writes are allowed to go past the end, as that is how streams grow
-        if (GetAccess() == StreamAccess::ReadOnly)
-            return StreamResult::InvalidAccess;
-
-        return StreamResult::Success;
-    }
-
     StreamResult Stream::ReadToEnd(std::vector<uint8>& outMemory)
     {
         outMemory.resize(GetSize() - GetOffset());
@@ -42,6 +33,26 @@ namespace Sierra
 
         outMemory.resize(GetSize());
         return Read(outMemory);
+    }
+
+    StreamResult Stream::Peek(const std::span<uint8> outMemory)
+    {
+        if (const StreamResult result = Read(outMemory); result != StreamResult::Success)
+            return result;
+
+        if (const StreamResult result = SetOffset(GetOffset() - outMemory.size()); result != StreamResult::Success)
+            return result;
+
+        return StreamResult::Success;
+    }
+
+    StreamResult Stream::Write(const std::span<const uint8> memory)
+    {
+        // NOTE: Unlike reads, writes are allowed to go past the end, as that is how streams grow
+        if (GetAccess() == StreamAccess::ReadOnly)
+            return StreamResult::InvalidAccess;
+
+        return StreamResult::Success;
     }
 
     /* --- SETTER METHODS --- */

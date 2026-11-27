@@ -3,10 +3,12 @@ target_sources(SierraEngine PRIVATE
     ArenaAllocator.cpp
     DrawFrame.h
     Mesh.h
+    MeshPrimitives.cpp
+    MeshPrimitives.h
     MeshView.h
+    Renderer.cpp
+    Renderer.h
     RenderingContext.cpp
     RenderingContext.h
-    SceneRenderer.cpp
-    SceneRenderer.h
     Vertex.h
 )

@@ -4,51 +4,38 @@
 
 #pragma once
 
-#include "../ResourceTable.h"
-#include "VulkanResource.h"
-
-#include "VulkanDevice.h"
+#include "../Buffer.h"
+#include "../Image.h"
+#include "../Sampler.h"
+#include "VulkanDeviceFunctionTable.h"
+#include "../../Core/HandleManager.hpp"
 
 namespace Sierra
 {
 
-    class SIERRA_API VulkanResourceTable final : public ResourceTable, public VulkanResource
+    class VulkanDevice;
+
+    // Bindless descriptor set of a device, which resources accessible from shaders write themselves to once created, and remove themselves from once destroyed (see ResourceID.h)
+    class SIERRA_API VulkanResourceTable final
     {
     public:
         /* --- CONSTRUCTORS --- */
-        VulkanResourceTable(const VulkanDevice& device, const ResourceTableCreateInfo& createInfo);
+        explicit VulkanResourceTable(const VulkanDevice& device);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] UniformBufferID ReserveUniformBuffer() override;
-        void UpdateUniformBuffer(UniformBufferID ID, const Buffer& buffer, uint64 offset, uint64 memorySize) override;
-        bool FreeUniformBuffer(UniformBufferID ID) override;
+        [[nodiscard]] UniformBufferID AddUniformBuffer(VkBuffer buffer, uint64 memorySize);
+        [[nodiscard]] StorageBufferID AddStorageBuffer(VkBuffer buffer, uint64 memorySize);
+        [[nodiscard]] SampledImageID AddSampledImage(VkImageView imageView);
+        [[nodiscard]] StorageImageID AddStorageImage(VkImageView imageView);
+        [[nodiscard]] SamplerID AddSampler(VkSampler sampler);
 
-        [[nodiscard]] StorageBufferID ReserveStorageBuffer() override;
-        void UpdateStorageBuffer(StorageBufferID ID, const Buffer& buffer, uint64 offset, uint64 memorySize) override;
-        bool FreeStorageBuffer(StorageBufferID ID) override;
-
-        [[nodiscard]] SampledImageID ReserveSampledImage() override;
-        void UpdateSampledImage(SampledImageID ID, const Image& image) override;
-        bool FreeSampledImage(SampledImageID ID) override;
-
-        [[nodiscard]] StorageImageID ReserveStorageImage() override;
-        void UpdateStorageImage(StorageImageID ID, const Image& image) override;
-        bool FreeStorageImage(StorageImageID ID) override;
-
-        [[nodiscard]] SamplerID ReserveSampler() override;
-        void UpdateSampler(SamplerID ID, const Sampler& sampler) override;
-        bool FreeSampler(SamplerID ID) override;
+        void RemoveUniformBuffer(UniformBufferID ID) noexcept;
+        void RemoveStorageBuffer(StorageBufferID ID) noexcept;
+        void RemoveSampledImage(SampledImageID ID) noexcept;
+        void RemoveStorageImage(StorageImageID ID) noexcept;
+        void RemoveSampler(SamplerID ID) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-
-        [[nodiscard]] uint32 GetUniformBufferCapacity() const noexcept override;
-        [[nodiscard]] uint32 GetStorageBufferCapacity() const noexcept override;
-
-        [[nodiscard]] uint32 GetSampledImageCapacity() const noexcept override;
-        [[nodiscard]] uint32 GetStorageImageCapacity() const noexcept override;
-        [[nodiscard]] uint32 GetSamplerCapacity() const noexcept override;
-
         [[nodiscard]] VkDescriptorSet GetDescriptorSet() const noexcept { return descriptorSet; }
 
         /* --- COPY SEMANTICS --- */
@@ -56,24 +43,39 @@ namespace Sierra
         VulkanResourceTable& operator=(const VulkanResourceTable&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        VulkanResourceTable(VulkanResourceTable&&) noexcept = default;
-        VulkanResourceTable& operator=(VulkanResourceTable&&) noexcept = default;
+        VulkanResourceTable(VulkanResourceTable&&) = delete;
+        VulkanResourceTable& operator=(VulkanResourceTable&&) = delete;
 
         /* --- DESTRUCTOR --- */
-        ~VulkanResourceTable() noexcept override;
+        ~VulkanResourceTable() noexcept;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
 
+        uint64 maxUniformBufferRange = 0;
+        uint64 maxStorageBufferRange = 0;
+
+        uint32 uniformBufferCapacity = 0;
+        uint32 storageBufferCapacity = 0;
+        uint32 sampledImageCapacity = 0;
+        uint32 storageImageCapacity = 0;
+        uint32 samplerCapacity = 0;
+
+        std::mutex mutex = { };
         HandleManager<UniformBufferID> uniformBuffers = { };
         HandleManager<StorageBufferID> storageBuffers = { };
         HandleManager<SampledImageID> sampledImages = { };
         HandleManager<StorageImageID> storageImages = { };
         HandleManager<SamplerID> samplers = { };
+
+        template<ResourceIDType ID>
+        [[nodiscard]] ID Add(HandleManager<ID>& IDs, uint32 capacity, uint32 binding, VkDescriptorType descriptorType, const VkDescriptorImageInfo* imageInfo, const VkDescriptorBufferInfo* bufferInfo);
+
+        template<ResourceIDType ID>
+        void Remove(HandleManager<ID>& IDs, ID resourceID) noexcept;
 
     };
 

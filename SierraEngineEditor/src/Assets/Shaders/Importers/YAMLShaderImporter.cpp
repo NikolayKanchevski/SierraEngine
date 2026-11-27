@@ -89,7 +89,12 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        if (header.signature != GetSignature())
+        if (header.signature.type != TYPE_SIGNATURE)
+        {
+            return std::nullopt;
+        }
+
+        if (header.signature.format != FORMAT_SIGNATURE)
         {
             APP_WARNING("Cannot YAML import shader, as it was not serialized with YAML");
             return std::nullopt;

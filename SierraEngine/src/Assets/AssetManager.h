@@ -8,15 +8,12 @@
 
 #include "Textures/TextureImporter.h"
 #include "Materials/MaterialImporter.h"
+#include "Models/ModelImporter.h"
+#include "Shaders/ShaderImporter.h"
 #include "../Rendering/RenderingContext.h"
 
 namespace SierraEngine
 {
-
-    struct AssetManagerCreateInfo
-    {
-
-    };
 
     class SIERRA_ENGINE_API AssetManager
     {
@@ -28,8 +25,10 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         virtual void Update(const DrawFrame& drawFrame) = 0;
 
-        virtual void ImportTexture(const ImportedTexture& importedTexture) = 0;
-        virtual void ImportMaterial(const ImportedMaterial& importedMaterial) = 0;
+        [[nodiscard]] virtual bool ImportTexture(ImportedTexture&& texture) = 0;
+        [[nodiscard]] virtual bool ImportMaterial(ImportedMaterial&& material) = 0;
+        [[nodiscard]] virtual bool ImportModel(ImportedModel&& model) = 0;
+        [[nodiscard]] virtual bool ImportShader(ImportedShader&& shader) = 0;
 
         /* --- COPY SEMANTICS --- */
         AssetManager(const AssetManager&) = delete;
@@ -40,7 +39,7 @@ namespace SierraEngine
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit AssetManager(const AssetManagerCreateInfo& createInfo) noexcept;
+        AssetManager() noexcept = default;
 
         /* --- MOVE SEMANTICS --- */
         AssetManager(AssetManager&&) noexcept = default;

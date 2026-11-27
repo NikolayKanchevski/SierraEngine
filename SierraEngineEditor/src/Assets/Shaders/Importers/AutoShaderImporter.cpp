@@ -6,7 +6,7 @@
 
 #include "YAMLShaderImporter.h"
 
-#define TRY_IMPORTER(TYPE) if (const TYPE importer = TYPE(); signature == importer.GetSignature()) return importer.Import(importInfo);
+#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) return TYPE().Import(importInfo);
 
 namespace SierraEngine
 {
@@ -22,6 +22,7 @@ namespace SierraEngine
         }
 
         const AssetSignature& signature = reinterpret_cast<const AssetSignature&>(*importInfo.serializedShader.blob.data());
+        if (signature.type != ShaderImporter::TYPE_SIGNATURE) return std::nullopt;
 
         TRY_IMPORTER(YAMLShaderImporter);
 

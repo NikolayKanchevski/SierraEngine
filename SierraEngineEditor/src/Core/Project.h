@@ -20,8 +20,8 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] const Sierra::Path& GetDirectoryPath() const noexcept { return directoryPath; }
-        [[nodiscard]] Sierra::Path GetAssetPath() const noexcept { return directoryPath / "Assets"; }
-        [[nodiscard]] Sierra::Path GetDataPath() const noexcept { return directoryPath / "Data"; }
+        [[nodiscard]] Sierra::Path GetAssetDirectoryPath() const noexcept { return directoryPath / "Assets"; }
+        [[nodiscard]] Sierra::Path GetDataDirectoryPath() const noexcept { return directoryPath / "Data"; }
 
         /* --- COPY SEMANTICS --- */
         Project(const Project&) = delete;

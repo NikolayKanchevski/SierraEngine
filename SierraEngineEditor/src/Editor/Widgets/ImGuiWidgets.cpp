@@ -27,9 +27,22 @@ namespace SierraEngine
             }
             else
             {
+
+                // TODO:
                 ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
+
                 std::string filePathString = value;
-                ImGuiWidgets::TextInput(label, filePathString, { .width = filePathWidth });
+                // ImGuiWidgets::TextInput(label, filePathString, { .width = filePathWidth });
+
+                const float childHeight = ImGui::GetTextLineHeight() + ImGui::GetStyle().WindowPadding.y * 2.0f + ImGui::GetStyle().ScrollbarSize / 2.0f;
+                ImGui::BeginChild("##FilePathInputScroll", ImVec2(filePathWidth, childHeight), false, ImGuiWindowFlags_HorizontalScrollbar);
+                ImGui::Text("%s", filePathString.c_str());
+                if (ImGui::IsWindowAppearing())
+                {
+                    ImGui::SetScrollHereX(1.0f);
+                }
+                ImGui::EndChild();
+
                 ImGui::PopItemFlag();
                 ImGui::SetNextItemWidth(filePathWidth);
                 ImGui::SameLine();
@@ -174,11 +187,11 @@ namespace SierraEngine
         }
 
         const std::optional<Sierra::Path> filePath = platformContext.OpenPathSaveDialog({
-                                                                                                .message = inputInfo.message,
-                                                                                                .buttonText = inputInfo.buttonText,
-                                                                                                .directoryPath = inputInfo.directoryPath,
-                                                                                                .allowedFileExtensions = inputInfo.allowedFileExtensions
-                                                                                        });
+            .message = inputInfo.message,
+            .buttonText = inputInfo.buttonText,
+            .directoryPath = inputInfo.directoryPath,
+            .allowedFileExtensions = inputInfo.allowedFileExtensions
+        });
 
         if (!filePath.has_value())
         {

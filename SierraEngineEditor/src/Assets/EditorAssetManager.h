@@ -5,7 +5,6 @@
 #pragma once
 
 #include "../Core/ApplicationFrame.h"
-#include "Shaders/Compilers/SlangShaderCompiler.h"
 
 namespace SierraEngine
 {
@@ -14,12 +13,6 @@ namespace SierraEngine
     {
         const Sierra::Device& device;
         const Sierra::FileManager& fileManager;
-    };
-
-    struct BuiltInShaderLoadInfo
-    {
-        std::string_view name; // Name of the shader asset within the Resources folder
-        const Sierra::Path& sourceFilePath; // Source to compile the shader from, if it exists (what it includes is looked up relative to it)
     };
 
     class EditorAssetManager final : public AssetManager
@@ -31,14 +24,20 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         void Update(const DrawFrame& drawFrame) override;
 
-        void LoadProjectAssets(const ApplicationFrame& applicationFrame);
-        [[nodiscard]] std::optional<ShaderID> LoadBuiltInShader(const BuiltInShaderLoadInfo& loadInfo);
+        [[nodiscard]] bool ImportTexture(const Sierra::Path& filePath);
+        [[nodiscard]] bool ImportTexture(ImportedTexture&& texture) override;
 
-        void ImportTexture(const ImportedTexture& importedTexture) override;
-        void ImportMaterial(const ImportedMaterial& importedMaterial) override;
+        [[nodiscard]] bool ImportMaterial(const Sierra::Path& filePath);
+        [[nodiscard]] bool ImportMaterial(ImportedMaterial&& material) override;
+
+        [[nodiscard]] bool ImportModel(const Sierra::Path& filePath);
+        [[nodiscard]] bool ImportModel(ImportedModel&& model) override;
+
+        [[nodiscard]] bool ImportShader(const Sierra::Path& filePath);
+        [[nodiscard]] bool ImportShader(ImportedShader&& shader) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Sierra::Shader* GetShader(ShaderID ID, std::string_view entryPointName) const noexcept;
+        [[nodiscard]] const Sierra::Shader* GetShader(ShaderID ID, Sierra::ShaderType entryPointType) const noexcept;
 
         /* --- COPY SEMANTICS --- */
         EditorAssetManager(const EditorAssetManager &) = delete;
@@ -55,25 +54,25 @@ namespace SierraEngine
         const Sierra::Device* device = nullptr;
         const Sierra::FileManager* fileManager = nullptr;
 
-        struct ShaderEntryPointObject
+        std::unordered_map<TextureID::ValueType, ImportedTexture> textures = { };
+        std::unordered_map<MaterialID::ValueType, ImportedMaterial> materials = { };
+        std::unordered_map<ModelID::ValueType, ImportedModel> models = { };
+
+        struct ShaderEntryPointCache
         {
-            std::string name = { };
+            Sierra::ShaderType type = Sierra::ShaderType::Undefined;
             std::unique_ptr<Sierra::Shader> shader = nullptr;
         };
 
-        struct LoadedShader
+        struct ShaderCache
         {
-            std::string name = { };
-            Sierra::Path sourceFilePath = { };
-            Sierra::Path assetFilePath = { };
-            std::vector<ShaderEntryPointObject> entryPoints = { };
+            AssetMetadata metadata = { };
+            std::vector<ShaderEntryPointCache> entryPoints = { };
         };
+        std::unordered_map<ShaderID::ValueType, ShaderCache> shaders = { };
 
-        std::unordered_map<ShaderID::ValueType, LoadedShader> shaders = { };
-        std::unique_ptr<SlangShaderCompiler> shaderCompiler = nullptr;
+        [[nodiscard]] bool ReadAsset(const Sierra::Path& assetFilePath, AssetHeader& outHeader, SerializedAsset& outAsset) const;
 
-        [[nodiscard]] std::optional<ImportedShader> ImportShaderFiles(const Sierra::Path& assetFilePath) const;
-        void CreateShaderEntryPoints(LoadedShader& shader, const ImportedShader& importedShader) const;
 
     };
 }

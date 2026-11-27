@@ -54,11 +54,6 @@ namespace Sierra
         
     }
 
-    void CommandBuffer::BindResourceTable(const ResourceTable& resourceTable)
-    {
-
-    }
-
     void CommandBuffer::PushConstants(std::span<const uint8> buffer)
     {
 

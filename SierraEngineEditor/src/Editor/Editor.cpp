@@ -16,8 +16,8 @@ namespace SierraEngine
     /* --- CONSTRUCTORS --- */
 
     Editor::Editor(const ApplicationFrame& applicationFrame, const EditorCreateInfo& createInfo)
-        : scene({ .name = "Scene" }),
-          assetBrowserPanel(applicationFrame, { .rootDirectoryPath = applicationFrame.project.GetAssetPath() }),
+        : scene({ .name = "Scene", .device = createInfo.device }),
+          assetBrowserPanel(applicationFrame, { .rootDirectoryPath = applicationFrame.project.GetAssetDirectoryPath() }),
           logPanel({ .logger = Sierra::Logger::GetApplicationLogger() })
     {
         style = EditorThemeToImGuiStyle(createInfo.theme);
@@ -38,49 +38,68 @@ namespace SierraEngine
         const EditorFrame editorFrame = Bind();
         const ImGuiID dockID = DrawDockSpace(applicationFrame, editorFrame);
 
-        ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-        hierarchyPanel.Draw(scene);
-
-        ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-        PropertiesPanel::Draw({ .scene = scene, .selectedEntity = hierarchyPanel.GeSelectedEntity() });
-
-        if (refreshAssetBrowserPanel)
+        // A fullscreen viewport covers the whole window, so no other panel is drawn
+        const bool viewportFullscreen = fullscreenViewportIndex.has_value();
+        if (!viewportFullscreen)
         {
-            assetBrowserPanel.Refresh(applicationFrame);
-            refreshAssetBrowserPanel = false;
+            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            hierarchyPanel.Draw(scene);
+
+            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            PropertiesPanel::Draw({ .scene = scene, .selectedEntity = hierarchyPanel.GeSelectedEntity() });
+
+            if (refreshAssetBrowserPanel)
+            {
+                assetBrowserPanel.Refresh(applicationFrame);
+                refreshAssetBrowserPanel = false;
+            }
+
+            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            assetBrowserPanel.Draw(applicationFrame, editorFrame);
+
+            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            logPanel.Draw();
         }
 
-        ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-        assetBrowserPanel.Draw(applicationFrame, editorFrame);
-
-        ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-        logPanel.Draw();
-
         uint32 i = 0;
-        viewports.ForEach([dockID, &i, &applicationFrame](Viewport& viewport) -> void
+        std::optional<uint32> nextFullscreenViewportIndex = fullscreenViewportIndex;
+        viewports.ForEach([this, dockID, viewportFullscreen, &i, &nextFullscreenViewportIndex, &applicationFrame, &drawFrame](Viewport& viewport) -> void
         {
-            const std::string title = SR_FORMAT("Viewport [{0}]", i);
+            const uint32 index = i++;
+            const bool fullscreen = fullscreenViewportIndex == index;
+            if (viewportFullscreen && !fullscreen)
+            {
+                viewport.Hide();
+                return;
+            }
+
+            const std::string title = SR_FORMAT("Viewport [{0}]", index);
             const ViewportPanelDrawInfo drawInfo
             {
                 .title = title,
                 .viewport = viewport,
-                .timeStep = applicationFrame.timeStep
+                .drawFrame = drawFrame,
+                .timeStep = applicationFrame.timeStep,
+                .fullscreen = fullscreen
             };
 
-            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-            ViewportPanel::Draw(drawInfo);
-            i++;
+            if (!fullscreen) ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            if (ViewportPanel::Draw(drawInfo) != fullscreen) nextFullscreenViewportIndex = !fullscreen ? std::optional(index) : std::nullopt;
         });
+        fullscreenViewportIndex = nextFullscreenViewportIndex;
 
-        // GPU time is that of every pass measured within the command buffer, the last time it finished executing (none are, on backends which cannot measure them)
-        std::optional<Sierra::TimeStep> drawTime = std::nullopt;
-        for (const Sierra::TimestampRegion& timestampRegion : drawFrame.commandBuffer.GetTimestampRegions())
+        if (!viewportFullscreen)
         {
-            drawTime = drawTime.value_or(Sierra::TimeStep()) + timestampRegion.duration;
-        }
+            // GPU time is that of every pass measured within the command buffer, the last time it finished executing (none are, on backends which cannot measure them)
+            std::optional<Sierra::TimeStep> drawTime = std::nullopt;
+            for (const Sierra::TimestampRegion& timestampRegion : drawFrame.commandBuffer.GetTimestampRegions())
+            {
+                drawTime = drawTime.value_or(Sierra::TimeStep()) + timestampRegion.duration;
+            }
 
-        ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-        frameInfoPanel.Draw({ .frameTime = applicationFrame.timeStep, .drawTime = drawTime });
+            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+            frameInfoPanel.Draw({ .frameTime = applicationFrame.timeStep, .drawTime = drawTime });
+        }
 
         modalManager.Draw(applicationFrame, drawFrame);
     }
@@ -95,8 +114,15 @@ namespace SierraEngine
         viewports.ForEach(Predicate);
     }
 
-    bool Editor::DestroyViewport(const ViewportID ID)
+    bool Editor::DestroyViewport(const DrawFrame& drawFrame, const ViewportID ID)
     {
+        Viewport* viewport = viewports.GetItem(ID);
+        if (viewport == nullptr) return false;
+
+        viewport->DestroyRenderTarget(drawFrame);
+
+        // Indices of the viewports after it shift down, so the fullscreen one would change
+        fullscreenViewportIndex = std::nullopt;
         return viewports.RemoveItem(ID);
     }
 
@@ -113,6 +139,13 @@ namespace SierraEngine
     ImGuiID Editor::DrawDockSpace(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame) const
     {
         const ImGuiID dockID = ImGui::GetID("Dockspace");
+
+        // Under a fullscreen viewport, the dock space (along with the menu bar above it) is only kept alive, so panels docked into it stay where they are
+        if (fullscreenViewportIndex.has_value())
+        {
+            ImGui::DockSpace(dockID, { 0.0f, 0.0f }, ImGuiDockNodeFlags_KeepAliveOnly);
+            return dockID;
+        }
 
         const ImGuiViewport* viewport = ImGui::GetMainViewport();
         ImGui::SetNextWindowViewport(viewport->ID);

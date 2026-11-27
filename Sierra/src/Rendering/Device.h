@@ -14,7 +14,6 @@
 #include "Swapchain.h"
 #include "RenderPass.h"
 #include "Framebuffer.h"
-#include "ResourceTable.h"
 #include "ComputePipeline.h"
 #include "../Core/Version.h"
 #include "GraphicsPipeline.h"
@@ -70,7 +69,6 @@ namespace Sierra
         [[nodiscard]] virtual std::unique_ptr<GraphicsPipeline> CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo) const = 0;
         [[nodiscard]] virtual std::unique_ptr<ComputePipeline> CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const = 0;
 
-        [[nodiscard]] virtual std::unique_ptr<ResourceTable> CreateResourceTable(const ResourceTableCreateInfo& createInfo) const = 0;
         [[nodiscard]] virtual std::unique_ptr<Queue> CreateQueue(const QueueCreateInfo& createInfo) const = 0;
         [[nodiscard]] virtual std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const = 0;
 

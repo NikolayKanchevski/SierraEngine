@@ -4,9 +4,7 @@
 
 #include "VulkanResourceTable.h"
 
-#include "VulkanBuffer.h"
-#include "VulkanImage.h"
-#include "VulkanSampler.h"
+#include "VulkanDevice.h"
 #include "VulkanErrorHandler.h"
 
 namespace Sierra
@@ -14,45 +12,53 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanResourceTable::VulkanResourceTable(const VulkanDevice& givenDevice, const ResourceTableCreateInfo& createInfo)
-        : ResourceTable(createInfo), name(createInfo.name), device(&givenDevice)
+    VulkanResourceTable::VulkanResourceTable(const VulkanDevice& givenDevice)
+        : device(&givenDevice)
     {
-        SR_THROW_IF(!device->IsExtensionLoaded(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Cannot create resource table [{0}] from device [{1}]", createInfo.name, device->GetName())));
+        SR_THROW_IF(!device->IsExtensionLoaded(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Cannot create resource table of device [{0}], as it does not support descriptor indexing", device->GetName())));
 
-        // Retrieve descriptor indexing properties
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
+        const VkPhysicalDeviceProperties2 physicalDeviceProperties = device->GetPhysicalDeviceProperties2();
+        maxUniformBufferRange = physicalDeviceProperties.properties.limits.maxUniformBufferRange;
+        maxStorageBufferRange = physicalDeviceProperties.properties.limits.maxStorageBufferRange;
+
+        // NOTE: Must match the descriptor counts of the descriptor set layout of the device
+        const DeviceLimits limits = device->GetLimits();
+        uniformBufferCapacity = limits.resourceTableUniformBufferCapacity;
+        storageBufferCapacity = limits.resourceTableStorageBufferCapacity;
+        sampledImageCapacity = limits.resourceTableSampledImageCapacity;
+        storageImageCapacity = limits.resourceTableStorageImageCapacity;
+        samplerCapacity = limits.resourceTableSamplerCapacity;
 
         // Set up pool sizes
         const std::array poolSizes
         {
             VkDescriptorPoolSize {
                 .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-                .descriptorCount = GetUniformBufferCapacity(),
+                .descriptorCount = uniformBufferCapacity
             },
             VkDescriptorPoolSize {
                 .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                .descriptorCount = GetStorageBufferCapacity(),
+                .descriptorCount = storageBufferCapacity
             },
             VkDescriptorPoolSize {
                 .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-                .descriptorCount = GetSampledImageCapacity(),
+                .descriptorCount = sampledImageCapacity
             },
             VkDescriptorPoolSize {
                 .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-                .descriptorCount = GetStorageImageCapacity(),
+                .descriptorCount = storageImageCapacity
             },
             VkDescriptorPoolSize {
                 .type = VK_DESCRIPTOR_TYPE_SAMPLER,
-                .descriptorCount = GetSamplerCapacity(),
+                .descriptorCount = samplerCapacity
             }
         };
 
-        // Set up pool create info
+        // Set up pool create info (descriptors are written whenever resources are created, which happens while command buffers using the set are being recorded, or are executing)
         const VkDescriptorPoolCreateInfo descriptorPoolCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-            .flags = SR_PLATFORM_APPLE * VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT,
+            .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT,
             .maxSets = 1,
             .poolSizeCount = poolSizes.size(),
             .pPoolSizes = poolSizes.data()
@@ -60,8 +66,8 @@ namespace Sierra
 
         // Create descriptor pool
         VkResult result = device->GetFunctionTable().vkCreateDescriptorPool(device->GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &descriptorPool);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table [{0}], as creation of descriptor pool failed", createInfo.name));
-        device->SetResourceName(descriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Descriptor pool of resource table [{0}]", createInfo.name));
+        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as creation of descriptor pool failed", device->GetName()));
+        device->SetResourceName(descriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Descriptor pool of resource table of device [{0}]", device->GetName()));
 
         // Set up set allocate info
         VkDescriptorSetLayout descriptorSetLayout = device->GetDescriptorSetLayout();
@@ -75,258 +81,145 @@ namespace Sierra
 
         // Allocate descriptor set
         result = device->GetFunctionTable().vkAllocateDescriptorSets(device->GetVulkanDevice(), &descriptorSetAllocateInfo, &descriptorSet);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table [{0}], as creation of descriptor set failed", createInfo.name));
-        device->SetResourceName(descriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Descriptor set of resource table [{0}]", createInfo.name));
+        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as allocation of descriptor set failed", device->GetName()));
+        device->SetResourceName(descriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Descriptor set of resource table of device [{0}]", device->GetName()));
     }
 
-    UniformBufferID VulkanResourceTable::ReserveUniformBuffer()
+    /* --- POLLING METHODS --- */
+
+    UniformBufferID VulkanResourceTable::AddUniformBuffer(const VkBuffer buffer, const uint64 memorySize)
     {
-        return uniformBuffers.AddItem();
-    }
-
-    void VulkanResourceTable::UpdateUniformBuffer(const UniformBufferID ID, const Buffer& buffer, uint64 const offset, const uint64 memorySize)
-    {
-        ResourceTable::UpdateUniformBuffer(ID, buffer, offset, memorySize);
-
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot update uniform buffer [{0}] to resource table [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", buffer.GetName(), GetName())));
-        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
-
-        // Set up buffer info
+        // NOTE: Shaders can only see as much of a uniform buffer as the device allows to be bound at once
         const VkDescriptorBufferInfo bufferInfo
         {
-            .buffer = vulkanBuffer.GetVulkanBuffer(),
-            .offset = offset,
-            .range = memorySize
+            .buffer = buffer,
+            .offset = 0,
+            .range = glm::min(memorySize, maxUniformBufferRange)
         };
 
-        // Set up write info
-        const VkWriteDescriptorSet writeDescriptorSet
-        {
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = descriptorSet,
-            .dstBinding = VulkanDevice::BINDLESS_UNIFORM_BUFFER_BINDING,
-            .dstArrayElement = ID.GetValue(),
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-            .pBufferInfo = &bufferInfo
-        };
-
-        // Update descriptor set
-        device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        return Add(uniformBuffers, uniformBufferCapacity, VulkanDevice::BINDLESS_UNIFORM_BUFFER_BINDING, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, nullptr, &bufferInfo);
     }
 
-    bool VulkanResourceTable::FreeUniformBuffer(const UniformBufferID ID)
+    StorageBufferID VulkanResourceTable::AddStorageBuffer(const VkBuffer buffer, const uint64 memorySize)
     {
-        return uniformBuffers.RemoveItem(ID);
-    }
-
-    StorageBufferID VulkanResourceTable::ReserveStorageBuffer()
-    {
-        return storageBuffers.AddItem();
-    }
-
-    void VulkanResourceTable::UpdateStorageBuffer(const StorageBufferID ID, const Buffer& buffer, uint64 const offset, const uint64 memorySize)
-    {
-        ResourceTable::UpdateStorageBuffer(ID, buffer, offset, memorySize);
-
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot update storage buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", buffer.GetName(), GetName())));
-        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
-
-        // Set up buffer info
         const VkDescriptorBufferInfo bufferInfo
         {
-            .buffer = vulkanBuffer.GetVulkanBuffer(),
-            .offset = offset,
-            .range = memorySize != 0 ? memorySize : buffer.GetMemorySize()
+            .buffer = buffer,
+            .offset = 0,
+            .range = glm::min(memorySize, maxStorageBufferRange)
         };
 
-        // Set up write info
-        const VkWriteDescriptorSet writeDescriptorSet
-        {
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = descriptorSet,
-            .dstBinding = VulkanDevice::BINDLESS_STORAGE_BUFFER_BINDING,
-            .dstArrayElement = ID.GetValue(),
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-            .pBufferInfo = &bufferInfo
-        };
-
-        // Update descriptor set
-        device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        return Add(storageBuffers, storageBufferCapacity, VulkanDevice::BINDLESS_STORAGE_BUFFER_BINDING, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &bufferInfo);
     }
 
-    bool VulkanResourceTable::FreeStorageBuffer(const StorageBufferID ID)
+    SampledImageID VulkanResourceTable::AddSampledImage(const VkImageView imageView)
     {
-        return storageBuffers.RemoveItem(ID);
-    }
-
-    SampledImageID VulkanResourceTable::ReserveSampledImage()
-    {
-        return sampledImages.AddItem();
-    }
-
-    void VulkanResourceTable::UpdateSampledImage(const SampledImageID ID, const Image& image)
-    {
-        ResourceTable::UpdateSampledImage(ID, image);
-
-        SR_THROW_IF(GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot update sampled image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", image.GetName(), GetName())));;
-        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
-
-        // Set up image info
         const VkDescriptorImageInfo imageInfo
         {
             .sampler = VK_NULL_HANDLE,
-            .imageView = vulkanImage.GetVulkanImageView(),
+            .imageView = imageView,
             .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
         };
 
-        // Set up write info
-        const VkWriteDescriptorSet writeDescriptorSet
-        {
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = descriptorSet,
-            .dstBinding = VulkanDevice::BINDLESS_SAMPLED_IMAGE_BINDING,
-            .dstArrayElement = ID.GetValue(),
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-            .pImageInfo = &imageInfo
-        };
-
-        // Update descriptor set
-        device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        return Add(sampledImages, sampledImageCapacity, VulkanDevice::BINDLESS_SAMPLED_IMAGE_BINDING, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, &imageInfo, nullptr);
     }
 
-    bool VulkanResourceTable::FreeSampledImage(const SampledImageID ID)
+    StorageImageID VulkanResourceTable::AddStorageImage(const VkImageView imageView)
     {
-        return sampledImages.RemoveItem(ID);
-    }
-
-    StorageImageID VulkanResourceTable::ReserveStorageImage()
-    {
-        return storageImages.AddItem();
-    }
-
-    void VulkanResourceTable::UpdateStorageImage(const StorageImageID ID, const Image& image)
-    {
-        ResourceTable::UpdateStorageImage(ID, image);
-
-        SR_THROW_IF(GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot update storage image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", image.GetName(), GetName())));;
-        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
-
-        // Set up image info
         const VkDescriptorImageInfo imageInfo
         {
             .sampler = VK_NULL_HANDLE,
-            .imageView = vulkanImage.GetVulkanImageView(),
+            .imageView = imageView,
             .imageLayout = VK_IMAGE_LAYOUT_GENERAL
         };
 
-        // Set up write info
-        const VkWriteDescriptorSet writeDescriptorSet
-        {
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = descriptorSet,
-            .dstBinding = VulkanDevice::BINDLESS_STORAGE_IMAGE_BINDING,
-            .dstArrayElement = ID.GetValue(),
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-            .pImageInfo = &imageInfo
-        };
-
-        // Update descriptor set
-        device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        return Add(storageImages, storageImageCapacity, VulkanDevice::BINDLESS_STORAGE_IMAGE_BINDING, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &imageInfo, nullptr);
     }
 
-    bool VulkanResourceTable::FreeStorageImage(const StorageImageID ID)
+    SamplerID VulkanResourceTable::AddSampler(const VkSampler sampler)
     {
-        return storageImages.RemoveItem(ID);
-    }
-
-    SamplerID VulkanResourceTable::ReserveSampler()
-    {
-        return samplers.AddItem();
-    }
-
-    void VulkanResourceTable::UpdateSampler(const SamplerID ID, const Sampler& sampler)
-    {
-        ResourceTable::UpdateSampler(ID, sampler);
-
-        SR_THROW_IF(GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot update sampler [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", sampler.GetName(), GetName())));;
-        const VulkanSampler& vulkanSampler = static_cast<const VulkanSampler&>(sampler);
-
-        // Set up image info
         const VkDescriptorImageInfo imageInfo
         {
-            .sampler = vulkanSampler.GetVulkanSampler(),
+            .sampler = sampler,
             .imageView = VK_NULL_HANDLE,
             .imageLayout = VK_IMAGE_LAYOUT_UNDEFINED
         };
 
-        // Set up write info
+        return Add(samplers, samplerCapacity, VulkanDevice::BINDLESS_SAMPLER_BINDING, VK_DESCRIPTOR_TYPE_SAMPLER, &imageInfo, nullptr);
+    }
+
+    void VulkanResourceTable::RemoveUniformBuffer(const UniformBufferID ID) noexcept
+    {
+        Remove(uniformBuffers, ID);
+    }
+
+    void VulkanResourceTable::RemoveStorageBuffer(const StorageBufferID ID) noexcept
+    {
+        Remove(storageBuffers, ID);
+    }
+
+    void VulkanResourceTable::RemoveSampledImage(const SampledImageID ID) noexcept
+    {
+        Remove(sampledImages, ID);
+    }
+
+    void VulkanResourceTable::RemoveStorageImage(const StorageImageID ID) noexcept
+    {
+        Remove(storageImages, ID);
+    }
+
+    void VulkanResourceTable::RemoveSampler(const SamplerID ID) noexcept
+    {
+        Remove(samplers, ID);
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    template<ResourceIDType ID>
+    ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const uint32 capacity, const uint32 binding, const VkDescriptorType descriptorType, const VkDescriptorImageInfo* const imageInfo, const VkDescriptorBufferInfo* const bufferInfo)
+    {
+        const std::lock_guard lock(mutex);
+
+        const ID resourceID = IDs.AddItem();
+        if (resourceID.GetValue() >= capacity)
+        {
+            IDs.RemoveItem(resourceID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add resource to binding [{0}] of resource table of device [{1}], as all [{2}] of its slots are taken", binding, device->GetName(), capacity)));
+            return { };
+        }
+
+        // NOTE: The slot is free, so no command buffer can be using it, and bindings are created with VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT and VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
+        // so it can be written while the set is bound to command buffers being recorded, or executed
         const VkWriteDescriptorSet writeDescriptorSet
         {
             .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
             .dstSet = descriptorSet,
-            .dstBinding = VulkanDevice::BINDLESS_SAMPLER_BINDING,
-            .dstArrayElement = ID.GetValue(),
+            .dstBinding = binding,
+            .dstArrayElement = resourceID.GetValue(),
             .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
-            .pImageInfo = &imageInfo
+            .descriptorType = descriptorType,
+            .pImageInfo = imageInfo,
+            .pBufferInfo = bufferInfo
         };
-
-        // Update descriptor set
         device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+
+        return resourceID;
     }
 
-    bool VulkanResourceTable::FreeSampler(const SamplerID ID)
+    template<ResourceIDType ID>
+    void VulkanResourceTable::Remove(HandleManager<ID>& IDs, const ID resourceID) noexcept
     {
-        return samplers.RemoveItem(ID);
-    }
+        if (!resourceID.HasValue()) return;
 
-
-    /* --- GETTER METHODS --- */
-
-    uint32 VulkanResourceTable::GetUniformBufferCapacity() const noexcept
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-        return glm::min(VulkanDevice::MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers);
-    }
-
-    uint32 VulkanResourceTable::GetStorageBufferCapacity() const noexcept
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-        return glm::min(VulkanDevice::MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers);
-    }
-
-    uint32 VulkanResourceTable::GetSampledImageCapacity() const noexcept
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-        return glm::min(VulkanDevice::MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSampledImages);
-    }
-
-    uint32 VulkanResourceTable::GetStorageImageCapacity() const noexcept
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-        return glm::min(VulkanDevice::MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageImages);
-    }
-
-    uint32 VulkanResourceTable::GetSamplerCapacity() const noexcept
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        device->GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-        return glm::min(VulkanDevice::MAX_SAMPLERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers);
+        // NOTE: Resources are only destroyed once the GPU is done with them, so nothing can be reading the slot anymore, and its (now dangling) descriptor is left as is, which partially bound bindings allow
+        const std::lock_guard lock(mutex);
+        IDs.RemoveItem(resourceID);
     }
 
     /* --- DESTRUCTOR --- */
 
     VulkanResourceTable::~VulkanResourceTable() noexcept
     {
-        device->GetFunctionTable().vkResetDescriptorPool(device->GetVulkanDevice(), descriptorPool, 0);
         device->GetFunctionTable().vkDestroyDescriptorPool(device->GetVulkanDevice(), descriptorPool, nullptr);
     }
 

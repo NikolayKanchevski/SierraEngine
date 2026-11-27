@@ -184,7 +184,13 @@ namespace SierraEngine
         AssetHeader header = { };
         blob.ReadAs<AssetHeader>(header);
 
-        if (header.signature != GetSignature())
+        if (header.signature.type != GetFormatSignature())
+        {
+            APP_WARNING("Cannot YAML import texture, as it is in fact not a texture");
+            return std::nullopt;
+        }
+
+        if (header.signature.format != GetFormatSignature())
         {
             APP_WARNING("Cannot YAML import texture, as it was not serialized with YAML");
             return std::nullopt;
