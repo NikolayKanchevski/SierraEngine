@@ -45,7 +45,7 @@ namespace Sierra
         [[nodiscard]] PathResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const override;
         [[nodiscard]] PathResult DeletePath(const Path& path) const override;
 
-        [[nodiscard]] PathResult OpenFileStream(const FileStreamCreateInfo& createInfo, std::unique_ptr<FileStream>& outFileStream) const override;
+        [[nodiscard]] PathResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const override;
         PathResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */

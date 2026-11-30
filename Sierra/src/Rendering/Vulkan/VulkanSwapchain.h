@@ -9,7 +9,7 @@
 
 #include "VulkanInstance.h"
 #include "VulkanDevice.h"
-#include "VulkanImage.h"
+#include "VulkanSwapchainImage.h"
 
 namespace Sierra
 {
@@ -25,8 +25,6 @@ namespace Sierra
         void Present(CommandBuffer& commandBuffer) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-
         [[nodiscard]] uint32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
         [[nodiscard]] uint32 GetCurrentImageIndex() const noexcept override { return currentImage; }
         [[nodiscard]] uint32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
@@ -46,7 +44,6 @@ namespace Sierra
         ~VulkanSwapchain() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanInstance* instance = nullptr;
         const VulkanDevice* device = nullptr;
         Window* window = nullptr;
@@ -59,7 +56,7 @@ namespace Sierra
         SwapchainImageMemoryType preferredImageMemoryType = SwapchainImageMemoryType::UNorm8;
 
         VkSwapchainKHR swapchain = VK_NULL_HANDLE;
-        std::vector<std::unique_ptr<VulkanImage>> swapchainImages = { };
+        std::vector<VulkanSwapchainImage> swapchainImages = { };
 
         // One per frame, each converted into a point on the timeline of the presentation queue (which is only reused once that has been reached), as binary semaphores can only be waited for once
         std::vector<VkSemaphore> isImageAcquiredSemaphores = { };
@@ -71,7 +68,7 @@ namespace Sierra
         uint32 concurrentFrameCount = 0;
 
         // Framebuffer of the window the swapchain was last created for, which changes with the window's scale as well as its size
-        Vector2UInt requestedFramebufferSize = { 0, 0 };
+        Dimensions2D requestedFramebufferSize = { 0, 0 };
         uint32 currentFrame = 0; // On the CPU
         uint32 currentImage = 0; // On the GPU
 

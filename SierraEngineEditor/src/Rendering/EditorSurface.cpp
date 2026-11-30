@@ -94,17 +94,19 @@ namespace SierraEngine
         imGuiRenderer.Update(applicationFrame, { window->GetFramebufferWidth(), window->GetFramebufferHeight() }, swapchain->GetScaling());
         editor.Draw(applicationFrame, drawFrame);
 
-        // Named as their panels are, so that the timings shown in the frame info panel can be told apart
-        uint32 viewportIndex = 0;
-        editor.ForEachViewport([&drawFrame, &editor, &viewportIndex](Viewport& viewport) -> void
+        if (editor.HasScene())
         {
-            const uint32 index = viewportIndex++;
-            if (viewport.IsHidden()) return;
+            uint32 viewportIndex = 0;
+            editor.ForEachViewport([&drawFrame, &editor, &viewportIndex](Viewport& viewport) -> void
+            {
+                const uint32 index = viewportIndex++;
+                if (viewport.IsHidden()) return;
 
-            drawFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
-            viewport.Render(drawFrame, editor.GetScene());
-            drawFrame.commandBuffer.EndTimestampRegion();
-        });
+                drawFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
+                viewport.Render(drawFrame, *editor.GetScene(), editor.GetSceneResources());
+                drawFrame.commandBuffer.EndTimestampRegion();
+            });
+        }
 
         drawFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::ColorWrite });
         drawFrame.commandBuffer.BeginTimestampRegion("ImGui");
@@ -133,8 +135,7 @@ namespace SierraEngine
 
             framebuffers[i] = drawFrame.device.CreateFramebuffer({
                 .name = SR_FORMAT("Editor framebuffer [{0}]", i),
-                .width = swapchain->GetWidth(),
-                .height = swapchain->GetHeight(),
+                .dimensions = { swapchain->GetWidth(), swapchain->GetHeight() },
                 .templateRenderPass = *renderPass,
                 .attachments = {{
                     Sierra::FramebufferAttachment {

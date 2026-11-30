@@ -27,8 +27,7 @@ namespace SierraEngine
 
         std::unique_ptr<Sierra::Image> image = drawFrame.device.CreateImage({
             .name = "Image Preview",
-            .width = previewInfo.image.width,
-            .height = previewInfo.image.height,
+            .dimensions = { previewInfo.image.dimensions.width, previewInfo.image.dimensions.height },
             .format = format.value(),
             .usage = USAGE
         });

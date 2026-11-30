@@ -179,7 +179,7 @@ namespace Sierra
             {
                 const uint32 width = static_cast<uint32>(ANativeWindow_getWidth(window->window));
                 const uint32 height = static_cast<uint32>(ANativeWindow_getHeight(window->window));
-                window->GetWindowResizeDispatcher().DispatchEvent(width, height);
+                window->GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { width, height });
             }
             case APP_CMD_TOUCH_EVENT:
             {

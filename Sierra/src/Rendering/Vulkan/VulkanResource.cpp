@@ -9,6 +9,14 @@
 namespace Sierra
 {
 
+    /* --- CONSTRUCTORS --- */
+
+    VulkanResource::VulkanResource(const std::string_view name)
+        : name(name)
+    {
+
+    }
+
     /* --- POLLING METHODS --- */
 
     void VulkanResource::AddToPNextChain(void* mainStruct, void* newStruct) const noexcept

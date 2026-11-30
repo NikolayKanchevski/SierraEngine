@@ -62,6 +62,11 @@ namespace Sierra
 
             switch (createInfo.settings.renderingBackendType)
             {
+                case RenderingBackendType::Undefined:
+                {
+                    SR_THROW(InvalidValueError("Cannot create application [{0}], as specified backend type must not be [RenderingBackendType::Undefined]"));
+                    break;
+                }
                 case RenderingBackendType::Vulkan:
                 {
                     #if !SR_VULKAN_SUPPORTED

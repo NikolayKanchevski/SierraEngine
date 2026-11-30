@@ -51,7 +51,7 @@ namespace Sierra
                 case ERROR_BUSY:                    return PathResult::Locked;
                 case ERROR_DISK_FULL:
                 case ERROR_HANDLE_DISK_FULL:
-                case ERROR_FILE_TOO_LARGE:          return PathResult::SizeExceeded;
+                case ERROR_FILE_TOO_LARGE:          return PathResult::OutOfDiskSpace;
                 default:                            break;
             }
 
@@ -70,7 +70,7 @@ namespace Sierra
             if (condition == std::errc::permission_denied || condition == std::errc::operation_not_permitted) return PathResult::PermissionDenied;
             if (condition == std::errc::read_only_file_system) return PathResult::ReadOnly;
             if (condition == std::errc::device_or_resource_busy || condition == std::errc::text_file_busy) return PathResult::Locked;
-            if (condition == std::errc::file_too_large || condition == std::errc::no_space_on_device) return PathResult::SizeExceeded;
+            if (condition == std::errc::file_too_large || condition == std::errc::no_space_on_device) return PathResult::OutOfDiskSpace;
 
             return PathResult::Unknown;
         }
@@ -255,17 +255,17 @@ namespace Sierra
         return ErrorCodeToPathResult(errorCode);
     }
 
-    PathResult Win32FileManager::OpenFileStream(const FileStreamCreateInfo& createInfo, std::unique_ptr<FileStream>& outFileStream) const
+    PathResult Win32FileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
-        if (!IsFile(createInfo.filePath))
+        if (!IsFile(openInfo.filePath))
             return PathResult::NotFound;
 
         // NOTE: Files are shared with every other stream (and process), as files on the other platforms are not locked either
-        const HANDLE fileHandle = CreateFileW(GetNativePath(createInfo.filePath), StreamAccessToDesiredAccess(createInfo.access), FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FileStreamBufferingToFlags(createInfo.buffering), nullptr);
+        const HANDLE fileHandle = CreateFileW(GetNativePath(openInfo.filePath), StreamAccessToDesiredAccess(openInfo.access), FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FileStreamBufferingToFlags(openInfo.buffering), nullptr);
         if (fileHandle == INVALID_HANDLE_VALUE)
             return Win32ErrorToPathResult(GetLastError());
 
-        outFileStream = std::make_unique<Win32FileStream>(fileHandle, createInfo);
+        outFileStream = std::make_unique<Win32FileStream>(fileHandle, openInfo);
         return PathResult::Success;
     }
 

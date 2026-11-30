@@ -88,6 +88,8 @@ if(Vulkan_LIBRARIES)
         VulkanShader.h
         VulkanSwapchain.cpp
         VulkanSwapchain.h
+        VulkanSwapchainImage.cpp
+        VulkanSwapchainImage.h
     )
 
     if(SIERRA_PLATFORM_WINDOWS)

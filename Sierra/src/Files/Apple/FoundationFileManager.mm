@@ -31,7 +31,7 @@ namespace Sierra
                 case NSFileNoSuchFileError:
                 case NSFileReadNoSuchFileError:                     return PathResult::NotFound;
                 case NSFileReadTooLargeError:
-                case NSFileWriteOutOfSpaceError:                    return PathResult::SizeExceeded;
+                case NSFileWriteOutOfSpaceError:                    return PathResult::OutOfDiskSpace;
                 case NSFileWriteFileExistsError:                    return PathResult::AlreadyExists;
                 case NSFileWriteVolumeReadOnlyError:                return PathResult::ReadOnly;
 
@@ -190,16 +190,16 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::OpenFileStream(const FileStreamCreateInfo& createInfo, std::unique_ptr<FileStream>& outFileStream) const
+    PathResult FoundationFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
-        if (!PathExists(createInfo.filePath) || !IsFile(createInfo.filePath))
+        if (!PathExists(openInfo.filePath) || !IsFile(openInfo.filePath))
             return PathResult::NotFound;
 
-        NSURL* URL = PathToNSURL(createInfo.filePath);
+        NSURL* URL = PathToNSURL(openInfo.filePath);
         NSFileHandle* fileHandle = nil;
 
         NSError* error = nil;
-        switch (createInfo.access)
+        switch (openInfo.access)
         {
             case StreamAccess::ReadOnly:      { fileHandle = [NSFileHandle fileHandleForReadingFromURL: URL error: &error]; break; }
             case StreamAccess::WriteOnly:     { fileHandle = [NSFileHandle fileHandleForWritingToURL: URL error: &error];   break; }
@@ -211,7 +211,7 @@ namespace Sierra
             return result;
 
         // NOTE: From the tests I performed, no POSIX/fcntl/C-API buffering configuration results in any performance difference on Apple platforms, which is why no accounting for buffering is done here
-        outFileStream = std::make_unique<FoundationFileStream>(fileHandle, createInfo);
+        outFileStream = std::make_unique<FoundationFileStream>(fileHandle, openInfo);
         return PathResult::Success;
     }
 

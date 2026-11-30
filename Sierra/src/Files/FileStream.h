@@ -16,7 +16,7 @@ namespace Sierra
         Buffered
     };
 
-    struct FileStreamCreateInfo
+    struct FileStreamOpenInfo
     {
         const Path& filePath = { };
         StreamAccess access = StreamAccess::ReadWrite;
@@ -38,7 +38,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit FileStream(const FileStreamCreateInfo& createInfo) noexcept;
+        explicit FileStream(const FileStreamOpenInfo& openInfo) noexcept;
 
         /* --- MOVE SEMANTICS --- */
         FileStream(FileStream&&) noexcept = default;

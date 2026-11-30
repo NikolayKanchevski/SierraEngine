@@ -45,46 +45,52 @@ namespace Sierra
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
             MetalSubpass& subpass = subpasses[i];
+            subpass.inputs.assign(subpassDescription.inputs.begin(), subpassDescription.inputs.end());
 
             // Configure a dedicated render pass for every subpass, because Metal lacks support for them
             MTLRenderPassDescriptor* const subpassDescriptor = subpass.renderPass = [[MTLRenderPassDescriptor alloc] init];
-            for (const uint32 renderTarget : subpassDescription.renderTargets)
+            for (const uint32 renderTargetIndex : subpassDescription.renderTargets)
             {
-                const RenderPassAttachment& attachment = createInfo.attachments[renderTarget];
+                const RenderPassAttachment& renderTarget = createInfo.attachments[renderTargetIndex];
 
                 MTLRenderPassAttachmentDescriptor* attachmentDescriptor = nullptr;
-                switch (attachment.type)
-                {
-                    case RenderPassAttachmentType::Color:
-                    {
-                        // NOTE: Color attachments are indexed by their order within the subpass (which is what fragment outputs and pipeline color formats use), and not by their index within the render pass
-                        attachmentDescriptor = [[subpassDescriptor colorAttachments] objectAtIndexedSubscript: subpass.colorFormats.size()];
-                        subpass.colorFormats.emplace_back(attachment.format);
-                        colorAttachmentCount++;
-                        break;
-                    }
-                    case RenderPassAttachmentType::Depth:
-                    {
-                        attachmentDescriptor = [subpassDescriptor depthAttachment];
-                        subpass.depthFormat = attachment.format;
-                        hasDepthAttachment = true;
-                        break;
-                    }
-                }
 
-                // Configure attachment
-                attachmentReferences[renderTarget].emplace_back(attachmentDescriptor);
-                if (attachment.sampling == ImageSampling::x1)
+                const bool depthAttachment = IsImageFormatDepth(renderTarget.format);
+                if (!depthAttachment)
                 {
-                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(attachment.loadOperation)];
-                    [attachmentDescriptor setStoreAction: AttachmentStoreOperationToStoreAction(attachment.storeOperation)];
+                    // NOTE: Color attachments are indexed by their order within the subpass (which is what fragment outputs and pipeline color formats use), and not by their index within the render pass
+                    attachmentDescriptor = [[subpassDescriptor colorAttachments] objectAtIndexedSubscript: subpass.colorFormats.size()];
+                    subpass.colorFormats.emplace_back(renderTarget.format);
+                    colorAttachmentCount++;
                 }
                 else
                 {
-                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(attachment.loadOperation)];
+                    attachmentDescriptor = [subpassDescriptor depthAttachment];
+                    subpass.depthFormat = renderTarget.format;
+
+                    hasDepthAttachment = true;
+                    writesToDepthAttachment = true;
+                }
+
+                // Configure attachment
+                attachmentReferences[renderTargetIndex].emplace_back(attachmentDescriptor);
+                if (renderTarget.sampling == ImageSampling::x1)
+                {
+                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(renderTarget.loadOperation)];
+                    [attachmentDescriptor setStoreAction: AttachmentStoreOperationToStoreAction(renderTarget.storeOperation)];
+                }
+                else
+                {
+                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(renderTarget.loadOperation)];
                     [attachmentDescriptor setStoreAction: MTLStoreActionMultisampleResolve];
                 }
             }
+        }
+
+        if (!writesToDepthAttachment)
+        {
+            const auto iterator = std::ranges::find_if(createInfo.attachments, [](const RenderPassAttachment& attachment) -> bool { return IsImageFormatDepth(attachment.format); });
+            hasDepthAttachment = iterator != createInfo.attachments.end();
         }
     }
 
@@ -94,6 +100,18 @@ namespace Sierra
     {
         SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot get invalid subpass [{0}] of Metal render pass [{1}]", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
         return subpasses[subpassIndex].renderPass;
+    }
+
+    size MetalRenderPass::GetSubpassColorAttachmentCount(const size subpassIndex) const
+    {
+        SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot get color attachment count of invalid subpass [{0}] of Metal render pass [{1}]", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
+        return subpasses[subpassIndex].colorFormats.size();
+    }
+
+    std::span<const uint32> MetalRenderPass::GetSubpassInputs(const size subpassIndex) const
+    {
+        SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot get inputs of invalid subpass [{0}] of Metal render pass [{1}]", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
+        return subpasses[subpassIndex].inputs;
     }
 
     ImageFormat MetalRenderPass::GetSubpassColorAttachmentFormat(const size subpassIndex, const size attachmentIndex) const

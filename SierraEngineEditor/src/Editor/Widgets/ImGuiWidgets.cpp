@@ -306,6 +306,7 @@ namespace SierraEngine
                 case ImGuiDataType_U32:     { speed = static_cast<float32>(*reinterpret_cast<const int32*>(inputInfo.step));   break; }
                 case ImGuiDataType_S64:     { speed = static_cast<float32>(*reinterpret_cast<const uint64*>(inputInfo.step));  break; }
                 case ImGuiDataType_U64:     { speed = static_cast<float32>(*reinterpret_cast<const int64*>(inputInfo.step));   break; }
+                case ImGuiDataType_Float:   { speed = static_cast<float32>(*reinterpret_cast<const float32*>(inputInfo.step)); break; }
                 case ImGuiDataType_Double:  { speed = static_cast<float32>(*reinterpret_cast<const float64*>(inputInfo.step)); break; }
                 default:                    { break; }
             }

@@ -33,10 +33,15 @@ namespace SierraEngine
         [[nodiscard]] bool ImportModel(const Sierra::Path& filePath);
         [[nodiscard]] bool ImportModel(ImportedModel&& model) override;
 
+        [[nodiscard]] bool ImportScene(const Sierra::Path& filePath);
+        [[nodiscard]] bool ImportScene(ImportedScene&& scene) override;
+
         [[nodiscard]] bool ImportShader(const Sierra::Path& filePath);
         [[nodiscard]] bool ImportShader(ImportedShader&& shader) override;
 
         /* --- GETTER METHODS --- */
+        [[nodiscard]] Scene* GetScene(SceneID ID) noexcept;
+
         [[nodiscard]] const Sierra::Shader* GetShader(ShaderID ID, Sierra::ShaderType entryPointType) const noexcept;
 
         /* --- COPY SEMANTICS --- */
@@ -57,6 +62,7 @@ namespace SierraEngine
         std::unordered_map<TextureID::ValueType, ImportedTexture> textures = { };
         std::unordered_map<MaterialID::ValueType, ImportedMaterial> materials = { };
         std::unordered_map<ModelID::ValueType, ImportedModel> models = { };
+        std::unordered_map<SceneID::ValueType, ImportedScene> scenes = { };
 
         struct ShaderEntryPointCache
         {

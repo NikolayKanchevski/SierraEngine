@@ -22,7 +22,6 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<Device> CreateDevice(const DeviceCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] Version GetBackendVersion() const noexcept override { return vulkanVersion; }
 
         [[nodiscard]] VkInstance GetVulkanInstance() const noexcept { return instance; }
@@ -41,7 +40,6 @@ namespace Sierra
         ~VulkanInstance() noexcept override;
 
     private:
-        std::string name = { };
         Version vulkanVersion = Version({ 1, 0, 0 });
 
         VkInstance instance = VK_NULL_HANDLE;

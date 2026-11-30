@@ -12,8 +12,11 @@ static const float32 SPECULAR_STRENGTH = 0.5;
 
 struct PushConstant
 {
-    uint32 uniformBufferID;
+    uint32 sceneUniformBufferID;
+    uint32 viewIndex;
     uint32 debugView;
+    float32 exposure;
+    float3 ambientColor;
 };
 [[vk::push_constant]] ConstantBuffer<PushConstant> pushConstant;
 
@@ -72,14 +75,15 @@ VertexOutput vertexMain(const uint32 vertexIndex : SV_VulkanVertexID)
 [shader("fragment")]
 float4 fragmentMain(const VertexOutput input) : SV_Target
 {
-    const ConstantBuffer<UniformBuffer> uniformBuffer = uniformBuffers[pushConstant.uniformBufferID];
+    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
+    const ViewData view = scene.views[pushConstant.viewIndex];
 
     const float3 albedo = albedoInput.SubpassLoad().rgb;
     const float4 normalShininess = normalShininessInput.SubpassLoad();
     const float32 depth = depthInput.SubpassLoad().r;
     const bool sky = depth >= 1.0;
 
-    const float4 homogeneousPosition = mul(uniformBuffer.inverseViewProjection, float4(input.clipPosition, depth, 1.0));
+    const float4 homogeneousPosition = mul(view.inverseViewProjection, float4(input.clipPosition, depth, 1.0));
     const float3 position = homogeneousPosition.xyz / homogeneousPosition.w;
 
     switch (pushConstant.debugView)
@@ -95,7 +99,7 @@ float4 fragmentMain(const VertexOutput input) : SV_Target
         case DEBUG_VIEW_DEPTH:
         {
             if (sky) return float4(1.0);
-            return float4(float3(1.0 - exp(-0.1 * distance(position, uniformBuffer.cameraPosition.xyz))), 1.0);
+            return float4(float3(1.0 - exp(-0.1 * distance(position, view.position))), 1.0);
         }
         case DEBUG_VIEW_POSITION:
         {
@@ -113,22 +117,27 @@ float4 fragmentMain(const VertexOutput input) : SV_Target
     {
         const float3 normal = normalize(normalShininess.xyz);
         const float32 shininess = normalShininess.w;
-        const float3 viewDirection = normalize(uniformBuffer.cameraPosition.xyz - position);
+        const float3 viewDirection = normalize(view.position - position);
 
-        color = albedo * uniformBuffer.ambientColor.rgb;
-        color += GetBlinnPhong(normal, viewDirection, -uniformBuffer.directionalLightDirection.xyz, uniformBuffer.directionalLightColor.rgb, albedo, shininess);
+        color = albedo * pushConstant.ambientColor;
 
-        for (uint32 i = 0; i < uniformBuffer.pointLightCount; i++)
+        for (uint32 i = 0; i < scene.directionalLightCount; i++)
         {
-            const PointLightData pointLight = uniformBuffer.pointLights[i];
-            const float3 toLight = pointLight.positionRadius.xyz - position;
-            const float32 lightDistance = length(toLight);
-            if (lightDistance >= pointLight.positionRadius.w) continue;
+            const DirectionalLightData directionalLight = scene.directionalLights[i];
+            color += GetBlinnPhong(normal, viewDirection, -directionalLight.direction, directionalLight.color * directionalLight.intensity, albedo, shininess);
+        }
 
-            const float3 radiance = pointLight.color.rgb * GetAttenuation(lightDistance, pointLight.positionRadius.w);
+        for (uint32 i = 0; i < scene.pointLightCount; i++)
+        {
+            const PointLightData pointLight = scene.pointLights[i];
+            const float3 toLight = pointLight.position - position;
+            const float32 lightDistance = length(toLight);
+            if (lightDistance >= pointLight.radius) continue;
+
+            const float3 radiance = pointLight.color * pointLight.intensity * GetAttenuation(lightDistance, pointLight.radius);
             color += GetBlinnPhong(normal, viewDirection, toLight / lightDistance, radiance, albedo, shininess);
         }
     }
 
-    return float4(GetSRGB(GetACESFilmic(color * uniformBuffer.exposure)), 1.0);
+    return float4(GetSRGB(GetACESFilmic(color * pushConstant.exposure)), 1.0);
 }

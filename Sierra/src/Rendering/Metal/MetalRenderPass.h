@@ -37,9 +37,14 @@ namespace Sierra
         [[nodiscard]] bool HasDepthAttachment() const noexcept override { return hasDepthAttachment; }
 
         [[nodiscard]] MTLRenderPassDescriptor* GetSubpassRenderPass(size subpassIndex) const;
+        [[nodiscard]] size GetSubpassColorAttachmentCount(size subpassIndex) const;
+        [[nodiscard]] std::span<const uint32> GetSubpassInputs(size subpassIndex) const;
+
         [[nodiscard]] ImageFormat GetSubpassColorAttachmentFormat(size subpassIndex, size attachmentIndex) const;
         [[nodiscard]] ImageFormat GetSubpassDepthAttachmentFormat(size subpassIndex) const;
+
         [[nodiscard]] std::span<MTLRenderPassAttachmentDescriptor* const> GetAttachmentReferences(size attachmentIndex) const;
+        [[nodiscard]] bool WritesToDepthAttachment() const noexcept { return writesToDepthAttachment; }
 
         /* --- COPY SEMANTICS --- */
         MetalRenderPass(const MetalRenderPass&) = delete;
@@ -58,6 +63,7 @@ namespace Sierra
         {
             std::vector<ImageFormat> colorFormats = { };
             ImageFormat depthFormat = ImageFormat::Undefined;
+            std::vector<uint32> inputs = { }; // Indices of attachments, in the order shaders read them in
             MTLRenderPassDescriptor* renderPass = nil;
         };
 
@@ -66,6 +72,7 @@ namespace Sierra
 
         uint32 colorAttachmentCount = 0;
         bool hasDepthAttachment = false;
+        bool writesToDepthAttachment = false;
 
     };
 

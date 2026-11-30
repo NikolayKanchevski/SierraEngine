@@ -68,13 +68,13 @@ namespace SierraEngine
 
     Color64 ImageAccessor::ReadPixel(const LoadedImage& image, const Vector2UInt coordinate)
     {
-        APP_THROW_IF(coordinate.x >= image.width, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.width));
-        APP_THROW_IF(coordinate.y >= image.height, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.height));
+        APP_THROW_IF(coordinate.x >= image.dimensions.width, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.dimensions.width));
+        APP_THROW_IF(coordinate.y >= image.dimensions.height, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.dimensions.height));
 
         const uint8 channelCount = Sierra::ImageFormatToChannelCount(image.format);
         const uint8 channelMemorySize = static_cast<uint8>(Sierra::ImageFormatToChannelMemorySize(image.format));
 
-        const uint8* pixel = image.buffer.data() + (coordinate.y * image.width + coordinate.x) * channelCount * channelMemorySize;
+        const uint8* pixel = image.buffer.data() + (coordinate.y * image.dimensions.width + coordinate.x) * channelCount * channelMemorySize;
         switch (image.format)
         {
             case Sierra::ImageFormat::R8_Int:
@@ -202,13 +202,13 @@ namespace SierraEngine
 
     void ImageAccessor::WritePixel(LoadedImage& image, const Vector2UInt coordinate, const Color64 color)
     {
-        APP_THROW_IF(coordinate.x >= image.width, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.width));
-        APP_THROW_IF(coordinate.y >= image.height, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.height));
+        APP_THROW_IF(coordinate.x >= image.dimensions.width, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.dimensions.width));
+        APP_THROW_IF(coordinate.y >= image.dimensions.height, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.dimensions.height));
 
         const uint8 channelCount = Sierra::ImageFormatToChannelCount(image.format);
         const uint8 channelMemorySize = static_cast<uint8>(Sierra::ImageFormatToChannelMemorySize(image.format));
 
-        uint8* pixel = image.buffer.data() + (coordinate.y * image.width + coordinate.x) * channelCount * channelMemorySize;
+        uint8* pixel = image.buffer.data() + (coordinate.y * image.dimensions.width + coordinate.x) * channelCount * channelMemorySize;
         switch (image.format)
         {
             case Sierra::ImageFormat::R8_Int:

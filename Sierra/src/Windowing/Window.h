@@ -6,6 +6,7 @@
 
 #include "Screen.h"
 #include "WindowEvents.h"
+#include "../Utilities/Dimensions.h"
 
 #include "CursorManager.h"
 #include "InputManager.h"
@@ -17,8 +18,7 @@ namespace Sierra
     struct WindowCreateInfo
     {
         std::string_view title = "Window";
-        uint32 width = 1280;
-        uint32 height = 780;
+        Dimensions2D dimensions = { 1280, 780 };
 
         bool resizable = false;
         bool maximize = false;
@@ -56,8 +56,8 @@ namespace Sierra
         /* --- SETTER METHODS --- */
         virtual void SetTitle(std::string_view title) = 0;
         virtual void SetPosition(Vector2Int position) = 0;
-        virtual void SetSize(Vector2UInt size) = 0;
-        virtual void SetSizeLimits(Vector2UInt minimumSize, Vector2UInt maximumSize) = 0;
+        virtual void SetSize(Dimensions2D size) = 0;
+        virtual void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) = 0;
         virtual void SetAspectRatio(uint32 numerator, uint32 denominator) = 0;
         virtual void SetOpacity(float32 opacity) = 0;
 
@@ -69,11 +69,11 @@ namespace Sierra
 
         [[nodiscard]] uint32 GetWidth() const noexcept;
         [[nodiscard]] uint32 GetHeight() const noexcept;
-        [[nodiscard]] virtual Vector2UInt GetSize() const noexcept = 0;
+        [[nodiscard]] virtual Dimensions2D GetDimensions() const noexcept = 0;
 
         [[nodiscard]] uint32 GetFramebufferWidth() const noexcept;
         [[nodiscard]] uint32 GetFramebufferHeight() const noexcept;
-        [[nodiscard]] virtual Vector2UInt GetFramebufferSize() const noexcept = 0;
+        [[nodiscard]] virtual Dimensions2D GetFramebufferDimensions() const noexcept = 0;
 
         [[nodiscard]] virtual bool IsVisible() const noexcept = 0;
         [[nodiscard]] virtual bool IsTransparent() const noexcept = 0;

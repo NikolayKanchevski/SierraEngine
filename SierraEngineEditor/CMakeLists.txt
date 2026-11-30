@@ -25,3 +25,6 @@ endif()
 
 # === SET FLAGS === #
 set_property(TARGET SierraEngineEditor PROPERTY COMPILE_WARNING_AS_ERROR ON)
+
+# Disable run-time type information
+target_compile_options(SierraEngineEditor PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)

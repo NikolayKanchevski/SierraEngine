@@ -12,6 +12,7 @@
 #include "VulkanResourceTable.h"
 #include "VulkanComputePipeline.h"
 #include "VulkanGraphicsPipeline.h"
+#include "VulkanSwapchainImage.h"
 
 namespace Sierra
 {
@@ -125,10 +126,26 @@ namespace Sierra
         return VK_PIPELINE_STAGE_NONE;
     }
 
+    namespace
+    {
+        CommandResult VkResultToCommandResult(const VkResult result) noexcept
+        {
+            switch (result)
+            {
+                case VK_SUCCESS:                        return CommandResult::Success;
+                case VK_ERROR_OUT_OF_HOST_MEMORY:       return CommandResult::InsufficientRAM;
+                case VK_ERROR_OUT_OF_DEVICE_MEMORY:     return CommandResult::InsufficientVRAM;
+                default:                                break;
+            }
+
+            return CommandResult::Unknown;
+        }
+    }
+
     /* --- CONSTRUCTORS --- */
 
     VulkanCommandBuffer::VulkanCommandBuffer(const VulkanQueue& givenQueue, const CommandBufferCreateInfo& createInfo)
-        : CommandBuffer(createInfo), name(createInfo.name), queue(&givenQueue)
+        : VulkanResource(createInfo.name), CommandBuffer(createInfo), queue(&givenQueue)
     {
         // Set up pool create info
         const VkCommandPoolCreateInfo commandPoolCreateInfo
@@ -166,7 +183,7 @@ namespace Sierra
             {
                 .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
                 .queryType = VK_QUERY_TYPE_TIMESTAMP,
-                .queryCount = TIMESTAMP_QUERY_POOL_SIZE
+                .queryCount = MAX_TIMESTAMP_QUERY_COUNT
             };
 
             // Create query pool
@@ -175,7 +192,7 @@ namespace Sierra
             queue->GetDevice().SetResourceName(timestampQueryPool, VK_OBJECT_TYPE_QUERY_POOL, SR_FORMAT("Timestamp query pool of command buffer [{0}]", createInfo.name));
 
             timestampPeriod = queue->GetDevice().GetPhysicalDeviceProperties().limits.timestampPeriod;
-            timestampMask = timestampValidBits >= 64 ? std::numeric_limits<uint64>::max() : (uint64(1) << timestampValidBits) - 1;
+            timestampMask = timestampValidBits >= 64 ? std::numeric_limits<uint64>::max() : (static_cast<uint64>(1) << timestampValidBits) - 1;
         }
 
         timestampRegionNames.reserve(MAX_TIMESTAMP_REGION_COUNT);
@@ -184,13 +201,17 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void VulkanCommandBuffer::Begin()
+    CommandResult VulkanCommandBuffer::Begin()
     {
+        if (const CommandResult result = CommandBuffer::Begin(); result != CommandResult::Success)
+            return result;
+
         // The previous recording has finished executing by now (as a pending command buffer cannot be begun), so its timestamps are available
         ReadTimestampRegions();
 
         // Reset command buffer
-        queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0);
+        VkResult result = queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0);
+        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
 
         // Set up begin info
         constexpr VkCommandBufferBeginInfo beginInfo
@@ -200,37 +221,44 @@ namespace Sierra
         };
 
         // Begin command buffer
-        const VkResult result = queue->GetDevice().GetFunctionTable().vkBeginCommandBuffer(commandBuffer, &beginInfo);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not begin command buffer [{0}]", GetName()));
+        result = queue->GetDevice().GetFunctionTable().vkBeginCommandBuffer(commandBuffer, &beginInfo);
+        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
         acquisitionSemaphoreValues.clear();
 
         // Queries must be reset before being written to again (which is done outside any render pass, as required)
-        if (timestampQueryPool != VK_NULL_HANDLE) queue->GetDevice().GetFunctionTable().vkCmdResetQueryPool(commandBuffer, timestampQueryPool, 0, TIMESTAMP_QUERY_POOL_SIZE);
+        if (timestampQueryPool != VK_NULL_HANDLE) queue->GetDevice().GetFunctionTable().vkCmdResetQueryPool(commandBuffer, timestampQueryPool, 0, MAX_TIMESTAMP_QUERY_COUNT);
 
         operations = QueueOperations::None;
+        recording = true;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::End()
+    CommandResult VulkanCommandBuffer::End()
     {
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot end command buffer [{0}], as current render pass [{1}] has not been ended", GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end command buffer [{0}], as current timestamp region [{1}] has not been ended", GetName(), timestampRegionNames.back())));
+        if (const CommandResult result = CommandBuffer::End(); result != CommandResult::Success)
+            return result;
 
-        // End command buffer
+        // End command buffer (which, if it fails, leaves it invalid until it is begun again, so it is no longer recording either way)
         const VkResult result = queue->GetDevice().GetFunctionTable().vkEndCommandBuffer(commandBuffer);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not end command buffer [{0}]", GetName()));
 
+        UnbindComputePipeline();
         currentVertexBuffer = nullptr;
         currentIndexBuffer = nullptr;
+        recording = false;
+
+        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
+    CommandResult VulkanCommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot synchronize usage of buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", buffer.GetName(), GetName())));
-        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
+        if (const CommandResult result = CommandBuffer::SynchronizeBufferUsage(buffer, synchronizeInfo); result != CommandResult::Success)
+            return result;
 
-        CommandBuffer::SynchronizeBufferUsage(vulkanBuffer, synchronizeInfo);
+        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
 
         // Set up pipeline barrier
         const VkBufferMemoryBarrier pipelineBarrier
@@ -247,14 +275,16 @@ namespace Sierra
 
         // Bind barrier
         queue->GetDevice().GetFunctionTable().vkCmdPipelineBarrier(commandBuffer, BufferCommandUsageToVkPipelineStageFlags(synchronizeInfo.previousUsage), BufferCommandUsageToVkPipelineStageFlags(synchronizeInfo.nextUsage), 0, 0, nullptr, 1, &pipelineBarrier, 0, nullptr);
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
+    CommandResult VulkanCommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot synchronize usage of image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", image.GetName(), GetName())));
-        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
+        if (const CommandResult result = CommandBuffer::SynchronizeImageUsage(image, synchronizeInfo); result != CommandResult::Success)
+            return result;
 
-        CommandBuffer::SynchronizeImageUsage(vulkanImage, synchronizeInfo);
+        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
         WaitForImageAcquisition(vulkanImage);
 
         // Set up pipeline barrier
@@ -279,17 +309,18 @@ namespace Sierra
 
         // Bind barrier
         queue->GetDevice().GetFunctionTable().vkCmdPipelineBarrier(commandBuffer, ImageCommandUsageToVkPipelineStageFlags(synchronizeInfo.previousUsage), ImageCommandUsageToVkPipelineStageFlags(synchronizeInfo.nextUsage), 0, 0, nullptr, 0, nullptr, 1, &pipelineBarrier);
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
+    CommandResult VulkanCommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
     {
-        SR_THROW_IF(sourceBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot copy from buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", sourceBuffer.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::CopyBufferToBuffer(sourceBuffer, destinationBuffer, copyInfo); result != CommandResult::Success)
+            return result;
+
         const VulkanBuffer& vulkanSourceBuffer = static_cast<const VulkanBuffer&>(sourceBuffer);
-
-        SR_THROW_IF(destinationBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot copy to buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", destinationBuffer.GetName(), GetName())));
         const VulkanBuffer& vulkanDestinationBuffer = static_cast<const VulkanBuffer&>(destinationBuffer);
-
-        CommandBuffer::CopyBufferToBuffer(vulkanSourceBuffer, vulkanDestinationBuffer, copyInfo);
+        UnbindComputePipeline();
 
         const VkBufferCopy copyRegion
         {
@@ -302,18 +333,19 @@ namespace Sierra
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdCopyBuffer(commandBuffer, vulkanSourceBuffer.GetVulkanBuffer(), vulkanDestinationBuffer.GetVulkanBuffer(), 1, &copyRegion);
         operations |= QueueOperations::Transfer;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
+    CommandResult VulkanCommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
     {
-        SR_THROW_IF(sourceBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot copy from buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", sourceBuffer.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::CopyBufferToImage(sourceBuffer, destinationImage, copyInfo); result != CommandResult::Success)
+            return result;
+
         const VulkanBuffer& vulkanSourceBuffer = static_cast<const VulkanBuffer&>(sourceBuffer);
-
-        SR_THROW_IF(destinationImage.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot copy to image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", destinationImage.GetName(), GetName())));
         const VulkanImage& vulkanDestinationImage = static_cast<const VulkanImage&>(destinationImage);
-
-        CommandBuffer::CopyBufferToImage(vulkanSourceBuffer, vulkanDestinationImage, copyInfo);
         WaitForImageAcquisition(vulkanDestinationImage);
+        UnbindComputePipeline();
 
         // Set copy region
         const VkBufferImageCopy copyRegion
@@ -343,20 +375,23 @@ namespace Sierra
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdCopyBufferToImage(commandBuffer, vulkanSourceBuffer.GetVulkanBuffer(), vulkanDestinationImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
         operations |= QueueOperations::Transfer;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::GenerateMipMapsForImage(const Image& image)
+    CommandResult VulkanCommandBuffer::GenerateMipMapsForImage(const Image& image)
     {
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot generate mip maps for image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", image.GetName(), GetName())));
-        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
+        if (const CommandResult result = CommandBuffer::GenerateMipMapsForImage(image); result != CommandResult::Success)
+            return result;
 
-        CommandBuffer::GenerateMipMapsForImage(vulkanImage);
+        const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(image);
         WaitForImageAcquisition(vulkanImage);
+        UnbindComputePipeline();
 
         if (vulkanImage.GetLevelCount() == 1)
         {
             SR_WARNING("Did not generate any mip maps for image [{0}], as it only contains a single level.", vulkanImage.GetName());
-            return;
+            return CommandResult::Success;
         }
 
         WriteTimestampRegionStart();
@@ -415,27 +450,29 @@ namespace Sierra
             queue->GetDevice().GetFunctionTable().vkCmdBlitImage(commandBuffer, vulkanImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkanImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
         }
         operations |= QueueOperations::Transfer;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::PushConstants(std::span<const uint8> buffer)
+    CommandResult VulkanCommandBuffer::PushConstants(const std::span<const uint8> buffer)
     {
-        CommandBuffer::PushConstants(buffer);
-        SR_THROW_IF(currentGraphicsPipeline == nullptr && currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot push constants within command buffer [{0}] if no pipeline has been begun", GetName())));
+        if (const CommandResult result = CommandBuffer::PushConstants(buffer); result != CommandResult::Success)
+            return result;
 
-        if (currentGraphicsPipeline != nullptr) queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, currentGraphicsPipeline->GetVulkanPipelineLayout(), VK_SHADER_STAGE_ALL, 0, buffer.size(), buffer.data());
-        if (currentComputePipeline != nullptr) queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, currentComputePipeline->GetVulkanPipelineLayout(), VK_SHADER_STAGE_ALL, 0, buffer.size(), buffer.data());
+        const VkPipelineLayout pipelineLayout = std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline)->GetVulkanPipelineLayout() : std::get<const VulkanComputePipeline*>(currentPipeline)->GetVulkanPipelineLayout();
+        queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, buffer.size(), buffer.data());
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
+    CommandResult VulkanCommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
     {
-        SR_THROW_IF(renderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", renderPass.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::BeginRenderPass(renderPass, framebuffer); result != CommandResult::Success)
+            return result;
+
         const VulkanRenderPass& vulkanRenderPass = static_cast<const VulkanRenderPass&>(renderPass);
-
-        SR_THROW_IF(framebuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as specified specified framebuffer [{2}]'s backend differs from [RenderingBackendType::Vulkan]", vulkanRenderPass.GetName(), framebuffer.GetName(), GetName())));
         const VulkanFramebuffer& vulkanFramebuffer = static_cast<const VulkanFramebuffer&>(framebuffer);
-
-        CommandBuffer::BeginRenderPass(vulkanRenderPass, framebuffer);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended", vulkanRenderPass.GetName(), GetName(), currentRenderPass->GetName())));
+        UnbindComputePipeline();
 
         for (const VulkanImage* const swapchainImage : vulkanFramebuffer.GetSwapchainImages())
         {
@@ -501,92 +538,42 @@ namespace Sierra
         currentFramebuffer = &vulkanFramebuffer;
 
         operations |= QueueOperations::Graphics;
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginNextSubpass()
+    CommandResult VulkanCommandBuffer::BeginNextSubpass()
     {
-        CommandBuffer::BeginNextSubpass();
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot begin next subpass of render pass within command buffer [{0}], as none has been begun", GetName())));
-        SR_THROW_IF(currentSubpass + 1 >= currentRenderPass->GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot begin next subpass [{0}] of render pass [{1}] within command buffer [{2}]", currentSubpass + 1, currentRenderPass->GetName(), GetName()), currentSubpass, uint32(0), currentRenderPass->GetSubpassCount() - 1));
+        if (const CommandResult result = CommandBuffer::BeginNextSubpass(); result != CommandResult::Success)
+            return result;
 
         queue->GetDevice().GetFunctionTable().vkCmdNextSubpass(commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
         currentSubpass++;
+
+        // Pipelines are created for a single subpass, so the one of the previous subpass cannot be used within this one
+        currentPipeline = std::monostate { };
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::EndRenderPass()
+    CommandResult VulkanCommandBuffer::EndRenderPass()
     {
-        CommandBuffer::EndRenderPass();
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot end render pass within command buffer [{0}], as none has been begun yet", GetName())));
+        if (const CommandResult result = CommandBuffer::EndRenderPass(); result != CommandResult::Success)
+            return result;
 
         queue->GetDevice().GetFunctionTable().vkCmdEndRenderPass(commandBuffer);
 
         currentRenderPass = nullptr;
         currentFramebuffer = nullptr;
         currentSubpass = 0;
+        currentPipeline = std::monostate { };
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginGraphicsPipeline(const GraphicsPipeline& graphicsPipeline)
+    CommandResult VulkanCommandBuffer::SetScissor(const Vector4UInt scissor)
     {
-        SR_THROW_IF(graphicsPipeline.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", graphicsPipeline.GetName(), GetName())));
-        const VulkanGraphicsPipeline& vulkanGraphicsPipeline = static_cast<const VulkanGraphicsPipeline&>(graphicsPipeline);
-
-        CommandBuffer::BeginGraphicsPipeline(graphicsPipeline);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as no render pass has been begun", vulkanGraphicsPipeline.GetName(), GetName())));
-        SR_THROW_IF(currentGraphicsPipeline != nullptr && currentGraphicsPipeline != &vulkanGraphicsPipeline, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as current graphics pipeline [{2}] has not been ended", vulkanGraphicsPipeline.GetName(), GetName(), currentGraphicsPipeline->GetName())));
-
-        // Every resource accessible from shaders lives in the resource table of the device, so it is always bound
-        VkDescriptorSet descriptorSet = queue->GetDevice().GetResourceTable().GetDescriptorSet();
-        queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
-
-        // Inputs of the current subpass are read through the framebuffer's set for it
-        if (vulkanGraphicsPipeline.ReadsSubpassInputs())
-        {
-            VkDescriptorSet inputDescriptorSet = currentFramebuffer->GetSubpassInputDescriptorSet(currentSubpass);
-            SR_THROW_IF(inputDescriptorSet == VK_NULL_HANDLE, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as it reads inputs, while current subpass [{2}] of render pass [{3}] has none", vulkanGraphicsPipeline.GetName(), GetName(), currentSubpass, currentRenderPass->GetName())));
-            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), VulkanDevice::INPUT_ATTACHMENT_SET, 1, &inputDescriptorSet, 0, nullptr);
-        }
-
-        queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipeline());
-        currentGraphicsPipeline = &vulkanGraphicsPipeline;
-    }
-
-    void VulkanCommandBuffer::EndGraphicsPipeline()
-    {
-        CommandBuffer::EndGraphicsPipeline();
-
-        SR_THROW_IF(currentGraphicsPipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot end graphics pipeline within command buffer [{0}], as none been begun yet", GetName())));
-        currentGraphicsPipeline = nullptr;
-    }
-
-    void VulkanCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
-    {
-        SR_THROW_IF(vertexBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot bind vertex buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", vertexBuffer.GetName(), GetName())));
-        const VulkanBuffer& vulkanVertexBuffer = static_cast<const VulkanBuffer&>(vertexBuffer);
-
-        CommandBuffer::BindVertexBuffer(vulkanVertexBuffer, offset);
-
-        const std::array<VkDeviceSize, 1> offsets = { offset };
-        VkBuffer vkBuffer = vulkanVertexBuffer.GetVulkanBuffer();
-        queue->GetDevice().GetFunctionTable().vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vkBuffer, offsets.data());
-
-        currentVertexBuffer = &vulkanVertexBuffer;
-    }
-
-    void VulkanCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
-    {
-        SR_THROW_IF(indexBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot bind index buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", indexBuffer.GetName(), GetName())));
-        const VulkanBuffer& vulkanIndexBuffer = static_cast<const VulkanBuffer&>(indexBuffer);
-
-        CommandBuffer::BindIndexBuffer(vulkanIndexBuffer, offset);
-        queue->GetDevice().GetFunctionTable().vkCmdBindIndexBuffer(commandBuffer, vulkanIndexBuffer.GetVulkanBuffer(), offset, VK_INDEX_TYPE_UINT32); // 32-bit indices are required, due to Vulkan shaders enforcing it
-
-        currentIndexBuffer = &vulkanIndexBuffer;
-    }
-
-    void VulkanCommandBuffer::SetScissor(const Vector4UInt scissor)
-    {
-        CommandBuffer::SetScissor(scissor);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot set scissor within command buffer [{0}], as no render pass has been begun", GetName())));
+        if (const CommandResult result = CommandBuffer::SetScissor(scissor); result != CommandResult::Success)
+            return result;
 
         // Set up scissor rect
         const VkRect2D scissorRect
@@ -603,42 +590,95 @@ namespace Sierra
 
         // Apply scissor
         queue->GetDevice().GetFunctionTable().vkCmdSetScissor(commandBuffer, 0, 1, &scissorRect);
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    CommandResult VulkanCommandBuffer::BindPipeline(const GraphicsPipeline& graphicsPipeline)
     {
-        CommandBuffer::Draw(vertexCount, vertexOffset);
-        SR_THROW_IF(currentGraphicsPipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw within command buffer [{0}], as no graphics pipeline has been begun", GetName())));
+        if (const CommandResult result = CommandBuffer::BindPipeline(graphicsPipeline); result != CommandResult::Success)
+            return result;
 
-        const uint64 vertexBufferOffset = static_cast<uint64>(vertexOffset) * currentGraphicsPipeline->GetVertexStride();
-        SR_THROW_IF(currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw from invalid vertex index in vertex buffer [{0}] within command buffer [{1}]", currentVertexBuffer->GetName(), GetName()), vertexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
+        const VulkanGraphicsPipeline& vulkanGraphicsPipeline = static_cast<const VulkanGraphicsPipeline&>(graphicsPipeline);
+
+        // Every resource accessible from shaders lives in the resource table of the device, so it is always bound
+        VkDescriptorSet descriptorSet = queue->GetDevice().GetResourceTable().GetDescriptorSet();
+        queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), 0, 1, &descriptorSet, 0, nullptr);
+
+        // Inputs of the current subpass are read through the framebuffer's set for it
+        if (vulkanGraphicsPipeline.ReadsSubpassInputs())
+        {
+            VkDescriptorSet inputDescriptorSet = currentFramebuffer->GetSubpassInputDescriptorSet(currentSubpass);
+            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), VulkanResourceTable::INPUT_ATTACHMENT_SET, 1, &inputDescriptorSet, 0, nullptr);
+        }
+
+        queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipeline());
+        currentPipeline = &vulkanGraphicsPipeline;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    {
+        if (const CommandResult result = CommandBuffer::BindVertexBuffer(vertexBuffer, offset); result != CommandResult::Success)
+            return result;
+
+        const VulkanBuffer& vulkanVertexBuffer = static_cast<const VulkanBuffer&>(vertexBuffer);
+
+        const std::array<VkDeviceSize, 1> offsets = { offset };
+        VkBuffer vkBuffer = vulkanVertexBuffer.GetVulkanBuffer();
+        queue->GetDevice().GetFunctionTable().vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vkBuffer, offsets.data());
+
+        currentVertexBuffer = &vulkanVertexBuffer;
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    {
+        if (const CommandResult result = CommandBuffer::BindIndexBuffer(indexBuffer, offset); result != CommandResult::Success)
+            return result;
+
+        const VulkanBuffer& vulkanIndexBuffer = static_cast<const VulkanBuffer&>(indexBuffer);
+        queue->GetDevice().GetFunctionTable().vkCmdBindIndexBuffer(commandBuffer, vulkanIndexBuffer.GetVulkanBuffer(), offset, VK_INDEX_TYPE_UINT32); // 32-bit indices are required, due to Vulkan shaders enforcing it
+
+        currentIndexBuffer = &vulkanIndexBuffer;
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    {
+        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
+            return result;
+
+        const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
+        const uint64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
+        if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
+            return CommandResult::InvalidRange;
 
         queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, vertexOffset, 0);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    CommandResult VulkanCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
     {
-        CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw indexed within command buffer [{0}], as no graphics pipeline has been begun", GetName())));
-        SR_THROW_IF(currentIndexBuffer == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw indexed within command buffer [{0}], as no index buffer has been bound", GetName())));
+        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
+            return result;
 
-        const uint64 indexBufferOffset = indexOffset * sizeof(uint32);
-        SR_THROW_IF(currentIndexBuffer != nullptr && indexBufferOffset >= currentIndexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw from invalid index offset in index buffer [{0}] within command buffer [{1}]", currentIndexBuffer->GetName(), GetName()), indexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
-
-        const uint64 vertexBufferOffset = static_cast<uint64>(vertexOffset) * currentGraphicsPipeline->GetVertexStride();
-        SR_THROW_IF(currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw indexed from invalid vertex offset in vertex buffer [{0}] within command buffer [{1}]", currentVertexBuffer->GetName(), GetName()), vertexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
+        const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
+        const uint64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
+        if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
+            return CommandResult::InvalidRange;
 
         queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, indexOffset, static_cast<int32>(vertexOffset), 0);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginComputePipeline(const ComputePipeline& computePipeline)
+    CommandResult VulkanCommandBuffer::BindPipeline(const ComputePipeline& computePipeline)
     {
-        SR_THROW_IF(computePipeline.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", computePipeline.GetName(), GetName())));
-        const VulkanComputePipeline& vulkanComputePipeline = static_cast<const VulkanComputePipeline&>(computePipeline);
+        if (const CommandResult result = CommandBuffer::BindPipeline(computePipeline); result != CommandResult::Success)
+            return result;
 
-        CommandBuffer::BeginComputePipeline(vulkanComputePipeline);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and compute pipelines can only be begun outside of render passes", vulkanComputePipeline.GetName(), GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr && currentComputePipeline != &vulkanComputePipeline, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended", vulkanComputePipeline.GetName(), GetName(), currentComputePipeline->GetName())));
+        const VulkanComputePipeline& vulkanComputePipeline = static_cast<const VulkanComputePipeline&>(computePipeline);
 
         // Every resource accessible from shaders lives in the resource table of the device, so it is always bound
         VkDescriptorSet descriptorSet = queue->GetDevice().GetResourceTable().GetDescriptorSet();
@@ -646,35 +686,30 @@ namespace Sierra
 
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, vulkanComputePipeline.GetVulkanPipeline());
-        currentComputePipeline = &vulkanComputePipeline;
 
+        currentPipeline = &vulkanComputePipeline;
         operations |= QueueOperations::Compute;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::EndComputePipeline()
+    CommandResult VulkanCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
     {
-        CommandBuffer::EndComputePipeline();
+        if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
+            return result;
 
-        SR_THROW_IF(currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot end compute pipeline within command buffer [{0}], as none has been begun yet", GetName())));
-        currentComputePipeline = nullptr;
-    }
-
-    void VulkanCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
-    {
-        CommandBuffer::Dispatch(workGroupSize);
-
-        SR_THROW_IF(currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot dispatch within command buffer [{0}], as no compute pipeline has been begun", GetName())));
-        SR_THROW_IF(workGroupSize.x > queue->GetDevice().GetLimits().maxWorkGroupSize.x, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group horizontal axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.x));
-        SR_THROW_IF(workGroupSize.y > queue->GetDevice().GetLimits().maxWorkGroupSize.y, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group vertical axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.y));
-        SR_THROW_IF(workGroupSize.z > queue->GetDevice().GetLimits().maxWorkGroupSize.z, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group depth axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.z));
+        const Vector3UInt maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
+        if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
+            return CommandResult::LimitExceeded;
 
         queue->GetDevice().GetFunctionTable().vkCmdDispatch(commandBuffer, workGroupSize.x, workGroupSize.y, workGroupSize.z);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    CommandResult VulkanCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
     {
-        CommandBuffer::BeginDebugRegion(regionName, color);
-        SR_THROW_IF(debugRegionBegan, InvalidOperationError(SR_FORMAT("Cannot begin debug region [{0}] within command buffer [{1}], as current debug region has not been ended", regionName, GetName())));
+        if (const CommandResult result = CommandBuffer::BeginDebugRegion(regionName, color); result != CommandResult::Success)
+            return result;
 
         // Tracked even when unsupported, so that regions are validated the same on every device
         debugRegionBegan = true;
@@ -682,77 +717,82 @@ namespace Sierra
         if (!queue->GetDevice().IsExtensionLoaded(VK_EXT_DEBUG_MARKER_EXTENSION_NAME))
         {
             SR_WARNING("Cannot begin debug region [{0}] within command buffer [{1}], as device [{2}] does not support this feature.", regionName, GetName(), queue->GetDevice().GetName());
-            return;
+            return CommandResult::Success;
         }
 
-        // Set up marker info
+        // Set up marker info (with a copy of the name, as views need not be null-terminated)
+        const std::string name = std::string(regionName);
         const VkDebugMarkerMarkerInfoEXT markerInfo
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT,
-            .pMarkerName = regionName.data(),
+            .pMarkerName = name.c_str(),
             .color = { color.r, color.g, color.b, color.a }
         };
 
         queue->GetDevice().GetFunctionTable().vkCmdDebugMarkerBeginEXT(commandBuffer, &markerInfo);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    CommandResult VulkanCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
     {
-        CommandBuffer::InsertDebugMarker(markerName, color);
+        if (const CommandResult result = CommandBuffer::InsertDebugMarker(markerName, color); result != CommandResult::Success)
+            return result;
 
         if (!queue->GetDevice().IsExtensionLoaded(VK_EXT_DEBUG_MARKER_EXTENSION_NAME))
         {
             SR_WARNING("Cannot insert debug marker [{0}] within command buffer [{1}], as device [{2}] does not support this feature.", markerName, GetName(), queue->GetDevice().GetName());
-            return;
+            return CommandResult::Success;
         }
 
-        // Set up marker info
+        // Set up marker info (with a copy of the name, as views need not be null-terminated)
+        const std::string name = std::string(markerName);
         const VkDebugMarkerMarkerInfoEXT markerInfo
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT,
-            .pMarkerName = markerName.data(),
+            .pMarkerName = name.c_str(),
             .color = { color.r, color.g, color.b, color.a }
         };
 
         // Bind marker
         queue->GetDevice().GetFunctionTable().vkCmdDebugMarkerInsertEXT(commandBuffer, &markerInfo);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::EndDebugRegion()
+    CommandResult VulkanCommandBuffer::EndDebugRegion()
     {
-        CommandBuffer::EndDebugRegion();
-        SR_THROW_IF(!debugRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end debug region within command buffer [{0}], as one must have been begun first", GetName())));
+        if (const CommandResult result = CommandBuffer::EndDebugRegion(); result != CommandResult::Success)
+            return result;
+
         debugRegionBegan = false;
 
         if (!queue->GetDevice().IsExtensionLoaded(VK_EXT_DEBUG_MARKER_EXTENSION_NAME))
         {
             SR_WARNING("Cannot end debug region within command buffer [{0}], as device [{1}] does not support this feature.", GetName(), queue->GetDevice().GetName());
-            return;
+            return CommandResult::Success;
         }
 
         queue->GetDevice().GetFunctionTable().vkCmdDebugMarkerEndEXT(commandBuffer);
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::BeginTimestampRegion(const std::string_view regionName)
+    CommandResult VulkanCommandBuffer::BeginTimestampRegion(const std::string_view regionName)
     {
-        CommandBuffer::BeginTimestampRegion(regionName);
-        SR_THROW_IF(timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current timestamp region [{2}] has not been ended, and timestamp regions cannot be nested", regionName, GetName(), timestampRegionNames.back())));
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and timestamp regions can only be begun outside of render passes", regionName, GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended, and timestamp regions can only be begun outside of compute pipelines", regionName, GetName(), currentComputePipeline->GetName())));
-        SR_THROW_IF(timestampRegionNames.size() >= MAX_TIMESTAMP_REGION_COUNT, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as [{2}] timestamp regions (the most allowed per recording) have already been begun", regionName, GetName(), MAX_TIMESTAMP_REGION_COUNT)));
+        if (const CommandResult result = CommandBuffer::BeginTimestampRegion(regionName); result != CommandResult::Success)
+            return result;
 
         // NOTE: Its start is only written once a pass is recorded within it, just as Metal can only sample timestamps at the start of encoders
+        UnbindComputePipeline();
         timestampRegionNames.emplace_back(regionName);
         timestampRegionBegan = true;
         timestampRegionStarted = false;
+
+        return CommandResult::Success;
     }
 
-    void VulkanCommandBuffer::EndTimestampRegion()
+    CommandResult VulkanCommandBuffer::EndTimestampRegion()
     {
-        CommandBuffer::EndTimestampRegion();
-        SR_THROW_IF(!timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end timestamp region within command buffer [{0}], as one must have been begun first", GetName())));
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot end timestamp region [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and timestamp regions can only be ended outside of render passes", timestampRegionNames.back(), GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot end timestamp region [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended, and timestamp regions can only be ended outside of compute pipelines", timestampRegionNames.back(), GetName(), currentComputePipeline->GetName())));
+        if (const CommandResult result = CommandBuffer::EndTimestampRegion(); result != CommandResult::Success)
+            return result;
 
         // Regions with no pass within them have no start written, so neither is their end, and they are never measured
         if (timestampRegionStarted && timestampQueryPool != VK_NULL_HANDLE)
@@ -761,11 +801,20 @@ namespace Sierra
             queue->GetDevice().GetFunctionTable().vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timestampQueryPool, endQuery);
         }
 
+        UnbindComputePipeline();
         timestampRegionBegan = false;
         timestampRegionStarted = false;
+
+        return CommandResult::Success;
     }
 
     /* --- PRIVATE METHODS --- */
+
+    void VulkanCommandBuffer::UnbindComputePipeline()
+    {
+        // Metal records compute work in encoders of its own, which end once any other kind of pass is recorded, and its pipeline with them, so it is unbound at the same points here, for both backends to validate the same
+        if (std::holds_alternative<const VulkanComputePipeline*>(currentPipeline)) currentPipeline = std::monostate { };
+    }
 
     void VulkanCommandBuffer::WriteTimestampRegionStart()
     {
@@ -779,11 +828,14 @@ namespace Sierra
 
     void VulkanCommandBuffer::WaitForImageAcquisition(const VulkanImage& image)
     {
-        // Only swapchain images are acquired, and the presentation engine may still be reading from them until then
-        const VulkanSemaphoreValue& acquisitionSemaphoreValue = image.GetAcquisitionSemaphoreValue();
-        if (acquisitionSemaphoreValue.semaphore == VK_NULL_HANDLE) return;
+        if (!image.IsSwapchainImage())
+            return;
 
-        // Only the latest point of every semaphore needs to be waited for
+        // Only swapchain images are acquired, and the presentation engine may still be reading from them until then
+        const VulkanSwapchainImage& swapchainImage = static_cast<const VulkanSwapchainImage&>(image);
+        const VulkanSemaphoreValue& acquisitionSemaphoreValue = swapchainImage.GetAcquisitionSemaphoreValue();
+
+        // Only the latest point of every semaphore needs to be waited for TODO:
         const auto iterator = std::ranges::find_if(acquisitionSemaphoreValues, [&acquisitionSemaphoreValue](const VulkanSemaphoreValue& semaphoreValue) -> bool { return semaphoreValue.semaphore == acquisitionSemaphoreValue.semaphore; });
         if (iterator == acquisitionSemaphoreValues.end()) acquisitionSemaphoreValues.emplace_back(acquisitionSemaphoreValue);
         else iterator->value = glm::max(iterator->value, acquisitionSemaphoreValue.value);
@@ -805,7 +857,7 @@ namespace Sierra
             uint64 available = 0;
         };
 
-        std::array<QueryResult, TIMESTAMP_QUERY_POOL_SIZE> queryResults = { };
+        std::array<QueryResult, MAX_TIMESTAMP_QUERY_COUNT> queryResults = { };
         const uint32 queryCount = static_cast<uint32>(timestampRegionNames.size()) * 2;
 
         const VkResult result = queue->GetDevice().GetFunctionTable().vkGetQueryPoolResults(queue->GetDevice().GetVulkanDevice(), timestampQueryPool, 0, queryCount, queryCount * sizeof(QueryResult), queryResults.data(), sizeof(QueryResult), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);

@@ -40,7 +40,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanSwapchain::VulkanSwapchain(const VulkanInstance& givenInstance, const VulkanDevice& givenDevice, const SwapchainCreateInfo& createInfo)
-        : Swapchain(createInfo), name(createInfo.name), instance(&givenInstance), device(&givenDevice), window(&createInfo.window), surface(vkCreateSurfaceKHR(givenInstance, createInfo.window)), preferredPresentationMode(createInfo.preferredPresentationMode), preferredBuffering(createInfo.preferredBuffering), preferredImageMemoryType(createInfo.preferredImageMemoryType)
+        : VulkanResource(createInfo.name), Swapchain(createInfo), instance(&givenInstance), device(&givenDevice), window(&createInfo.window), surface(vkCreateSurfaceKHR(givenInstance, createInfo.window)), preferredPresentationMode(createInfo.preferredPresentationMode), preferredBuffering(createInfo.preferredBuffering), preferredImageMemoryType(createInfo.preferredImageMemoryType)
     {
         SR_THROW_IF(!device->IsExtensionLoaded(VK_KHR_SWAPCHAIN_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create resource table [{1}]", device->GetName(), createInfo.name)));
 
@@ -55,7 +55,7 @@ namespace Sierra
         SR_THROW_IF(window->IsClosed(), InvalidOperationError(SR_FORMAT("Cannot acquire next image of swapchain [{0}], as its corresponding window [{1}] has been closed", GetName(), window->GetTitle())));
 
         // Drivers do not always report a change of framebuffer (such as when the scale of a Wayland window changes), so the swapchain is checked against it, and recreated if it differs
-        if (window->GetFramebufferSize() != requestedFramebufferSize) Recreate();
+        if (window->GetFramebufferDimensions() != requestedFramebufferSize) Recreate();
 
         // The acquisition semaphore of the frame was last waited for frames ago, which must have happened for it to be signalled again
         if (const VulkanSemaphoreValue& previousAcquisition = imageAcquisitionSemaphoreValues[currentFrame]; previousAcquisition.semaphore != VK_NULL_HANDLE)
@@ -91,7 +91,7 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for image [{1}] to be acquired failed", GetName(), currentImage));
 
         imageAcquisitionSemaphoreValues[currentFrame] = acquisitionSemaphoreValue;
-        swapchainImages[currentImage]->acquisitionSemaphoreValue = acquisitionSemaphoreValue;
+                     swapchainImages[currentImage].acquisitionSemaphoreValue = acquisitionSemaphoreValue;
     }
 
     void VulkanSwapchain::Present(CommandBuffer& commandBuffer)
@@ -146,13 +146,13 @@ namespace Sierra
 
     float32 VulkanSwapchain::GetScaling() const noexcept
     {
-        return glm::max(1.0f, static_cast<float32>(swapchainImages[currentImage]->GetWidth()) / static_cast<float32>(window->GetWidth()));
+        return glm::max(1.0f, static_cast<float32>(swapchainImages[currentImage].GetWidth()) / static_cast<float32>(window->GetWidth()));
     }
 
     const Image& VulkanSwapchain::GetImage(const uint32 frameIndex) const
     {
         SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, static_cast<uint32>(0), GetConcurrentFrameCount() - 1));
-        return *swapchainImages[frameIndex];
+        return swapchainImages[frameIndex];
     }
 
     /* --- POLLING METHODS --- */
@@ -242,7 +242,7 @@ namespace Sierra
         preferredConcurrentFrameCount = glm::clamp(preferredConcurrentFrameCount, surfaceCapabilities.minImageCount, glm::max(surfaceCapabilities.minImageCount, surfaceCapabilities.maxImageCount));
 
         // Remember which framebuffer the swapchain is created for, so that a change of it is noticed
-        requestedFramebufferSize = window->GetFramebufferSize();
+        requestedFramebufferSize = window->GetFramebufferDimensions();
 
         // Images are shared by every family the device has queues of, as rendering to them may happen on a different one than presenting them does, which would otherwise require transferring their ownership in between
         std::vector<uint32> queueFamilies = { };
@@ -296,17 +296,20 @@ namespace Sierra
         std::vector<VkImage> vulkanSwapchainImages(concurrentFrameCount);
         device->GetFunctionTable().vkGetSwapchainImagesKHR(device->GetVulkanDevice(), swapchain, &concurrentFrameCount, vulkanSwapchainImages.data());
 
+        // Clear out old images if any
+        swapchainImages.clear();
+        swapchainImages.reserve(concurrentFrameCount);
+
         // Create image implementations
-        swapchainImages.resize(concurrentFrameCount);
         for (size i = 0; i < concurrentFrameCount; i++)
         {
-            swapchainImages[i] = std::unique_ptr<VulkanImage>(new VulkanImage(*device, VulkanImage::SwapchainImageCreateInfo {
-                .name = SR_FORMAT("Image [{0}] of swapchain [{1}]", i, GetName()),
+            swapchainImages.emplace_back(*device, VulkanSwapchainImageCreateInfo
+            {
+                .name = SR_FORMAT("Image [{0}] of Swapchain [{1}]", i, GetName()),
                 .image = vulkanSwapchainImages[i],
-                .width = swapchainCreateInfo.imageExtent.width,
-                .height = swapchainCreateInfo.imageExtent.height,
+                .dimensions = { swapchainCreateInfo.imageExtent.width, swapchainCreateInfo.imageExtent.height },
                 .format = swapchainCreateInfo.imageFormat
-            }));
+            });
         }
     }
 
@@ -368,9 +371,9 @@ namespace Sierra
         CreateSynchronization();
         currentFrame = 0;
 
-        const uint32 width = swapchainImages[0]->GetWidth();
-        const uint32 height = swapchainImages[0]->GetHeight();
-        GetSwapchainResizeDispatcher().DispatchEvent(width, height, GetScaling());
+        const uint32 width = swapchainImages[0].GetWidth();
+        const uint32 height = swapchainImages[0].GetHeight();
+        GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { width, height }, GetScaling());
     }
 
     VulkanSwapchain::~VulkanSwapchain() noexcept

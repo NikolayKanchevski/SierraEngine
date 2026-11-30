@@ -14,7 +14,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanComputePipeline::VulkanComputePipeline(const VulkanDevice& givenDevice, const ComputePipelineCreateInfo& createInfo)
-        : ComputePipeline(createInfo), name(createInfo.name), device(&givenDevice), pushConstantSize(createInfo.pushConstantSize)
+        : VulkanResource(createInfo.name), ComputePipeline(createInfo), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
     {
         SR_THROW_IF(createInfo.computeShader.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create compute pipeline [{0}] with compute shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.computeShader.GetName())));
         const VulkanShader& vulkanComputeShader = static_cast<const VulkanShader&>(createInfo.computeShader);
@@ -33,7 +33,7 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
             .stage = shaderStageCreateInfo,
-            .layout = device->GetPipelineLayout(createInfo.pushConstantSize),
+            .layout = device->GetPipelineLayout(createInfo.pushConstantMemorySize),
             .basePipelineHandle = VK_NULL_HANDLE,
             .basePipelineIndex = -1
         };

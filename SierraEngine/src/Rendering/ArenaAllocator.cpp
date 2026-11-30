@@ -31,14 +31,14 @@ namespace SierraEngine
             .name = VERTEX_BUFFER_NAME,
             .memorySize = createInfo.initialVertexBufferCapacity * sizeof(Vertex),
             .usage = VERTEX_BUFFER_USAGE,
-            .memoryLocation = Sierra::BufferMemoryLocation::GPU
+            .memoryLocation = Sierra::BufferMemoryLocation::VRAM
         });
 
         indexBuffer = createInfo.device.CreateBuffer({
             .name = INDEX_BUFFER_NAME,
             .memorySize = createInfo.initialIndexBufferCapacity * sizeof(uint32),
             .usage = INDEX_BUFFER_USAGE,
-            .memoryLocation = Sierra::BufferMemoryLocation::GPU
+            .memoryLocation = Sierra::BufferMemoryLocation::VRAM
         });
     }
 

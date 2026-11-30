@@ -45,13 +45,13 @@ namespace Sierra
             case FrontFaceMode::CounterClockwise:       return VK_FRONT_FACE_COUNTER_CLOCKWISE;
         }
 
-        return VK_FRONT_FACE_COUNTER_CLOCKWISE;
+        return VK_FRONT_FACE_CLOCKWISE;
     }
 
     /* --- CONSTRUCTORS --- */
 
     VulkanGraphicsPipeline::VulkanGraphicsPipeline(const VulkanDevice& givenDevice, const GraphicsPipelineCreateInfo& createInfo)
-        : GraphicsPipeline(createInfo), name(createInfo.name), device(&givenDevice), pushConstantSize(createInfo.pushConstantSize)
+        : VulkanResource(createInfo.name), GraphicsPipeline(createInfo), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
     {
         SR_THROW_IF(createInfo.vertexShader.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with vertex shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.vertexShader.GetName())));
         const VulkanShader& vulkanVertexShader = static_cast<const VulkanShader&>(createInfo.vertexShader);
@@ -65,14 +65,14 @@ namespace Sierra
         if (const VkDescriptorSetLayout inputDescriptorSetLayout = vulkanRenderPass.GetSubpassInputDescriptorSetLayout(createInfo.subpassIndex); inputDescriptorSetLayout != VK_NULL_HANDLE)
         {
             std::array<VkDescriptorSetLayout, 2> descriptorSetLayouts = { };
-            descriptorSetLayouts[VulkanDevice::BINDLESS_SET] = device->GetDescriptorSetLayout();
-            descriptorSetLayouts[VulkanDevice::INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
+            descriptorSetLayouts[VulkanResourceTable::BINDLESS_SET] = device->GetResourceTable().GetDescriptorSetLayout();
+            descriptorSetLayouts[VulkanResourceTable::INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
 
             const VkPushConstantRange pushConstantRange
             {
                 .stageFlags = VK_SHADER_STAGE_ALL,
                 .offset = 0,
-                .size = createInfo.pushConstantSize
+                .size = createInfo.pushConstantMemorySize
             };
 
             const VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
@@ -80,8 +80,8 @@ namespace Sierra
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
                 .setLayoutCount = static_cast<uint32>(descriptorSetLayouts.size()),
                 .pSetLayouts = descriptorSetLayouts.data(),
-                .pushConstantRangeCount = createInfo.pushConstantSize != 0,
-                .pPushConstantRanges = createInfo.pushConstantSize != 0 ? &pushConstantRange : nullptr
+                .pushConstantRangeCount = createInfo.pushConstantMemorySize != 0,
+                .pPushConstantRanges = createInfo.pushConstantMemorySize != 0 ? &pushConstantRange : nullptr
             };
 
             const VkResult result = device->GetFunctionTable().vkCreatePipelineLayout(device->GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &inputPipelineLayout);

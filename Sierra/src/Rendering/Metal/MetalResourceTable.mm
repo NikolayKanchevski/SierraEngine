@@ -22,36 +22,36 @@ namespace Sierra
         NSMutableArray<MTLArgumentDescriptor*>* const argumentDescriptors = [NSMutableArray arrayWithCapacity: ARGUMENT_BUFFER_INDEX_COUNT];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setDataType: MTLDataTypePointer];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setIndex: UNIFORM_BUFFER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setArrayLength: UNIFORM_BUFFER_CAPACITY];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setDataType: MTLDataTypePointer];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setIndex: UNIFORM_BUFFER_INDEX];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setAccess: MTLBindingAccessReadOnly];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setArrayLength: UNIFORM_BUFFER_CAPACITY];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setDataType: MTLDataTypePointer];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setIndex: STORAGE_BUFFER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setAccess: MTLBindingAccessReadWrite];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setArrayLength: STORAGE_BUFFER_CAPACITY];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setDataType: MTLDataTypePointer];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setIndex: STORAGE_BUFFER_INDEX];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setAccess: MTLBindingAccessReadWrite];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setArrayLength: STORAGE_BUFFER_CAPACITY];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setIndex: SAMPLED_IMAGE_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setArrayLength: SAMPLED_IMAGE_CAPACITY];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setIndex: SAMPLED_IMAGE_INDEX];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setAccess: MTLBindingAccessReadOnly];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setArrayLength: SAMPLED_IMAGE_CAPACITY];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setIndex: STORAGE_IMAGE_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setAccess: MTLBindingAccessReadWrite];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setArrayLength: STORAGE_IMAGE_CAPACITY];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setIndex: STORAGE_IMAGE_INDEX];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setAccess: MTLBindingAccessReadWrite];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setArrayLength: STORAGE_IMAGE_CAPACITY];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setDataType: MTLDataTypeSampler];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setIndex: SAMPLER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setArrayLength: SAMPLER_CAPACITY];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setDataType: MTLDataTypeSampler];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setIndex: SAMPLER_INDEX];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setAccess: MTLBindingAccessReadOnly];
+        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setArrayLength: SAMPLER_CAPACITY];
 
         // Create encoder
         argumentEncoder = [device->GetMetalDevice() newArgumentEncoderWithArguments: argumentDescriptors];
@@ -192,8 +192,8 @@ namespace Sierra
 
     void MetalResourceTable::BindToRenderEncoder(const id<MTLRenderCommandEncoder> renderEncoder) const
     {
-        [renderEncoder setVertexBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
-        [renderEncoder setFragmentBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
+        [renderEncoder setVertexBuffer: argumentBuffer offset: 0 atIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX];
+        [renderEncoder setFragmentBuffer: argumentBuffer offset: 0 atIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX];
 
         // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
         const std::lock_guard lock(mutex);
@@ -205,7 +205,7 @@ namespace Sierra
 
     void MetalResourceTable::BindToComputeEncoder(const id<MTLComputeCommandEncoder> computeEncoder) const
     {
-        [computeEncoder setBuffer: argumentBuffer offset: 0 atIndex: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX];
+        [computeEncoder setBuffer: argumentBuffer offset: 0 atIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX];
 
         // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
         const std::lock_guard lock(mutex);

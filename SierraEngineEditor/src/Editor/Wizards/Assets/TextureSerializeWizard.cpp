@@ -158,7 +158,7 @@ namespace SierraEngine
             return;
         }
 
-        const bool layoutChanged = image->width != rootImage.width || image->height != rootImage.height || image->format != rootImage.format;
+        const bool layoutChanged = image->dimensions != rootImage.dimensions || image->format != rootImage.format;
 
         rootImage = std::move(*image);
         rootLayer.filePath = inputFilePath;
@@ -222,13 +222,13 @@ namespace SierraEngine
             return 1;
 
         // Full chain down to 1x1, calculated the same way the serializer validates it
-        return glm::log2(glm::max(rootImage.width, rootImage.height)) + 1;
+        return glm::log2(glm::max(rootImage.dimensions.width, rootImage.dimensions.height)) + 1;
     }
 
     Vector2UInt TextureSerializeWizard::GetLevelDimensions(const uint32 levelIndex) const noexcept
     {
         const LoadedImage& rootImage = GetRootImage();
-        return { glm::max(1U, rootImage.width >> levelIndex), glm::max(1U, rootImage.height >> levelIndex) };
+        return { glm::max(1U, rootImage.dimensions.width >> levelIndex), glm::max(1U, rootImage.dimensions.height >> levelIndex) };
     }
 
     bool TextureSerializeWizard::FitsLevel(const LoadedImage& image, const uint32 levelIndex) const noexcept
@@ -238,7 +238,7 @@ namespace SierraEngine
         if (!HasImage(rootImage))
             return true;
 
-        return Vector2UInt(image.width, image.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
+        return Vector2UInt(image.dimensions.width, image.dimensions.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
     }
 
     void TextureSerializeWizard::ResizeLevels(const DrawFrame& drawFrame) noexcept
@@ -515,8 +515,8 @@ namespace SierraEngine
                 {
                     .previewID = layer.preview.has_value() ? std::optional(layer.preview->image->GetSampledID()) : std::nullopt,
                     .allowedFileExtensions = INPUT_FILE_EXTENSIONS,
-                    .imageWidth = image.width,
-                    .imageHeight = image.height,
+                    .imageWidth = image.dimensions.width,
+                    .imageHeight = image.dimensions.height,
                     .width = imageSize
                 };
 

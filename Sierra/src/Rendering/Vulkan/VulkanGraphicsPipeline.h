@@ -24,10 +24,8 @@ namespace Sierra
         VulkanGraphicsPipeline(const VulkanDevice& device, const GraphicsPipelineCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-
         [[nodiscard]] VkPipeline GetVulkanPipeline() const noexcept { return pipeline; }
-        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const noexcept { return inputPipelineLayout != VK_NULL_HANDLE ? inputPipelineLayout : device->GetPipelineLayout(pushConstantSize); }
+        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const noexcept { return inputPipelineLayout != VK_NULL_HANDLE ? inputPipelineLayout : device->GetPipelineLayout(pushConstantMemorySize); }
         [[nodiscard]] bool ReadsSubpassInputs() const noexcept { return inputPipelineLayout != VK_NULL_HANDLE; }
         [[nodiscard]] size GetVertexStride() const noexcept { return vertexStride; }
 
@@ -43,13 +41,12 @@ namespace Sierra
         ~VulkanGraphicsPipeline() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
         VkPipeline pipeline = VK_NULL_HANDLE;
         VkPipelineLayout inputPipelineLayout = VK_NULL_HANDLE; // Only created if its subpass has inputs
         size vertexStride = 0;
-        uint16 pushConstantSize = 0;
+        uint16 pushConstantMemorySize = 0;
 
     };
 

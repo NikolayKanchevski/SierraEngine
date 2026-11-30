@@ -75,6 +75,9 @@ set_target_properties(Sierra PROPERTIES
     COMPILE_WARNING_AS_ERROR ON
 )
 
+# Disable run-time type information
+target_compile_options(Sierra PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)
+
 # Set compiler options
 if(SIERRA_ENABLE_OPTIMIZATIONS)
     if(SIERRA_COMPILER_MSVC)

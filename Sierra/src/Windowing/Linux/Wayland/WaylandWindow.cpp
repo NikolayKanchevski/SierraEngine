@@ -201,7 +201,7 @@ namespace Sierra
     WaylandWindow::WaylandWindow(WaylandContext& waylandContext, const WindowCreateInfo& createInfo)
         : Window(createInfo), waylandContext(waylandContext), cursorManager(waylandContext, *this),
             title(createInfo.title), resizable(createInfo.resizable),
-            size(createInfo.width, createInfo.height), framebufferSize(size), floatingSize(size), maximized(createInfo.maximize)
+            size(createInfo.dimensions.width, createInfo.dimensions.height), framebufferSize(size), floatingSize(size), maximized(createInfo.maximize)
     {
         surface = wl_compositor_create_surface(waylandContext.GetCompositor());
         SR_THROW_IF(surface == nullptr, InvalidOperationError(SR_FORMAT("Cannot create window [{0}], as creation of its Wayland surface failed", createInfo.title)));
@@ -327,13 +327,13 @@ namespace Sierra
         // NOTE: Wayland leaves the placement of windows entirely up to the compositor, so they can neither be moved, nor is their position known
     }
 
-    void WaylandWindow::SetSize(const Vector2UInt newSize)
+    void WaylandWindow::SetSize(const Dimensions2D newSize)
     {
         // Size of windows, which are not floating, is dictated by the compositor
         if (closed || !IsFloating()) return;
 
         // NOTE: Compositor only keeps sizes it picks itself within limits, so those picked by the window are limited here (limits of windows, which are not resizable, are their size)
-        Vector2UInt limitedSize = newSize;
+        Vector2UInt limitedSize(newSize.width, newSize.height);
         if (resizable)
         {
             if (minimumSize.x != 0) limitedSize.x = glm::max(limitedSize.x, minimumSize.x);
@@ -348,14 +348,14 @@ namespace Sierra
         if (libdecorFrame != nullptr && configured) CommitFrameState(libdecorFrame, size);
     }
 
-    void WaylandWindow::SetSizeLimits(const Vector2UInt newMinimumSize, const Vector2UInt newMaximumSize)
+    void WaylandWindow::SetSizeLimits(const Dimensions2D newMinimumSize, const Dimensions2D newMaximumSize)
     {
         // NOTE: A limit of zero stands for no limit at all
-        minimumSize = newMinimumSize;
-        maximumSize = newMaximumSize;
+        minimumSize = Vector2UInt(newMinimumSize.width, newMinimumSize.height);
+        maximumSize = Vector2UInt(newMaximumSize.width, newMaximumSize.height);
 
         ApplySizeLimits();
-        if (resizable && IsFloating()) SetSize(size);
+        if (resizable && IsFloating()) SetSize({ size.x, size.y });
         if (libdecorFrame != nullptr && configured) CommitFrameState(libdecorFrame, size);
     }
 
@@ -365,7 +365,11 @@ namespace Sierra
         aspectRatioNumerator = numerator;
         aspectRatioDenominator = denominator;
 
-        if (IsFloating()) SetSize(GetAspectRatioFittedSize(size));
+        if (IsFloating())
+        {
+            const Vector2UInt fittedSize = GetAspectRatioFittedSize(size);
+            SetSize({ fittedSize.x, fittedSize.y });
+        }
     }
 
     void WaylandWindow::SetOpacity(const float32)
@@ -391,14 +395,14 @@ namespace Sierra
         return 1.0f;
     }
 
-    Vector2UInt WaylandWindow::GetSize() const noexcept
+    Dimensions2D WaylandWindow::GetDimensions() const noexcept
     {
-        return size;
+        return { size.x, size.y };
     }
 
-    Vector2UInt WaylandWindow::GetFramebufferSize() const noexcept
+    Dimensions2D WaylandWindow::GetFramebufferDimensions() const noexcept
     {
-        return framebufferSize;
+        return { framebufferSize.x, framebufferSize.y };
     }
 
     float32 WaylandWindow::GetScaling() const noexcept
@@ -586,7 +590,7 @@ namespace Sierra
         if (viewport != nullptr) wp_viewport_set_destination(viewport, static_cast<int32>(size.x), static_cast<int32>(size.y));
         UpdateFramebufferSize();
 
-        GetWindowResizeDispatcher().DispatchEvent(size.x, size.y);
+        GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { size.x, size.y });
         return true;
     }
 

@@ -29,6 +29,7 @@
 #include "../../src/Platform/EntryPoint.h"
 #include "../../src/Platform/PlatformContext.h"
 
+#include "../../src/Utilities/Dimensions.h"
 #include "../../src/Utilities/RNG.h"
 #include "../../src/Utilities/Stream.h"
 #include "../../src/Utilities/TimePoint.h"

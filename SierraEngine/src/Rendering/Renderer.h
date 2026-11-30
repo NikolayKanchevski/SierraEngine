@@ -6,6 +6,7 @@
 
 #include "DrawFrame.h"
 #include "../Scene/Scene.h"
+#include "../Scene/SceneResources.h"
 #include "../Scene/Components/Camera.h"
 #include "../Scene/Components/Transform.h"
 
@@ -15,8 +16,7 @@ namespace SierraEngine
     using RenderTargetID = Sierra::Handle<uint32>;
     struct RenderTargetCreateInfo
     {
-        uint32 width = 0;
-        uint32 height = 0;
+        Sierra::Dimensions2D dimensions = { };
     };
 
     enum class RenderDebugView : uint8
@@ -34,6 +34,7 @@ namespace SierraEngine
         RenderDebugView debugView = RenderDebugView::None;
 
         const Scene& scene;
+        SceneResources& sceneResources;
         const Camera& camera;
         const Transform& eye;
     };

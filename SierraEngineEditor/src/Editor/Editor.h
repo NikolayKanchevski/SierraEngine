@@ -8,7 +8,7 @@
 #include "EditorThemes.h"
 #include "../Core/ApplicationFrame.h"
 
-#include "../Rendering/Viewport.h"
+#include "Panels/ViewportPanel.h"
 
 #include "Panels/LogPanel.h"
 #include "Panels/FrameInfoPanel.h"
@@ -22,6 +22,9 @@ namespace SierraEngine
         Sierra::Window& window;
         const Sierra::Device& device;
 
+        uint32 concurrentFrameCount = 0;
+
+        Scene* scene = nullptr;
         EditorTheme theme = EditorTheme::Dark;
     };
 
@@ -43,15 +46,15 @@ namespace SierraEngine
         void ForEachViewport(const ViewportEnumerationPredicate& Predicate);
         bool DestroyViewport(const DrawFrame& drawFrame, ViewportID ID);
 
+        /* --- SETTER METHODS --- */
+        void SetScene(Scene* scene) noexcept;
+
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Scene& GetScene() noexcept { return scene; }
-        [[nodiscard]] const Scene& GetScene() const noexcept { return scene; }
+        [[nodiscard]] Scene* GetScene() noexcept { return scene; }
+        [[nodiscard]] bool HasScene() const noexcept { return scene != nullptr; }
 
-        // [[nodiscard]] std::optional<EntityID> GetSelectedEntity() const noexcept { return !selectedEntities.empty() ? std::optional(selectedEntities[0]) : std::nullopt; }
-        // [[nodiscard]] std::span<const EntityID> GetSelectedEntities() const noexcept { return selectedEntities; }
-
-        [[nodiscard]] Viewport* GetViewport(const ViewportID ID) noexcept { return viewports.GetItem(ID); }
-        [[nodiscard]] const Viewport* GetViewport(const ViewportID ID) const noexcept { return viewports.GetItem(ID); }
+        [[nodiscard]] SceneResources& GetSceneResources() noexcept { return sceneResources; }
+        [[nodiscard]] Viewport* GetViewport(const ViewportID ID) noexcept { ViewportPanel* viewportPanel = viewportPanels.GetItem(ID); return viewportPanel != nullptr ? &viewportPanel->GetViewport() : nullptr; }
 
         /* --- COPY SEMANTICS --- */
         Editor(const Editor&) = delete;
@@ -65,7 +68,8 @@ namespace SierraEngine
         ~Editor() noexcept = default;
 
     private:
-        Scene scene;
+        Scene* scene = nullptr;
+        SceneResources sceneResources;
 
         ModalManager modalManager = { };
 
@@ -76,7 +80,7 @@ namespace SierraEngine
         HierarchyPanel hierarchyPanel = { };
         FrameInfoPanel frameInfoPanel = { };
 
-        Sierra::HandleManager<ViewportID, Viewport> viewports = { };
+        Sierra::HandleManager<ViewportID, ViewportPanel> viewportPanels = { };
         std::optional<uint32> fullscreenViewportIndex = std::nullopt; // Index of the viewport covering the whole window, as shown in the title of its panel
 
         ImGuiStyle style = { };

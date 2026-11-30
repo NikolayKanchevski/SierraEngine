@@ -28,7 +28,7 @@ namespace Sierra
         switch (memoryLocation)
         {
             case BufferMemoryLocation::RAM:       return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
-            case BufferMemoryLocation::GPU:       return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+            case BufferMemoryLocation::VRAM:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
             default:                              break;
         }
 
@@ -38,10 +38,10 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanBuffer::VulkanBuffer(const VulkanDevice& givenDevice, const BufferCreateInfo& createInfo)
-        : Buffer(createInfo), name(createInfo.name), device(&givenDevice), memorySize(createInfo.memorySize)
+        : Buffer(createInfo), VulkanResource(createInfo.name), device(&givenDevice), memorySize(createInfo.memorySize)
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device->GetLimits().maxUniformBufferSize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxUniformBufferSize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device->GetLimits().maxStorageBufferSize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxUniformBufferSize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device->GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxUniformBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device->GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxUniformBufferMemorySize));
 
         // Set up buffer create info
         const VkBufferCreateInfo bufferCreateInfo
@@ -80,18 +80,13 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool VulkanBuffer::Write(const uint64 destinationOffset, const std::span<const uint8> givenBuffer)
+    bool VulkanBuffer::Flush(const uint64 offset, const uint64 givenMemorySize)
     {
-        if (!Buffer::Write(destinationOffset, givenBuffer))
+        if (!Buffer::Flush(offset, givenMemorySize))
             return false;
 
-        if (mappedMemory == nullptr)
-            return false;
-
-        std::memcpy(static_cast<uint8*>(mappedMemory) + destinationOffset, givenBuffer.data(), givenBuffer.size());
-        vmaFlushAllocation(device->GetVulkanMemoryAllocator(), allocation, destinationOffset, givenBuffer.size());
-
-        return true;
+        const VkResult result = vmaFlushAllocation(device->GetVulkanMemoryAllocator(), allocation, offset, givenMemorySize);
+        return result == VK_SUCCESS;
     }
 
     /* --- DESTRUCTOR --- */

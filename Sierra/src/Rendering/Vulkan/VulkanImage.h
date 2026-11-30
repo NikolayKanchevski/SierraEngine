@@ -21,18 +21,15 @@ namespace Sierra
     [[nodiscard]] SIERRA_API VkComponentSwizzle ImageComponentSwizzleToVkComponentSwizzle(ImageChannelSwizzling componentSwizzle) noexcept;
     [[nodiscard]] SIERRA_API VmaMemoryUsage ImageMemoryLocationToVmaMemoryUsage(ImageMemoryLocation memoryLocation) noexcept;
 
-    class SIERRA_API VulkanImage final : public Image, public VulkanResource
+    class SIERRA_API VulkanImage : public Image, public VulkanResource
     {
     public:
         /* --- CONSTRUCTORS --- */
         VulkanImage(const VulkanDevice& device, const ImageCreateInfo& createInfo);
+        VulkanImage(const VulkanDevice& device, VkImage image, const ImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return height; }
-        [[nodiscard]] uint32 GetDepth() const noexcept override { return depth; }
+        [[nodiscard]] Dimensions3D GetDimensions() const noexcept override { return dimensions; }
         [[nodiscard]] ImageFormat GetFormat() const noexcept override { return format; }
 
         [[nodiscard]] uint32 GetLevelCount() const noexcept override { return levelCount; }
@@ -44,10 +41,9 @@ namespace Sierra
 
         [[nodiscard]] VkImage GetVulkanImage() const noexcept { return image; }
         [[nodiscard]] VkImageView GetVulkanImageView() const noexcept { return imageView; }
-        [[nodiscard]] VkImageAspectFlags GetVulkanAspectFlags() const noexcept { return aspectFlags; }
+        [[nodiscard]] VkImageAspectFlags GetVulkanAspectFlags() const noexcept { return !IsImageFormatDepth(format) ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT; }
 
-        [[nodiscard]] bool IsSwapchainImage() const noexcept { return swapchainImage; }
-        [[nodiscard]] const VulkanSemaphoreValue& GetAcquisitionSemaphoreValue() const noexcept { return acquisitionSemaphoreValue; } // Of swapchain images, which any work using them must wait for
+        [[nodiscard]] virtual bool IsSwapchainImage() const noexcept { return false; }
 
         /* --- COPY SEMANTICS --- */
         VulkanImage(const VulkanImage&) = delete;
@@ -61,12 +57,9 @@ namespace Sierra
         ~VulkanImage() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
-        uint32 width = 0;
-        uint32 height = 0;
-        uint32 depth = 0;
+        Dimensions3D dimensions = { };
         ImageFormat format = ImageFormat::Undefined;
 
         uint32 levelCount = 1;
@@ -75,27 +68,10 @@ namespace Sierra
 
         VkImage image = VK_NULL_HANDLE;
         VkImageView imageView = VK_NULL_HANDLE;
-
-        VkImageAspectFlags aspectFlags = 0;
         VmaAllocation allocation = nullptr;
 
         SampledImageID sampledID = { };
         StorageImageID storageID = { };
-
-        friend class VulkanSwapchain;
-        struct SwapchainImageCreateInfo
-        {
-            std::string_view name = "Swapchain Image";
-            VkImage image = VK_NULL_HANDLE;
-
-            uint32 width = 0;
-            uint32 height = 0;
-            VkFormat format = VK_FORMAT_UNDEFINED;
-        };
-
-        bool swapchainImage = false;
-        VulkanSemaphoreValue acquisitionSemaphoreValue = { }; // Point at which the presentation engine was last done with it (set whenever the swapchain acquires it)
-        VulkanImage(const VulkanDevice& device, const SwapchainImageCreateInfo& createInfo);
 
     };
 

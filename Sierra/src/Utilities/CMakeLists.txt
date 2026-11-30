@@ -1,4 +1,6 @@
 target_sources(Sierra PRIVATE
+    Dimensions.cpp
+    Dimensions.h
     RNG.cpp
     RNG.h
     ScopeProfiler.cpp

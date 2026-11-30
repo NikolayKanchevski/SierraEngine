@@ -13,6 +13,7 @@ namespace SierraEngine
     struct ShaderID   final : public AssetID { };
     struct MaterialID final : public AssetID { };
     struct ModelID    final : public AssetID { };
+    struct SceneID    final : public AssetID { };
 
     /* --- CONCEPTS --- */
     template<typename T>

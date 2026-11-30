@@ -30,7 +30,7 @@ namespace Sierra
     [[nodiscard]] SIERRA_API MTLPixelFormat ImageFormatToPixelFormat(ImageFormat format) noexcept;
     [[nodiscard]] SIERRA_API MTLTextureUsage ImageUsageToTextureUsage(ImageUsage usage) noexcept;
     [[nodiscard]] SIERRA_API NSUInteger ImageSamplingToUInteger(ImageSampling sampling) noexcept;
-    [[nodiscard]] SIERRA_API MTLTextureSwizzleChannels ImageComponentSwizzlesToTextureSwizzleChannels(ImageChannelSwizzling redSwizzle, ImageChannelSwizzling greenSwizzle, ImageChannelSwizzling blueSwizzle, ImageChannelSwizzling alphaSwizzle) noexcept;
+    [[nodiscard]] SIERRA_API MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(ImageSwizzling swizzling) noexcept;
     [[nodiscard]] SIERRA_API MTLStorageMode ImageMemoryLocationToStorageMode(ImageMemoryLocation memoryLocation) noexcept;
     [[nodiscard]] SIERRA_API MTLCPUCacheMode ImageMemoryLocationToCPUCacheMode(ImageMemoryLocation memoryLocation) noexcept;
 
@@ -39,21 +39,20 @@ namespace Sierra
     public:
         /* --- CONSTRUCTORS --- */
         MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo);
+        MetalImage(const MetalDevice& device, id<MTLTexture> texture, const ImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override;
 
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return height; }
-        [[nodiscard]] uint32 GetDepth() const noexcept override { return depth; }
-        [[nodiscard]] ImageFormat GetFormat() const noexcept override { return format; }
+        [[nodiscard]] Dimensions3D GetDimensions() const noexcept override;
+        [[nodiscard]] ImageFormat GetFormat() const noexcept override;
 
-        [[nodiscard]] uint32 GetLevelCount() const noexcept override { return levelCount; }
-        [[nodiscard]] uint32 GetLayerCount() const noexcept override { return layerCount; }
-        [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
+        [[nodiscard]] uint32 GetLevelCount() const noexcept override;
+        [[nodiscard]] uint32 GetLayerCount() const noexcept override;
+        [[nodiscard]] ImageSampling GetSampling() const noexcept override;
 
-        [[nodiscard]] SampledImageID GetSampledImageID() const noexcept override { return sampledImageID; }
-        [[nodiscard]] StorageImageID GetStorageImageID() const noexcept override { return storageImageID; }
+        [[nodiscard]] SampledImageID GetSampledID() const noexcept override { return sampledImageID; }
+        [[nodiscard]] StorageImageID GetStorageID() const noexcept override { return storageImageID; }
 
         [[nodiscard]] id<MTLTexture> GetMetalTexture() const noexcept { return texture; }
 
@@ -69,39 +68,14 @@ namespace Sierra
         ~MetalImage() noexcept override;
 
     private:
-        const MetalDevice* device = nullptr; // Of images created by it (and not by a swapchain)
-
-        uint32 width = 0;
-        uint32 height = 0;
-        uint32 depth = 0;
-        ImageFormat format = ImageFormat::Undefined;
-
-        uint32 levelCount = 1;
-        uint32 layerCount = 1;
-        ImageSampling sampling = ImageSampling::x1;
+        friend class MetalSwapchain;
+        const MetalDevice* device = nullptr;
 
         id<MTLTexture> texture = nil;
-        bool swapchainImage = false;
+        ImageFormat format = ImageFormat::Undefined;
 
         SampledImageID sampledImageID = { };
         StorageImageID storageImageID = { };
-
-        friend class MetalSwapchain;
-        struct SwapchainImageCreateInfo
-        {
-            std::string_view name = "Swapchain Image";
-            id<MTLTexture> texture = nil;
-
-            uint32 width = 0;
-            uint32 height = 0;
-
-            #if !defined(__OBJC__)
-                using MTLPixelFormat = ulong;
-            #endif
-            MTLPixelFormat format = MTLPixelFormatInvalid;
-        };
-
-        MetalImage(const MetalDevice& device, const SwapchainImageCreateInfo& createInfo);
 
     };
 

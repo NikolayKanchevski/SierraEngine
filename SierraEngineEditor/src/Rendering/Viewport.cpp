@@ -18,28 +18,26 @@ namespace SierraEngine
 
     bool Viewport::Resize(const DrawFrame& drawFrame, const uint32 givenWidth, const uint32 givenHeight)
     {
-        width = givenWidth;
-        height = givenHeight;
+        dimensions = { givenWidth, givenHeight };
         if (IsHidden()) return false;
 
-        if (const Sierra::Image* outputImage = renderer->GetRenderTargetOutput(renderTarget); outputImage != nullptr && outputImage->GetWidth() == width && outputImage->GetHeight() == height)
+        if (const Sierra::Image* outputImage = renderer->GetRenderTargetOutput(renderTarget); outputImage != nullptr && outputImage->GetDimensions() == dimensions)
             return true;
 
         // Render targets cannot be resized, so one of the new size replaces the current one, which (along with the index it is drawn through) is only freed once frames in flight are done with it
         DestroyRenderTarget(drawFrame);
-        return renderer->CreateRenderTarget(drawFrame, { .width = width, .height = height }, renderTarget);
+        return renderer->CreateRenderTarget(drawFrame, { .dimensions = dimensions }, renderTarget);
     }
 
-    void Viewport::Render(const DrawFrame& drawFrame, const Scene& scene)
+    void Viewport::Render(const DrawFrame& drawFrame, const Scene& scene, SceneResources& sceneResources)
     {
         if (IsHidden() || renderer->GetRenderTargetOutput(renderTarget) == nullptr) return;
-        renderer->Render(drawFrame, { .renderTarget = renderTarget, .debugView = debugView, .scene = scene, .camera = camera, .eye = transform });
+        renderer->Render(drawFrame, { .renderTarget = renderTarget, .debugView = debugView, .scene = scene, .sceneResources = sceneResources, .camera = editorCamera.camera, .eye = editorCamera.eye });
     }
 
     void Viewport::Hide() noexcept
     {
-        width = 0;
-        height = 0;
+        dimensions = { };
     }
 
     void Viewport::DestroyRenderTarget(const DrawFrame& drawFrame)

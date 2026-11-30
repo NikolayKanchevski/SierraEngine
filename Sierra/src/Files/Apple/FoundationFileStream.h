@@ -26,7 +26,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit FoundationFileStream(NSFileHandle* fileHandle, const FileStreamCreateInfo& createInfo);
+        explicit FoundationFileStream(NSFileHandle* fileHandle, const FileStreamOpenInfo& openInfo);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] StreamResult Read(std::span<uint8> outMemory) override;

@@ -59,7 +59,6 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] std::string_view GetHardwareName() const noexcept override { return hardwareName; }
 
         [[nodiscard]] Version GetBackendVersion() const noexcept override { return vulkanVersion; }
@@ -88,9 +87,8 @@ namespace Sierra
         [[nodiscard]] VkQueue GetQueue(uint32 family) const;
         [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every family, as of the last submission to it
 
-        [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout() const noexcept { return descriptorSetLayout; }
-        [[nodiscard]] VulkanResourceTable& GetResourceTable() const noexcept { return *resourceTable; } // Bindless descriptor set every command buffer binds, which resources write themselves to
-        [[nodiscard]] VkPipelineLayout GetPipelineLayout(const uint16 pushConstantSize) const { return pipelineLayouts[pushConstantSize / 4]; }
+        [[nodiscard]] VulkanResourceTable& GetResourceTable() const noexcept { return *resourceTable; }
+        [[nodiscard]] VkPipelineLayout GetPipelineLayout(const uint16 pushConstantMemorySize) const { return pipelineLayouts[pushConstantMemorySize / 4]; }
 
         [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const noexcept;
         VkPhysicalDeviceProperties2 GetPhysicalDeviceProperties2(void* pNext = nullptr) const noexcept;
@@ -104,22 +102,6 @@ namespace Sierra
         void SetResourceName(VkHandle64 object, VkObjectType type, std::string_view name) const noexcept;
         void SetResourceName(VkHandle32 object, VkObjectType type, std::string_view name) const noexcept;
 
-        /* --- CONSTANTS --- */
-        constexpr static uint32 BINDLESS_UNIFORM_BUFFER_BINDING         = 0;
-        constexpr static uint32 BINDLESS_STORAGE_BUFFER_BINDING         = 1;
-        constexpr static uint32 BINDLESS_SAMPLED_IMAGE_BINDING          = 2;
-        constexpr static uint32 BINDLESS_STORAGE_IMAGE_BINDING          = 3;
-        constexpr static uint32 BINDLESS_SAMPLER_BINDING                = 4;
-
-        constexpr static uint32 BINDLESS_SET                            = 0;
-        constexpr static uint32 INPUT_ATTACHMENT_SET                    = 1;
-
-        constexpr static uint32 MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE  = 8192;
-        constexpr static uint32 MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE  = 8192;
-        constexpr static uint32 MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE   = 8192;
-        constexpr static uint32 MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE   = 8192;
-        constexpr static uint32 MAX_SAMPLERS_PER_RESOURCE_TABLE         = 8192;
-
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const VulkanDevice& other) const noexcept;
         [[nodiscard]] bool operator!=(const VulkanDevice& other) noexcept;
@@ -129,14 +111,13 @@ namespace Sierra
         VulkanDevice& operator=(const VulkanDevice&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        VulkanDevice(VulkanDevice&&) noexcept = default;
-        VulkanDevice& operator=(VulkanDevice&&) noexcept = default;
+        VulkanDevice(VulkanDevice&&) = delete;
+        VulkanDevice& operator=(VulkanDevice&&) = delete;
 
         /* --- DESTRUCTOR --- */
         ~VulkanDevice() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanInstance* instance = nullptr;
 
         std::string hardwareName;
@@ -164,8 +145,8 @@ namespace Sierra
         std::vector<std::unique_ptr<QueueTimeline>> queueTimelines = { };
         [[nodiscard]] QueueTimeline& GetQueueTimeline(uint32 family) const;
 
-        VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
         std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / 4 + 1> pipelineLayouts = { };
+
         std::unique_ptr<VulkanResourceTable> resourceTable = nullptr;
 
         template<typename T>

@@ -23,9 +23,7 @@ namespace Sierra
         void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
         void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] QueueOperations GetOperations() const noexcept override { return description->operations; }
+        /* --- GETTER METHODS --- */        [[nodiscard]] QueueOperations GetOperations() const noexcept override { return description->operations; }
 
         [[nodiscard]] uint32 GetFamily() const noexcept { return description->family; }
         [[nodiscard]] const VulkanDevice& GetDevice() const noexcept { return *device; }
@@ -46,7 +44,6 @@ namespace Sierra
         ~VulkanQueue() noexcept override = default;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
         VkQueue queue = VK_NULL_HANDLE;

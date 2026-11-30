@@ -94,64 +94,72 @@ namespace Sierra
         TimeStep duration = { }; // GPU time from the start of the first pass within the region, to the end of the last one
     };
 
+    enum class CommandResult : uint8
+    {
+        Unknown,
+        Success,
+        NotRecording,
+        AlreadyRecording,
+        RenderPassActive,
+        RenderPassInactive,
+        PipelineNotBound,
+        IndexBufferNotBound,
+        RegionMismatch,
+        InvalidValue,
+        InvalidRange,
+        BackendMismatch,
+        LimitExceeded,
+        InsufficientRAM,
+        InsufficientVRAM
+    };
+
     class SIERRA_API CommandBuffer : public virtual RenderingResource
     {
     public:
         /* --- POLLING METHODS --- */
-        virtual void Begin() = 0;
-        virtual void End() = 0;
+        virtual CommandResult Begin();
+        virtual CommandResult End();
 
-        virtual void SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo);
-        virtual void SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo);
+        virtual CommandResult SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo);
+        virtual CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo);
 
-        virtual void CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo);
-        virtual void CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo);
-        virtual void GenerateMipMapsForImage(const Image& image);
+        virtual CommandResult CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo);
+        virtual CommandResult CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo);
+        virtual CommandResult GenerateMipMapsForImage(const Image& image);
 
-        virtual void PushConstants(std::span<const uint8> buffer);
+        virtual CommandResult PushConstants(std::span<const uint8> buffer);
 
         template<typename T>
-        void PushConstantsAs(const T& t)
+        CommandResult PushConstantsAs(const T& t)
         {
-            PushConstants({ reinterpret_cast<const uint8*>(&t), sizeof(T) });
+            return PushConstants({ reinterpret_cast<const uint8*>(&t), sizeof(T) });
         }
 
-        virtual void BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer);
-        virtual void BeginNextSubpass();
-        virtual void EndRenderPass();
+        virtual CommandResult BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer);
+        virtual CommandResult BeginNextSubpass();
+        virtual CommandResult EndRenderPass();
 
-        virtual void BeginGraphicsPipeline(const GraphicsPipeline& graphicsPipeline);
-        virtual void EndGraphicsPipeline();
+        virtual CommandResult SetScissor(Vector4UInt scissor);
 
-        virtual void BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset);
-        virtual void BindIndexBuffer(const Buffer& indexBuffer, uint64 offset);
+        virtual CommandResult BindPipeline(const GraphicsPipeline& graphicsPipeline);
+        virtual CommandResult BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset);
+        virtual CommandResult BindIndexBuffer(const Buffer& indexBuffer, uint64 offset);
 
-        virtual void SetScissor(Vector4UInt scissor);
-        virtual void Draw(uint32 vertexCount, uint64 vertexOffset);
-        virtual void DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset);
+        virtual CommandResult Draw(uint32 vertexCount, uint64 vertexOffset);
+        virtual CommandResult DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset);
 
-        virtual void BeginComputePipeline(const ComputePipeline& computePipeline);
-        virtual void EndComputePipeline();
+        virtual CommandResult BindPipeline(const ComputePipeline& computePipeline);
+        virtual CommandResult Dispatch(Vector3UInt workGroupSize);
 
-        virtual void Dispatch(Vector3UInt workGroupSize);
+        virtual CommandResult BeginDebugRegion(std::string_view regionName, Color32 color);
+        virtual CommandResult InsertDebugMarker(std::string_view markerName, Color32 color);
+        virtual CommandResult EndDebugRegion();
 
-        virtual void BeginDebugRegion(std::string_view regionName, Color32 color);
-        virtual void InsertDebugMarker(std::string_view markerName, Color32 color);
-        virtual void EndDebugRegion();
-
-        // NOTE: A timestamp region measures the passes (render passes, compute pipelines, copies and mip map generations) recorded within it. As Metal can only sample timestamps
-        // between encoders, every backend allows regions to only be begun and ended outside of render passes and compute pipelines, not to be nested, and requires them ended before
-        // the command buffer is, while regions with no pass within them are not measured at all
-        virtual void BeginTimestampRegion(std::string_view regionName);
-        virtual void EndTimestampRegion();
+        virtual CommandResult BeginTimestampRegion(std::string_view regionName);
+        virtual CommandResult EndTimestampRegion();
 
         /* --- GETTER METHODS --- */
-        // Measured regions of the last recording to have finished executing, in the order they were recorded in (read back once the command buffer is begun again)
-        [[nodiscard]] virtual std::span<const TimestampRegion> GetTimestampRegions() const noexcept { return { }; }
-
-        /* --- CONSTANTS --- */
-        constexpr static uint32 TIMESTAMP_QUERY_POOL_SIZE = 32;
-        constexpr static uint32 MAX_TIMESTAMP_REGION_COUNT = TIMESTAMP_QUERY_POOL_SIZE / 2; // Every region takes two timestamps, one at its start and one at its end
+        [[nodiscard]] virtual std::span<const TimestampRegion> GetTimestampRegions() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         CommandBuffer(const CommandBuffer&) = delete;
@@ -161,12 +169,30 @@ namespace Sierra
         ~CommandBuffer() noexcept override = default;
 
     protected:
+        /* --- CONSTANTS --- */
+        constexpr static uint32 MAX_TIMESTAMP_REGION_COUNT = 16;
+        constexpr static uint32 MAX_TIMESTAMP_QUERY_COUNT = MAX_TIMESTAMP_REGION_COUNT * 2;
+
         /* --- CONSTRUCTORS --- */
         explicit CommandBuffer(const CommandBufferCreateInfo& createInfo);
 
         /* --- MOVE SEMANTICS --- */
         CommandBuffer(CommandBuffer&&) noexcept = default;
         CommandBuffer& operator=(CommandBuffer&&) noexcept = default;
+
+    private:
+        [[nodiscard]] virtual bool IsRecording() const noexcept = 0;
+
+        [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const noexcept = 0;
+        [[nodiscard]] virtual uint32 GetCurrentSubpass() const noexcept = 0;
+        [[nodiscard]] virtual const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept = 0;
+        [[nodiscard]] virtual const ComputePipeline* GetCurrentComputePipeline() const noexcept = 0;
+        [[nodiscard]] virtual const Buffer* GetCurrentIndexBuffer() const noexcept = 0;
+
+        [[nodiscard]] virtual bool IsWithinDebugRegion() const noexcept = 0;
+        [[nodiscard]] virtual bool IsWithinTimestampRegion() const noexcept = 0;
+
+        [[nodiscard]] virtual uint32 GetRecordedTimestampRegionCount() const noexcept = 0;
 
     };
 

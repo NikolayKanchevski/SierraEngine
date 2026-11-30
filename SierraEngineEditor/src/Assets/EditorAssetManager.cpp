@@ -6,10 +6,12 @@
 
 #include "../Editor/Wizards/Assets/MaterialSerializeWizard.h"
 #include "../Editor/Wizards/Assets/ModelSerializeWizard.h"
+#include "../Editor/Wizards/Assets/SceneSerializeWizard.h"
 #include "../Editor/Wizards/Assets/ShaderSerializeWizard.h"
 #include "../Editor/Wizards/Assets/TextureSerializeWizard.h"
 #include "Materials/Importers/AutoMaterialImporter.h"
 #include "Models/Importers/AutoModelImporter.h"
+#include "Scenes/Importers/AutoSceneImporter.h"
 
 #include "Textures/Importers/AutoTextureImporter.h"
 #include "Shaders/Importers/AutoShaderImporter.h"
@@ -176,7 +178,45 @@ namespace SierraEngine
         return true;
     }
 
+    bool EditorAssetManager::ImportScene(const Sierra::Path& filePath)
+    {
+        if (filePath.GetExtension() != SceneSerializeWizard::OUTPUT_FILE_EXTENSION)
+            return false;
+
+        std::optional<ImportedScene> importedScene = { };
+        {
+            AssetHeader header = { };
+            SerializedScene serializedScene = { };
+            if (!ReadAsset(filePath, header, serializedScene) || header.signature.type != SceneImporter::TYPE_SIGNATURE)
+            {
+                return false;
+            }
+
+            importedScene = AutoSceneImporter::Import({ .serializedScene = serializedScene });
+        }
+
+        if (!importedScene.has_value())
+            return false;
+
+        return ImportScene(std::move(*importedScene));
+    }
+
+    bool EditorAssetManager::ImportScene(ImportedScene&& scene)
+    {
+        scenes[scene.ID.GetValue()] = std::move(scene);
+        return true;
+    }
+
     /* --- GETTER METHODS --- */
+
+    Scene* EditorAssetManager::GetScene(const SceneID ID) noexcept
+    {
+        const auto iterator = scenes.find(ID.GetValue());
+        if (iterator == scenes.end()) return nullptr;
+
+        return &iterator->second.scene;
+    }
+
 
     const Sierra::Shader* EditorAssetManager::GetShader(const ShaderID ID, const Sierra::ShaderType entryPointType) const noexcept
     {

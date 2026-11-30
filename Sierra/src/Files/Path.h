@@ -19,7 +19,7 @@ namespace Sierra
         ReadOnly,
         Corrupted,
         Locked,
-        SizeExceeded
+        OutOfDiskSpace
     };
 
     class SIERRA_API Path final

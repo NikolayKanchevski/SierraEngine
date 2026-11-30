@@ -58,8 +58,7 @@ namespace SierraEngine
 
         LoadedImage image
         {
-            .width = static_cast<uint32>(width),
-            .height = static_cast<uint32>(height),
+            .dimensions = { static_cast<uint32>(width), static_cast<uint32>(height) },
             .format = format,
             .buffer = std::move(buffer)
         };

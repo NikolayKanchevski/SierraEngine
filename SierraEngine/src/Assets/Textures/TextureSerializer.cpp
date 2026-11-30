@@ -67,7 +67,7 @@ namespace SierraEngine
         const uint8 pixelMemorySize = Sierra::ImageFormatToBlockMemorySize(image.format);
 
         /* === Reference: https://gaim.umbc.edu/2010/05/27/mip-size/ === */
-        const size approximatedMemorySize = (4 * (image.width * image.height * pixelMemorySize) - ((image.width >> (serializeInfo.levels.size() - 1)) * (image.height >> (serializeInfo.levels.size() - 1)) * pixelMemorySize)) / 3;
+        const size approximatedMemorySize = (4 * (image.dimensions.width * image.dimensions.height * pixelMemorySize) - ((image.dimensions.width >> (serializeInfo.levels.size() - 1)) * (image.dimensions.height >> (serializeInfo.levels.size() - 1)) * pixelMemorySize)) / 3;
         return approximatedMemorySize;
     }
 

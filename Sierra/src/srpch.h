@@ -125,6 +125,8 @@
                 #define SR_INFO_IF(EXPRESSION, ...) if (EXPRESSION) SR_INFO(__VA_ARGS__)
                 #define SR_WARNING_IF(EXPRESSION, ...) if (EXPRESSION) SR_WARNING(__VA_ARGS__)
                 #define SR_ERROR_IF(EXPRESSION, ...) if (EXPRESSION) SR_ERROR(__VA_ARGS__)
+
+                #define SR_RETURN_IF(EXPRESSION, RESULT, ...) do { if (EXPRESSION) { SR_WARNING(__VA_ARGS__); return RESULT; } } while (0)
                 #define SR_THROW_IF(EXPRESSION, EXCEPTION) if (EXPRESSION) SR_THROW(EXCEPTION)
             #else
                 #define APP_INFO(...) ::Sierra::Logger::GetApplicationLogger().info(__VA_ARGS__)
@@ -135,6 +137,8 @@
                 #define APP_INFO_IF(EXPRESSION, ...) if (EXPRESSION) APP_INFO(__VA_ARGS__)
                 #define APP_WARNING_IF(EXPRESSION, ...) if (EXPRESSION) APP_WARNING(__VA_ARGS__)
                 #define APP_ERROR_IF(EXPRESSION, ...) if (EXPRESSION) APP_ERROR(__VA_ARGS__)
+
+                #define APP_RETURN_IF(EXPRESSION, RESULT, ...) do { if (EXPRESSION) { APP_WARNING(__VA_ARGS__); return RESULT; } } while (0)
                 #define APP_THROW_IF(EXPRESSION, EXCEPTION) if (EXPRESSION) APP_THROW(EXCEPTION)
             #endif
 
@@ -188,6 +192,7 @@
             #include "Core/Types.h"
             #include "Core/Logger.h"
             #include "Core/Errors.h"
+            #include "Utilities/ScopeProfiler.h"
         #pragma endregion
     #pragma endregion
 #endif

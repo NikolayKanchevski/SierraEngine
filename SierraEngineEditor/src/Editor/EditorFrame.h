@@ -11,6 +11,7 @@ namespace SierraEngine
     struct EditorFrame
     {
         ModalManager& modalManager;
+        Scene* scene;
     };
 
 }

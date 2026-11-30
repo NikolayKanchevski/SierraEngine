@@ -15,9 +15,9 @@ namespace SierraEngine
         Project& project;
 
         const Sierra::PlatformContext& platformContext;
-        const Sierra::InputManager* inputManager = nullptr;
-        const Sierra::CursorManager* cursorManager = nullptr;
-        const Sierra::TouchManager* touchManager = nullptr;
+        Sierra::InputManager* inputManager = nullptr;
+        Sierra::CursorManager* cursorManager = nullptr;
+        Sierra::TouchManager* touchManager = nullptr;
     };
 
 }

@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowResizeEvent::WindowResizeEvent(const uint32 width, const uint32 height) noexcept
-        : width(width), height(height)
+    WindowResizeEvent::WindowResizeEvent(const Dimensions2D dimensions) noexcept
+        : dimensions(dimensions)
     {
 
     }

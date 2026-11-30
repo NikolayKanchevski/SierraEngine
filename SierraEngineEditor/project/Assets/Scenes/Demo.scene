@@ -1,0 +1,256 @@
+ID: 6164906554641263864
+metadata:
+  name: Scene
+  author: nikolay
+  tags: []
+entities:
+  - ID: 0
+    tag: "Entity1"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 1
+    tag: "Entity2"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 2
+    tag: "Entity3"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 3
+    parent: 2
+    tag: "Entity31"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 4
+    parent: 3
+    tag: "Entity311"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 5
+    parent: 3
+    tag: "Entity312"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 6
+    parent: 2
+    tag: "Entity32"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 7
+    parent: 2
+    tag: "Entity33"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 8
+    parent: 7
+    tag: "Entity331"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 9
+    tag: "Entity4"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 10
+    tag: "Entity5"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 11
+    tag: "Entity6"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 12
+    tag: "Ground"
+    transform:
+      enabled: true
+      position: [0, 0, 2]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 0
+        vertexCount: 4
+        indexOffset: 0
+        indexCount: 6
+      albedoColor: [0.55, 0.55, 0.55]
+      specularStrength: 0.1
+      shininess: 32
+  - ID: 13
+    tag: "Cube"
+    transform:
+      enabled: true
+      position: [-3, 0.5, 2]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 4
+        vertexCount: 24
+        indexOffset: 6
+        indexCount: 36
+      albedoColor: [0.8, 0.2, 0.15]
+      specularStrength: 0.5
+      shininess: 32
+  - ID: 14
+    tag: "Cylinder"
+    transform:
+      enabled: true
+      position: [1, 0.5, 2]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 589
+        vertexCount: 134
+        indexOffset: 2922
+        indexCount: 384
+      albedoColor: [0.2, 0.65, 0.3]
+      specularStrength: 0.5
+      shininess: 32
+  - ID: 15
+    tag: "Sphere"
+    transform:
+      enabled: true
+      position: [-1, 0.5, 2]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 28
+        vertexCount: 561
+        indexOffset: 42
+        indexCount: 2880
+      albedoColor: [0.9, 0.9, 0.9]
+      specularStrength: 0.5
+      shininess: 128
+  - ID: 16
+    parent: 15
+    tag: "Moon"
+    transform:
+      enabled: true
+      position: [0, 1, 0]
+      rotation: [0, 0, 0]
+      scale: [0.4, 0.4, 0.4]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 28
+        vertexCount: 561
+        indexOffset: 42
+        indexCount: 2880
+      albedoColor: [0.25, 0.4, 0.85]
+      specularStrength: 0.5
+      shininess: 32
+  - ID: 17
+    tag: "Torus"
+    transform:
+      enabled: true
+      position: [3, 0.7, 2]
+      rotation: [0, 90, 0]
+      scale: [1, 1, 1]
+    meshRenderer:
+      enabled: true
+      mesh:
+        vertexOffset: 723
+        vertexCount: 561
+        indexOffset: 3306
+        indexCount: 3072
+      albedoColor: [0.95, 0.7, 0.25]
+      specularStrength: 0.5
+      shininess: 32
+  - ID: 18
+    tag: "Sun"
+    transform:
+      enabled: true
+      position: [0, 0, 0]
+      rotation: [30, 310, 0]
+      scale: [1, 1, 1]
+    directionalLight:
+      enabled: true
+      color: [1, 0.95, 0.85]
+      intensity: 1
+  - ID: 19
+    tag: "Light Rig"
+    transform:
+      enabled: true
+      position: [0, 2.2, 2]
+      rotation: [286.79916, 0, 0]
+      scale: [1, 1, 1]
+  - ID: 20
+    parent: 19
+    tag: "Point Light [0]"
+    transform:
+      enabled: true
+      position: [2.5, 0, 0]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    pointLight:
+      enabled: true
+      color: [1, 0.35, 0.25]
+      intensity: 8
+      radius: 6
+  - ID: 21
+    parent: 19
+    tag: "Point Light [1]"
+    transform:
+      enabled: true
+      position: [-1.2500001, 0, 2.1650634]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    pointLight:
+      enabled: true
+      color: [0.3, 1, 0.4]
+      intensity: 8
+      radius: 6
+  - ID: 22
+    parent: 19
+    tag: "Point Light [2]"
+    transform:
+      enabled: true
+      position: [-1.2499998, 0, -2.1650636]
+      rotation: [0, 0, 0]
+      scale: [1, 1, 1]
+    pointLight:
+      enabled: true
+      color: [0.35, 0.45, 1]
+      intensity: 8
+      radius: 6

@@ -30,7 +30,7 @@ namespace Sierra
         [[nodiscard]] uint32 GetCurrentImageIndex() const noexcept override { return currentFrame; }
         [[nodiscard]] uint32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
 
-        [[nodiscard]] float32 GetScaling() const noexcept override { return static_cast<float32>(swapchainImage->GetWidth()) / static_cast<float32>(window->GetWidth()); }
+        [[nodiscard]] float32 GetScaling() const noexcept override { return static_cast<float32>(window->GetFramebufferWidth()) / static_cast<float32>(window->GetWidth()); }
         [[nodiscard]] const Image& GetImage(const uint32 frameIndex) const override { SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, uint32(0), GetConcurrentFrameCount() - 1)); return *swapchainImage; }
 
         /* --- COPY SEMANTICS --- */
@@ -47,7 +47,6 @@ namespace Sierra
     private:
         const MetalDevice* device = nullptr;
         Window* window = nullptr;
-
 
         #if !defined(__OBJC__)
           using CAMetalLayer = void;

@@ -6,10 +6,12 @@
 
 #include "AssetID.h"
 
-#include "Textures/TextureImporter.h"
-#include "Materials/MaterialImporter.h"
+#include "Scenes/SceneImporter.h"
 #include "Models/ModelImporter.h"
 #include "Shaders/ShaderImporter.h"
+#include "Textures/TextureImporter.h"
+#include "Materials/MaterialImporter.h"
+
 #include "../Rendering/RenderingContext.h"
 
 namespace SierraEngine
@@ -28,6 +30,7 @@ namespace SierraEngine
         [[nodiscard]] virtual bool ImportTexture(ImportedTexture&& texture) = 0;
         [[nodiscard]] virtual bool ImportMaterial(ImportedMaterial&& material) = 0;
         [[nodiscard]] virtual bool ImportModel(ImportedModel&& model) = 0;
+        [[nodiscard]] virtual bool ImportScene(ImportedScene&& scene) = 0;
         [[nodiscard]] virtual bool ImportShader(ImportedShader&& shader) = 0;
 
         /* --- COPY SEMANTICS --- */

@@ -8,6 +8,8 @@
 #include "../Wizards/Assets/TextureSerializeWizard.h"
 #include "../Wizards/Assets/ModelSerializeWizard.h"
 #include "../Wizards/Assets/ShaderSerializeWizard.h"
+#include "../Wizards/Assets/SceneSerializeWizard.h"
+#include "../../Assets/Scenes/Importers/AutoSceneImporter.h"
 
 namespace SierraEngine
 {
@@ -83,6 +85,53 @@ namespace SierraEngine
             editorFrame.modalManager.PushModal(std::move(modal));
         }
 
+        void SerializeScene(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
+        {
+            const Sierra::Path assetsDirectoryPath = applicationFrame.project.GetAssetDirectoryPath();
+
+            if (editorFrame.scene == nullptr)
+            {
+                APP_WARNING("Cannot serialize scene, as none is currently loaded");
+                return;
+            }
+
+            const SceneSerializeWizardCreateInfo createInfo
+            {
+                .platformContext = applicationFrame.platformContext,
+                .outputDirectoryPath = &assetsDirectoryPath,
+                .scene = *editorFrame.scene
+            };
+
+            std::unique_ptr<Modal> modal = std::make_unique<SceneSerializeWizard>(createInfo);
+            editorFrame.modalManager.PushModal(std::move(modal));
+        }
+
+        void ImportScene(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
+        {
+            constexpr std::array INPUT_FILE_EXTENSIONS = { SceneSerializeWizard::OUTPUT_FILE_EXTENSION };
+            const std::vector<Sierra::Path> filePaths = applicationFrame.platformContext.OpenPathSelectionDialog({ .allowDirectories = false, .allowedFileExtensions = INPUT_FILE_EXTENSIONS });
+            if (filePaths.empty()) return;
+
+            const Sierra::Path& sceneFilePath = filePaths.front();
+            const Sierra::FileManager& fileManager = applicationFrame.platformContext.GetFileManager();
+
+            SerializedScene serializedScene = { };
+            if (fileManager.ReadFile(sceneFilePath, serializedScene.data).has_value() || fileManager.ReadFile(Sierra::Path(sceneFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION), serializedScene.blob).has_value())
+            {
+                APP_WARNING("Could not read scene [{0}]", sceneFilePath.GetString());
+                return;
+            }
+
+            std::optional<ImportedScene> importedScene = AutoSceneImporter::Import({ .serializedScene = serializedScene });
+            if (!importedScene.has_value())
+            {
+                APP_WARNING("Could not import scene [{0}]", sceneFilePath.GetString());
+                return;
+            }
+
+            // TODO:
+        }
+
         void DrawFileMenu(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
         {
             if (!ImGui::BeginMenu("File"))
@@ -106,12 +155,21 @@ namespace SierraEngine
                 {
                     SerializeShader(applicationFrame, editorFrame);
                 }
+                if (ImGui::MenuItem("Scene"))
+                {
+                    SerializeScene(applicationFrame, editorFrame);
+                }
 
                 ImGui::EndMenu();
             }
 
             if (ImGui::BeginMenu("Import"))
             {
+                if (ImGui::MenuItem("Scene"))
+                {
+                    ImportScene(applicationFrame, editorFrame);
+                }
+
                 ImGui::EndMenu();
             }
 

@@ -33,12 +33,12 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanDevice::VulkanDevice(const VulkanInstance& givenInstance, VkPhysicalDevice physicalDevice, const std::span<const char*> extensions, std::span<const VulkanQueueDescription> givenQueueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo)
-        : Device(createInfo), name(createInfo.name), instance(&givenInstance), physicalDevice(physicalDevice)
+        : VulkanResource(createInfo.name), Device(createInfo), instance(&givenInstance), physicalDevice(physicalDevice)
     {
         SR_THROW_IF(physicalDevice == VK_NULL_HANDLE, InvalidValueError(SR_FORMAT("Cannot create Vulkan device [{0}], as specified physical device must not be null", createInfo.name)));
 
         // Define queue data
-        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
+        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos = { };
         queueCreateInfos.reserve(givenQueueDescriptions.size());
         queueDescriptions.reserve(givenQueueDescriptions.size());
 
@@ -183,98 +183,12 @@ namespace Sierra
             }
         }
 
-        // Create global (bindless) descriptor set layout
-        {
-            SR_THROW_IF(!IsExtensionLoaded(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Cannot create device Vulkan device [{0}], as it does not support the [{1}] extension", createInfo.name, VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME)));
+        resourceTable = std::make_unique<VulkanResourceTable>(*this);
 
-            // Retrieve descriptor indexing properties
-            VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-            GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-
-            // Set up bindings (one for each resource type)
-            const std::array descriptorSetBindings
-            {
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_UNIFORM_BUFFER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-                    .descriptorCount = glm::min(MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_STORAGE_BUFFER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                    .descriptorCount = glm::min(MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_SAMPLED_IMAGE_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-                    .descriptorCount = glm::min(MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSampledImages),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_STORAGE_IMAGE_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-                    .descriptorCount = glm::min(MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageImages),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr,
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_SAMPLER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
-                    .descriptorCount = glm::min(MAX_SAMPLERS_PER_RESOURCE_TABLE, descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                }
-            };
-
-            // Set up flags (resources write themselves to the set once created, which happens while it is bound to command buffers being recorded, or executed, so bindings are updatable while
-            // bound, and while their unused slots are pending, and slots of resources never used, or already destroyed, need not hold valid descriptors)
-            constexpr VkDescriptorBindingFlagsEXT BINDING_FLAGS = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT_EXT;
-
-            // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so their binding is only kept updatable while unused slots are pending
-            VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT };
-            GetPhysicalDeviceFeatures2(&descriptorIndexingFeatures);
-
-            const std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> bindingFlags
-            {
-                descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
-                BINDING_FLAGS,
-                BINDING_FLAGS,
-                BINDING_FLAGS,
-                BINDING_FLAGS
-            };
-
-            // Set up flags create info
-            const VkDescriptorSetLayoutBindingFlagsCreateInfoEXT bindingFlagsCreateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO_EXT,
-                .bindingCount = bindingFlags.size(),
-                .pBindingFlags = bindingFlags.data()
-            };
-
-            // Set up layout create info
-            const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-                .pNext = &bindingFlagsCreateInfo,
-                .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
-                .bindingCount = descriptorSetBindings.size(),
-                .pBindings = descriptorSetBindings.data()
-            };
-
-            // Create bindless descriptor set layout
-            result = functionTable.vkCreateDescriptorSetLayout(device, &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayout);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of descriptor set layout failed", createInfo.name));
-            SetResourceName(descriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Descriptor set layout of device [{0}]", createInfo.name));
-        }
-
-        // Create all pipeline layout variants in advance
+        // Create all pipeline layout variants in advance (pipelines using input attachments would still need separate layout)
         {
             // Set up pipeline layout create info (push constant ranges are to be updated)
+            VkDescriptorSetLayout descriptorSetLayout = resourceTable->GetDescriptorSetLayout();
             VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
             {
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -297,16 +211,13 @@ namespace Sierra
             {
                 pushConstantRange.size = i * 4;
                 pipelineLayoutCreateInfo.pushConstantRangeCount = i != 0;
-                pipelineLayoutCreateInfo.pPushConstantRanges = reinterpret_cast<const VkPushConstantRange*>((i != 0) * std::uintptr_t(&pushConstantRange));
+                pipelineLayoutCreateInfo.pPushConstantRanges = i != 0 ? &pushConstantRange : nullptr;
 
                 result = functionTable.vkCreatePipelineLayout(device, &pipelineLayoutCreateInfo, nullptr, &pipelineLayouts[i]);
                 if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of pipeline layout [{1}] failed", createInfo.name, i));
                 SetResourceName(pipelineLayouts[i], VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout [{0}] of device [{1}]", i, createInfo.name));
             }
         }
-
-        // Every resource accessible from shaders is written to this single set, which command buffers bind themselves
-        resourceTable = std::make_unique<VulkanResourceTable>(*this);
     }
 
     /* --- POLLING METHODS --- */
@@ -375,17 +286,17 @@ namespace Sierra
 
         return
         {
-            .maxUniformBufferSize = physicalDeviceProperties.properties.limits.maxUniformBufferRange,
-            .maxStorageBufferSize = physicalDeviceProperties.properties.limits.maxStorageBufferRange,
+            .maxUniformBufferMemorySize = physicalDeviceProperties.properties.limits.maxUniformBufferRange,
+            .uniformBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers, VulkanResourceTable::MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE),
+            .maxStorageBufferMemorySize = physicalDeviceProperties.properties.limits.maxStorageBufferRange,
+            .storageBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers, VulkanResourceTable::MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE),
             .maxLineImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension1D,
             .maxPlaneImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension2D,
             .maxVolumeImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension3D,
             .maxCubeImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimensionCube,
-            .resourceTableUniformBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers, MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE),
-            .resourceTableStorageBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers, MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE),
-            .resourceTableSampledImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSampledImages, MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE),
-            .resourceTableStorageImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageImages, MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE),
-            .resourceTableSamplerCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers, MAX_SAMPLERS_PER_RESOURCE_TABLE),
+            .sampledImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSampledImages, VulkanResourceTable::MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE),
+            .storageImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageImages, VulkanResourceTable::MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE),
+            .samplerCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers, VulkanResourceTable::MAX_SAMPLERS_PER_RESOURCE_TABLE),
             .maxFramebufferWidth = physicalDeviceProperties.properties.limits.maxFramebufferWidth,
             .maxFramebufferHeight = physicalDeviceProperties.properties.limits.maxFramebufferHeight,
             .maxWorkGroupSize = { physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[0], physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[1], physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[2] },
@@ -621,11 +532,9 @@ namespace Sierra
 
     VulkanDevice::~VulkanDevice() noexcept
     {
-        // NOTE: Every resource of the device has been destroyed by now, and the table must go before the device itself
-        resourceTable = nullptr;
+        resourceTable.reset();
 
         for (const VkPipelineLayout& pipelineLayout : pipelineLayouts) functionTable.vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
-        functionTable.vkDestroyDescriptorSetLayout(device, descriptorSetLayout, nullptr);
 
         for (const std::unique_ptr<QueueTimeline>& queueTimeline : queueTimelines) functionTable.vkDestroySemaphore(device, queueTimeline->semaphore, nullptr);
 

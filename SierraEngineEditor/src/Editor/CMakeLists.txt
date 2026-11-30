@@ -10,6 +10,7 @@ target_sources(SierraEngineEditor PRIVATE
     EditorThemes.h
 )
 
+add_subdirectory(Controllers)
 add_subdirectory(Dialogs)
 add_subdirectory(Panels)
 add_subdirectory(Previews)

@@ -30,7 +30,7 @@ namespace SierraEngine
         void SetFieldOfView(float32 fieldOfView);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Matrix4x4 GetViewMatrix(const Transform& transform) const noexcept;
+        [[nodiscard]] Matrix4x4 GetViewMatrix(const Transform& eye) const noexcept;
         [[nodiscard]] Matrix4x4 GetProjectionMatrix(float32 width, float32 height) const noexcept;
 
         [[nodiscard]] ProjectionType GetProjectionType() const noexcept { return projectionType; }

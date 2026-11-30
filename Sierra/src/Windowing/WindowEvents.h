@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Events/Event.h"
+#include "../Utilities/Dimensions.h"
 
 namespace Sierra
 {
@@ -16,10 +17,6 @@ namespace Sierra
         WindowEvent(const WindowEvent&) = delete;
         WindowEvent& operator=(const WindowEvent&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        WindowEvent(WindowEvent&&) = delete;
-        WindowEvent& operator=(WindowEvent&&) = delete;
-
         /* --- DESTRUCTOR --- */
         ~WindowEvent() noexcept override = default;
 
@@ -27,32 +24,36 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         WindowEvent() noexcept = default;
 
+        /* --- MOVE SEMANTICS --- */
+        WindowEvent(WindowEvent&&) = default;
+        WindowEvent& operator=(WindowEvent&&) = default;
+
     };
 
     class SIERRA_API WindowResizeEvent final : public WindowEvent
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit WindowResizeEvent(uint32 width, uint32 height) noexcept;
+        explicit WindowResizeEvent(Dimensions2D dimensions) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetWidth() const noexcept { return width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return height; }
+        [[nodiscard]] Dimensions2D GetDimensions() const noexcept { return dimensions; }
+        [[nodiscard]] uint32 GetWidth() const noexcept { return dimensions.width; }
+        [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
 
         /* --- COPY SEMANTICS --- */
         WindowResizeEvent(const WindowResizeEvent&) = delete;
         WindowResizeEvent& operator=(const WindowResizeEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowResizeEvent(WindowResizeEvent&&) = delete;
-        WindowResizeEvent& operator=(WindowResizeEvent&&) = delete;
+        WindowResizeEvent(WindowResizeEvent&&) = default;
+        WindowResizeEvent& operator=(WindowResizeEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowResizeEvent() noexcept override = default;
 
     private:
-        const uint32 width;
-        const uint32 height;
+        Dimensions2D dimensions = { };
 
     };
 
@@ -70,14 +71,14 @@ namespace Sierra
         WindowMoveEvent& operator=(const WindowMoveEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowMoveEvent(WindowMoveEvent&&) = delete;
-        WindowMoveEvent& operator=(WindowMoveEvent&&) = delete;
+        WindowMoveEvent(WindowMoveEvent&&) = default;
+        WindowMoveEvent& operator=(WindowMoveEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowMoveEvent() noexcept override = default;
 
     private:
-        const Vector2Int position = { 0, 0 };
+        Vector2Int position = { 0, 0 };
 
     };
 
@@ -95,14 +96,14 @@ namespace Sierra
         WindowFocusEvent& operator=(const WindowFocusEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowFocusEvent(WindowFocusEvent&&) = delete;
-        WindowFocusEvent& operator=(WindowFocusEvent&&) = delete;
+        WindowFocusEvent(WindowFocusEvent&&) = default;
+        WindowFocusEvent& operator=(WindowFocusEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowFocusEvent() noexcept override = default;
 
     private:
-        const bool focused;
+        bool focused = false;
 
     };
 
@@ -117,8 +118,8 @@ namespace Sierra
         WindowMinimizeEvent& operator=(const WindowMinimizeEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowMinimizeEvent(WindowMinimizeEvent&&) = delete;
-        WindowMinimizeEvent& operator=(WindowMinimizeEvent&&) = delete;
+        WindowMinimizeEvent(WindowMinimizeEvent&&) = default;
+        WindowMinimizeEvent& operator=(WindowMinimizeEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowMinimizeEvent() noexcept override = default;
@@ -135,8 +136,8 @@ namespace Sierra
         WindowMaximizeEvent& operator=(const WindowMaximizeEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowMaximizeEvent(WindowMaximizeEvent&&) = delete;
-        WindowMaximizeEvent& operator=(WindowMaximizeEvent&&) = delete;
+        WindowMaximizeEvent(WindowMaximizeEvent&&) = default;
+        WindowMaximizeEvent& operator=(WindowMaximizeEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowMaximizeEvent() noexcept override = default;
@@ -153,8 +154,8 @@ namespace Sierra
         WindowCloseEvent& operator=(const WindowCloseEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        WindowCloseEvent(WindowCloseEvent&&) = delete;
-        WindowCloseEvent& operator=(WindowCloseEvent&&) = delete;
+        WindowCloseEvent(WindowCloseEvent&&) = default;
+        WindowCloseEvent& operator=(WindowCloseEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~WindowCloseEvent() noexcept override = default;

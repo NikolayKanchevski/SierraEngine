@@ -111,7 +111,7 @@ namespace Sierra
         const Shader& vertexShader;
         const Shader* fragmentShader = nullptr;
 
-        uint16 pushConstantSize = 0;
+        uint16 pushConstantMemorySize = 0;
         ImageSampling sampling = ImageSampling::x1;
 
         const RenderPass& templateRenderPass;

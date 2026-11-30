@@ -347,20 +347,21 @@ namespace Sierra
     Image::Image(const ImageCreateInfo& createInfo)
     {
         SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create image, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.width <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width must be greater than [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.height <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height must be greater than [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.depth <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth must be greater than [0]", createInfo.name)));
 
-        SR_THROW_IF(createInfo.width % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width [{1}] must be divisible by the format's block size [{2}]", createInfo.name, createInfo.width, ImageFormatToBlockSize(createInfo.format))));
-        SR_THROW_IF(createInfo.height > 1 && createInfo.height % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.height, ImageFormatToBlockSize(createInfo.format))));
-        SR_THROW_IF(createInfo.depth > 1 && createInfo.depth % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.depth, ImageFormatToBlockSize(createInfo.format))));
+        SR_THROW_IF(createInfo.dimensions.width <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width must be greater than [0]", createInfo.name)));
+        SR_THROW_IF(createInfo.dimensions.height <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height must be greater than [0]", createInfo.name)));
+        SR_THROW_IF(createInfo.dimensions.depth <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth must be greater than [0]", createInfo.name)));
+
+        SR_THROW_IF(createInfo.dimensions.width % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width [{1}] must be divisible by the format's block size [{2}]", createInfo.name, createInfo.dimensions.width, ImageFormatToBlockSize(createInfo.format))));
+        SR_THROW_IF(createInfo.dimensions.height > 1 && createInfo.dimensions.height % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.dimensions.height, ImageFormatToBlockSize(createInfo.format))));
+        SR_THROW_IF(createInfo.dimensions.depth > 1 && createInfo.dimensions.depth % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.dimensions.depth, ImageFormatToBlockSize(createInfo.format))));
 
         SR_THROW_IF(createInfo.format == ImageFormat::Undefined, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified format must not be [ImageFormat::Undefined]", createInfo.name)));
         SR_THROW_IF(createInfo.levelCount <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified level count must be greater than [0]", createInfo.name)));
         SR_THROW_IF(createInfo.layerCount <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be greater than [0]", createInfo.name)));
 
         SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.layerCount != 1, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be [1] if specified type is [ImageType::Volume]", createInfo.name)));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.width != createInfo.height, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified width and height must be equal if specified type is [ImageType::Cube]", createInfo.name)));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width != createInfo.dimensions.height, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified width and height must be equal if specified type is [ImageType::Cube]", createInfo.name)));
         SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.layerCount % 6 != 0, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be a number divisible by 6 if specified type is [ImageType::Cube]", createInfo.name)));
 
         SR_THROW_IF(createInfo.usage == ImageUsage::Undefined, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified usage must not be [ImageUsage::Undefined]", createInfo.name)));
@@ -371,6 +372,21 @@ namespace Sierra
     }
 
     /* --- GETTER METHODS --- */
+
+    uint32 Image::GetWidth() const noexcept
+    {
+        return GetDimensions().width;
+    }
+
+    uint32 Image::GetHeight() const noexcept
+    {
+        return GetDimensions().height;
+    }
+
+    uint32 Image::GetDepth() const noexcept
+    {
+        return GetDimensions().depth;
+    }
 
     uint64 Image::GetMemorySize() const noexcept
     {

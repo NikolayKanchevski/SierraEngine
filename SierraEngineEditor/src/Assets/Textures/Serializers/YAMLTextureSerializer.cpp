@@ -154,8 +154,8 @@ namespace SierraEngine
             ryml::NodeRef propertiesNode = rootNode["properties"];
             propertiesNode.set_map();
 
-            YAML::SerializeNumeric(propertiesNode["width"], serializeInfo.levels[0].layers[0].width);                         // Cost: ~6 chars
-            YAML::SerializeNumeric(propertiesNode["height"], serializeInfo.levels[0].layers[0].height);                       // Cost: ~6 chars
+            YAML::SerializeNumeric(propertiesNode["width"], serializeInfo.levels[0].layers[0].dimensions.width);                         // Cost: ~6 chars
+            YAML::SerializeNumeric(propertiesNode["height"], serializeInfo.levels[0].layers[0].dimensions.height);                       // Cost: ~6 chars
             YAML::SerializeNumeric(propertiesNode["levelCount"], static_cast<uint32>(serializeInfo.levels.size()));           // Cost: ~2 chars
             YAML::SerializeNumeric(propertiesNode["layerCount"], static_cast<uint32>(serializeInfo.levels[0].layers.size())); // Cost: ~1 chars
 
@@ -174,7 +174,7 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const uint32 expectedLevelCount = glm::log2(glm::max(serializeInfo.levels[0].layers[0].width, serializeInfo.levels[0].layers[0].height)) + 1;
+        const uint32 expectedLevelCount = glm::log2(glm::max(serializeInfo.levels[0].layers[0].dimensions.width, serializeInfo.levels[0].layers[0].dimensions.height)) + 1;
         if (serializeInfo.levels.size() != 1 && serializeInfo.levels.size() != expectedLevelCount)
         {
             APP_WARNING("Cannot serialize texture, as the count of specified levels must be either [1] or [floor(log2(max(baseWidth, baseHeight))) + 1]");

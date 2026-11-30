@@ -156,11 +156,6 @@ namespace Sierra
             },
             VulkanDeviceExtension
             {
-                // Core in Vulkan 1.2 (dependency of VK_KHR_imageless_framebuffer)
-                .name = VK_KHR_IMAGE_FORMAT_LIST_EXTENSION_NAME,
-            },
-            VulkanDeviceExtension
-            {
                 // Core in Vulkan 1.2
                 .name = VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME,
                 .data = &descriptorIndexingFeatures
@@ -235,7 +230,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanInstance::VulkanInstance(const RenderingInstanceCreateInfo& createInfo)
-        : RenderingInstance(createInfo), name(createInfo.name), vulkanVersion(GetVulkanVersion())
+        : VulkanResource(createInfo.name), RenderingInstance(createInfo), vulkanVersion(GetVulkanVersion())
     {
         // Optional MoltenVK features must be explicitly enabled prior to performing any API calls
         #if SR_PLATFORM_APPLE
@@ -447,7 +442,7 @@ namespace Sierra
                     bool extensionFound = false;
                     for (const VkExtensionProperties& supportedExtension : supportedExtensions)
                     {
-                        if (strcmp(requestedExtension.name.data(), supportedExtension.extensionName) == 0)
+                        if (std::string_view(requestedExtension.name) == supportedExtension.extensionName)
                         {
                             extensions[extensionCount] = requestedExtension.name.data();
                             extensionCount++;
@@ -514,7 +509,8 @@ namespace Sierra
                 }
 
                 // If queue does not serve a useful purpose, discard it
-                if (queueInfo.operations == QueueOperations::None) continue;
+                if (queueInfo.operations == QueueOperations::None)
+                    continue;
 
                 queueDescriptions[i] = queueInfo;
                 queueCount++;
@@ -529,20 +525,20 @@ namespace Sierra
 
             // Check if device meets requirements
             if (
-                createInfo.requirements.limits.maxUniformBufferSize > deviceLimits.maxUniformBufferSize                              ||
-                createInfo.requirements.limits.maxStorageBufferSize > deviceLimits.maxStorageBufferSize ||
-                createInfo.requirements.limits.maxLineImageDimensions > deviceLimits.maxLineImageDimensions ||
-                createInfo.requirements.limits.maxPlaneImageDimensions > deviceLimits.maxPlaneImageDimensions ||
-                createInfo.requirements.limits.maxVolumeImageDimensions > deviceLimits.maxVolumeImageDimensions ||
-                createInfo.requirements.limits.maxCubeImageDimensions > deviceLimits.maxCubeImageDimensions ||
-                createInfo.requirements.limits.resourceTableUniformBufferCapacity > deviceLimits.resourceTableUniformBufferCapacity ||
-                createInfo.requirements.limits.resourceTableStorageBufferCapacity > deviceLimits.resourceTableStorageBufferCapacity ||
-                createInfo.requirements.limits.resourceTableSampledImageCapacity > deviceLimits.resourceTableSampledImageCapacity ||
-                createInfo.requirements.limits.resourceTableStorageImageCapacity > deviceLimits.resourceTableStorageImageCapacity ||
-                createInfo.requirements.limits.resourceTableSamplerCapacity > deviceLimits.resourceTableSamplerCapacity ||
-                createInfo.requirements.limits.maxFramebufferWidth > deviceLimits.maxFramebufferWidth ||
-                createInfo.requirements.limits.maxFramebufferHeight > deviceLimits.maxFramebufferHeight ||
-                createInfo.requirements.limits.maxWorkGroupSize.x > deviceLimits.maxWorkGroupSize.x ||
+                createInfo.requirements.limits.maxUniformBufferMemorySize > deviceLimits.maxUniformBufferMemorySize                  ||
+                createInfo.requirements.limits.uniformBufferCapacity > deviceLimits.uniformBufferCapacity                            ||
+                createInfo.requirements.limits.maxStorageBufferMemorySize > deviceLimits.maxStorageBufferMemorySize                  ||
+                createInfo.requirements.limits.storageBufferCapacity > deviceLimits.storageBufferCapacity                            ||
+                createInfo.requirements.limits.maxLineImageDimensions > deviceLimits.maxLineImageDimensions                          ||
+                createInfo.requirements.limits.maxPlaneImageDimensions > deviceLimits.maxPlaneImageDimensions                        ||
+                createInfo.requirements.limits.maxVolumeImageDimensions > deviceLimits.maxVolumeImageDimensions                      ||
+                createInfo.requirements.limits.maxCubeImageDimensions > deviceLimits.maxCubeImageDimensions                          ||
+                createInfo.requirements.limits.sampledImageCapacity > deviceLimits.sampledImageCapacity                              ||
+                createInfo.requirements.limits.storageImageCapacity > deviceLimits.storageImageCapacity                              ||
+                createInfo.requirements.limits.samplerCapacity > deviceLimits.samplerCapacity                                        ||
+                createInfo.requirements.limits.maxFramebufferWidth > deviceLimits.maxFramebufferWidth                                ||
+                createInfo.requirements.limits.maxFramebufferHeight > deviceLimits.maxFramebufferHeight                              ||
+                createInfo.requirements.limits.maxWorkGroupSize.x > deviceLimits.maxWorkGroupSize.x                                  ||
                 createInfo.requirements.limits.maxWorkGroupSize.y > deviceLimits.maxWorkGroupSize.y                                  ||
                 createInfo.requirements.limits.maxWorkGroupSize.z > deviceLimits.maxWorkGroupSize.z                                  ||
                 createInfo.requirements.limits.highestImageSampling > deviceLimits.highestImageSampling                              ||

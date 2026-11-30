@@ -12,6 +12,7 @@
 
         using MTLSharedEvent = void;
         using MTLCommandBuffer = void;
+        using MTLFence = void;
     }
 #endif
 
@@ -67,21 +68,13 @@ namespace Sierra
         [[nodiscard]] id<MTLSharedEvent> GetSemaphore() const noexcept { return semaphore; }
         [[nodiscard]] uint64 GetLastSemaphoreSignalValue() const; // As of the last commit
 
+        // NOTE: Resources are not tracked by Metal, so every encoder waits on this fence before starting, and updates it once done, which orders all of them in the order of committing (as they all go through the command queue of the device)
+        [[nodiscard]] id<MTLFence> GetEncoderFence() const noexcept { return encoderFence; }
+
         [[nodiscard]] MetalResourceTable& GetResourceTable() const noexcept { return *resourceTable; } // Bindless argument buffer every encoder binds, which resources write themselves to
 
         /* --- SETTER METHODS --- */
         void SetResourceName(const MTLResource* resource, std::string_view name) const noexcept;
-
-        /* --- CONSTANTS --- */
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_INDEX                        = 0;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX         = 0;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX         = 1;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX          = 2;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX          = 3;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX                = 4;
-
-        constexpr static uint32 PUSH_CONSTANT_INDEX = 1;
-        constexpr static uint32 VERTEX_BUFFER_INDEX = 30;
 
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const MetalDevice& other) noexcept;
@@ -107,6 +100,7 @@ namespace Sierra
         id<MTLCommandQueue> commandQueue = nil;
         id<MTLSharedEvent> semaphore = nil;
         mutable uint64 lastSemaphoreSignalValue = 0;
+        id<MTLFence> encoderFence = nil;
         std::unique_ptr<std::mutex> commitMutex = std::make_unique<std::mutex>(); // Guards the last signal value (and is kept behind a pointer so that the device stays movable)
 
         std::unique_ptr<MetalResourceTable> resourceTable = nullptr;

@@ -74,13 +74,11 @@ namespace SierraEngine
         std::unique_ptr<Sierra::Image> albedoImage = nullptr;
         std::unique_ptr<Sierra::Image> normalShininessImage = nullptr;
         std::unique_ptr<Sierra::Image> depthImage = nullptr;
-        std::unique_ptr<Sierra::Buffer> uniformBuffer = nullptr;
         bool sharedImagesRendered = false;
 
         void CreateSharedResources(const Sierra::Device& device, Sierra::DestructionScheduler& destructionScheduler, const RenderTargetCreateInfo& createInfo);
 
         [[nodiscard]] std::unique_ptr<Sierra::Framebuffer> CreateFramebuffer(const Sierra::Device& device, const Sierra::Image& outputImage) const;
-        void UploadFrameData(const DrawFrame& drawFrame, const RenderInfo& renderInfo, const RenderTarget& renderTarget);
 
     };
 

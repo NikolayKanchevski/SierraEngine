@@ -15,138 +15,366 @@ namespace Sierra
     {
         SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create command buffer, as specified name must not be empty"));
     }
-    
+
     /* --- POLLING METHODS --- */
 
-    void CommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
+    CommandResult CommandBuffer::Begin()
     {
-        SR_THROW_IF(synchronizeInfo.nextUsage == BufferCommandUsage::None, InvalidValueError(SR_FORMAT("Cannot synchronize memory range of buffer [{0}] within command buffer [{1}], as specified next usage must not be [BufferCommandUsage::None]", buffer.GetName(), GetName())));
-        SR_THROW_IF(synchronizeInfo.offset + synchronizeInfo.memorySize > buffer.GetMemorySize(), InvalidRangeError(SR_FORMAT("Cannot synchronize invalid memory range of buffer [{0}] within command buffer [{1}]", buffer.GetName(), GetName()), synchronizeInfo.offset, synchronizeInfo.memorySize, static_cast<uint64>(0), buffer.GetMemorySize()));
+        if (IsRecording())
+            return CommandResult::AlreadyRecording;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
+    CommandResult CommandBuffer::End()
     {
-        SR_THROW_IF(synchronizeInfo.baseLevel >= image.GetLevelCount(), ValueOutOfRangeError(SR_FORMAT("Cannot synchronize invalid level of image [{0}] within command buffer [{1}]", image.GetName(), GetName()), synchronizeInfo.baseLevel, uint32(0), image.GetLevelCount() - 1));
-        SR_THROW_IF(synchronizeInfo.baseLayer >= image.GetLayerCount(), ValueOutOfRangeError(SR_FORMAT("Cannot synchronize invalid layer of image [{0}] within command buffer [{1}]", image.GetName(), GetName()), synchronizeInfo.baseLayer, uint32(0), image.GetLayerCount() - 1));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
-        SR_THROW_IF(synchronizeInfo.baseLevel + synchronizeInfo.levelCount > image.GetLevelCount(), InvalidRangeError(SR_FORMAT("Cannot synchronize invalid levels of image [{0}] within command buffer [{1}]", image.GetName(), GetName()), synchronizeInfo.baseLevel, synchronizeInfo.levelCount - 1, uint32(0), image.GetLevelCount()));
-        SR_THROW_IF(synchronizeInfo.baseLayer + synchronizeInfo.layerCount > image.GetLayerCount(), InvalidRangeError(SR_FORMAT("Cannot synchronize invalid layers of image [{0}] within command buffer [{1}]", image.GetName(), GetName()), synchronizeInfo.baseLayer, synchronizeInfo.layerCount - 1, uint32(0), image.GetLayerCount()));
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (IsWithinDebugRegion() || IsWithinTimestampRegion())
+            return CommandResult::RegionMismatch;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
+    CommandResult CommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(copyInfo.sourceOffset + copyInfo.memorySize > sourceBuffer.GetMemorySize(), InvalidRangeError(SR_FORMAT("Cannot copy invalid memory range from buffer [{0}] within command buffer [{1}]", sourceBuffer.GetName(), GetName()), copyInfo.sourceOffset, copyInfo.memorySize, static_cast<uint64>(0), sourceBuffer.GetMemorySize()));
-        SR_THROW_IF(copyInfo.destinationOffset + copyInfo.memorySize > destinationBuffer.GetMemorySize(), InvalidRangeError(SR_FORMAT("Cannot copy to invalid memory range of buffer [{0}] within command buffer [{1}]", sourceBuffer.GetName(), GetName()), copyInfo.destinationOffset, copyInfo.memorySize, static_cast<uint64>(0), destinationBuffer.GetMemorySize()));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (buffer.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (synchronizeInfo.nextUsage == BufferCommandUsage::None || synchronizeInfo.memorySize == 0)
+            return CommandResult::InvalidValue;
+
+        if (synchronizeInfo.offset + synchronizeInfo.memorySize > buffer.GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
+    CommandResult CommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(copyInfo.level >= destinationImage.GetLevelCount(), ValueOutOfRangeError(SR_FORMAT("Cannot copy to invalid level of image [{0}] within command buffer [{1}]", destinationImage.GetName(), GetName()), copyInfo.level, uint32(0), destinationImage.GetLevelCount() - 1));
-        SR_THROW_IF(copyInfo.layer >= destinationImage.GetLayerCount(), ValueOutOfRangeError(SR_FORMAT("Cannot copy to invalid layer of image [{0}] within command buffer [{1}]", destinationImage.GetName(), GetName()), copyInfo.layer, uint32(0), destinationImage.GetLayerCount() - 1));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
-        SR_THROW_IF(copyInfo.destinationPixelOffset.x + copyInfo.pixelRange.x > glm::max(1U, destinationImage.GetWidth() >> copyInfo.level), InvalidRangeError(SR_FORMAT("Cannot copy to invalid pixel range of the horizontal axis of image [{0}] within command buffer [{1}]", destinationImage.GetName(), GetName()), copyInfo.destinationPixelOffset.x, copyInfo.pixelRange.x, uint32(0), destinationImage.GetWidth()));
-        SR_THROW_IF(copyInfo.destinationPixelOffset.y + copyInfo.pixelRange.y > glm::max(1U, destinationImage.GetHeight() >> copyInfo.level), InvalidRangeError(SR_FORMAT("Cannot copy to invalid pixel range of the vertical axis of image [{0}] within command buffer [{1}]", destinationImage.GetName(), GetName()), copyInfo.destinationPixelOffset.y, copyInfo.pixelRange.y, uint32(0), destinationImage.GetHeight()));
-        SR_THROW_IF(copyInfo.destinationPixelOffset.z + copyInfo.pixelRange.z > glm::max(1U, destinationImage.GetDepth() >> copyInfo.level), InvalidRangeError(SR_FORMAT("Cannot copy to invalid pixel range of the depth axis of image [{0}] within command buffer [{1}]", destinationImage.GetName(), GetName()), copyInfo.destinationPixelOffset.y, copyInfo.pixelRange.z, uint32(0), destinationImage.GetDepth()));
+        if (image.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (synchronizeInfo.nextUsage == ImageCommandUsage::None || synchronizeInfo.levelCount == 0 || synchronizeInfo.layerCount == 0)
+            return CommandResult::InvalidValue;
+
+        if (synchronizeInfo.baseLevel + synchronizeInfo.levelCount > image.GetLevelCount() || synchronizeInfo.baseLayer + synchronizeInfo.layerCount > image.GetLayerCount())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::GenerateMipMapsForImage(const Image& image)
+    CommandResult CommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
     {
-        
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (sourceBuffer.GetBackendType() != GetBackendType() || destinationBuffer.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (copyInfo.memorySize == 0)
+            return CommandResult::InvalidValue;
+
+        if (copyInfo.sourceOffset + copyInfo.memorySize > sourceBuffer.GetMemorySize() || copyInfo.destinationOffset + copyInfo.memorySize > destinationBuffer.GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::PushConstants(std::span<const uint8> buffer)
+    CommandResult CommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (sourceBuffer.GetBackendType() != GetBackendType() || destinationImage.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (copyInfo.pixelRange.x == 0 || copyInfo.pixelRange.y == 0 || copyInfo.pixelRange.z == 0)
+            return CommandResult::InvalidValue;
+
+        if (copyInfo.sourceOffset >= sourceBuffer.GetMemorySize() || copyInfo.level >= destinationImage.GetLevelCount() || copyInfo.layer >= destinationImage.GetLayerCount())
+            return CommandResult::InvalidRange;
+
+        // Every level is half the size of the one before it (but never less than a single pixel)
+        const Vector3UInt levelDimensions = { glm::max(1U, destinationImage.GetWidth() >> copyInfo.level), glm::max(1U, destinationImage.GetHeight() >> copyInfo.level), glm::max(1U, destinationImage.GetDepth() >> copyInfo.level) };
+        if (copyInfo.destinationPixelOffset.x + copyInfo.pixelRange.x > levelDimensions.x || copyInfo.destinationPixelOffset.y + copyInfo.pixelRange.y > levelDimensions.y || copyInfo.destinationPixelOffset.z + copyInfo.pixelRange.z > levelDimensions.z)
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
+    CommandResult CommandBuffer::GenerateMipMapsForImage(const Image& image)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (image.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginNextSubpass()
+    CommandResult CommandBuffer::PushConstants(const std::span<const uint8> buffer)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (GetCurrentGraphicsPipeline() == nullptr && GetCurrentComputePipeline() == nullptr)
+            return CommandResult::PipelineNotBound;
+
+        if (buffer.empty())
+            return CommandResult::InvalidValue;
+
+        if (buffer.size() > Device::MAX_PUSH_CONSTANT_SIZE)
+            return CommandResult::LimitExceeded;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::EndRenderPass()
+    CommandResult CommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (renderPass.GetBackendType() != GetBackendType() || framebuffer.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginGraphicsPipeline(const GraphicsPipeline& graphicsPipeline)
+    CommandResult CommandBuffer::BeginNextSubpass()
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (GetCurrentRenderPass() == nullptr)
+            return CommandResult::RenderPassInactive;
+
+        if (GetCurrentSubpass() + 1 >= GetCurrentRenderPass()->GetSubpassCount())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::EndGraphicsPipeline()
+    CommandResult CommandBuffer::EndRenderPass()
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (GetCurrentRenderPass() == nullptr)
+            return CommandResult::RenderPassInactive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    CommandResult CommandBuffer::SetScissor(const Vector4UInt scissor)
     {
-        SR_THROW_IF(offset >= vertexBuffer.GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot bind invalid offset of vertex buffer [{0}] within command buffer [{1}]", vertexBuffer.GetName(), GetName()), offset, static_cast<uint64>(0), vertexBuffer.GetMemorySize()));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (GetCurrentRenderPass() == nullptr)
+            return CommandResult::RenderPassInactive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    CommandResult CommandBuffer::BindPipeline(const GraphicsPipeline& graphicsPipeline)
     {
-        SR_THROW_IF(offset >= indexBuffer.GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot bind invalid offset of index buffer [{0}] within command buffer [{1}]", indexBuffer.GetName(), GetName()), offset, static_cast<uint64>(0), indexBuffer.GetMemorySize()));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (graphicsPipeline.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() == nullptr)
+            return CommandResult::RenderPassInactive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::SetScissor(const Vector4UInt scissor)
+    CommandResult CommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (vertexBuffer.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (offset >= vertexBuffer.GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    CommandResult CommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
     {
-        SR_THROW_IF(vertexCount == 0, InvalidValueError(SR_FORMAT("Cannot draw within command buffer [{0}], as specified vertex count be greater than [0]", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (indexBuffer.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (offset >= indexBuffer.GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    CommandResult CommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
     {
-        SR_THROW_IF(indexCount == 0, InvalidValueError(SR_FORMAT("Cannot draw indexed within command buffer [{0}], as specified index count be greater than [0]", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        // NOTE: Graphics pipelines can only be bound within render passes, and are unbound once their subpass ends
+        if (GetCurrentGraphicsPipeline() == nullptr)
+            return CommandResult::PipelineNotBound;
+
+        if (vertexCount == 0)
+            return CommandResult::InvalidValue;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginComputePipeline(const ComputePipeline& computePipeline)
+    CommandResult CommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (GetCurrentGraphicsPipeline() == nullptr)
+            return CommandResult::PipelineNotBound;
+
+        if (GetCurrentIndexBuffer() == nullptr)
+            return CommandResult::IndexBufferNotBound;
+
+        if (indexCount == 0)
+            return CommandResult::InvalidValue;
+
+        // Indices are always 32-bit
+        if (indexOffset * sizeof(uint32) >= GetCurrentIndexBuffer()->GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::EndComputePipeline()
+    CommandResult CommandBuffer::BindPipeline(const ComputePipeline& computePipeline)
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (computePipeline.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    CommandResult CommandBuffer::Dispatch(const Vector3UInt workGroupSize)
     {
-        SR_THROW_IF(workGroupSize.x == 0, InvalidValueError(SR_FORMAT("Cannot dispatch within command buffer [{0}], as specified horizontal work group size must be greater than [0]", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (GetCurrentComputePipeline() == nullptr)
+            return CommandResult::PipelineNotBound;
+
+        if (workGroupSize.x == 0 || workGroupSize.y == 0 || workGroupSize.z == 0)
+            return CommandResult::InvalidValue;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    CommandResult CommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
     {
-        SR_THROW_IF(regionName.empty(), InvalidValueError(SR_FORMAT("Cannot begin debug region within command buffer [{0}], as specified region name must not be empty", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (IsWithinDebugRegion())
+            return CommandResult::RegionMismatch;
+
+        if (regionName.empty())
+            return CommandResult::InvalidValue;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    CommandResult CommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
     {
-        SR_THROW_IF(markerName.empty(), InvalidValueError(SR_FORMAT("Cannot insert debug marker within command buffer [{0}], as specified marker name must not be empty", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (markerName.empty())
+            return CommandResult::InvalidValue;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::EndDebugRegion()
+    CommandResult CommandBuffer::EndDebugRegion()
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (!IsWithinDebugRegion())
+            return CommandResult::RegionMismatch;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::BeginTimestampRegion(const std::string_view regionName)
+    CommandResult CommandBuffer::BeginTimestampRegion(const std::string_view regionName)
     {
-        SR_THROW_IF(regionName.empty(), InvalidValueError(SR_FORMAT("Cannot begin timestamp region within command buffer [{0}], as specified region name must not be empty", GetName())));
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        // NOTE: Metal can only sample timestamps at the boundaries of encoders, so regions can only be begun and ended outside of render passes, and cannot be nested
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (IsWithinTimestampRegion())
+            return CommandResult::RegionMismatch;
+
+        if (regionName.empty())
+            return CommandResult::InvalidValue;
+
+        if (GetRecordedTimestampRegionCount() >= MAX_TIMESTAMP_REGION_COUNT)
+            return CommandResult::LimitExceeded;
+
+        return CommandResult::Success;
     }
 
-    void CommandBuffer::EndTimestampRegion()
+    CommandResult CommandBuffer::EndTimestampRegion()
     {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
 
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (!IsWithinTimestampRegion())
+            return CommandResult::RegionMismatch;
+
+        return CommandResult::Success;
     }
 
 }

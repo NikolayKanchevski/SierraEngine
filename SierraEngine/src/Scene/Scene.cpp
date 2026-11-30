@@ -9,11 +9,21 @@
 #include "Components/Relationship.h"
 #include "Components/WorldTransform.h"
 
+#include "SceneResources.h"
+
 namespace SierraEngine
 {
 
     namespace
     {
+        void AddRequiredComponents(Scene& scene, const EntityID entityID, const std::string_view tag)
+        {
+            scene.AddEntityComponent<Tag>(entityID, tag);
+            scene.AddEntityComponent<Relationship>(entityID);
+            scene.AddEntityComponent<Transform>(entityID);
+            scene.AddEntityComponent<WorldTransform>(entityID);
+        }
+
         void UpdateWorldTransform(Scene& scene, const EntityID entityID, const Matrix4x4& parentWorldMatrix)
         {
             const Matrix4x4 worldMatrix = parentWorldMatrix * scene.GetEntityComponent<Transform>(entityID)->GetTransformationMatrix();
@@ -29,7 +39,7 @@ namespace SierraEngine
     /* --- CONSTRUCTORS --- */
 
     Scene::Scene(const SceneCreateInfo& createInfo)
-        : name(createInfo.name), arenaAllocator({ .device = createInfo.device })
+        : name(createInfo.name)
     {
         APP_THROW_IF(createInfo.name.empty(), Sierra::InvalidValueError("Cannot create scene, as specified name must not be empty"));
     }
@@ -47,14 +57,27 @@ namespace SierraEngine
     EntityID Scene::CreateEntity(const std::string_view tag)
     {
         const EntityID entityID = EntityID(static_cast<EntityID::ValueType>(registry.create()));
-        AddEntityComponent<Tag>(entityID, tag);
-        AddEntityComponent<Relationship>(entityID);
-        AddEntityComponent<Transform>(entityID);
-        AddEntityComponent<WorldTransform>(entityID);
+        AddRequiredComponents(*this, entityID, tag);
 
         rootEntities.push_back(entityID);
         return entityID;
     }
+
+    bool Scene::CreateEntity(const EntityID ID, const std::string_view tag)
+    {
+        if (EntityExists(ID))
+            return false;
+
+        const entt::entity entity = static_cast<entt::entity>(ID.GetValue());
+        if (registry.create(entity) != entity)
+            return false;
+
+        AddRequiredComponents(*this, ID, tag);
+
+        rootEntities.push_back(ID);
+        return true;
+    }
+
 
     bool Scene::DestroyEntity(const EntityID entityID)
     {

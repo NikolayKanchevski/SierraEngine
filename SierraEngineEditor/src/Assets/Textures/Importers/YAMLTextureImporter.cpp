@@ -157,8 +157,7 @@ namespace SierraEngine
             if (!compression.has_value()) return std::nullopt;
 
             TextureProperties properties = {
-                .width = *width,
-                .height = *height,
+                .dimensions = { *width, *height },
                 .levelCount = *levelCount,
                 .layerCount = *layerCount,
                 .format = *format,

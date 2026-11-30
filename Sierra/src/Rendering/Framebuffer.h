@@ -6,6 +6,7 @@
 
 #include "RenderingResource.h"
 #include "RenderPass.h"
+#include "../Utilities/Dimensions.h"
 
 namespace Sierra
 {
@@ -22,8 +23,7 @@ namespace Sierra
     struct FramebufferCreateInfo
     {
         std::string_view name = "Framebuffer";
-        uint32 width = 0;
-        uint32 height = 0;
+        Dimensions2D dimensions = { };
 
         const RenderPass& templateRenderPass;
         std::span<const FramebufferAttachment> attachments = { };
@@ -33,8 +33,9 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual uint32 GetWidth() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetHeight() const noexcept = 0;
+        [[nodiscard]] virtual Dimensions2D GetDimensions() const noexcept = 0;
+        [[nodiscard]] uint32 GetWidth() const noexcept;
+        [[nodiscard]] uint32 GetHeight() const noexcept;
 
         /* --- COPY SEMANTICS --- */
         Framebuffer(const Framebuffer&) = delete;

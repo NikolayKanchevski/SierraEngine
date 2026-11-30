@@ -23,8 +23,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    Win32FileStream::Win32FileStream(void* fileHandle, const FileStreamCreateInfo& createInfo)
-        : FileStream(createInfo), fileHandle(fileHandle), filePath(createInfo.filePath), access(createInfo.access)
+    Win32FileStream::Win32FileStream(void* fileHandle, const FileStreamOpenInfo& openInfo)
+        : FileStream(openInfo), fileHandle(fileHandle), filePath(openInfo.filePath), access(openInfo.access)
     {
         SR_THROW_IF(fileHandle == nullptr || fileHandle == INVALID_HANDLE_VALUE, InvalidValueError("Cannot create Win32 file stream, as specified file handle must not be [INVALID_HANDLE_VALUE]"));
     }

@@ -6,7 +6,6 @@
 
 #include "EntityID.h"
 #include "Component.h"
-#include "../Rendering/ArenaAllocator.h"
 
 namespace SierraEngine
 {
@@ -14,7 +13,6 @@ namespace SierraEngine
     struct SceneCreateInfo
     {
         std::string_view name = "Scene";
-        const Sierra::Device& device;
     };
 
     class SIERRA_ENGINE_API Scene final
@@ -22,15 +20,17 @@ namespace SierraEngine
     public:
         /* --- TYPE DEFINITIONS --- */
         template<ComponentType... Components>
-        using ComponentCallback = std::function<void(Components&...)>;
+        using ComponentCallback = std::function<bool(Components&...)>;
 
         /* --- CONSTRUCTORS --- */
+        Scene() = default;
         explicit Scene(const SceneCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         void Update();
 
         [[nodiscard]] EntityID CreateEntity(std::string_view tag = "Entity");
+        [[nodiscard]] bool CreateEntity(EntityID ID, std::string_view tag = "Entity");
         bool DestroyEntity(EntityID entityID);
 
         template<ComponentType Component, typename... Args>
@@ -45,28 +45,16 @@ namespace SierraEngine
             return registry.remove<Component>(static_cast<entt::entity>(entityID.GetValue())) > 0;
         }
 
-        template<ComponentType Component>
-        void ForEachComponent(const ComponentCallback<Component>& Callback)
+        template<ComponentType... Components>
+        void ForEachComponent(const ComponentCallback<Components...>& Callback)
         {
-            registry.view<Component>().each(Callback);
-        }
-
-        template<ComponentType Component>
-        void ForEachComponent(const ComponentCallback<const Component>& Callback) const
-        {
-            registry.view<const Component>().each(Callback);
+            ForEachInView(registry.view<Components...>(), Callback);
         }
 
         template<ComponentType... Components>
-        void ForEachComponentPair(const ComponentCallback<Components...>& Callback)
+        void ForEachComponent(const ComponentCallback<const Components...>& Callback) const
         {
-            registry.view<Components...>().each(Callback);
-        }
-
-        template<ComponentType... Components>
-        void ForEachComponentPair(const ComponentCallback<const Components...>& Callback) const
-        {
-            registry.view<const Components...>().each(Callback);
+            ForEachInView(registry.view<const Components...>(), Callback);
         }
 
         /* --- SETTER METHODS --- */
@@ -78,8 +66,6 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept { return name; }
-        [[nodiscard]] ArenaAllocator& GetArenaAllocator() noexcept { return arenaAllocator; }
-        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const noexcept { return arenaAllocator; }
 
         [[nodiscard]] bool EntityExists(EntityID entityID) const noexcept;
         [[nodiscard]] uint32 GetEntityCount() const noexcept { return entityCount; }
@@ -125,8 +111,20 @@ namespace SierraEngine
         uint32 entityCount = 0;
         entt::registry registry = { };
 
-        ArenaAllocator arenaAllocator;
-        std::vector<EntityID> rootEntities;
+        std::vector<EntityID> rootEntities = { };
+
+        template<typename View, typename CallbackType>
+        static void ForEachInView(const View& view, const CallbackType& Callback)
+        {
+            // Views pass each entity along with its components, which callbacks do not take
+            for (const auto element : view.each())
+            {
+                if (std::apply([&Callback](const entt::entity, auto&... components) -> bool { return Callback(components...); }, element))
+                {
+                    break;
+                }
+            }
+        }
 
     };
 

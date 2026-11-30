@@ -1,10 +1,13 @@
 //
-// Created by Nikolay Kanchevski on 24.10.24.
+// Created by Nikolay Kanchevski on 28.10.25.
 //
 
 #pragma once
 
 #include "../../Rendering/Viewport.h"
+#include "../../Core/ApplicationFrame.h"
+#include "../Controllers/FlyCameraController.h"
+#include "../Controllers/OrbitCameraController.h"
 
 namespace SierraEngine
 {
@@ -12,17 +15,42 @@ namespace SierraEngine
     struct ViewportPanelDrawInfo
     {
         std::string_view title = "Viewport";
-        Viewport& viewport;
-        const DrawFrame& drawFrame;
-        Sierra::TimeStep timeStep = { };
-
         bool fullscreen = false;
     };
 
-    namespace ViewportPanel
+    class ViewportPanel final
     {
-        // Returns whether the viewport is to be fullscreen from the next frame on
-        [[nodiscard]] bool Draw(const ViewportPanelDrawInfo& drawInfo);
-    }
+    public:
+        /* --- CONSTRUCTORS --- */
+        explicit ViewportPanel(const ViewportCreateInfo& createInfo);
+
+        /* --- POLLING METHODS --- */
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, const ViewportPanelDrawInfo& drawInfo);
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] Viewport& GetViewport() noexcept { return viewport; }
+        [[nodiscard]] const Viewport& GetViewport() const noexcept { return viewport; }
+
+        /* --- COPY SEMANTICS --- */
+        ViewportPanel(const ViewportPanel&) = delete;
+        ViewportPanel& operator=(const ViewportPanel&) = delete;
+
+        /* --- MOVE SEMANTICS --- */
+        ViewportPanel(ViewportPanel&&) noexcept = default;
+        ViewportPanel& operator=(ViewportPanel&&) noexcept = default;
+
+        /* --- DESTRUCTOR --- */
+        ~ViewportPanel() noexcept = default;
+
+    private:
+        Viewport viewport;
+
+        FlyCameraController flyCameraController = { };
+        OrbitCameraController orbitCameraController = { };
+        bool cursorCaptured = false;
+
+        void ReleaseCursor(const ApplicationFrame& applicationFrame);
+
+    };
 
 }

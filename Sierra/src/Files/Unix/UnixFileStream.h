@@ -13,7 +13,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit UnixFileStream(int fileDescriptor, const FileStreamCreateInfo& createInfo);
+        explicit UnixFileStream(int fileDescriptor, const FileStreamOpenInfo& openInfo);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] StreamResult Read(std::span<uint8> outMemory) override;

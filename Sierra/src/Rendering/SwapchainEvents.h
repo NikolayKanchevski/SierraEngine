@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../Events/Event.h"
+#include "../Utilities/Dimensions.h"
 
 namespace Sierra
 {
@@ -16,10 +17,6 @@ namespace Sierra
         SwapchainEvent(const SwapchainEvent&) = delete;
         SwapchainEvent& operator=(const SwapchainEvent&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        SwapchainEvent(SwapchainEvent&&) = delete;
-        SwapchainEvent& operator=(SwapchainEvent&&) = delete;
-
         /* --- DESTRUCTORS --- */
         ~SwapchainEvent() noexcept override = default;
 
@@ -27,17 +24,22 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         SwapchainEvent() noexcept = default;
 
+        /* --- MOVE SEMANTICS --- */
+        SwapchainEvent(SwapchainEvent&&) = default;
+        SwapchainEvent& operator=(SwapchainEvent&&) = default;
+
     };
 
     class SIERRA_API SwapchainResizeEvent final : public SwapchainEvent
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit SwapchainResizeEvent(uint32 width, uint32 height, float32 scaling) noexcept;
+        explicit SwapchainResizeEvent(Dimensions2D dimensions, float32 scaling) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetWidth() const noexcept { return width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return height; }
+        [[nodiscard]] Dimensions2D GetDimensions() const noexcept { return dimensions; }
+        [[nodiscard]] uint32 GetWidth() const noexcept { return dimensions.width; }
+        [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
         [[nodiscard]] float32 GetScaling() const noexcept { return scaling; }
 
         /* --- COPY SEMANTICS --- */
@@ -45,16 +47,15 @@ namespace Sierra
         SwapchainResizeEvent& operator=(const SwapchainResizeEvent&) = delete;
 
         /* --- MOVE SEMANTICS --- */
-        SwapchainResizeEvent(SwapchainResizeEvent&&) = delete;
-        SwapchainResizeEvent& operator=(SwapchainResizeEvent&&) = delete;
+        SwapchainResizeEvent(SwapchainResizeEvent&&) = default;
+        SwapchainResizeEvent& operator=(SwapchainResizeEvent&&) = default;
 
         /* --- DESTRUCTOR --- */
         ~SwapchainResizeEvent() noexcept override = default;
 
     private:
-        const float32 scaling;
-        const uint32 width;
-        const uint32 height;
+        Dimensions2D dimensions = { };
+        float32 scaling = 1.0f;
 
     };
 

@@ -37,8 +37,8 @@ namespace Sierra
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
         void SetPosition(Vector2Int position) override;
-        void SetSize(Vector2UInt size) override;
-        void SetSizeLimits(Vector2UInt minimumSize, Vector2UInt maximumSize) override;
+        void SetSize(Dimensions2D size) override;
+        void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) override;
         void SetAspectRatio(uint32 numerator, uint32 denominator) override;
         void SetOpacity(float32 opacity) override;
 
@@ -47,8 +47,8 @@ namespace Sierra
         [[nodiscard]] Vector2Int GetPosition() const noexcept override;
         [[nodiscard]] float32 GetOpacity() const noexcept override;
 
-        [[nodiscard]] Vector2UInt GetSize() const noexcept override;
-        [[nodiscard]] Vector2UInt GetFramebufferSize() const noexcept override;
+        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
+        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
         [[nodiscard]] float32 GetScaling() const noexcept override;
 
         [[nodiscard]] bool IsVisible() const noexcept override;

@@ -3,6 +3,7 @@
 //
 
 #include <Cocoa/Cocoa.h>
+#include <QuartzCore/QuartzCore.h>
 
 namespace
 {

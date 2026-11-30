@@ -18,12 +18,32 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool Buffer::Write(const uint64 destinationOffset, const std::span<const uint8> buffer)
+    bool Buffer::Flush(const uint64 offset, const uint64 memorySize)
     {
-        if (destinationOffset + buffer.size() > GetMemorySize())
+        if (GetMappedMemory() == nullptr || (offset + memorySize > GetMemorySize()))
             return false;
 
         return true;
     }
+
+
+    bool Buffer::Write(const uint64 offset, const std::span<const uint8> buffer)
+    {
+        if (GetMappedMemory() == nullptr || offset + buffer.size() > GetMemorySize())
+            return false;
+
+        std::memcpy(static_cast<uint8*>(GetMappedMemory()) + offset, buffer.data(), buffer.size());
+        return Flush(offset, buffer.size());
+    }
+
+    bool Buffer::Read(const uint64 offset, const uint64 memorySize, std::span<const uint8>& outBuffer)
+    {
+        if (GetMappedMemory() == nullptr || offset + memorySize > GetMemorySize())
+            return false;
+
+        outBuffer = { static_cast<const uint8*>(GetMappedMemory()) + offset, memorySize };
+        return true;
+    }
+
 
 }

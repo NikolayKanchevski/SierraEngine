@@ -31,9 +31,9 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    Matrix4x4 Camera::GetViewMatrix(const Transform& transform) const noexcept
+    Matrix4x4 Camera::GetViewMatrix(const Transform& eye) const noexcept
     {
-        return glm::lookAt(transform.GetPosition(), transform.GetPosition() + transform.GetForwardDirection(), Transform::UP_DIRECTION);
+        return glm::lookAt(eye.GetPosition(), eye.GetPosition() + eye.GetForwardDirection(), Transform::UP_DIRECTION);
     }
 
     Matrix4x4 Camera::GetProjectionMatrix(const float32 width, const float32 height) const noexcept

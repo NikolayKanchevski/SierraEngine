@@ -53,8 +53,8 @@ namespace Sierra
 
     X11Window::X11Window(X11Context& x11Context, const XID window, const WindowCreateInfo& createInfo)
         : Window(createInfo), x11Context(x11Context), window(window),
-            inputManager(x11Context.GetXkbExtension()), cursorManager(x11Context, window, x11Context.GetPhysicalSize(Vector2UInt(createInfo.width, createInfo.height))),
-            title(createInfo.title), resizable(createInfo.resizable), size(x11Context.GetPhysicalSize(Vector2UInt(createInfo.width, createInfo.height)))
+            inputManager(x11Context.GetXkbExtension()), cursorManager(x11Context, window, x11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height))),
+            title(createInfo.title), resizable(createInfo.resizable), size(x11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height)))
     {
         Display* const display = x11Context.GetDisplay();
 
@@ -250,11 +250,11 @@ namespace Sierra
         XFlush(x11Context.GetDisplay());
     }
 
-    void X11Window::SetSize(const Vector2UInt newSize)
+    void X11Window::SetSize(const Dimensions2D newSize)
     {
         if (closed) return;
 
-        const Vector2UInt clampedSize = glm::max(newSize, Vector2UInt(1, 1));
+        const Vector2UInt clampedSize = glm::max(Vector2UInt(newSize.width, newSize.height), Vector2UInt(1, 1));
         const Vector2UInt physicalSize = x11Context.GetPhysicalSize(clampedSize);
         SetSizeHints(physicalSize);
 
@@ -262,11 +262,11 @@ namespace Sierra
         XFlush(x11Context.GetDisplay());
     }
 
-    void X11Window::SetSizeLimits(const Vector2UInt newMinimumSize, const Vector2UInt newMaximumSize)
+    void X11Window::SetSizeLimits(const Dimensions2D newMinimumSize, const Dimensions2D newMaximumSize)
     {
         // NOTE: A limit of zero stands for no limit along that axis
-        minimumSize = newMinimumSize;
-        maximumSize = newMaximumSize;
+        minimumSize = { newMinimumSize.width, newMinimumSize.height };
+        maximumSize = { newMaximumSize.width, newMaximumSize.height };
         if (closed) return;
 
         SetSizeHints(size);
@@ -274,7 +274,7 @@ namespace Sierra
         // Window managers only have to respect limits, once the window gets resized, so it is brought within them right away
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(GetSize()); constrainedSize != GetSize()) SetSize(constrainedSize);
+            if (const Vector2UInt constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
 
         XFlush(x11Context.GetDisplay());
@@ -291,7 +291,7 @@ namespace Sierra
         // Window is fitted to the ratio right away, the same way as on Wayland
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(GetSize()); constrainedSize != GetSize()) SetSize(constrainedSize);
+            if (const Vector2UInt constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
 
         XFlush(x11Context.GetDisplay());
@@ -321,7 +321,7 @@ namespace Sierra
                     size = newSize;
                     cursorManager.SetWindowSize(size);
                     const Vector2UInt logicalSize = x11Context.GetLogicalSize(size);
-                    GetWindowResizeDispatcher().DispatchEvent(logicalSize.x, logicalSize.y);
+                    GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { logicalSize.x, logicalSize.y });
                 }
 
                 const Vector2Int newPosition = QueryPosition();
@@ -493,15 +493,16 @@ namespace Sierra
         return x11Context.GetLogicalPosition(QueryPosition());
     }
 
-    Vector2UInt X11Window::GetSize() const noexcept
+    Dimensions2D X11Window::GetDimensions() const noexcept
     {
-        return x11Context.GetLogicalSize(size);
+        const Vector2UInt logicalSize = x11Context.GetLogicalSize(size);
+        return { logicalSize.x, logicalSize.y };
     }
 
-    Vector2UInt X11Window::GetFramebufferSize() const noexcept
+    Dimensions2D X11Window::GetFramebufferDimensions() const noexcept
     {
         // Framebuffer is the content of the window in physical pixels, which is what the server reports
-        return size;
+        return { size.x, size.y };
     }
 
     float32 X11Window::GetScaling() const noexcept

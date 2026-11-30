@@ -11,6 +11,8 @@ namespace SierraEngine
 
     void HierarchyPanel::Draw(Scene& scene)
     {
+        std::erase_if(selectedEntities, [&scene](const EntityID entityID) -> bool { return !scene.EntityExists(entityID); });
+
         if (ImGui::Begin("Hierarchy", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNav))
         {
             ImGui::Separator();

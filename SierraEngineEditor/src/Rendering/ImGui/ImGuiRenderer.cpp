@@ -278,7 +278,7 @@ namespace SierraEngine
             .vertexInputs = {{ Sierra::VertexInput::Position_2D, Sierra::VertexInput::UV, Sierra::VertexInput::Color }},
             .vertexShader = *vertexShader,
             .fragmentShader = fragmentShader.get(),
-            .pushConstantSize = sizeof(PushConstant),
+            .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = *renderPass,
             .blendMode = Sierra::BlendMode::Alpha,
             .cullMode = Sierra::CullMode::None
@@ -412,51 +412,52 @@ namespace SierraEngine
         ReserveBuffer(drawFrame, indexBuffer, static_cast<uint64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
 
         drawFrame.commandBuffer.BeginRenderPass(*renderPass, framebuffer);
-        drawFrame.commandBuffer.BeginGraphicsPipeline(*pipeline);
-        drawFrame.commandBuffer.BindVertexBuffer(*vertexBuffer, 0);
-        drawFrame.commandBuffer.BindIndexBuffer(*indexBuffer, 0);
-
-        PushConstant pushConstant
         {
-            .samplerIndex = sampler->GetID().GetValue(),
-            .scale = { 2.0f / drawData->DisplaySize.x, -2.0f / drawData->DisplaySize.y }
-        };
+            drawFrame.commandBuffer.BindPipeline(*pipeline);
+            drawFrame.commandBuffer.BindVertexBuffer(*vertexBuffer, 0);
+            drawFrame.commandBuffer.BindIndexBuffer(*indexBuffer, 0);
 
-        uint32 vertexOffset = 0;
-        uint32 indexOffset = 0;
-        for (const ImDrawList* drawList : drawData->CmdLists)
-        {
-            // Geometry of all draw lists is packed into this frame's buffers, one after another
-            vertexBuffer->Write(static_cast<uint64>(vertexOffset) * sizeof(ImDrawVert), { reinterpret_cast<const uint8*>(drawList->VtxBuffer.Data), static_cast<size>(drawList->VtxBuffer.size_in_bytes()) });
-            indexBuffer->Write(static_cast<uint64>(indexOffset) * sizeof(ImDrawIdx), { reinterpret_cast<const uint8*>(drawList->IdxBuffer.Data), static_cast<size>(drawList->IdxBuffer.size_in_bytes()) });
-
-            for (const ImDrawCmd& drawCommand : drawList->CmdBuffer)
+            PushConstant pushConstant
             {
-                if (drawCommand.UserCallback != nullptr)
+                .samplerIndex = sampler->GetID().GetValue(),
+                .scale = { 2.0f / drawData->DisplaySize.x, -2.0f / drawData->DisplaySize.y }
+            };
+
+            uint32 vertexOffset = 0;
+            uint32 indexOffset = 0;
+            for (const ImDrawList* drawList : drawData->CmdLists)
+            {
+                // Geometry of all draw lists is packed into this frame's buffers, one after another
+                vertexBuffer->Write(static_cast<uint64>(vertexOffset) * sizeof(ImDrawVert), { reinterpret_cast<const uint8*>(drawList->VtxBuffer.Data), static_cast<size>(drawList->VtxBuffer.size_in_bytes()) });
+                indexBuffer->Write(static_cast<uint64>(indexOffset) * sizeof(ImDrawIdx), { reinterpret_cast<const uint8*>(drawList->IdxBuffer.Data), static_cast<size>(drawList->IdxBuffer.size_in_bytes()) });
+
+                for (const ImDrawCmd& drawCommand : drawList->CmdBuffer)
                 {
-                    drawCommand.UserCallback(drawList, &drawCommand);
-                    continue;
+                    if (drawCommand.UserCallback != nullptr)
+                    {
+                        drawCommand.UserCallback(drawList, &drawCommand);
+                        continue;
+                    }
+
+                    // Clip rectangles are in UI space, and may reach past the framebuffer, which a scissor must not
+                    const ImVec2 clipMin = ImMax((ImVec2(drawCommand.ClipRect.x, drawCommand.ClipRect.y) - drawData->DisplayPos) * drawData->FramebufferScale, ImVec2(0.0f, 0.0f));
+                    const ImVec2 clipMax = ImMin((ImVec2(drawCommand.ClipRect.z, drawCommand.ClipRect.w) - drawData->DisplayPos) * drawData->FramebufferScale, framebufferSize);
+
+                    if (clipMax.x <= clipMin.x || clipMax.y <= clipMin.y)
+                        continue;
+
+                    drawFrame.commandBuffer.SetScissor(Vector4UInt(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
+
+                    pushConstant.textureIndex = static_cast<uint32>(drawCommand.GetTexID());
+                    drawFrame.commandBuffer.PushConstantsAs(pushConstant);
+
+                    drawFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
                 }
 
-                // Clip rectangles are in UI space, and may reach past the framebuffer, which a scissor must not
-                const ImVec2 clipMin = ImMax((ImVec2(drawCommand.ClipRect.x, drawCommand.ClipRect.y) - drawData->DisplayPos) * drawData->FramebufferScale, ImVec2(0.0f, 0.0f));
-                const ImVec2 clipMax = ImMin((ImVec2(drawCommand.ClipRect.z, drawCommand.ClipRect.w) - drawData->DisplayPos) * drawData->FramebufferScale, framebufferSize);
-                if (clipMax.x <= clipMin.x || clipMax.y <= clipMin.y)
-                    continue;
-
-                drawFrame.commandBuffer.SetScissor(Vector4UInt(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
-
-                pushConstant.textureIndex = static_cast<uint32>(drawCommand.GetTexID());
-                drawFrame.commandBuffer.PushConstantsAs(pushConstant);
-
-                drawFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
+                vertexOffset += drawList->VtxBuffer.Size;
+                indexOffset += drawList->IdxBuffer.Size;
             }
-
-            vertexOffset += drawList->VtxBuffer.Size;
-            indexOffset += drawList->IdxBuffer.Size;
         }
-
-        drawFrame.commandBuffer.EndGraphicsPipeline();
         drawFrame.commandBuffer.EndRenderPass();
     }
 
@@ -473,17 +474,16 @@ namespace SierraEngine
                 Sierra::ImageCreateInfo imageCreateInfo
                 {
                     .name = "ImGui Texture",
-                    .width = static_cast<uint32>(textureData.Width),
-                    .height = static_cast<uint32>(textureData.Height),
+                    .dimensions = { static_cast<uint32>(textureData.Width), static_cast<uint32>(textureData.Height) },
                     .format = alphaOnly ? Sierra::ImageFormat::R8_UNorm : Sierra::ImageFormat::R8G8B8A8_UNorm,
                     .usage = TEXTURE_USAGE,
-                    .memoryLocation = Sierra::ImageMemoryLocation::GPU
+                    .memoryLocation = Sierra::ImageMemoryLocation::VRAM
                 };
 
                 if (alphaOnly)
                 {
                     // Only coverage is stored, so it is sampled as white with that coverage as alpha
-                    std::ranges::copy(std::array { Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::Red }, imageCreateInfo.swizzling);
+                    imageCreateInfo.swizzling = { Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::Red };
                 }
 
                 std::unique_ptr<Texture> texture = std::make_unique<Texture>();

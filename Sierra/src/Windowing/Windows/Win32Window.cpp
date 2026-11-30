@@ -26,7 +26,7 @@ namespace Sierra
             // Window is created hidden, and only gets its final size and position, once the DPI of the monitor Windows places it on is known
             HWND window = CreateWindowExW(
                 WINDOW_EX_STYLE, win32Context.GetWindowClassName(), title.c_str(), GetWindowStyle(createInfo.resizable),
-                CW_USEDEFAULT, CW_USEDEFAULT, static_cast<int>(createInfo.width), static_cast<int>(createInfo.height),
+                CW_USEDEFAULT, CW_USEDEFAULT, static_cast<int>(createInfo.dimensions.width), static_cast<int>(createInfo.dimensions.height),
                 nullptr, nullptr, win32Context.GetHInstance(), nullptr
             );
 
@@ -38,11 +38,11 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     Win32Window::Win32Window(Win32Context& win32Context, const WindowCreateInfo& createInfo)
-        : Window(createInfo), win32Context(win32Context), window(CreateWin32Window(win32Context, createInfo)), cursorManager(window, { createInfo.width, createInfo.height }),
+        : Window(createInfo), win32Context(win32Context), window(CreateWin32Window(win32Context, createInfo)), cursorManager(window, { createInfo.dimensions.width, createInfo.dimensions.height }),
             title(createInfo.title), resizable(createInfo.resizable), dpi(win32Context.GetWindowDPI(window))
     {
         // Content is sized in logical units, which are scaled by the DPI of the monitor the window has been placed on
-        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize({ createInfo.width, createInfo.height }));
+        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height }));
 
         // Window is centered within the work area of its monitor
         Vector2Int framePosition = QueryPosition();
@@ -178,26 +178,26 @@ namespace Sierra
         SetWindowPos(window, nullptr, physicalPosition.x, physicalPosition.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    void Win32Window::SetSize(const Vector2UInt newSize)
+    void Win32Window::SetSize(const Dimensions2D newSize)
     {
         if (closed) return;
 
         // Size is that of the window's content, so the decorations around it are added on top
-        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize(glm::max(newSize, Vector2UInt(1, 1))));
+        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize(glm::max(Vector2UInt(newSize.width, newSize.height), Vector2UInt(1, 1))));
         SetWindowPos(window, nullptr, 0, 0, static_cast<int>(frameSize.x), static_cast<int>(frameSize.y), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    void Win32Window::SetSizeLimits(const Vector2UInt newMinimumSize, const Vector2UInt newMaximumSize)
+    void Win32Window::SetSizeLimits(const Dimensions2D newMinimumSize, const Dimensions2D newMaximumSize)
     {
         // NOTE: A limit of zero stands for no limit along that axis, and limits are applied whenever Windows asks for them (see WM_GETMINMAXINFO)
-        minimumSize = newMinimumSize;
-        maximumSize = newMaximumSize;
+        minimumSize = { newMinimumSize.width, newMinimumSize.height };
+        maximumSize = { newMaximumSize.width, newMaximumSize.height };
         if (closed) return;
 
         // Windows only applies limits, once the window gets resized, so it is brought within them right away
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(GetSize()); constrainedSize != GetSize()) SetSize(constrainedSize);
+            if (const Vector2UInt constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
     }
 
@@ -210,7 +210,7 @@ namespace Sierra
         // Window is fitted to the ratio right away, the same way as on the other platforms
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(GetSize()); constrainedSize != GetSize()) SetSize(constrainedSize);
+            if (const Vector2UInt constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
     }
 
@@ -244,14 +244,15 @@ namespace Sierra
         return ToLogicalPosition(QueryPosition());
     }
 
-    Vector2UInt Win32Window::GetSize() const noexcept
+    Dimensions2D Win32Window::GetDimensions() const noexcept
     {
-        return ToLogicalSize(size);
+        const Vector2UInt logicalSize = ToLogicalSize(size);
+        return { logicalSize.x, logicalSize.y };
     }
 
-    Vector2UInt Win32Window::GetFramebufferSize() const noexcept
+    Dimensions2D Win32Window::GetFramebufferDimensions() const noexcept
     {
-        return size;
+        return { size.x, size.y };
     }
 
     float32 Win32Window::GetScaling() const noexcept
@@ -530,7 +531,7 @@ namespace Sierra
                     cursorManager.SetWindowSize(size);
 
                     const Vector2UInt logicalSize = ToLogicalSize(size);
-                    GetWindowResizeDispatcher().DispatchEvent(logicalSize.x, logicalSize.y);
+                    GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { logicalSize.x, logicalSize.y });
                 }
 
                 return 0;

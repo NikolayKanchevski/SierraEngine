@@ -9,22 +9,6 @@
 namespace Sierra
 {
 
-    namespace
-    {
-        ImageFormat SwapchainPixelFormatToImageFormat(const MTLPixelFormat format)
-        {
-            switch (format)
-            {
-                case MTLPixelFormatBGRA8Unorm:          return ImageFormat::B8G8R8A8_UNorm;
-                case MTLPixelFormatBGRA8Unorm_sRGB:     return ImageFormat::B8G8R8A8_SRGB;
-                case MTLPixelFormatRGBA16Float:         return ImageFormat::R16G16B16A16_Float;
-                default:                                break;
-            }
-
-            return ImageFormat::Undefined;
-        }
-    }
-
     /* --- CONVERSIONS --- */
 
     MTLTextureType ImageSettingsToTextureType(const ImageType type, const uint32 layerCount, const ImageSampling sampling) noexcept
@@ -153,6 +137,7 @@ namespace Sierra
         if (usage & ImageUsage::DestinationMemory)      usageFlags |= MTLTextureUsageUnknown;
         if (usage & ImageUsage::Storage)                usageFlags |= MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
         if (usage & ImageUsage::Sample)                 usageFlags |= MTLTextureUsageShaderRead;
+        if (usage & ImageUsage::InputAttachment)        usageFlags |= MTLTextureUsageShaderRead; // Metal renders every subpass separately, so inputs are read as plain textures
         if (usage & ImageUsage::ColorAttachment ||
             usage & ImageUsage::DepthAttachment ||
             usage & ImageUsage::InputAttachment ||
@@ -176,7 +161,7 @@ namespace Sierra
         return 1;
     }
 
-    MTLTextureSwizzleChannels ImageComponentSwizzlesToTextureSwizzleChannels(const ImageChannelSwizzling redSwizzle, const ImageChannelSwizzling greenSwizzle, const ImageChannelSwizzling blueSwizzle, const ImageChannelSwizzling alphaSwizzle) noexcept
+    MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(const ImageSwizzling swizzling) noexcept
     {
         constexpr auto NonIdentityImageComponentSwizzleToTextureSwizzle = [](const ImageChannelSwizzling componentSwizzle) -> MTLTextureSwizzle
         {
@@ -195,10 +180,10 @@ namespace Sierra
         };
 
         return MTLTextureSwizzleChannelsMake(
-            redSwizzle == ImageChannelSwizzling::Identity ? MTLTextureSwizzleRed : NonIdentityImageComponentSwizzleToTextureSwizzle(redSwizzle),
-            greenSwizzle == ImageChannelSwizzling::Identity ? MTLTextureSwizzleGreen : NonIdentityImageComponentSwizzleToTextureSwizzle(greenSwizzle),
-            blueSwizzle == ImageChannelSwizzling::Identity ? MTLTextureSwizzleBlue : NonIdentityImageComponentSwizzleToTextureSwizzle(blueSwizzle),
-            alphaSwizzle == ImageChannelSwizzling::Identity ? MTLTextureSwizzleAlpha : NonIdentityImageComponentSwizzleToTextureSwizzle(alphaSwizzle)
+            swizzling.r == ImageChannelSwizzling::Identity ? MTLTextureSwizzleRed : NonIdentityImageComponentSwizzleToTextureSwizzle(swizzling.r),
+            swizzling.g == ImageChannelSwizzling::Identity ? MTLTextureSwizzleGreen : NonIdentityImageComponentSwizzleToTextureSwizzle(swizzling.g),
+            swizzling.b == ImageChannelSwizzling::Identity ? MTLTextureSwizzleBlue : NonIdentityImageComponentSwizzleToTextureSwizzle(swizzling.b),
+            swizzling.a == ImageChannelSwizzling::Identity ? MTLTextureSwizzleAlpha : NonIdentityImageComponentSwizzleToTextureSwizzle(swizzling.a)
         );
     }
 
@@ -207,7 +192,7 @@ namespace Sierra
         switch (memoryLocation)
         {
             case ImageMemoryLocation::RAM:      return MTLStorageModeShared;
-            case ImageMemoryLocation::GPU:      return MTLStorageModePrivate;
+            case ImageMemoryLocation::VRAM:      return MTLStorageModePrivate;
         }
 
         return MTLStorageModeShared;
@@ -218,7 +203,7 @@ namespace Sierra
         switch (memoryLocation)
         {
             case ImageMemoryLocation::RAM:      return MTLCPUCacheModeDefaultCache;
-            case ImageMemoryLocation::GPU:      return MTLCPUCacheModeWriteCombined;
+            case ImageMemoryLocation::VRAM:      return MTLCPUCacheModeWriteCombined;
         }
 
         return MTLCPUCacheModeDefaultCache;
@@ -227,23 +212,23 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalImage::MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Image(createInfo), device(&device), width(createInfo.width), height(createInfo.height), depth(createInfo.depth), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling)
+        : MetalResource(createInfo.name), Image(createInfo), device(&device), format(createInfo.format)
     {
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.width, uint32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.height, uint32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.depth > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.depth, uint32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.depth > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxLineImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.width > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.width, uint32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.height > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.height, uint32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.depth > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.depth, uint32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.width > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.height > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.depth > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxPlaneImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.width > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.width, uint32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.height > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.height, uint32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.depth > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.depth, uint32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.width > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.height > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.depth > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxVolumeImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.width > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.width, uint32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.height > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.height, uint32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.depth > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.depth, uint32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.height > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.depth > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxCubeImageDimensions));
 
         SR_THROW_IF(!device.IsImageFormatSupported(createInfo.format, createInfo.usage), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported format - use Device::IsImageFormatSupported() to query support", device.GetName(), createInfo.name)));
         SR_THROW_IF(!device.IsImageSamplingSupported(createInfo.sampling), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported sampling - use Device::IsImageSamplingSupported() to query support", device.GetName(), createInfo.name)));
@@ -251,15 +236,15 @@ namespace Sierra
         // Set up texture descriptor
         MTLTextureDescriptor* const textureDescriptor = [[MTLTextureDescriptor alloc] init];
         [textureDescriptor setTextureType: ImageSettingsToTextureType(createInfo.type, createInfo.layerCount, createInfo.sampling)];
-        [textureDescriptor setWidth: createInfo.width];
-        [textureDescriptor setHeight: createInfo.height];
-        [textureDescriptor setDepth: createInfo.depth];
+        [textureDescriptor setWidth: createInfo.dimensions.width];
+        [textureDescriptor setHeight: createInfo.dimensions.height];
+        [textureDescriptor setDepth: createInfo.dimensions.depth];
         [textureDescriptor setMipmapLevelCount: createInfo.levelCount];
         [textureDescriptor setArrayLength: createInfo.type != ImageType::Cube ? createInfo.layerCount : (createInfo.layerCount / 6)];
         [textureDescriptor setPixelFormat: ImageFormatToPixelFormat(createInfo.format)];
         [textureDescriptor setUsage: ImageUsageToTextureUsage(createInfo.usage)];
         [textureDescriptor setSampleCount: ImageSamplingToUInteger(createInfo.sampling)];
-        [textureDescriptor setSwizzle: ImageComponentSwizzlesToTextureSwizzleChannels(createInfo.swizzling[0], createInfo.swizzling[1], createInfo.swizzling[2], createInfo.swizzling[3])];
+        [textureDescriptor setSwizzle: ImageSwizzlingToTextureSwizzleChannels(createInfo.swizzling)];
         [textureDescriptor setStorageMode: createInfo.usage & ImageUsage::TransientAttachment ? MTLStorageModeMemoryless : ImageMemoryLocationToStorageMode(createInfo.memoryLocation)];
         [textureDescriptor setCpuCacheMode: ImageMemoryLocationToCPUCacheMode(createInfo.memoryLocation)];
         [textureDescriptor setHazardTrackingMode: MTLHazardTrackingModeUntracked];
@@ -276,11 +261,11 @@ namespace Sierra
         if (createInfo.usage & ImageUsage::Storage) storageImageID = device.GetResourceTable().AddStorageImage(texture);
     }
 
-    MetalImage::MetalImage(const MetalDevice& device, const SwapchainImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Image({ .name = createInfo.name, .width = createInfo.width, .height = createInfo.height, .format = SwapchainPixelFormatToImageFormat(createInfo.format), .usage = ImageUsage::ColorAttachment, .memoryLocation = ImageMemoryLocation::GPU }),
-          width(createInfo.width), height(createInfo.height), format(SwapchainPixelFormatToImageFormat(createInfo.format)), texture(createInfo.texture), swapchainImage(true)
+    MetalImage::MetalImage(const MetalDevice& device, const id<MTLTexture> texture, const ImageCreateInfo& createInfo)
+        : MetalResource(createInfo.name), Image(createInfo), texture(texture), device(&device), format(createInfo.format)
     {
-        SR_THROW_IF(createInfo.texture == nil, InvalidValueError(SR_FORMAT("Cannot create swapchain image [{0}], as specified texture must not be nil", createInfo.name)));
+        SR_THROW_IF(texture == nil, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified texture must not be nil", createInfo.name)));
+        device.SetResourceName(texture, createInfo.name);
     }
 
     /* --- GETTER METHODS --- */
@@ -290,18 +275,42 @@ namespace Sierra
         return { texture.label.UTF8String, texture.label.length };
     }
 
+    Dimensions3D MetalImage::GetDimensions() const noexcept
+    {
+        return { static_cast<uint32>(texture.width), static_cast<uint32>(texture.height), static_cast<uint32>(texture.depth) };
+    }
+
+    ImageFormat MetalImage::GetFormat() const noexcept
+    {
+        return format;
+    }
+
+    uint32 MetalImage::GetLevelCount() const noexcept
+    {
+        return static_cast<uint32>(texture.mipmapLevelCount);
+    }
+
+    uint32 MetalImage::GetLayerCount() const noexcept
+    {
+        // Cube textures count each of their six faces as a single array element
+        const bool cube = texture.textureType == MTLTextureTypeCube || texture.textureType == MTLTextureTypeCubeArray;
+        return static_cast<uint32>(texture.arrayLength) * (cube ? 6 : 1);
+    }
+
+    ImageSampling MetalImage::GetSampling() const noexcept
+    {
+        return static_cast<ImageSampling>(glm::log2(texture.sampleCount));
+    }
+
     /* --- DESTRUCTOR --- */
 
     MetalImage::~MetalImage() noexcept
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (device != nullptr)
-        {
-            device->GetResourceTable().RemoveSampledImage(sampledImageID);
-            device->GetResourceTable().RemoveStorageImage(storageImageID);
-        }
+        device->GetResourceTable().RemoveSampledImage(sampledImageID);
+        device->GetResourceTable().RemoveStorageImage(storageImageID);
 
-        if (!swapchainImage) [texture release];
+        if (texture != nil) [texture release];
     }
 
 }

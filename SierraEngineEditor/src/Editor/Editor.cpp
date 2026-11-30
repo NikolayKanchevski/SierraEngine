@@ -16,7 +16,8 @@ namespace SierraEngine
     /* --- CONSTRUCTORS --- */
 
     Editor::Editor(const ApplicationFrame& applicationFrame, const EditorCreateInfo& createInfo)
-        : scene({ .name = "Scene", .device = createInfo.device }),
+        : scene(createInfo.scene),
+          sceneResources({ .device = createInfo.device, .concurrentFrameCount = createInfo.concurrentFrameCount }),
           assetBrowserPanel(applicationFrame, { .rootDirectoryPath = applicationFrame.project.GetAssetDirectoryPath() }),
           logPanel({ .logger = Sierra::Logger::GetApplicationLogger() })
     {
@@ -42,11 +43,14 @@ namespace SierraEngine
         const bool viewportFullscreen = fullscreenViewportIndex.has_value();
         if (!viewportFullscreen)
         {
-            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-            hierarchyPanel.Draw(scene);
+            if (scene != nullptr)
+            {
+                ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+                hierarchyPanel.Draw(*scene);
 
-            ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-            PropertiesPanel::Draw({ .scene = scene, .selectedEntity = hierarchyPanel.GeSelectedEntity() });
+                ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
+                PropertiesPanel::Draw({ .scene = *scene, .selectedEntity = hierarchyPanel.GeSelectedEntity() });
+            }
 
             if (refreshAssetBrowserPanel)
             {
@@ -63,13 +67,13 @@ namespace SierraEngine
 
         uint32 i = 0;
         std::optional<uint32> nextFullscreenViewportIndex = fullscreenViewportIndex;
-        viewports.ForEach([this, dockID, viewportFullscreen, &i, &nextFullscreenViewportIndex, &applicationFrame, &drawFrame](Viewport& viewport) -> void
+        viewportPanels.ForEach([this, dockID, viewportFullscreen, &i, &nextFullscreenViewportIndex, &applicationFrame, &drawFrame](ViewportPanel& viewportPanel) -> void
         {
             const uint32 index = i++;
             const bool fullscreen = fullscreenViewportIndex == index;
             if (viewportFullscreen && !fullscreen)
             {
-                viewport.Hide();
+                viewportPanel.GetViewport().Hide();
                 return;
             }
 
@@ -77,14 +81,11 @@ namespace SierraEngine
             const ViewportPanelDrawInfo drawInfo
             {
                 .title = title,
-                .viewport = viewport,
-                .drawFrame = drawFrame,
-                .timeStep = applicationFrame.timeStep,
                 .fullscreen = fullscreen
             };
 
             if (!fullscreen) ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-            if (ViewportPanel::Draw(drawInfo) != fullscreen) nextFullscreenViewportIndex = !fullscreen ? std::optional(index) : std::nullopt;
+            if (viewportPanel.Draw(applicationFrame, drawFrame, drawInfo) != fullscreen) nextFullscreenViewportIndex = !fullscreen ? std::optional(index) : std::nullopt;
         });
         fullscreenViewportIndex = nextFullscreenViewportIndex;
 
@@ -106,24 +107,31 @@ namespace SierraEngine
 
     Viewport& Editor::CreateViewport(ViewportID& ID, const ViewportCreateInfo& createInfo)
     {
-        return viewports.AddItem(ID, createInfo);
+        return viewportPanels.AddItem(ID, createInfo).GetViewport();
     }
 
     void Editor::ForEachViewport(const ViewportEnumerationPredicate& Predicate)
     {
-        viewports.ForEach(Predicate);
+        viewportPanels.ForEach([&Predicate](ViewportPanel& viewportPanel) -> void { Predicate(viewportPanel.GetViewport()); });
     }
 
     bool Editor::DestroyViewport(const DrawFrame& drawFrame, const ViewportID ID)
     {
-        Viewport* viewport = viewports.GetItem(ID);
-        if (viewport == nullptr) return false;
+        ViewportPanel* viewportPanel = viewportPanels.GetItem(ID);
+        if (viewportPanel == nullptr) return false;
 
-        viewport->DestroyRenderTarget(drawFrame);
+        viewportPanel->GetViewport().DestroyRenderTarget(drawFrame);
 
         // Indices of the viewports after it shift down, so the fullscreen one would change
         fullscreenViewportIndex = std::nullopt;
-        return viewports.RemoveItem(ID);
+        return viewportPanels.RemoveItem(ID);
+    }
+
+    /* --- SETTER METHODS --- */
+
+    void Editor::SetScene(Scene* givenScene) noexcept
+    {
+        scene = givenScene;
     }
 
     /* --- PRIVATE METHODS --- */
@@ -132,7 +140,8 @@ namespace SierraEngine
     {
         return
         {
-            .modalManager = modalManager
+            .modalManager = modalManager,
+            .scene = scene
         };
     }
 

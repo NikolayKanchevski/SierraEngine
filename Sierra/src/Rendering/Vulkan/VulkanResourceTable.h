@@ -15,7 +15,6 @@ namespace Sierra
 
     class VulkanDevice;
 
-    // Bindless descriptor set of a device, which resources accessible from shaders write themselves to once created, and remove themselves from once destroyed (see ResourceID.h)
     class SIERRA_API VulkanResourceTable final
     {
     public:
@@ -36,7 +35,25 @@ namespace Sierra
         void RemoveSampler(SamplerID ID) noexcept;
 
         /* --- GETTER METHODS --- */
+        [[nodiscard]] VkDescriptorPool GetDescriptorPool() const noexcept { return descriptorPool; }
+        [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout() const noexcept { return descriptorSetLayout; }
         [[nodiscard]] VkDescriptorSet GetDescriptorSet() const noexcept { return descriptorSet; }
+
+        /* --- CONSTANTS --- */
+        constexpr static uint32 BINDLESS_UNIFORM_BUFFER_BINDING         = 0;
+        constexpr static uint32 BINDLESS_STORAGE_BUFFER_BINDING         = 1;
+        constexpr static uint32 BINDLESS_SAMPLED_IMAGE_BINDING          = 2;
+        constexpr static uint32 BINDLESS_STORAGE_IMAGE_BINDING          = 3;
+        constexpr static uint32 BINDLESS_SAMPLER_BINDING                = 4;
+
+        constexpr static uint32 BINDLESS_SET                            = 0;
+        constexpr static uint32 INPUT_ATTACHMENT_SET                    = 1;
+
+        constexpr static uint32 MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE  = 8192;
+        constexpr static uint32 MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE  = 8192;
+        constexpr static uint32 MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE   = 8192;
+        constexpr static uint32 MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE   = 8192;
+        constexpr static uint32 MAX_SAMPLERS_PER_RESOURCE_TABLE         = 8192;
 
         /* --- COPY SEMANTICS --- */
         VulkanResourceTable(const VulkanResourceTable&) = delete;
@@ -52,17 +69,9 @@ namespace Sierra
     private:
         const VulkanDevice* device = nullptr;
 
+        VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
-
-        uint64 maxUniformBufferRange = 0;
-        uint64 maxStorageBufferRange = 0;
-
-        uint32 uniformBufferCapacity = 0;
-        uint32 storageBufferCapacity = 0;
-        uint32 sampledImageCapacity = 0;
-        uint32 storageImageCapacity = 0;
-        uint32 samplerCapacity = 0;
 
         std::mutex mutex = { };
         HandleManager<UniformBufferID> uniformBuffers = { };

@@ -14,16 +14,16 @@ namespace Sierra
         Event(const Event&) = delete;
         Event& operator=(const Event&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        Event(Event&&) = delete;
-        Event& operator=(Event&&) = delete;
-
         /* --- DESTRUCTOR --- */
         virtual ~Event() noexcept = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
         Event() noexcept = default;
+
+        /* --- MOVE SEMANTICS --- */
+        Event(Event&&) = default;
+        Event& operator=(Event&&) = default;
 
     };
 

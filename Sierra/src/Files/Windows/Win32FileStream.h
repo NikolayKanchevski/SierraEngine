@@ -17,7 +17,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit Win32FileStream(void* fileHandle, const FileStreamCreateInfo& createInfo);
+        explicit Win32FileStream(void* fileHandle, const FileStreamOpenInfo& openInfo);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] StreamResult Read(std::span<uint8> outMemory) override;

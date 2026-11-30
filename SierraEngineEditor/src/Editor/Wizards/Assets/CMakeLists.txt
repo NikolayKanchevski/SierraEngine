@@ -3,6 +3,8 @@ target_sources(SierraEngineEditor PRIVATE
     MaterialSerializeWizard.h
     ModelSerializeWizard.cpp
     ModelSerializeWizard.h
+    SceneSerializeWizard.cpp
+    SceneSerializeWizard.h
     ShaderSerializeWizard.cpp
     ShaderSerializeWizard.h
     TextureSerializeWizard.cpp

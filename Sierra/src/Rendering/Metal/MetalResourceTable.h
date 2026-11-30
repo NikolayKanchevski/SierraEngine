@@ -20,6 +20,10 @@
 #include "../ResourceID.h"
 #include "../../Core/HandleManager.hpp"
 
+#import "../Buffer.h"
+#import "../Image.h"
+#import "../Sampler.h"
+
 namespace Sierra
 {
 
@@ -49,6 +53,23 @@ namespace Sierra
         void BindToRenderEncoder(id<MTLRenderCommandEncoder> renderEncoder) const;
         void BindToComputeEncoder(id<MTLComputeCommandEncoder> computeEncoder) const;
 
+        /* --- CONSTANTS --- */
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_INDEX                        = 0;
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX         = 0;
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX         = 1;
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX          = 2;
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX          = 3;
+        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX                = 4;
+
+        constexpr static uint32 PUSH_CONSTANT_INDEX = 1;
+        constexpr static uint32 VERTEX_BUFFER_INDEX = 30;
+
+        constexpr static uint32 UNIFORM_BUFFER_CAPACITY         = 8192;
+        constexpr static uint32 STORAGE_BUFFER_CAPACITY         = 8192;
+        constexpr static uint32 SAMPLED_IMAGE_CAPACITY          = 8192;
+        constexpr static uint32 STORAGE_IMAGE_CAPACITY          = 8192;
+        constexpr static uint32 SAMPLER_CAPACITY                = 1024;
+
         /* --- COPY SEMANTICS --- */
         MetalResourceTable(const MetalResourceTable&) = delete;
         MetalResourceTable& operator=(const MetalResourceTable&) = delete;
@@ -61,13 +82,6 @@ namespace Sierra
         ~MetalResourceTable() noexcept;
 
     private:
-        // NOTE: These must match the argument buffer layout shaders are translated to Metal with (see SierraEngineEditor/src/Assets/Shaders/Compilers/SlangShaderCompiler.cpp)
-        constexpr static uint32 UNIFORM_BUFFER_CAPACITY         = 8192;
-        constexpr static uint32 STORAGE_BUFFER_CAPACITY         = 8192;
-        constexpr static uint32 SAMPLED_IMAGE_CAPACITY          = 8192;
-        constexpr static uint32 STORAGE_IMAGE_CAPACITY          = 8192;
-        constexpr static uint32 SAMPLER_CAPACITY                = 1024;
-
         constexpr static uint32 UNIFORM_BUFFER_INDEX        = 0;
         constexpr static uint32 STORAGE_BUFFER_INDEX        = UNIFORM_BUFFER_INDEX + UNIFORM_BUFFER_CAPACITY;
         constexpr static uint32 SAMPLED_IMAGE_INDEX         = STORAGE_BUFFER_INDEX + STORAGE_BUFFER_CAPACITY;

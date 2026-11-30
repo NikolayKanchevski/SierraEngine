@@ -194,7 +194,10 @@
     - (void) mouseMoved: (NSEvent*) event
     {
         const NSPoint point = [self convertPointToBacking: [self convertPoint: [event locationInWindow] fromView: nil]];
-        static_cast<Sierra::CocoaCursorManager&>(*window->GetCursorManager()).RegisterCursorMove({ static_cast<int32>(point.x), static_cast<int32>(point.y) });
+        Sierra::CocoaCursorManager& cursorManager = static_cast<Sierra::CocoaCursorManager&>(*window->GetCursorManager());
+        cursorManager.RegisterCursorMove({ static_cast<int32>(point.x), static_cast<int32>(point.y) });
+
+        cursorManager.RegisterCursorMotion({ [event deltaX], [event deltaY] });
     }
 
     - (void) mouseDragged: (NSEvent*) event
@@ -305,7 +308,7 @@ namespace Sierra
     CocoaWindow::CocoaWindow(const CocoaContext& cocoaContext, const WindowCreateInfo& createInfo)
         : Window(createInfo), cocoaContext(&cocoaContext),
             delegate([[CocoaWindowDelegate alloc] initWithWindow: this]),
-            window(cocoaContext.CreateWindow(createInfo.title, createInfo.width, createInfo.height)),
+            window(cocoaContext.CreateWindow(createInfo.title, createInfo.dimensions.width, createInfo.dimensions.height)),
             view([[CocoaWindowView alloc] initWithWindow: this]),
             cursorManager(window)
     {
@@ -445,34 +448,34 @@ namespace Sierra
         [window setFrameOrigin: origin];
     }
 
-    void CocoaWindow::SetSize(const Vector2UInt size)
+    void CocoaWindow::SetSize(const Dimensions2D size)
     {
         // The frame grows downwards in Cocoa coordinates, so its origin is moved to keep the top edge of the window in place
         NSRect frame = [window frame];
-        frame.origin.y += frame.size.height - static_cast<float32>(size.y);
-        frame.size = NSMakeSize(static_cast<float32>(size.x), static_cast<float32>(size.y));
+        frame.origin.y += frame.size.height - static_cast<float32>(size.height);
+        frame.size = NSMakeSize(static_cast<float32>(size.width), static_cast<float32>(size.height));
 
         [window setFrame: frame display: YES];
     }
 
-    void CocoaWindow::SetSizeLimits(const Vector2UInt minimumSize, const Vector2UInt maximumSize)
+    void CocoaWindow::SetSizeLimits(const Dimensions2D minimumSize, const Dimensions2D maximumSize)
     {
-        if (minimumSize.x == 0 || minimumSize.y == 0)
+        if (minimumSize.width == 0 || minimumSize.height == 0)
         {
             [window setContentMinSize:NSMakeSize(0, 0)];
         }
         else
         {
-            [window setContentMinSize:NSMakeSize(minimumSize.x, minimumSize.y)];
+            [window setContentMinSize:NSMakeSize(minimumSize.width, minimumSize.height)];
         }
 
-        if (maximumSize.x == 0 || maximumSize.y == 0)
+        if (maximumSize.width == 0 || maximumSize.height == 0)
         {
             [window setContentMaxSize: NSMakeSize(DBL_MAX, DBL_MAX)];
         }
         else
         {
-            [window setContentMaxSize: NSMakeSize(maximumSize.x, maximumSize.y)];
+            [window setContentMaxSize: NSMakeSize(maximumSize.width, maximumSize.height)];
         }
     }
 
@@ -511,13 +514,13 @@ namespace Sierra
         return static_cast<float32>([window alphaValue]);
     }
 
-    Vector2UInt CocoaWindow::GetSize() const noexcept
+    Dimensions2D CocoaWindow::GetDimensions() const noexcept
     {
         const NSSize size = window.frame.size;
         return { static_cast<uint32>(size.width), static_cast<uint32>(size.height) };
     }
 
-    Vector2UInt CocoaWindow::GetFramebufferSize() const noexcept
+    Dimensions2D CocoaWindow::GetFramebufferDimensions() const noexcept
     {
         const NSSize size = [view convertRectToBacking: [view bounds]].size;
         return { static_cast<uint32>(size.width), static_cast<uint32>(size.height) };
@@ -582,7 +585,7 @@ namespace Sierra
             }
 
             // Otherwise handle event like a normal resize
-            GetWindowResizeDispatcher().DispatchEvent(GetWidth(), GetHeight());
+            GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { GetWidth(), GetHeight() });
         }
 
         void CocoaWindow::WindowDidMove(const NSNotification* notification)
@@ -612,7 +615,7 @@ namespace Sierra
         {
             // Window may have moved to a screen with a different scale factor, which changes the size of its framebuffer in pixels
             [view.layer setContentsScale: [window backingScaleFactor]];
-            GetWindowResizeDispatcher().DispatchEvent(GetWidth(), GetHeight());
+            GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { GetWidth(), GetHeight() });
         }
     #endif
 

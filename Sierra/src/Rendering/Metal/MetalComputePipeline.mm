@@ -24,8 +24,8 @@ namespace Sierra
         device.SetResourceName(computePipelineDescriptor, createInfo.name);
 
         // Mark bindless buffer as immutable
-        [[[computePipelineDescriptor buffers] objectAtIndexedSubscript: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
-        [[[computePipelineDescriptor buffers] objectAtIndexedSubscript: MetalDevice::PUSH_CONSTANT_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[computePipelineDescriptor buffers] objectAtIndexedSubscript: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[computePipelineDescriptor buffers] objectAtIndexedSubscript: MetalResourceTable::PUSH_CONSTANT_INDEX] setMutability: MTLMutabilityImmutable];
 
         // Create pipeline
         NSError* error = nil;

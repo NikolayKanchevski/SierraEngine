@@ -24,8 +24,7 @@ namespace SierraEngine
 
     struct LoadedImage
     {
-        uint32 width = 0;
-        uint32 height = 0;
+        Sierra::Dimensions2D dimensions = { };
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
         std::vector<uint8> buffer = { };
     };

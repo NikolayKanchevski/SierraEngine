@@ -33,7 +33,8 @@ namespace SierraEngine
 
     Quaternion32 Transform::GetOrientation() const noexcept
     {
-        return glm::inverse(glm::quat({ glm::radians(rotation.y), glm::radians(rotation.x), glm::radians(rotation.z) }));
+        // Roll is applied first, then pitch, then yaw, so that yaw always turns around the world's up axis and pitch around the transform's own sideways one (angles are negated, so that positive yaw and pitch turn right and up)
+        return glm::angleAxis(glm::radians(-rotation.x), UP_DIRECTION) * glm::angleAxis(glm::radians(-rotation.y), RIGHT_DIRECTION) * glm::angleAxis(glm::radians(-rotation.z), FORWARD_DIRECTION);
     }
 
 }

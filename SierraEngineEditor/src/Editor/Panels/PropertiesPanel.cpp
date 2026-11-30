@@ -14,41 +14,7 @@ namespace SierraEngine
         template<ComponentType Component>
         void DrawComponentProperties(Component&) { }
 
-        template<> void DrawComponentProperties<Tag>(Tag& tag)
-        {
-            ImGuiWidgets::BeginProperty("Tag");
-            {
-                std::string modifiedTag = std::string(tag.GetTag());
-                if (ImGuiWidgets::TextInput("##TagInput", modifiedTag)) tag.SetTag(modifiedTag);
-            }
-            ImGuiWidgets::EndProperty();
-        }
-
-        template<> void DrawComponentProperties<Transform>(Transform& transform)
-        {
-            ImGuiWidgets::BeginProperty("Position");
-            {
-                Vector3 modifiedPosition = transform.GetPosition();
-                if (ImGuiWidgets::VectorInput<Vector3>("##PositionInput", &modifiedPosition)) transform.SetPosition(modifiedPosition);
-            }
-            ImGuiWidgets::EndProperty();
-
-            ImGuiWidgets::BeginProperty("Rotation");
-            {
-                Vector3 modifiedRotation = transform.GetRotation();
-                if (ImGuiWidgets::VectorInput("##RotationInput", &modifiedRotation)) transform.SetRotation(modifiedRotation);
-            }
-            ImGuiWidgets::EndProperty();
-
-            ImGuiWidgets::BeginProperty("Scale");
-            {
-                Vector3 modifiedScale = transform.GetScale();
-                if (ImGuiWidgets::VectorInput("##ScaleInput", &modifiedScale, { 1.0f, 1.0f, 1.0f })) transform.SetScale(modifiedScale);
-            }
-            ImGuiWidgets::EndProperty();
-        }
-
-        template<> void DrawComponentProperties<Camera>(Camera& camera)
+        template<> void DrawComponentProperties(Camera& camera)
         {
             ImGuiWidgets::BeginProperty("Projection Type");
             {
@@ -87,6 +53,81 @@ namespace SierraEngine
             ImGuiWidgets::EndProperty();
         }
 
+        template<> void DrawComponentProperties(PointLight& pointLight)
+        {
+            ImGuiWidgets::BeginProperty("Color");
+            {
+                ColorRGB modifiedColor = pointLight.GetColor();
+                if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) pointLight.SetColor(modifiedColor);
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Intensity");
+            {
+                float32 modifiedIntensity = pointLight.GetIntensity();
+                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) pointLight.SetIntensity(modifiedIntensity);
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Radius");
+            {
+                float32 modifiedRadius = pointLight.GetRadius();
+                if (ImGuiWidgets::NumericInput("##RadiusInput", modifiedRadius, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) pointLight.SetRadius(modifiedRadius);
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
+        template<> void DrawComponentProperties(DirectionalLight& directionalLight)
+        {
+            ImGuiWidgets::BeginProperty("Color");
+            {
+                ColorRGB modifiedColor = directionalLight.GetColor();
+                if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) directionalLight.SetColor(modifiedColor);
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Intensity");
+            {
+                float32 modifiedIntensity = directionalLight.GetIntensity();
+                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) directionalLight.SetIntensity(modifiedIntensity);
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
+        template<> void DrawComponentProperties(Tag& tag)
+        {
+            ImGuiWidgets::BeginProperty("Tag");
+            {
+                std::string modifiedTag = std::string(tag.GetTag());
+                if (ImGuiWidgets::TextInput("##TagInput", modifiedTag)) tag.SetTag(modifiedTag);
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
+        template<> void DrawComponentProperties(Transform& transform)
+        {
+            ImGuiWidgets::BeginProperty("Position");
+            {
+                Vector3 modifiedPosition = transform.GetPosition();
+                if (ImGuiWidgets::VectorInput<Vector3>("##PositionInput", &modifiedPosition)) transform.SetPosition(modifiedPosition);
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Rotation");
+            {
+                Vector3 modifiedRotation = transform.GetRotation();
+                if (ImGuiWidgets::VectorInput("##RotationInput", &modifiedRotation)) transform.SetRotation(modifiedRotation);
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Scale");
+            {
+                Vector3 modifiedScale = transform.GetScale();
+                if (ImGuiWidgets::VectorInput("##ScaleInput", &modifiedScale, { 1.0f, 1.0f, 1.0f })) transform.SetScale(modifiedScale);
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
         template<ComponentType Component>
         void DrawComponent(const EntityID entityID, Scene& scene)
         {
@@ -94,7 +135,7 @@ namespace SierraEngine
             if (component == nullptr) return;
 
             const ImGuiStyle style = ImGui::GetStyle();
-            ImGui::PushID(typeid(Component).hash_code());
+            ImGui::PushID(Component::GetName().data(), Component::GetName().data() + Component::GetName().size());
 
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { style.FramePadding.x * 1.5f, style.FramePadding.y * 1.5f });
             constexpr ImGuiTreeNodeFlags TREE_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_FramePadding;

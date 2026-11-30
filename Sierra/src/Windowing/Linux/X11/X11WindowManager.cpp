@@ -31,7 +31,7 @@ namespace Sierra
         setAttributes.event_mask = StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | ExposureMask | FocusChangeMask | VisibilityChangeMask | EnterWindowMask | LeaveWindowMask | PropertyChangeMask;
 
         // Window is created with its physical size, which is its logical size scaled by the scale of the desktop
-        const Vector2UInt physicalSize = x11Context.GetPhysicalSize({ createInfo.width, createInfo.height });
+        const Vector2UInt physicalSize = x11Context.GetPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height });
 
         // Create window
         const XID window = XCreateWindow(

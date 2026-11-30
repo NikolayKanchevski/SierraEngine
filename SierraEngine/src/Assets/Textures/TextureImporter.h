@@ -20,8 +20,7 @@ namespace SierraEngine
     using TextureFormat = Sierra::ImageFormat;
     struct TextureProperties
     {
-        uint32 width = 0;
-        uint32 height = 0;
+        Sierra::Dimensions2D dimensions = { };
 
         uint32 levelCount = 0;
         uint32 layerCount = 0;

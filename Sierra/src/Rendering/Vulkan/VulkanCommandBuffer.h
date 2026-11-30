@@ -34,48 +34,43 @@ namespace Sierra
         VulkanCommandBuffer(const VulkanQueue& queue, const CommandBufferCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void Begin() override;
-        void End() override;
+        CommandResult Begin() override;
+        CommandResult End() override;
 
-        void SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo) override;
-        void SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo) override;
+        CommandResult SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo) override;
+        CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo) override;
 
-        void CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo) override;
-        void CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo) override;
-        void GenerateMipMapsForImage(const Image& image) override;
+        CommandResult CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo) override;
+        CommandResult CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo) override;
+        CommandResult GenerateMipMapsForImage(const Image& image) override;
 
-        void PushConstants(std::span<const uint8> buffer) override;
+        CommandResult PushConstants(std::span<const uint8> buffer) override;
 
-        void BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
-        void BeginNextSubpass() override;
-        void EndRenderPass() override;
+        CommandResult BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
+        CommandResult BeginNextSubpass() override;
+        CommandResult EndRenderPass() override;
 
-        void BeginGraphicsPipeline(const GraphicsPipeline& graphicsPipeline) override;
-        void EndGraphicsPipeline() override;
+        CommandResult SetScissor(Vector4UInt scissor) override;
 
-        void BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset) override;
-        void BindIndexBuffer(const Buffer& indexBuffer, uint64 offset) override;
+        CommandResult BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset) override;
+        CommandResult BindIndexBuffer(const Buffer& indexBuffer, uint64 offset) override;
 
-        void SetScissor(Vector4UInt scissor) override;
-        void Draw(uint32 vertexCount, uint64 vertexOffset) override;
-        void DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset) override;
+        CommandResult BindPipeline(const GraphicsPipeline& graphicsPipeline) override;
+        CommandResult Draw(uint32 vertexCount, uint64 vertexOffset) override;
+        CommandResult DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset) override;
 
-        void BeginComputePipeline(const ComputePipeline& computePipeline) override;
-        void EndComputePipeline() override;
+        CommandResult BindPipeline(const ComputePipeline& computePipeline) override;
+        CommandResult Dispatch(Vector3UInt workGroupSize) override;
 
-        void Dispatch(Vector3UInt workGroupSize) override;
+        CommandResult BeginDebugRegion(std::string_view regionName, Color32 color) override;
+        CommandResult InsertDebugMarker(std::string_view markerName, Color32 color) override;
+        CommandResult EndDebugRegion() override;
 
-        void BeginDebugRegion(std::string_view regionName, Color32 color) override;
-        void InsertDebugMarker(std::string_view markerName, Color32 color) override;
-        void EndDebugRegion() override;
-
-        void BeginTimestampRegion(std::string_view regionName) override;
-        void EndTimestampRegion() override;
+        CommandResult BeginTimestampRegion(std::string_view regionName) override;
+        CommandResult EndTimestampRegion() override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const noexcept override { return timestampRegions; }
-
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
 
         [[nodiscard]] VkCommandBuffer GetVulkanCommandBuffer() const noexcept { return commandBuffer; }
         [[nodiscard]] uint32 GetQueueFamily() const noexcept { return queue->GetFamily(); }
@@ -88,11 +83,11 @@ namespace Sierra
         ~VulkanCommandBuffer() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanQueue* queue = nullptr;
 
         VkCommandPool commandPool = VK_NULL_HANDLE;
         VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
+        bool recording = false;
 
         QueueOperations operations = QueueOperations::None;
         friend class VulkanQueue;
@@ -113,16 +108,27 @@ namespace Sierra
         uint32 currentSubpass = 0;
         const VulkanRenderPass* currentRenderPass = nullptr;
         const VulkanFramebuffer* currentFramebuffer = nullptr;
-
-        const VulkanGraphicsPipeline* currentGraphicsPipeline = nullptr;
-        const VulkanComputePipeline* currentComputePipeline = nullptr;
+        std::variant<std::monostate, const VulkanGraphicsPipeline*, const VulkanComputePipeline*> currentPipeline = std::monostate { };
 
         const VulkanBuffer* currentVertexBuffer = nullptr;
         const VulkanBuffer* currentIndexBuffer = nullptr;
 
         void WriteTimestampRegionStart();
+        void UnbindComputePipeline();
         void ReadTimestampRegions();
         void WaitForImageAcquisition(const VulkanImage& image);
+
+        [[nodiscard]] bool IsRecording() const noexcept override { return recording; }
+
+        [[nodiscard]] const RenderPass* GetCurrentRenderPass() const noexcept override { return currentRenderPass; }
+        [[nodiscard]] uint32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
+        [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept override { return std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline) : nullptr; }
+        [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const noexcept override { return std::holds_alternative<const VulkanComputePipeline*>(currentPipeline) ? std::get<const VulkanComputePipeline*>(currentPipeline) : nullptr; }
+        [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const noexcept override { return currentIndexBuffer; }
+
+        [[nodiscard]] bool IsWithinDebugRegion() const noexcept override { return debugRegionBegan; }
+        [[nodiscard]] bool IsWithinTimestampRegion() const noexcept override { return timestampRegionBegan; }
+        [[nodiscard]] uint32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<uint32>(timestampRegionNames.size()); }
 
     };
 

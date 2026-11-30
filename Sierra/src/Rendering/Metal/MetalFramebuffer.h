@@ -19,9 +19,7 @@ namespace Sierra
         MetalFramebuffer(const MetalDevice& device, const FramebufferCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return attachments[0].image.GetWidth(); }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return attachments[0].image.GetHeight(); }
+        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override {  return dimensions; }
 
         [[nodiscard]] std::span<const FramebufferAttachment> GetAttachments() const noexcept { return attachments; }
 
@@ -37,6 +35,7 @@ namespace Sierra
         ~MetalFramebuffer() noexcept override = default;
 
     private:
+        Dimensions2D dimensions = { };
         std::vector<FramebufferAttachment> attachments = { };
 
     };

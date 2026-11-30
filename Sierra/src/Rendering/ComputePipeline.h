@@ -14,8 +14,9 @@ namespace Sierra
     struct ComputePipelineCreateInfo
     {
         std::string_view name = "Compute Pipeline";
+
         const Shader& computeShader;
-        uint16 pushConstantSize = 0;
+        uint16 pushConstantMemorySize = 0;
     };
 
     class SIERRA_API ComputePipeline : public virtual RenderingResource

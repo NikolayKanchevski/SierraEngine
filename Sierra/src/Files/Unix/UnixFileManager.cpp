@@ -31,7 +31,7 @@ namespace Sierra
                 case EBUSY:                 return PathResult::Locked;
                 case EFBIG:
                 case ENOSPC:
-                case EDQUOT:                return PathResult::SizeExceeded;
+                case EDQUOT:                return PathResult::OutOfDiskSpace;
                 default:                    break;
             }
 
@@ -192,18 +192,18 @@ namespace Sierra
         return ErrnoToPathResult(errorCode.value());
     }
 
-    PathResult UnixFileManager::OpenFileStream(const FileStreamCreateInfo& createInfo, std::unique_ptr<FileStream>& outFileStream) const
+    PathResult UnixFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
-        if (!IsFile(createInfo.filePath))
+        if (!IsFile(openInfo.filePath))
             return PathResult::NotFound;
 
-        const std::string pathString = createInfo.filePath.GetString();
-        const int fileDescriptor = open(pathString.c_str(), StreamAccessToFlags(createInfo.access) | FileStreamBufferingToFlags(createInfo.buffering) | O_CLOEXEC);
+        const std::string pathString = openInfo.filePath.GetString();
+        const int fileDescriptor = open(pathString.c_str(), StreamAccessToFlags(openInfo.access) | FileStreamBufferingToFlags(openInfo.buffering) | O_CLOEXEC);
 
         if (fileDescriptor == -1)
             return ErrnoToPathResult(errno);
 
-        outFileStream = std::make_unique<UnixFileStream>(fileDescriptor, createInfo);
+        outFileStream = std::make_unique<UnixFileStream>(fileDescriptor, openInfo);
         return PathResult::Success;
     }
 

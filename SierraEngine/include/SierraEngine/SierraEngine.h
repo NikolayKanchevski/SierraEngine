@@ -35,6 +35,9 @@
 #include "../../src/Assets/Models/ModelLoader.h"
 #include "../../src/Assets/Models/ModelSerializer.h"
 
+#include "../../src/Assets/Scenes/SceneImporter.h"
+#include "../../src/Assets/Scenes/SceneSerializer.h"
+
 #include "../../src/Assets/Shaders/ShaderCompiler.h"
 #include "../../src/Assets/Shaders/ShaderImporter.h"
 #include "../../src/Assets/Shaders/ShaderSerializer.h"

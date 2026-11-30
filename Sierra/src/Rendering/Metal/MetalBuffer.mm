@@ -16,7 +16,7 @@ namespace Sierra
         switch (memoryLocation)
         {
             case BufferMemoryLocation::RAM:      return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
-            case BufferMemoryLocation::GPU:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
+            case BufferMemoryLocation::VRAM:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
         }
 
         return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
@@ -27,8 +27,8 @@ namespace Sierra
     MetalBuffer::MetalBuffer(const MetalDevice& device, const BufferCreateInfo& createInfo)
         : MetalResource(createInfo.name), Buffer(createInfo), device(&device)
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device.GetLimits().maxUniformBufferSize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxUniformBufferSize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device.GetLimits().maxStorageBufferSize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxUniformBufferSize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device.GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxUniformBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device.GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxUniformBufferMemorySize));
 
         // Create buffer
         buffer = [device.GetMetalDevice() newBufferWithLength: createInfo.memorySize options: BufferMemoryLocationToResourceOptions(createInfo.memoryLocation)];
@@ -45,15 +45,12 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool MetalBuffer::Write(const uint64 destinationOffset, const std::span<const uint8> givenBuffer)
+    bool MetalBuffer::Flush(const uint64 offset, const uint64 memorySize)
     {
-        if (!Buffer::Write(destinationOffset, givenBuffer))
+        if (!Buffer::Flush(offset, memorySize))
             return false;
 
-        if (buffer.contents == nil)
-            return false;
-
-        std::memcpy(reinterpret_cast<uint8*>(buffer.contents) + destinationOffset, givenBuffer.data(), givenBuffer.size());
+        // NOTE: Metal does not have a Flush functionality
         return true;
     }
 
@@ -67,6 +64,11 @@ namespace Sierra
     uint64 MetalBuffer::GetMemorySize() const noexcept
     {
         return buffer.length;
+    }
+
+    void* MetalBuffer::GetMappedMemory() const noexcept
+    {
+        return buffer.contents;
     }
 
     /* --- DESTRUCTOR --- */

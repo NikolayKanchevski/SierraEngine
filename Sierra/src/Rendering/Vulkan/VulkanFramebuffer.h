@@ -20,10 +20,7 @@ namespace Sierra
         VulkanFramebuffer(const VulkanDevice& device, const FramebufferCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return height; }
+        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override {  return dimensions; }
 
         [[nodiscard]] VkFramebuffer GetVulkanFramebuffer() const noexcept { return framebuffer; }
         [[nodiscard]] std::span<const VkClearValue> GetVulkanClearValues() const noexcept { return clearValues; }
@@ -42,13 +39,11 @@ namespace Sierra
         ~VulkanFramebuffer() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanDevice* device;
 
-        uint32 width = 0;
-        uint32 height = 0;
-
+        Dimensions2D dimensions = { };
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
+
         std::vector<VkClearValue> clearValues = { };
         std::vector<const VulkanImage*> swapchainImages = { };
 

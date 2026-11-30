@@ -30,6 +30,7 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         void RegisterCursorMove(Vector2Int position) override;
+        void RegisterCursorMotion(Vector2 eventDelta);
 
         /* --- SETTER METHODS --- */
         void SetCursorVisibility(bool visible) override;
@@ -58,8 +59,9 @@ namespace Sierra
         Vector2Int cursorPosition = { 0, 0 };
         Vector2Int lastCursorPosition = { 0, 0 };
 
+        Vector2 cursorMotion = { 0.0f, 0.0f };
+        Vector2 warpDelta = { 0.0f, 0.0f };
         bool cursorShown = true;
-        bool justHidCursor = false;
 
         friend class CocoaWindow;
         void Update();

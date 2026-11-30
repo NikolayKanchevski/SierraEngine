@@ -52,7 +52,7 @@ namespace SierraEngine
             .name = "Graphics Pipeline of Triangle Renderer",
             .vertexShader = createInfo.vertexShader,
             .fragmentShader = &createInfo.fragmentShader,
-            .pushConstantSize = sizeof(PushConstant),
+            .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = *renderPass
         });
     }
@@ -61,26 +61,25 @@ namespace SierraEngine
 
     bool TriangleRenderer::CreateRenderTarget(const DrawFrame& drawFrame, const RenderTargetCreateInfo& createInfo, RenderTargetID& outID)
     {
-        if (createInfo.width == 0 || createInfo.height == 0)
+        if (createInfo.dimensions.width == 0 || createInfo.dimensions.height == 0)
         {
-            APP_WARNING("Cannot create render target of triangle renderer, as its dimensions [{0}x{1}] must not be zero", createInfo.width, createInfo.height);
+            APP_WARNING("Cannot create render target of triangle renderer, as its dimensions [{0}x{1}] must not be zero", createInfo.dimensions.width, createInfo.dimensions.height);
             return false;
         }
 
         // Shared images only ever grow, so they fit every render target
-        if (depthImage == nullptr || createInfo.width > depthImage->GetWidth() || createInfo.height > depthImage->GetHeight())
+        if (depthImage == nullptr || createInfo.dimensions.width > depthImage->GetWidth() || createInfo.dimensions.height > depthImage->GetHeight())
         {
-            const uint32 sharedWidth = depthImage != nullptr ? std::max(createInfo.width, depthImage->GetWidth()) : createInfo.width;
-            const uint32 sharedHeight = depthImage != nullptr ? std::max(createInfo.height, depthImage->GetHeight()) : createInfo.height;
-            CreateSharedResources(drawFrame.device, drawFrame.destructionScheduler, { .width = sharedWidth, .height = sharedHeight });
+            const uint32 sharedWidth = depthImage != nullptr ? std::max(createInfo.dimensions.width, depthImage->GetWidth()) : createInfo.dimensions.width;
+            const uint32 sharedHeight = depthImage != nullptr ? std::max(createInfo.dimensions.height, depthImage->GetHeight()) : createInfo.dimensions.height;
+            CreateSharedResources(drawFrame.device, drawFrame.destructionScheduler, { .dimensions = { sharedWidth, sharedHeight } });
         }
 
         RenderTarget& renderTarget = renderTargets.AddItem(outID);
 
         renderTarget.outputImage = drawFrame.device.CreateImage({
             .name = SR_FORMAT("Output Image of Triangle Renderer's Render Target [{0}]", outID.GetValue()),
-            .width = createInfo.width,
-            .height = createInfo.height,
+            .dimensions = createInfo.dimensions,
             .format = outputFormat,
             .usage = OUTPUT_IMAGE_USAGE
         });
@@ -121,18 +120,18 @@ namespace SierraEngine
         renderTarget->rendered = true;
 
         commandBuffer.BeginRenderPass(*renderPass, *renderTarget->framebuffer);
-        commandBuffer.BeginGraphicsPipeline(*pipeline);
-
-        const PushConstant pushConstant
         {
-            .view = renderInfo.camera.GetViewMatrix(renderInfo.eye),
-            .projection = renderInfo.camera.GetProjectionMatrix(static_cast<float32>(outputImage.GetWidth()), static_cast<float32>(outputImage.GetHeight()))
-        };
-        commandBuffer.PushConstantsAs(pushConstant);
+            commandBuffer.BindPipeline(*pipeline);
 
-        commandBuffer.Draw(TRIANGLE_VERTEX_COUNT, 0);
+            const PushConstant pushConstant
+            {
+                .view = renderInfo.camera.GetViewMatrix(renderInfo.eye),
+                .projection = renderInfo.camera.GetProjectionMatrix(static_cast<float32>(outputImage.GetWidth()), static_cast<float32>(outputImage.GetHeight()))
+            };
+            commandBuffer.PushConstantsAs(pushConstant);
 
-        commandBuffer.EndGraphicsPipeline();
+            commandBuffer.Draw(TRIANGLE_VERTEX_COUNT, 0);
+        }
         commandBuffer.EndRenderPass();
 
         commandBuffer.SynchronizeImageUsage(outputImage, { .previousUsage = Sierra::ImageCommandUsage::ColorWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
@@ -157,8 +156,7 @@ namespace SierraEngine
 
         depthImage = device.CreateImage({
             .name = "Shared Depth Image of Triangle Renderer",
-            .width = createInfo.width,
-            .height = createInfo.height,
+            .dimensions = { createInfo.dimensions.width, createInfo.dimensions.height },
             .format = depthFormat,
             .usage = DEPTH_IMAGE_USAGE
         });
@@ -176,8 +174,7 @@ namespace SierraEngine
     {
         return device.CreateFramebuffer({
             .name = SR_FORMAT("Framebuffer of Triangle Renderer for [{0}]", outputImage.GetName()),
-            .width = outputImage.GetWidth(),
-            .height = outputImage.GetHeight(),
+            .dimensions = { outputImage.GetWidth(), outputImage.GetHeight() },
             .templateRenderPass = *renderPass,
             .attachments = {{
                 Sierra::FramebufferAttachment {

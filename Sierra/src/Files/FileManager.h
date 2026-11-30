@@ -44,7 +44,7 @@ namespace Sierra
         [[nodiscard]] virtual PathResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const;
         [[nodiscard]] virtual PathResult DeletePath(const Path& path) const;
 
-        [[nodiscard]] virtual PathResult OpenFileStream(const FileStreamCreateInfo& createInfo, std::unique_ptr<FileStream>& outFileStream) const = 0;
+        [[nodiscard]] virtual PathResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const = 0;
         virtual PathResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const;
 
         [[nodiscard]] std::optional<std::variant<PathResult, StreamResult>> WriteFile(const Path& path, std::span<const uint8> memory, PathConflictPolicy conflictPolicy) const;

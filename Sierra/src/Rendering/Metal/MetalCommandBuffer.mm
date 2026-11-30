@@ -62,12 +62,51 @@ namespace Sierra
         : MetalResource(createInfo.name), CommandBuffer(createInfo), queue(&givenQueue)
     {
         // Since in Metal you cannot reuse a command buffer after submitting it, one is created upon every Begin() call
+
+        // Timestamps are sampled at the boundaries of the stages of encoders, which is the only sampling point Apple GPUs support
+        const id<MTLDevice> device = queue->GetDevice().GetMetalDevice();
+        if ([device supportsCounterSampling: MTLCounterSamplingPointAtStageBoundary])
+        {
+            id<MTLCounterSet> timestampCounterSet = nil;
+            for (id<MTLCounterSet> counterSet in [device counterSets])
+            {
+                if (![[counterSet name] isEqualToString: MTLCommonCounterSetTimestamp]) continue;
+                timestampCounterSet = counterSet;
+                break;
+            }
+
+            if (timestampCounterSet != nil)
+            {
+                const std::string label = SR_FORMAT("Timestamp sample buffer of command buffer [{0}]", GetName());
+
+                MTLCounterSampleBufferDescriptor* const sampleBufferDescriptor = [[MTLCounterSampleBufferDescriptor alloc] init];
+                [sampleBufferDescriptor setCounterSet: timestampCounterSet];
+                [sampleBufferDescriptor setStorageMode: MTLStorageModeShared];
+                [sampleBufferDescriptor setSampleCount: TIMESTAMP_SAMPLE_BUFFER_SIZE];
+                [sampleBufferDescriptor setLabel: [NSString stringWithUTF8String: label.c_str()]];
+
+                NSError* error = nil;
+                timestampSampleBuffer = [device newCounterSampleBufferWithDescriptor: sampleBufferDescriptor error: &error];
+                if (timestampSampleBuffer == nil) SR_WARNING("Could not create timestamp sample buffer of command buffer [{0}], so its timestamp regions will not be measured", GetName());
+
+                [sampleBufferDescriptor release];
+            }
+        }
+
+        recordedTimestampRegions.reserve(MAX_TIMESTAMP_REGION_COUNT);
+        timestampRegions.reserve(MAX_TIMESTAMP_REGION_COUNT);
     }
 
     /* --- POLLING METHODS --- */
 
-    void MetalCommandBuffer::Begin()
+    CommandResult MetalCommandBuffer::Begin()
     {
+        if (const CommandResult result = CommandBuffer::Begin(); result != CommandResult::Success)
+            return result;
+
+        // The previous recording has finished executing by now (as it must have been waited for before beginning again), so its timestamps are available
+        ReadTimestampRegions();
+
         // Set up command buffer descriptor
         MTLCommandBufferDescriptor* const commandBufferDescriptor = [[MTLCommandBufferDescriptor alloc] init];
         #if SR_ENABLE_LOGGING
@@ -76,10 +115,18 @@ namespace Sierra
 
         // Create command buffer
         commandBuffer = [queue->GetMetalCommandQueue() commandBufferWithDescriptor: commandBufferDescriptor];
+        [commandBufferDescriptor release];
+
+        if (commandBuffer == nil)
+            return CommandResult::Unknown;
         queue->GetDevice().SetResourceName(commandBuffer, GetName());
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
-        timestampRegionCount = 0;
+        recordingBeginSemaphoreSignalValue = completionSemaphoreSignalValue;
+
+        // Both clocks are sampled together, so that once the recording has executed, how many nanoseconds its GPU ticks amount to can be determined
+        timestampSampleCount = 0;
+        if (timestampSampleBuffer != nil) [queue->GetDevice().GetMetalDevice() sampleTimestamps: &recordingBeginCPUTimestamp gpuTimestamp: &recordingBeginGPUTimestamp];
         #if SR_ENABLE_LOGGING
             [commandBuffer addCompletedHandler: ^(id<MTLCommandBuffer> executedCommandBuffer)
             {
@@ -88,66 +135,64 @@ namespace Sierra
             }];
         #endif
 
-        [commandBufferDescriptor release];
+        recording = true;
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::End()
+    CommandResult MetalCommandBuffer::End()
     {
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot end command buffer [{0}], as current render pass [{1}] has not been ended", GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end command buffer [{0}], as current timestamp region [{1}] has not been ended", GetName(), currentTimestampRegionName)));
+        if (const CommandResult result = CommandBuffer::End(); result != CommandResult::Success)
+            return result;
 
-        if (currentBlitEncoder != nil)
-        {
-            [currentBlitEncoder endEncoding];
-            currentBlitEncoder = nil;
-        }
+        // No render encoder can be active, as render passes must have been ended by now
+        EndComputeEncoder();
+        EndBlitEncoder();
 
         initialVertexBufferOffset = 0;
         currentVertexBuffer = nullptr;
 
         initialIndexBufferOffset = 0;
         currentIndexBuffer = nullptr;
+
+        recording = false;
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
+    CommandResult MetalCommandBuffer::SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(buffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot synchronize usage of buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", buffer.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::SynchronizeBufferUsage(buffer, synchronizeInfo); result != CommandResult::Success)
+            return result;
+
         const MetalBuffer& metalBuffer = static_cast<const MetalBuffer&>(buffer);
 
-        CommandBuffer::SynchronizeBufferUsage(metalBuffer, synchronizeInfo);
+        // Without a previous usage, there is nothing to wait for
+        if (synchronizeInfo.previousUsage == BufferCommandUsage::None) return CommandResult::Success;
+        SynchronizeWithinEncoder(metalBuffer.GetMetalBuffer(), BufferCommandUsageToRenderStages(synchronizeInfo.previousUsage), BufferCommandUsageToRenderStages(synchronizeInfo.nextUsage));
 
-        const id<MTLResource> bufferResource = metalBuffer.GetMetalBuffer();
-        [currentRenderEncoder memoryBarrierWithResources: &bufferResource
-            count: 1
-            afterStages: BufferCommandUsageToRenderStages(synchronizeInfo.previousUsage)
-            beforeStages: BufferCommandUsageToRenderStages(synchronizeInfo.nextUsage)
-        ];
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
+    CommandResult MetalCommandBuffer::SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo)
     {
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot synchronize usage of image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", image.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::SynchronizeImageUsage(image, synchronizeInfo); result != CommandResult::Success)
+            return result;
+
         const MetalImage& metalImage = static_cast<const MetalImage&>(image);
 
-        CommandBuffer::SynchronizeImageUsage(metalImage, synchronizeInfo);
+        // Without a previous usage, there is nothing to wait for
+        if (synchronizeInfo.previousUsage == ImageCommandUsage::None) return CommandResult::Success;
+        SynchronizeWithinEncoder(metalImage.GetMetalTexture(), ImageCommandUsageToRenderStages(synchronizeInfo.previousUsage), ImageCommandUsageToRenderStages(synchronizeInfo.nextUsage));
 
-        const id<MTLResource> textureResource = metalImage.GetMetalTexture();
-        [currentRenderEncoder memoryBarrierWithResources: &textureResource
-            count: 1
-            afterStages: ImageCommandUsageToRenderStages(synchronizeInfo.previousUsage)
-            beforeStages: ImageCommandUsageToRenderStages(synchronizeInfo.nextUsage)
-        ];
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
+    CommandResult MetalCommandBuffer::CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo)
     {
-        SR_THROW_IF(sourceBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot copy from buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", sourceBuffer.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::CopyBufferToBuffer(sourceBuffer, destinationBuffer, copyInfo); result != CommandResult::Success)
+            return result;
+
         const MetalBuffer& metalSourceBuffer = static_cast<const MetalBuffer&>(sourceBuffer);
-
-        SR_THROW_IF(destinationBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot copy to buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", destinationBuffer.GetName(), GetName())));
         const MetalBuffer& metalDestinationBuffer = static_cast<const MetalBuffer&>(destinationBuffer);
-
-        CommandBuffer::CopyBufferToBuffer(metalSourceBuffer, metalDestinationBuffer, copyInfo);
 
         UpdateBlitEncoder();
         [currentBlitEncoder copyFromBuffer: metalSourceBuffer.GetMetalBuffer()
@@ -156,17 +201,17 @@ namespace Sierra
             destinationOffset: copyInfo.destinationOffset
             size: copyInfo.memorySize
         ];
+
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
+    CommandResult MetalCommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
     {
-        SR_THROW_IF(sourceBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot copy from buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", sourceBuffer.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::CopyBufferToImage(sourceBuffer, destinationImage, copyInfo); result != CommandResult::Success)
+            return result;
+
         const MetalBuffer& metalSourceBuffer = static_cast<const MetalBuffer&>(sourceBuffer);
-
-        SR_THROW_IF(destinationImage.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot copy to image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", destinationImage.GetName(), GetName())));
         const MetalImage& metalDestinationImage = static_cast<const MetalImage&>(destinationImage);
-
-        CommandBuffer::CopyBufferToImage(metalSourceBuffer, metalDestinationImage, copyInfo);
 
         UpdateBlitEncoder();
 
@@ -181,53 +226,55 @@ namespace Sierra
             destinationLevel: copyInfo.level
             destinationOrigin: MTLOriginMake(copyInfo.destinationPixelOffset.x, copyInfo.destinationPixelOffset.y, copyInfo.destinationPixelOffset.z)
         ];
+
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::GenerateMipMapsForImage(const Image& image)
+    CommandResult MetalCommandBuffer::GenerateMipMapsForImage(const Image& image)
     {
-        SR_THROW_IF(image.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot generate mip maps for image [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", image.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::GenerateMipMapsForImage(image); result != CommandResult::Success)
+            return result;
+
         const MetalImage& metalImage = static_cast<const MetalImage&>(image);
-
-        CommandBuffer::GenerateMipMapsForImage(metalImage);
-
         if (metalImage.GetLevelCount() == 1)
         {
             SR_WARNING("Did not generate any mip maps for image [{0}], as it only contains a single level.", metalImage.GetName());
-            return;
+            return CommandResult::Success;
         }
 
         UpdateBlitEncoder();
         [currentBlitEncoder optimizeContentsForGPUAccess: metalImage.GetMetalTexture()];
         [currentBlitEncoder generateMipmapsForTexture: metalImage.GetMetalTexture()];
+
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::PushConstants(std::span<const uint8> buffer)
+    CommandResult MetalCommandBuffer::PushConstants(const std::span<const uint8> buffer)
     {
-        CommandBuffer::PushConstants(buffer);
-        SR_THROW_IF(currentGraphicsPipeline == nullptr && currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot push constants within command buffer [{0}] if no pipeline has been begun", GetName())));
+        if (const CommandResult result = CommandBuffer::PushConstants(buffer); result != CommandResult::Success)
+            return result;
 
+        // Graphics pipelines can only be bound within render passes, and compute ones only outside of them, so only one of the two is ever bound
         if (currentGraphicsPipeline != nullptr)
         {
-            [currentRenderEncoder setVertexBytes: buffer.data() length: buffer.size() atIndex: MetalDevice::PUSH_CONSTANT_INDEX];
-            if (currentGraphicsPipeline->HasFragmentShader()) [currentRenderEncoder setFragmentBytes: buffer.data() length: buffer.size() atIndex: MetalDevice::PUSH_CONSTANT_INDEX];
+            [currentRenderEncoder setVertexBytes: buffer.data() length: buffer.size() atIndex: MetalResourceTable::PUSH_CONSTANT_INDEX];
+            if (currentGraphicsPipeline->HasFragmentShader()) [currentRenderEncoder setFragmentBytes: buffer.data() length: buffer.size() atIndex: MetalResourceTable::PUSH_CONSTANT_INDEX];
+        }
+        else
+        {
+            [currentComputeEncoder setBytes: buffer.data() length: buffer.size() atIndex: MetalResourceTable::PUSH_CONSTANT_INDEX];
         }
 
-        if (currentComputePipeline != nullptr)
-        {
-            [currentComputeEncoder setBytes: buffer.data() length: buffer.size() atIndex: MetalDevice::PUSH_CONSTANT_INDEX];
-        }
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
+    CommandResult MetalCommandBuffer::BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer)
     {
-        SR_THROW_IF(renderPass.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", renderPass.GetName(), GetName())));
+        if (const CommandResult result = CommandBuffer::BeginRenderPass(renderPass, framebuffer); result != CommandResult::Success)
+            return result;
+
         const MetalRenderPass& metalRenderPass = static_cast<const MetalRenderPass&>(renderPass);
-
-        SR_THROW_IF(framebuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as specified specified framebuffer [{2}]'s backend differs from [RenderingBackendType::Metal]", metalRenderPass.GetName(), framebuffer.GetName(), GetName())));
         const MetalFramebuffer& metalFramebuffer = static_cast<const MetalFramebuffer&>(framebuffer);
-
-        CommandBuffer::BeginRenderPass(metalRenderPass, metalFramebuffer);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin render pass [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended", metalRenderPass.GetName(), GetName(), currentRenderPass->GetName())));
 
         for (size i = 0; i < metalFramebuffer.GetAttachments().size(); i++)
         {
@@ -260,43 +307,336 @@ namespace Sierra
             }
         }
 
-        // End any prior transfer operations
-        if (currentBlitEncoder != nil)
-        {
-            [currentBlitEncoder endEncoding];
-            currentBlitEncoder = nil;
-        }
+        // End any prior transfer and compute operations
+        EndBlitEncoder();
+        EndComputeEncoder();
 
-        currentSubpass = -1;
+        currentSubpass = 0;
         currentRenderPass = &metalRenderPass;
         currentFramebuffer = &metalFramebuffer;
 
-        BeginNextSubpass();
+        BeginSubpassEncoder();
+        return CommandResult::Success;
     }
 
-    void MetalCommandBuffer::BeginNextSubpass()
+    CommandResult MetalCommandBuffer::BeginNextSubpass()
     {
-        CommandBuffer::BeginNextSubpass();
+        if (const CommandResult result = CommandBuffer::BeginNextSubpass(); result != CommandResult::Success)
+            return result;
+
+        // End previous subpass (every subpass is encoded as a separate Metal render pass, and only one encoder can be active at a time)
+        EndRenderEncoder();
+
         currentSubpass++;
+        BeginSubpassEncoder();
 
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot begin next subpass [{0}] of render pass [{1}] within command buffer [{2}], as it must have been begun first", currentSubpass, currentRenderPass->GetName(), GetName())));
-        SR_THROW_IF(currentSubpass >= currentRenderPass->GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot begin next subpass [{0}] of render pass [{1}] within command buffer [{2}]", static_cast<uint32>(currentSubpass), currentRenderPass->GetName(), GetName()), static_cast<uint32>(currentSubpass), uint32(0), currentRenderPass->GetSubpassCount() - 1));
+        return CommandResult::Success;
+    }
 
+    CommandResult MetalCommandBuffer::EndRenderPass()
+    {
+        if (const CommandResult result = CommandBuffer::EndRenderPass(); result != CommandResult::Success)
+            return result;
+
+        EndRenderEncoder();
+
+        currentSubpass = 0;
+        currentRenderPass = nullptr;
+        currentFramebuffer = nullptr;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::SetScissor(Vector4UInt scissor)
+    {
+        if (const CommandResult result = CommandBuffer::SetScissor(scissor); result != CommandResult::Success)
+            return result;
+
+        scissor.z = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth) - scissor.x, scissor.z);
+        scissor.w = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight) - scissor.y, scissor.w);
+        [currentRenderEncoder setScissorRect: { scissor.x, scissor.y, scissor.z, scissor.w }];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BindPipeline(const GraphicsPipeline& graphicsPipeline)
+    {
+        if (const CommandResult result = CommandBuffer::BindPipeline(graphicsPipeline); result != CommandResult::Success)
+            return result;
+
+        const MetalGraphicsPipeline& metalGraphicsPipeline = static_cast<const MetalGraphicsPipeline&>(graphicsPipeline);
+
+        // Bind pipeline and set appropriate settings
+        [currentRenderEncoder setCullMode: metalGraphicsPipeline.GetCullMode()];
+        [currentRenderEncoder setTriangleFillMode: metalGraphicsPipeline.GetTriangleFillMode()];
+        [currentRenderEncoder setFrontFacingWinding: metalGraphicsPipeline.GetWinding()];
+        [currentRenderEncoder setRenderPipelineState: metalGraphicsPipeline.GetRenderPipelineState()];
+        if (metalGraphicsPipeline.GetDepthStencilState() != nil) [currentRenderEncoder setDepthStencilState: metalGraphicsPipeline.GetDepthStencilState()];
+
+        currentGraphicsPipeline = &metalGraphicsPipeline;
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    {
+        if (const CommandResult result = CommandBuffer::BindVertexBuffer(vertexBuffer, offset); result != CommandResult::Success)
+            return result;
+
+        const MetalBuffer& metalVertexBuffer = static_cast<const MetalBuffer&>(vertexBuffer);
+
+        // Outside of render passes, it is only bound once the next subpass is begun
+        [currentRenderEncoder setVertexBuffer: metalVertexBuffer.GetMetalBuffer() offset: offset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
+
+        currentVertexBuffer = &metalVertexBuffer;
+        initialVertexBufferOffset = offset;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    {
+        if (const CommandResult result = CommandBuffer::BindIndexBuffer(indexBuffer, offset); result != CommandResult::Success)
+            return result;
+
+        currentIndexBuffer = &static_cast<const MetalBuffer&>(indexBuffer);
+        initialIndexBufferOffset = offset;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    {
+        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
+            return result;
+
+        const uint64 vertexBufferOffset = initialVertexBufferOffset + (vertexOffset * currentGraphicsPipeline->GetVertexStride());
+        if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
+        if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
+        [currentRenderEncoder drawPrimitives: MTLPrimitiveTypeTriangle vertexStart: 0 vertexCount: vertexCount];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    {
+        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
+            return result;
+
+        // Unlike on Vulkan, the offset the index buffer was bound at is applied here, so it is validated together with the index offset
+        const uint64 indexBufferOffset = initialIndexBufferOffset + indexOffset * sizeof(uint32);
+        if (indexBufferOffset >= currentIndexBuffer->GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        const uint64 vertexBufferOffset = initialVertexBufferOffset + vertexOffset * currentGraphicsPipeline->GetVertexStride();
+        if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
+            return CommandResult::InvalidRange;
+
+        // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
+        if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
+        [currentRenderEncoder drawIndexedPrimitives: MTLPrimitiveTypeTriangle indexCount: indexCount indexType: MTLIndexTypeUInt32 indexBuffer: currentIndexBuffer->GetMetalBuffer() indexBufferOffset: indexBufferOffset instanceCount: 1];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BindPipeline(const ComputePipeline& computePipeline)
+    {
+        if (const CommandResult result = CommandBuffer::BindPipeline(computePipeline); result != CommandResult::Success)
+            return result;
+
+        const MetalComputePipeline& metalComputePipeline = static_cast<const MetalComputePipeline&>(computePipeline);
+
+        // Pipelines bound one after another share an encoder, which is only begun for the first of them
+        if (currentComputeEncoder == nil)
+        {
+            // End any prior transfer operations
+            EndBlitEncoder();
+
+            // Set up compute pass descriptor (sampling the start and end of the encoder, if within a timestamp region)
+            MTLComputePassDescriptor* const computePassDescriptor = [MTLComputePassDescriptor computePassDescriptor];
+            [computePassDescriptor setDispatchType: MTLDispatchTypeConcurrent];
+
+            uint32 firstTimestampSample = 0;
+            if (ReserveTimestampSamples(2, firstTimestampSample))
+            {
+                MTLComputePassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[computePassDescriptor sampleBufferAttachments] objectAtIndexedSubscript: 0];
+                [sampleBufferAttachment setSampleBuffer: timestampSampleBuffer];
+                [sampleBufferAttachment setStartOfEncoderSampleIndex: firstTimestampSample];
+                [sampleBufferAttachment setEndOfEncoderSampleIndex: firstTimestampSample + 1];
+            }
+
+            // Begin encoding compute commands, once everything encoded before is done
+            currentComputeEncoder = [commandBuffer computeCommandEncoderWithDescriptor: computePassDescriptor];
+            queue->GetDevice().SetResourceName(currentComputeEncoder, SR_FORMAT("Compute encoder of command buffer [{0}]", GetName()));
+            [currentComputeEncoder waitForFence: queue->GetDevice().GetEncoderFence()];
+
+            // Bind bindless argument buffer (every resource accessible from shaders lives in the one of the device, so it is always bound)
+            queue->GetDevice().GetResourceTable().BindToComputeEncoder(currentComputeEncoder);
+        }
+
+        // Assign provided compute pipeline
+        [currentComputeEncoder setComputePipelineState: metalComputePipeline.GetComputePipelineState()];
+        currentComputePipeline = &metalComputePipeline;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    {
+        if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
+            return result;
+
+        const Vector3UInt maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
+        if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
+            return CommandResult::LimitExceeded;
+
+        // Dispatch work groups
+        [currentComputeEncoder dispatchThreadgroups: MTLSizeMake(workGroupSize.x, workGroupSize.y, workGroupSize.z) threadsPerThreadgroup: MTLSizeMake(1, 1, 1)];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    {
+        if (const CommandResult result = CommandBuffer::BeginDebugRegion(regionName, color); result != CommandResult::Success)
+            return result;
+
+        NSString* const group = [[NSString alloc] initWithBytes: regionName.data() length: regionName.size() encoding: NSUTF8StringEncoding];
+        [commandBuffer pushDebugGroup: group];
+        [group release];
+
+        debugRegionBegan = true;
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    {
+        if (const CommandResult result = CommandBuffer::InsertDebugMarker(markerName, color); result != CommandResult::Success)
+            return result;
+
+        NSString* const signpost = [[NSString alloc] initWithBytes: markerName.data() length: markerName.size() encoding: NSUTF8StringEncoding];
+        [currentRenderEncoder insertDebugSignpost: signpost];
+        [signpost release];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::EndDebugRegion()
+    {
+        if (const CommandResult result = CommandBuffer::EndDebugRegion(); result != CommandResult::Success)
+            return result;
+
+        [commandBuffer popDebugGroup];
+
+        debugRegionBegan = false;
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::BeginTimestampRegion(const std::string_view regionName)
+    {
+        if (const CommandResult result = CommandBuffer::BeginTimestampRegion(regionName); result != CommandResult::Success)
+            return result;
+
+        // Encoders are only sampled when begun, so transfers and dispatches recorded before the region must not carry on into it within the same encoder
+        EndComputeEncoder();
+        EndBlitEncoder();
+
+        recordedTimestampRegions.push_back({ .name = std::string(regionName) });
+        timestampRegionBegan = true;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::EndTimestampRegion()
+    {
+        if (const CommandResult result = CommandBuffer::EndTimestampRegion(); result != CommandResult::Success)
+            return result;
+
+        // Transfers and dispatches recorded within the region must not carry on past it within the same encoder, whose end sample would then include what follows
+        EndComputeEncoder();
+        EndBlitEncoder();
+
+        timestampRegionBegan = false;
+        return CommandResult::Success;
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    void MetalCommandBuffer::UpdateBlitEncoder()
+    {
+        if (currentBlitEncoder != nil) return;
+
+        // End any prior compute operations (no render encoder can be active, as transfers can only be recorded outside of render passes)
+        EndComputeEncoder();
+
+        // Set up blit pass descriptor (sampling the start and end of the encoder, if within a timestamp region)
+        MTLBlitPassDescriptor* const blitPassDescriptor = [MTLBlitPassDescriptor blitPassDescriptor];
+
+        uint32 firstTimestampSample = 0;
+        if (ReserveTimestampSamples(2, firstTimestampSample))
+        {
+            MTLBlitPassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[blitPassDescriptor sampleBufferAttachments] objectAtIndexedSubscript: 0];
+            [sampleBufferAttachment setSampleBuffer: timestampSampleBuffer];
+            [sampleBufferAttachment setStartOfEncoderSampleIndex: firstTimestampSample];
+            [sampleBufferAttachment setEndOfEncoderSampleIndex: firstTimestampSample + 1];
+        }
+
+        currentBlitEncoder = [commandBuffer blitCommandEncoderWithDescriptor: blitPassDescriptor];
+        queue->GetDevice().SetResourceName(currentBlitEncoder, "Transfer encoder");
+        [currentBlitEncoder waitForFence: queue->GetDevice().GetEncoderFence()];
+    }
+
+    void MetalCommandBuffer::BeginSubpassEncoder()
+    {
         MTLRenderPassDescriptor* const subpass = currentRenderPass->GetSubpassRenderPass(currentSubpass);
         [subpass setRenderTargetWidth: currentFramebuffer->GetWidth()];
         [subpass setRenderTargetHeight: currentFramebuffer->GetHeight()];
 
-        // Begin encoding next subpass
+        // Sample the start and end of both of its stages, as either may not run (such as vertex stages of subpasses with no draws)
+        uint32 firstTimestampSample = 0;
+        const bool sampleTimestamps = ReserveTimestampSamples(4, firstTimestampSample);
+        MTLRenderPassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[subpass sampleBufferAttachments] objectAtIndexedSubscript: 0];
+        if (sampleTimestamps)
+        {
+            [sampleBufferAttachment setSampleBuffer: timestampSampleBuffer];
+            [sampleBufferAttachment setStartOfVertexSampleIndex: firstTimestampSample];
+            [sampleBufferAttachment setEndOfVertexSampleIndex: firstTimestampSample + 1];
+            [sampleBufferAttachment setStartOfFragmentSampleIndex: firstTimestampSample + 2];
+            [sampleBufferAttachment setEndOfFragmentSampleIndex: firstTimestampSample + 3];
+        }
+
+        // Begin encoding next subpass, once everything encoded before it is done (which includes what previous subpasses have written)
         currentRenderEncoder = [commandBuffer renderCommandEncoderWithDescriptor: subpass];
+
+        // The descriptor is shared by every command buffer using the render pass, so later subpasses must not sample into this one's buffer
+        if (sampleTimestamps)
+        {
+            [sampleBufferAttachment setSampleBuffer: nil];
+            [sampleBufferAttachment setStartOfVertexSampleIndex: MTLCounterDontSample];
+            [sampleBufferAttachment setEndOfVertexSampleIndex: MTLCounterDontSample];
+            [sampleBufferAttachment setStartOfFragmentSampleIndex: MTLCounterDontSample];
+            [sampleBufferAttachment setEndOfFragmentSampleIndex: MTLCounterDontSample];
+        }
         queue->GetDevice().SetResourceName(currentRenderEncoder, SR_FORMAT("Render encoder for render pass [{0}]", GetName()));
+        [currentRenderEncoder waitForFence: queue->GetDevice().GetEncoderFence() beforeStages: MTLRenderStageVertex | MTLRenderStageFragment];
+
+        // Bind inputs at the texture indices of their order within the subpass, which is where shaders read them from (see SIERRA_INPUT_ATTACHMENT in Sierra.slang)
+        const std::span<const uint32> inputs = currentRenderPass->GetSubpassInputs(currentSubpass);
+        for (size i = 0; i < inputs.size(); i++)
+        {
+            const MetalImage& inputImage = static_cast<const MetalImage&>(currentFramebuffer->GetAttachments()[inputs[i]].image);
+            [currentRenderEncoder setFragmentTexture: inputImage.GetMetalTexture() atIndex: i];
+        }
 
         // Define viewport
         const MTLViewport viewport
         {
             .originX = 0.0f,
             .originY = 0.0f,
-            .width = static_cast<float64>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth),
-            .height = static_cast<float64>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight),
+            .width = static_cast<float64>(subpass.renderTargetWidth),
+            .height = static_cast<float64>(subpass.renderTargetHeight),
             .znear = 0.0f,
             .zfar = 1.0f
         };
@@ -309,8 +649,8 @@ namespace Sierra
         {
             .x = 0,
             .y = 0,
-            .width = static_cast<uint64>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth),
-            .height = static_cast<uint64>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight)
+            .width = static_cast<uint64>(subpass.renderTargetWidth),
+            .height = static_cast<uint64>(subpass.renderTargetHeight)
         };
 
         // Set scissor
@@ -320,222 +660,138 @@ namespace Sierra
         queue->GetDevice().GetResourceTable().BindToRenderEncoder(currentRenderEncoder);
 
         // Re-bind assigned vertex buffer
-        [currentRenderEncoder setVertexBuffer: currentVertexBuffer->GetMetalBuffer() offset: initialVertexBufferOffset atIndex: MetalDevice::VERTEX_BUFFER_INDEX];
+        if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBuffer: currentVertexBuffer->GetMetalBuffer() offset: initialVertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
     }
 
-    void MetalCommandBuffer::EndRenderPass()
+    void MetalCommandBuffer::EndRenderEncoder()
     {
-        CommandBuffer::EndRenderPass();
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot end render pass within command buffer [{0}], as none has been begun yet", GetName())));
+        if (currentRenderEncoder == nil) return;
 
+        [currentRenderEncoder updateFence: queue->GetDevice().GetEncoderFence() afterStages: MTLRenderStageVertex | MTLRenderStageFragment];
         [currentRenderEncoder endEncoding];
         currentRenderEncoder = nil;
-
-        currentSubpass = 0;
-        currentRenderPass = nullptr;
-    }
-
-    void MetalCommandBuffer::BeginGraphicsPipeline(const GraphicsPipeline& graphicsPipeline)
-    {
-        SR_THROW_IF(graphicsPipeline.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", graphicsPipeline.GetName(), GetName())));
-        const MetalGraphicsPipeline& metalGraphicsPipeline = static_cast<const MetalGraphicsPipeline&>(graphicsPipeline);
-
-        CommandBuffer::BeginGraphicsPipeline(graphicsPipeline);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as no render pass has been begun", metalGraphicsPipeline.GetName(), GetName())));
-        SR_THROW_IF(currentGraphicsPipeline != nullptr && currentGraphicsPipeline != &metalGraphicsPipeline, InvalidOperationError(SR_FORMAT("Cannot begin graphics pipeline [{0}] within command buffer [{1}], as current graphics pipeline [{2}] has not been ended", metalGraphicsPipeline.GetName(), GetName(), currentGraphicsPipeline->GetName())));
-
-        // Bind pipeline and set appropriate settings
-        [currentRenderEncoder setCullMode: metalGraphicsPipeline.GetCullMode()];
-        [currentRenderEncoder setTriangleFillMode: metalGraphicsPipeline.GetTriangleFillMode()];
-        [currentRenderEncoder setFrontFacingWinding: metalGraphicsPipeline.GetWinding()];
-        [currentRenderEncoder setRenderPipelineState: metalGraphicsPipeline.GetRenderPipelineState()];
-        if (metalGraphicsPipeline.GetDepthStencilState() != nil) [currentRenderEncoder setDepthStencilState: metalGraphicsPipeline.GetDepthStencilState()];
-
-        currentGraphicsPipeline = &metalGraphicsPipeline;
-    }
-
-    void MetalCommandBuffer::EndGraphicsPipeline()
-    {
-        CommandBuffer::EndGraphicsPipeline();
-        SR_THROW_IF(currentGraphicsPipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot end graphics pipeline within command buffer [{0}], as none been begun yet", GetName())));
 
         currentGraphicsPipeline = nullptr;
     }
 
-    void MetalCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    void MetalCommandBuffer::EndComputeEncoder()
     {
-        SR_THROW_IF(vertexBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind vertex buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", vertexBuffer.GetName(), GetName())));
-        const MetalBuffer& metalVertexBuffer = static_cast<const MetalBuffer&>(vertexBuffer);
+        if (currentComputeEncoder == nil) return;
 
-        CommandBuffer::BindVertexBuffer(metalVertexBuffer, offset);
-
-        [currentRenderEncoder setVertexBuffer: metalVertexBuffer.GetMetalBuffer() offset: offset atIndex: MetalDevice::VERTEX_BUFFER_INDEX];
-
-        currentVertexBuffer = &metalVertexBuffer;
-        initialVertexBufferOffset = offset;
-    }
-
-    void MetalCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
-    {
-        SR_THROW_IF(indexBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot bind index buffer [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", indexBuffer.GetName(), GetName())));
-        const MetalBuffer& metalIndexBuffer = static_cast<const MetalBuffer&>(indexBuffer);
-
-        CommandBuffer::BindIndexBuffer(metalIndexBuffer, offset);
-
-        currentIndexBuffer = &metalIndexBuffer;
-        initialIndexBufferOffset = offset;
-    }
-
-    void MetalCommandBuffer::SetScissor(Vector4UInt scissor)
-    {
-        CommandBuffer::SetScissor(scissor);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot set scissor within command buffer [{0}], as no render pass has been begun", GetName())));
-
-        scissor.z = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth) - scissor.x, scissor.z);
-        scissor.w = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight) - scissor.y, scissor.w);
-        [currentRenderEncoder setScissorRect: { scissor.x, scissor.y, scissor.z, scissor.w }];
-    }
-
-    void MetalCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
-    {
-        CommandBuffer::Draw(vertexCount, vertexOffset);
-        SR_THROW_IF(currentGraphicsPipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw within command buffer [{0}], as no graphics pipeline has been begun", GetName())));
-
-        const uint64 vertexBufferOffset = initialVertexBufferOffset + (static_cast<uint64>(vertexOffset) * currentGraphicsPipeline->GetVertexStride());
-        SR_THROW_IF(currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw from invalid vertex index in vertex buffer [{0}] within command buffer [{1}]", currentVertexBuffer->GetName(), GetName()), vertexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
-
-        if (vertexBufferOffset > 0) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalDevice::VERTEX_BUFFER_INDEX];
-        [currentRenderEncoder drawPrimitives: MTLPrimitiveTypeTriangle vertexStart: 0 vertexCount: vertexCount];
-    }
-
-    void MetalCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
-    {
-        CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset);
-        SR_THROW_IF(currentRenderPass == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw indexed within command buffer [{0}], as no graphics pipeline has been begun", GetName())));
-        SR_THROW_IF(currentIndexBuffer == nullptr, InvalidOperationError(SR_FORMAT("Cannot draw indexed within command buffer [{0}], as no index buffer has been bound", GetName())));
-
-        const uint64 indexBufferOffset = initialIndexBufferOffset + indexOffset * sizeof(uint32);
-        SR_THROW_IF(indexBufferOffset >= currentIndexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw from invalid index offset in index buffer [{0}] within command buffer [{1}]", currentIndexBuffer->GetName(), GetName()), indexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
-
-        const uint64 vertexBufferOffset = initialVertexBufferOffset + vertexOffset * currentGraphicsPipeline->GetVertexStride();
-        SR_THROW_IF(currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize(), ValueOutOfRangeError(SR_FORMAT("Cannot draw indexed from invalid vertex offset in vertex buffer [{0}] within command buffer [{1}]", currentVertexBuffer->GetName(), GetName()), vertexBufferOffset, static_cast<uint64>(0), currentVertexBuffer->GetMemorySize()));
-
-        if (vertexBufferOffset > 0) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalDevice::VERTEX_BUFFER_INDEX];
-        [currentRenderEncoder drawIndexedPrimitives: MTLPrimitiveTypeTriangle indexCount: indexCount indexType: MTLIndexTypeUInt32 indexBuffer: currentIndexBuffer->GetMetalBuffer() indexBufferOffset: indexBufferOffset instanceCount: 1];
-    }
-
-    void MetalCommandBuffer::BeginComputePipeline(const ComputePipeline& computePipeline)
-    {
-        SR_THROW_IF(computePipeline.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", computePipeline.GetName(), GetName())));
-        const MetalComputePipeline& metalComputePipeline = static_cast<const MetalComputePipeline&>(computePipeline);
-
-        CommandBuffer::BeginComputePipeline(metalComputePipeline);
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and compute pipelines can only be begun outside of render passes", metalComputePipeline.GetName(), GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr && currentComputePipeline != &metalComputePipeline, InvalidOperationError(SR_FORMAT("Cannot begin compute pipeline [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended", metalComputePipeline.GetName(), GetName(), currentComputePipeline->GetName())));
-
-        // End any prior transfer operations
-        if (currentBlitEncoder != nil)
-        {
-            [currentBlitEncoder endEncoding];
-            currentBlitEncoder = nil;
-        }
-
-        // Begin encoding compute commands
-        currentComputeEncoder = [commandBuffer computeCommandEncoderWithDispatchType: MTLDispatchTypeConcurrent];
-        queue->GetDevice().SetResourceName(currentComputeEncoder, SR_FORMAT("Compute encoder for pipeline [{0}]", GetName()));
-
-        // Assign provided compute pipeline
-        [currentComputeEncoder setComputePipelineState: metalComputePipeline.GetComputePipelineState()];
-        currentComputePipeline = &metalComputePipeline;
-
-        // Bind bindless argument buffer (every resource accessible from shaders lives in the one of the device, so it is always bound)
-        queue->GetDevice().GetResourceTable().BindToComputeEncoder(currentComputeEncoder);
-    }
-
-    void MetalCommandBuffer::EndComputePipeline()
-    {
-        CommandBuffer::EndComputePipeline();
-        SR_THROW_IF(currentGraphicsPipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot end compute pipeline within command buffer [{0}], as none been begun yet", GetName())));
-
+        [currentComputeEncoder updateFence: queue->GetDevice().GetEncoderFence()];
         [currentComputeEncoder endEncoding];
         currentComputeEncoder = nil;
 
         currentComputePipeline = nullptr;
     }
 
-    void MetalCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    void MetalCommandBuffer::EndBlitEncoder()
     {
-        CommandBuffer::Dispatch(workGroupSize);
+        if (currentBlitEncoder == nil) return;
 
-        SR_THROW_IF(currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot dispatch within command buffer [{0}], as no compute pipeline has been begun", GetName())));
-        SR_THROW_IF(workGroupSize.x > queue->GetDevice().GetLimits().maxWorkGroupSize.x, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group horizontal axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.x));
-        SR_THROW_IF(workGroupSize.y > queue->GetDevice().GetLimits().maxWorkGroupSize.y, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group vertical axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.y));
-        SR_THROW_IF(workGroupSize.z > queue->GetDevice().GetLimits().maxWorkGroupSize.z, ValueOutOfRangeError(SR_FORMAT("Cannot dispatch command buffer [{0}], as specified work group's horizontal axis is greater than the max work group depth axis of device [{1}] - use Device::GetLimits() to query limits", GetName(), queue->GetDevice().GetName()), workGroupSize.x, 1U, queue->GetDevice().GetLimits().maxWorkGroupSize.z));
-
-        SR_THROW_IF(currentComputePipeline == nullptr, InvalidOperationError(SR_FORMAT("Cannot dispatch within command buffer [{0}], as no compute pipeline has been begun", GetName())));
-
-        // Dispatch work groups
-        [currentComputeEncoder dispatchThreadgroups: MTLSizeMake(workGroupSize.x, workGroupSize.y, workGroupSize.z) threadsPerThreadgroup: MTLSizeMake(1, 1, 1)];
+        [currentBlitEncoder updateFence: queue->GetDevice().GetEncoderFence()];
+        [currentBlitEncoder endEncoding];
+        currentBlitEncoder = nil;
     }
 
-    void MetalCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    void MetalCommandBuffer::SynchronizeWithinEncoder(const MTLResource* resource, const uint64 afterRenderStages, const uint64 beforeRenderStages)
     {
-        CommandBuffer::BeginDebugRegion(regionName, color);
-        SR_THROW_IF(debugRegionBegan, InvalidOperationError(SR_FORMAT("Cannot begin debug region [{0}] within command buffer [{1}], as current debug region has not been ended", regionName, GetName())));
-
-        NSString* const group = [NSString stringWithCString: regionName.data() encoding: NSASCIIStringEncoding];
-        [commandBuffer pushDebugGroup: group];
-
-        debugRegionBegan = true;
+        const id<MTLResource> metalResource = (__bridge id<MTLResource>) resource;
+        if (currentRenderEncoder != nil)
+        {
+            // Only usages within render passes have render stages, and anything else was done by an encoder before the current one
+            if (afterRenderStages == 0 || beforeRenderStages == 0) return;
+            [currentRenderEncoder memoryBarrierWithResources: &metalResource count: 1 afterStages: afterRenderStages beforeStages: beforeRenderStages];
+        }
+        else if (currentComputeEncoder != nil)
+        {
+            // Dispatches of compute encoders run concurrently
+            [currentComputeEncoder memoryBarrierWithResources: &metalResource count: 1];
+        }
+        else
+        {
+            // Blit encoders have no barriers, so following transfers go into a new encoder, which waits for this one
+            EndBlitEncoder();
+        }
     }
 
-    void MetalCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    bool MetalCommandBuffer::ReserveTimestampSamples(const uint32 sampleCount, uint32& outFirstSample)
     {
-        CommandBuffer::InsertDebugMarker(markerName, color);
-        SR_THROW_IF(debugRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end debug region within command buffer [{0}], as one must have been begun first", GetName())));
+        if (!timestampRegionBegan || timestampSampleBuffer == nil) return false;
 
-        NSString* const signpost = [NSString stringWithCString: markerName.data() encoding: NSASCIIStringEncoding];
-        [currentRenderEncoder insertDebugSignpost: signpost];
+        // Once samples run out, the region cannot be measured in full, so it is not measured at all
+        RecordedTimestampRegion& timestampRegion = recordedTimestampRegions.back();
+        if (timestampSampleCount + sampleCount > TIMESTAMP_SAMPLE_BUFFER_SIZE)
+        {
+            timestampRegion.complete = false;
+            return false;
+        }
+
+        // Regions cannot be nested, so samples of all encoders within one are consecutive
+        if (timestampRegion.sampleCount == 0) timestampRegion.firstSample = timestampSampleCount;
+        timestampRegion.sampleCount += sampleCount;
+
+        outFirstSample = timestampSampleCount;
+        timestampSampleCount += sampleCount;
+        return true;
     }
 
-    void MetalCommandBuffer::EndDebugRegion()
+    void MetalCommandBuffer::ReadTimestampRegions()
     {
-        [commandBuffer popDebugGroup];
+        timestampRegions.clear();
 
-        debugRegionBegan = false;
+        // Samples are only written once the recording has been submitted and has finished executing
+        const bool recordingExecuted = completionSemaphoreSignalValue != recordingBeginSemaphoreSignalValue && queue->GetDevice().GetSemaphore().signaledValue >= completionSemaphoreSignalValue;
+        if (timestampSampleBuffer == nil || timestampSampleCount == 0 || !recordingExecuted)
+        {
+            recordedTimestampRegions.clear();
+            return;
+        }
+
+        NSData* const sampleData = [timestampSampleBuffer resolveCounterRange: NSMakeRange(0, timestampSampleCount)];
+        if (sampleData == nil)
+        {
+            recordedTimestampRegions.clear();
+            return;
+        }
+
+        const MTLCounterResultTimestamp* const samples = static_cast<const MTLCounterResultTimestamp*>([sampleData bytes]);
+        const size resolvedSampleCount = [sampleData length] / sizeof(MTLCounterResultTimestamp);
+
+        // GPU ticks are converted to nanoseconds by how far both clocks have advanced since the recording was begun (the CPU one counting nanoseconds)
+        MTLTimestamp currentCPUTimestamp = 0;
+        MTLTimestamp currentGPUTimestamp = 0;
+        [queue->GetDevice().GetMetalDevice() sampleTimestamps: &currentCPUTimestamp gpuTimestamp: &currentGPUTimestamp];
+        const float64 nanosecondsPerTick = currentGPUTimestamp > recordingBeginGPUTimestamp ? static_cast<float64>(currentCPUTimestamp - recordingBeginCPUTimestamp) / static_cast<float64>(currentGPUTimestamp - recordingBeginGPUTimestamp) : 1.0;
+
+        for (RecordedTimestampRegion& timestampRegion : recordedTimestampRegions)
+        {
+            if (!timestampRegion.complete || timestampRegion.sampleCount == 0) continue;
+
+            // Stages which did not run are left unsampled (such as vertex stages of subpasses with no draws), so the region spans from its earliest to its latest valid sample
+            uint64 startTimestamp = std::numeric_limits<uint64>::max();
+            uint64 endTimestamp = 0;
+            for (size i = timestampRegion.firstSample; i < glm::min<size>(timestampRegion.firstSample + timestampRegion.sampleCount, resolvedSampleCount); i++)
+            {
+                const uint64 timestamp = samples[i].timestamp;
+                if (timestamp == 0 || timestamp == MTLCounterErrorValue) continue;
+
+                startTimestamp = std::min(startTimestamp, timestamp);
+                endTimestamp = std::max(endTimestamp, timestamp);
+            }
+            if (endTimestamp < startTimestamp) continue;
+
+            timestampRegions.push_back({ .name = std::move(timestampRegion.name), .duration = TimeStep(static_cast<float64>(endTimestamp - startTimestamp) * nanosecondsPerTick, TimeStepUnit::Nanoseconds) });
+        }
+
+        recordedTimestampRegions.clear();
     }
 
-    void MetalCommandBuffer::BeginTimestampRegion(const std::string_view regionName)
+    /* --- DESTRUCTOR --- */
+
+    MetalCommandBuffer::~MetalCommandBuffer() noexcept
     {
-        CommandBuffer::BeginTimestampRegion(regionName);
-        SR_THROW_IF(timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current timestamp region [{2}] has not been ended, and timestamp regions cannot be nested", regionName, GetName(), currentTimestampRegionName)));
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and timestamp regions can only be begun outside of render passes", regionName, GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended, and timestamp regions can only be begun outside of compute pipelines", regionName, GetName(), currentComputePipeline->GetName())));
-        SR_THROW_IF(timestampRegionCount >= MAX_TIMESTAMP_REGION_COUNT, InvalidOperationError(SR_FORMAT("Cannot begin timestamp region [{0}] within command buffer [{1}], as [{2}] timestamp regions (the most allowed per recording) have already been begun", regionName, GetName(), MAX_TIMESTAMP_REGION_COUNT)));
-
-        currentTimestampRegionName = std::string(regionName);
-        timestampRegionBegan = true;
-        timestampRegionCount++;
-    }
-
-    void MetalCommandBuffer::EndTimestampRegion()
-    {
-        CommandBuffer::EndTimestampRegion();
-        SR_THROW_IF(!timestampRegionBegan, InvalidOperationError(SR_FORMAT("Cannot end timestamp region within command buffer [{0}], as one must have been begun first", GetName())));
-        SR_THROW_IF(currentRenderPass != nullptr, InvalidOperationError(SR_FORMAT("Cannot end timestamp region [{0}] within command buffer [{1}], as current render pass [{2}] has not been ended, and timestamp regions can only be ended outside of render passes", currentTimestampRegionName, GetName(), currentRenderPass->GetName())));
-        SR_THROW_IF(currentComputePipeline != nullptr, InvalidOperationError(SR_FORMAT("Cannot end timestamp region [{0}] within command buffer [{1}], as current compute pipeline [{2}] has not been ended, and timestamp regions can only be ended outside of compute pipelines", currentTimestampRegionName, GetName(), currentComputePipeline->GetName())));
-
-        timestampRegionBegan = false;
-    }
-
-    /* --- POLLING METHODS --- */
-
-    void MetalCommandBuffer::UpdateBlitEncoder()
-    {
-        if (currentBlitEncoder != nil) return;
-
-        currentBlitEncoder = [commandBuffer blitCommandEncoder];
-        queue->GetDevice().SetResourceName(currentBlitEncoder, "Transfer encoder");
+        [timestampSampleBuffer release];
     }
 
 }

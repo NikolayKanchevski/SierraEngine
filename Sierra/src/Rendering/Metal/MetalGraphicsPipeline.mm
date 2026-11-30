@@ -79,7 +79,7 @@ namespace Sierra
         [renderPipelineDescriptor setRasterSampleCount: ImageSamplingToUInteger(createInfo.sampling)];
 
         // Configure blending & pixel formats
-        for (NSUInteger i = 0; i < metalRenderPass.GetColorAttachmentCount(); i++)
+        for (NSUInteger i = 0; i < metalRenderPass.GetSubpassColorAttachmentCount(createInfo.subpassIndex); i++)
         {
             const MTLRenderPipelineColorAttachmentDescriptor* const colorAttachment = [renderPipelineDescriptor.colorAttachments objectAtIndexedSubscript: i];
             [colorAttachment setPixelFormat: ImageFormatToPixelFormat(metalRenderPass.GetSubpassColorAttachmentFormat(createInfo.subpassIndex, i))];
@@ -92,7 +92,9 @@ namespace Sierra
             [colorAttachment setDestinationAlphaBlendFactor: MTLBlendFactorOneMinusSourceAlpha];
         }
 
-        if (metalRenderPass.HasDepthAttachment())
+        // Depth state must follow the pipeline's subpass, as subpasses which only read the depth attachment as an input have no depth texture bound in their Metal render pass
+        const bool subpassHasDepthAttachment = metalRenderPass.GetSubpassDepthAttachmentFormat(createInfo.subpassIndex) != ImageFormat::Undefined;
+        if (subpassHasDepthAttachment)
         {
             [renderPipelineDescriptor setDepthAttachmentPixelFormat: ImageFormatToPixelFormat(metalRenderPass.GetSubpassDepthAttachmentFormat(createInfo.subpassIndex))];
         }
@@ -101,7 +103,7 @@ namespace Sierra
         MTLVertexDescriptor* const vertexDescriptor = [MTLVertexDescriptor vertexDescriptor];
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
-            [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setBufferIndex: MetalDevice::VERTEX_BUFFER_INDEX];
+            [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setBufferIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
             [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setOffset: vertexStride];
             switch (createInfo.vertexInputs[i])
             {
@@ -158,15 +160,15 @@ namespace Sierra
                 case VertexInput::Float32_4D:    { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatFloat4];            vertexStride += 4 * 4; break; }
             }
         }
-        [[vertexDescriptor.layouts objectAtIndexedSubscript: MetalDevice::VERTEX_BUFFER_INDEX] setStride: vertexStride];
+        [[vertexDescriptor.layouts objectAtIndexedSubscript: MetalResourceTable::VERTEX_BUFFER_INDEX] setStride: vertexStride];
         [renderPipelineDescriptor setVertexDescriptor: vertexDescriptor];
 
         // Set depth testing
-        if (metalRenderPass.HasDepthAttachment())
+        if (subpassHasDepthAttachment)
         {
             MTLDepthStencilDescriptor* const depthStencilDescriptor = [[MTLDepthStencilDescriptor alloc] init];
             device.SetResourceName(depthStencilDescriptor, SR_FORMAT("Depth stencil state of graphics pipeline [{0}]", GetName()));
-            [depthStencilDescriptor setDepthWriteEnabled: createInfo.depthMode == DepthMode::WriteDepth];
+            [depthStencilDescriptor setDepthWriteEnabled: YES];
             [depthStencilDescriptor setDepthCompareFunction: MTLCompareFunctionLessEqual];
 
             depthStencilState = [device.GetMetalDevice() newDepthStencilStateWithDescriptor: depthStencilDescriptor];
@@ -174,10 +176,10 @@ namespace Sierra
         }
 
         // Mark vertex and bindless buffers as immutable
-        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalDevice::VERTEX_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
-        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalDevice::PUSH_CONSTANT_INDEX] setMutability: MTLMutabilityImmutable];
-        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
-        [[[renderPipelineDescriptor fragmentBuffers] objectAtIndexedSubscript: MetalDevice::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalResourceTable::VERTEX_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalResourceTable::PUSH_CONSTANT_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[renderPipelineDescriptor vertexBuffers] objectAtIndexedSubscript: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
+        [[[renderPipelineDescriptor fragmentBuffers] objectAtIndexedSubscript: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
 
         // Create pipeline
         NSError* error = nil;

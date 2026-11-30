@@ -10,7 +10,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalFramebuffer::MetalFramebuffer(const MetalDevice& device, const FramebufferCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Framebuffer(createInfo), attachments(std::vector(createInfo.attachments.begin(), createInfo.attachments.end()))
+        : MetalResource(createInfo.name), Framebuffer(createInfo), dimensions(createInfo.dimensions), attachments(std::vector(createInfo.attachments.begin(), createInfo.attachments.end()))
     {
         for (size i = 0; i < attachments.size(); i++)
         {

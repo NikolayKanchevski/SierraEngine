@@ -135,7 +135,7 @@ namespace SierraEngine
         compressorParameters.m_source_images.resize(compressInfo.levels[0].layers.size());
         for (size layer = 0; layer < compressInfo.levels[0].layers.size(); layer++)
         {
-            compressorParameters.m_source_images[layer].init(rootImage.buffer.data(), rootImage.width, rootImage.height, Sierra::ImageFormatToChannelCount(rootImage.format));
+            compressorParameters.m_source_images[layer].init(rootImage.buffer.data(), rootImage.dimensions.width, rootImage.dimensions.height, Sierra::ImageFormatToChannelCount(rootImage.format));
         }
 
         compressorParameters.m_source_mipmap_images.resize(compressInfo.levels.size() - 1);
@@ -144,7 +144,7 @@ namespace SierraEngine
             for (size layer = 0; layer < compressInfo.levels.size(); layer++)
             {
                 const LoadedImage& layerImage = compressInfo.levels[level].layers[layer];
-                compressorParameters.m_source_mipmap_images[level][layer].init(layerImage.buffer.data(), glm::max(1U, rootImage.width >> level), glm::max(1U, rootImage.height >> level), Sierra::ImageFormatToChannelCount(rootImage.format));
+                compressorParameters.m_source_mipmap_images[level][layer].init(layerImage.buffer.data(), glm::max(1U, rootImage.dimensions.width >> level), glm::max(1U, rootImage.dimensions.height >> level), Sierra::ImageFormatToChannelCount(rootImage.format));
             }
         }
 

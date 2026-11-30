@@ -24,11 +24,11 @@ namespace Sierra
         VulkanBuffer(const VulkanDevice& device, const BufferCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        bool Write(uint64 destinationOffset, std::span<const uint8> buffer) override;
+        bool Flush(uint64 offset, uint64 memorySize) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] uint64 GetMemorySize() const noexcept override { return memorySize; }
+        [[nodiscard]] void* GetMappedMemory() const noexcept override { return mappedMemory; }
 
         [[nodiscard]] UniformBufferID GetUniformID() const noexcept override { return uniformID; }
         [[nodiscard]] StorageBufferID GetStorageID() const noexcept override { return storageID; }
@@ -47,7 +47,6 @@ namespace Sierra
         ~VulkanBuffer() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
         VkBuffer buffer = VK_NULL_HANDLE;

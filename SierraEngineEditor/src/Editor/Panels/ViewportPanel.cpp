@@ -4,12 +4,22 @@
 
 #include "ViewportPanel.h"
 
+
 namespace SierraEngine
 {
 
-    bool ViewportPanel::Draw(const ViewportPanelDrawInfo& drawInfo)
+    /* --- CONSTRUCTORS --- */
+
+    ViewportPanel::ViewportPanel(const ViewportCreateInfo& createInfo)
+        : viewport(createInfo)
     {
-        Viewport& viewport = drawInfo.viewport;
+
+    }
+
+    /* --- POLLING METHODS --- */
+
+    bool ViewportPanel::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, const ViewportPanelDrawInfo& drawInfo)
+    {
         bool fullscreen = drawInfo.fullscreen;
 
         // A fullscreen viewport is drawn by a window of its own, covering the whole application window, so that the docked one keeps its place for when it is left
@@ -60,10 +70,11 @@ namespace SierraEngine
             }
 
             // Fullscreen is toggled with F11 while the panel is focused or hovered, and is also left with Escape
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows))
+            const Sierra::InputManager* inputManager = applicationFrame.inputManager;
+            if (inputManager != nullptr && (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows)))
             {
-                if (ImGui::IsKeyPressed(ImGuiKey_F11, false)) fullscreen = !fullscreen;
-                else if (fullscreen && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) fullscreen = false;
+                if (inputManager->IsKeyPressed(Sierra::Key::F11)) fullscreen = !fullscreen;
+                else if (fullscreen && inputManager->IsKeyPressed(Sierra::Key::Escape)) fullscreen = false;
             }
 
             // NOTE: Available region goes negative once the panel is smaller than its padding (such as when the window shrinks), which must not wrap around when converted
@@ -74,25 +85,44 @@ namespace SierraEngine
             if (width == 0 || height == 0)
             {
                 viewport.Hide();
+                ReleaseCursor(applicationFrame);
             }
-            else if (viewport.Resize(drawInfo.drawFrame, width, height))
+            else if (viewport.Resize(drawFrame, width, height))
             {
                 ImGui::Image(ImTextureRef(viewport.GetImageID().GetValue()), { static_cast<float32>(width), static_cast<float32>(height) });
-                if (ImGui::IsWindowHovered() && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+
+                Sierra::CursorManager* cursorManager = applicationFrame.cursorManager;
+                const Sierra::InputManager* inputManager = applicationFrame.inputManager;
+                if (cursorManager != nullptr && inputManager != nullptr)
                 {
-                    constexpr float32 CAMERA_MOVE_SPEED = 15.0f; // Units per second
-                    constexpr float32 CAMERA_LOOK_SPEED = 0.20f; // Degrees per pixel moved, which (unlike movement) must not be scaled by time, as the mouse delta already is this frame's movement
+                    // Cursor positions are in pixels from the bottom-left corner of the window, while ImGui's are in logical units from its top-left one
+                    const ImGuiIO& io = ImGui::GetIO();
+                    const Vector2Int cursorPosition = cursorManager->GetCursorPosition();
+                    const ImVec2 cursor = { static_cast<float32>(cursorPosition.x) / io.DisplayFramebufferScale.x, io.DisplaySize.y - static_cast<float32>(cursorPosition.y) / io.DisplayFramebufferScale.y };
 
-                    Transform& transform = viewport.GetTransform();
-                    transform.SetRotation(transform.GetRotation() + Vector3(ImGui::GetIO().MouseDelta.x, -ImGui::GetIO().MouseDelta.y, 0) * CAMERA_LOOK_SPEED);
+                    const ImVec2 imageMin = ImGui::GetItemRectMin();
+                    const ImVec2 imageMax = ImGui::GetItemRectMax();
+                    const bool hovered = cursor.x >= imageMin.x && cursor.x < imageMax.x && cursor.y >= imageMin.y && cursor.y < imageMax.y;
 
-                    const float32 moveDistance = CAMERA_MOVE_SPEED * drawInfo.timeStep;
-                    if (ImGui::IsKeyDown(ImGuiKey_W)) transform.SetPosition(transform.GetPosition() + transform.GetForwardDirection() * moveDistance);
-                    if (ImGui::IsKeyDown(ImGuiKey_S)) transform.SetPosition(transform.GetPosition() + transform.GetBackwardDirection() * moveDistance);
-                    if (ImGui::IsKeyDown(ImGuiKey_A)) transform.SetPosition(transform.GetPosition() + transform.GetLeftDirection() * moveDistance);
-                    if (ImGui::IsKeyDown(ImGuiKey_D)) transform.SetPosition(transform.GetPosition() + transform.GetRightDirection() * moveDistance);
-                    if (ImGui::IsKeyDown(ImGuiKey_E) || ImGui::IsKeyDown(ImGuiKey_Space))    transform.SetPosition(transform.GetPosition() + transform.GetUpDirection() * moveDistance);
-                    if (ImGui::IsKeyDown(ImGuiKey_Q) || ImGui::IsKeyDown(ImGuiKey_LeftCtrl)) transform.SetPosition(transform.GetPosition() + transform.GetDownDirection() * moveDistance);
+                    // A right drag begun over the viewport hides the cursor at its center, where it stays until released, however far the mouse is moved
+                    if (!cursorCaptured && hovered && inputManager->IsMouseButtonPressed(Sierra::MouseButton::Right))
+                    {
+                        const float32 centerX = (imageMin.x + imageMax.x) * 0.5f;
+                        const float32 centerY = (imageMin.y + imageMax.y) * 0.5f;
+                        cursorManager->SetCursorPosition({ static_cast<int32>(centerX * io.DisplayFramebufferScale.x), static_cast<int32>((io.DisplaySize.y - centerY) * io.DisplayFramebufferScale.y) });
+                        cursorManager->SetCursorVisibility(false);
+                        cursorCaptured = true;
+                    }
+                    else if (cursorCaptured && !inputManager->IsMouseButtonPressed(Sierra::MouseButton::Right) && !inputManager->IsMouseButtonHeld(Sierra::MouseButton::Right))
+                    {
+                        ReleaseCursor(applicationFrame);
+                    }
+
+                    if (cursorCaptured || hovered)
+                    {
+                        if (inputManager->IsKeyHeld(Sierra::Key::LeftAlt)) orbitCameraController.Control(applicationFrame, viewport.GetEditorCamera());
+                        else flyCameraController.Control(applicationFrame, viewport.GetEditorCamera());
+                    }
                 }
             }
         }
@@ -100,10 +130,22 @@ namespace SierraEngine
         {
             // Panels which are collapsed, or are docked tabs other than the selected one, are not shown
             viewport.Hide();
+            ReleaseCursor(applicationFrame);
         }
 
         ImGui::End();
         return fullscreen;
+    }
+
+
+    /* --- PRIVATE METHODS --- */
+
+    void ViewportPanel::ReleaseCursor(const ApplicationFrame& applicationFrame)
+    {
+        if (!cursorCaptured) return;
+        cursorCaptured = false;
+
+        if (applicationFrame.cursorManager != nullptr) applicationFrame.cursorManager->SetCursorVisibility(true);
     }
 
 }

@@ -4,6 +4,7 @@
 
 #include "EditorApplication.h"
 
+#include "../Assets/Models/Loaders/glTFModelLoader.h"
 #include "../Assets/Shaders/Compilers/SlangShaderCompiler.h"
 #include "../Assets/Shaders/Importers/AutoShaderImporter.h"
 #include "../Assets/Shaders/Serializers/YAMLShaderSerializer.h"
@@ -66,7 +67,8 @@ namespace SierraEngine
     {
         SR_PROFILE_SCOPE();
 
-        bool b = assetManager.ImportShader(project.GetAssetDirectoryPath() / "Shaders" / "TriangleRenderer.shader");
+        bool b1 = assetManager.ImportShader(project.GetAssetDirectoryPath() / "Shaders" / "TriangleRenderer.shader");
+        bool b2 = assetManager.ImportScene(project.GetAssetDirectoryPath() / "Scenes" / "Demo.scene");
 
         const std::unique_ptr<Sierra::CommandBuffer> commandBuffer = queue->CreateCommandBuffer({ .name = "Staging Command Buffer" });
         commandBuffer->Begin();
@@ -75,11 +77,16 @@ namespace SierraEngine
         surface.emplace(drawFrame, EditorSurfaceCreateInfo { .windowManager = GetWindowManager() });
 
         const ApplicationFrame applicationFrame = Bind();
-        editor.emplace(applicationFrame, EditorCreateInfo { .window = surface->GetWindow(), .device = renderingContext.GetDevice() });
+        editor.emplace(applicationFrame, EditorCreateInfo {
+            .window = surface->GetWindow(),
+            .device = renderingContext.GetDevice(),
+            .concurrentFrameCount = surface->GetConcurrentFrameCount(),
+            .scene = assetManager.GetScene(SceneID(6164906554641263864))
+        });
 
         assetManager.Update(drawFrame);
 
-        const auto UploadMesh = [&](const Mesh& mesh) -> MeshView { return editor->GetScene().GetArenaAllocator().CreateMesh(drawFrame, mesh.vertices, mesh.indices); };
+        const auto UploadMesh = [&](const Mesh& mesh) -> MeshView { return editor->GetSceneResources().GetArenaAllocator().CreateMesh(drawFrame, mesh.vertices, mesh.indices); };
         const MeshView planeMesh = UploadMesh(CreatePlaneMesh({ .width = 20.0f, .length = 20.0f }));
         const MeshView cubeMesh = UploadMesh(CreateCubeMesh());
         const MeshView sphereMesh = UploadMesh(CreateSphereMesh());
@@ -114,71 +121,8 @@ namespace SierraEngine
             Viewport& viewport = editor->CreateViewport(viewportID, { .renderer = i != (VIEWPORT_COUNT - 1) ? deferredRenderer : renderer });
             viewport.SetDebugView(VIEWPORT_DEBUG_VIEWS[i]);
 
-            viewport.GetTransform().SetPosition({ 0.0f, 3.5f, -3.5f });
-            viewport.GetTransform().SetRotation({ 0.0f, -20.0f * 1.5f, 0.0f });
-        }
-
-        Scene& scene = editor->GetScene();
-        const EntityID Entity1 = scene.CreateEntity("Entity1");
-        const EntityID Entity2 = scene.CreateEntity("Entity2");
-
-        const EntityID Entity3 = scene.CreateEntity("Entity3");
-            const EntityID Entity31 = scene.CreateEntity("Entity31"); scene.SetEntityParent(Entity31, Entity3);
-                const EntityID Entity311 = scene.CreateEntity("Entity311"); scene.SetEntityParent(Entity311, Entity31);
-                const EntityID Entity312 = scene.CreateEntity("Entity312"); scene.SetEntityParent(Entity312, Entity31);
-            const EntityID Entity32 = scene.CreateEntity("Entity32"); scene.SetEntityParent(Entity32, Entity3);
-            const EntityID Entity33 = scene.CreateEntity("Entity33"); scene.SetEntityParent(Entity33, Entity3);
-                const EntityID Entity331 = scene.CreateEntity("Entity331"); scene.SetEntityParent(Entity331, Entity33);
-
-        const EntityID Entity4 = scene.CreateEntity("Entity4");
-        const EntityID Entity5 = scene.CreateEntity("Entity5");
-        const EntityID Entity6 = scene.CreateEntity("Entity6");
-
-        const auto CreateMeshEntity = [&scene](const std::string_view tag, const MeshView& mesh, const Vector3 position, const ColorRGB albedoColor) -> EntityID
-        {
-            const EntityID entityID = scene.CreateEntity(tag);
-            scene.GetEntityComponent<Transform>(entityID)->SetPosition(position);
-            scene.AddEntityComponent<MeshRenderer>(entityID, mesh).SetAlbedoColor(albedoColor);
-            return entityID;
-        };
-
-        const EntityID ground = CreateMeshEntity("Ground", planeMesh, { 0.0f, 0.0f, 2.0f }, { 0.55f, 0.55f, 0.55f });
-        scene.GetEntityComponent<MeshRenderer>(ground)->SetSpecularStrength(0.1f);
-
-        CreateMeshEntity("Cube", cubeMesh, { -3.0f, 0.5f, 2.0f }, { 0.80f, 0.20f, 0.15f });
-        CreateMeshEntity("Cylinder", cylinderMesh, { 1.0f, 0.5f, 2.0f }, { 0.20f, 0.65f, 0.30f });
-
-        const EntityID sphere = CreateMeshEntity("Sphere", sphereMesh, { -1.0f, 0.5f, 2.0f }, { 0.90f, 0.90f, 0.90f });
-        scene.GetEntityComponent<MeshRenderer>(sphere)->SetShininess(128.0f);
-
-        const EntityID moon = CreateMeshEntity("Moon", sphereMesh, { 0.0f, 1.0f, 0.0f }, { 0.25f, 0.40f, 0.85f });
-        scene.GetEntityComponent<Transform>(moon)->SetScale(Vector3(0.4f));
-        scene.SetEntityParent(moon, sphere);
-
-        const EntityID torus = CreateMeshEntity("Torus", torusMesh, { 3.0f, 0.7f, 2.0f }, { 0.95f, 0.70f, 0.25f });
-        scene.GetEntityComponent<Transform>(torus)->SetRotation({ 0.0f, 90.0f, 0.0f });
-
-        const EntityID sun = scene.CreateEntity("Sun");
-        scene.GetEntityComponent<Transform>(sun)->SetRotation({ 30.0f, -50.0f, 0.0f });
-        DirectionalLight& sunLight = scene.AddEntityComponent<DirectionalLight>(sun);
-        sunLight.SetColor({ 1.0f, 0.95f, 0.85f });
-        sunLight.SetIntensity(1.0f);
-
-        lightRig = scene.CreateEntity("Light Rig");
-        scene.GetEntityComponent<Transform>(lightRig)->SetPosition({ 0.0f, 2.2f, 2.0f });
-
-        constexpr std::array<ColorRGB, 3> POINT_LIGHT_COLORS = { ColorRGB(1.0f, 0.35f, 0.25f), ColorRGB(0.30f, 1.0f, 0.40f), ColorRGB(0.35f, 0.45f, 1.0f) };
-        for (size i = 0; i < POINT_LIGHT_COLORS.size(); i++)
-        {
-            const float32 angle = glm::two_pi<float32>() * static_cast<float32>(i) / static_cast<float32>(POINT_LIGHT_COLORS.size());
-            const EntityID pointLightEntity = scene.CreateEntity(SR_FORMAT("Point Light [{0}]", i));
-            scene.GetEntityComponent<Transform>(pointLightEntity)->SetPosition({ 2.5f * glm::cos(angle), 0.0f, 2.5f * glm::sin(angle) });
-            scene.SetEntityParent(pointLightEntity, lightRig);
-
-            PointLight& pointLight = scene.AddEntityComponent<PointLight>(pointLightEntity);
-            pointLight.SetColor(POINT_LIGHT_COLORS[i]);
-            pointLight.SetIntensity(8.0f);
-            pointLight.SetRadius(6.0f);
+            viewport.GetEditorCamera().eye.SetPosition({ 0.0f, 3.5f, -3.5f });
+            viewport.GetEditorCamera().eye.SetRotation({ 0.0f, -20.0f * 1.5f, 0.0f });
         }
 
         commandBuffers.resize(surface->GetConcurrentFrameCount());
@@ -208,14 +152,15 @@ namespace SierraEngine
 
         assetManager.Update(drawFrame);
 
-        Scene& scene = editor->GetScene();
+        Scene& scene = *editor->GetScene();
         if (Transform* lightRigTransform = scene.GetEntityComponent<Transform>(lightRig); lightRigTransform != nullptr)
         {
             lightRigTransform->SetRotationX(lightRigTransform->GetRotationX() + LIGHT_RIG_ROTATION_SPEED * applicationFrame.timeStep);
         }
         scene.Update();
+        editor->GetSceneResources().Update(scene);
 
-        editor->GetScene().GetArenaAllocator().Bind(drawFrame);
+        editor->GetSceneResources().GetArenaAllocator().Bind(drawFrame);
         surface->Render(applicationFrame, drawFrame, *editor);
 
         commandBuffer.End();

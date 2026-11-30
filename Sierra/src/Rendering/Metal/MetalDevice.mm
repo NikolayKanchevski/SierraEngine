@@ -53,6 +53,10 @@ namespace Sierra
         semaphore = [device newSharedEvent];
         SR_THROW_IF(semaphore == nil, UnknownDeviceError(SR_FORMAT("Could not create device [{0}], as creation of shared signal semaphore failed", GetName())));
 
+        encoderFence = [device newFence];
+        SR_THROW_IF(encoderFence == nil, UnknownDeviceError(SR_FORMAT("Could not create device [{0}], as creation of encoder fence failed", GetName())));
+        SetResourceName(encoderFence, SR_FORMAT("Encoder fence of device [{0}]", GetName()));
+
         // Every resource accessible from shaders is written to this single argument buffer, which encoders bind themselves
         resourceTable = std::make_unique<MetalResourceTable>(*this);
     }
@@ -166,17 +170,17 @@ namespace Sierra
         /* === Reference: https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf === */
         return
         {
-            .maxUniformBufferSize = std::numeric_limits<size>::max(),
-            .maxStorageBufferSize = std::numeric_limits<size>::max(),
+            .maxUniformBufferMemorySize = std::numeric_limits<size>::max(),
+            .uniformBufferCapacity = RESOURCE_TABLE_UNIFORM_BUFFER_CAPACITY,
+            .maxStorageBufferMemorySize = std::numeric_limits<size>::max(),
+            .storageBufferCapacity = RESOURCE_TABLE_STORAGE_BUFFER_CAPACITY,
             .maxLineImageDimensions = [device supportsFamily: MTLGPUFamilyApple3]   ? 16384U : 8192U,
             .maxPlaneImageDimensions = [device supportsFamily: MTLGPUFamilyApple3]  ? 16384U : 8192U,
             .maxVolumeImageDimensions = [device supportsFamily: MTLGPUFamilyApple3] ? 16384U : 8192U,
             .maxCubeImageDimensions = [device supportsFamily: MTLGPUFamilyApple3]   ? 16384U : 8192U,
-            .resourceTableUniformBufferCapacity = RESOURCE_TABLE_UNIFORM_BUFFER_CAPACITY,
-            .resourceTableStorageBufferCapacity = RESOURCE_TABLE_STORAGE_BUFFER_CAPACITY,
-            .resourceTableSampledImageCapacity = RESOURCE_TABLE_SAMPLED_IMAGE_CAPACITY,
-            .resourceTableStorageImageCapacity = RESOURCE_TABLE_STORAGE_IMAGE_CAPACITY,
-            .resourceTableSamplerCapacity = RESOURCE_TABLE_SAMPLER_CAPACITY,
+            .sampledImageCapacity = RESOURCE_TABLE_SAMPLED_IMAGE_CAPACITY,
+            .storageImageCapacity = RESOURCE_TABLE_STORAGE_IMAGE_CAPACITY,
+            .samplerCapacity = RESOURCE_TABLE_SAMPLER_CAPACITY,
             .maxFramebufferWidth = [device supportsFamily: MTLGPUFamilyApple3] ? 16384U : 8192U,
             .maxFramebufferHeight = [device supportsFamily: MTLGPUFamilyApple3] ? 16384U : 8192U,
             .maxWorkGroupSize = { [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U, [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U, [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U },
@@ -297,6 +301,7 @@ namespace Sierra
         // NOTE: Every resource of the device has been destroyed by now, and the table must go before the device itself
         resourceTable = nullptr;
 
+        [encoderFence release];
         [semaphore release];
         [commandQueue release];
         [device release];

@@ -6,6 +6,7 @@
 
 #include "RenderingResource.h"
 #include "ResourceID.h"
+#include "../Utilities/Dimensions.h"
 
 namespace Sierra
 {
@@ -132,7 +133,7 @@ namespace Sierra
     enum class ImageMemoryLocation : bool
     {
         RAM,
-        GPU
+        VRAM
     };
 
     enum class ImageUsage : uint16
@@ -173,12 +174,18 @@ namespace Sierra
         Alpha
     };
 
+    struct ImageSwizzling
+    {
+        ImageChannelSwizzling r = ImageChannelSwizzling::Identity;
+        ImageChannelSwizzling g = ImageChannelSwizzling::Identity;
+        ImageChannelSwizzling b = ImageChannelSwizzling::Identity;
+        ImageChannelSwizzling a = ImageChannelSwizzling::Identity;
+    };
+
     struct ImageCreateInfo
     {
         std::string_view name = "Image";
-        uint32 width = 0;
-        uint32 height = 1;
-        uint32 depth = 1;
+        Dimensions3D dimensions = { };
 
         ImageType type = ImageType::Plane;
         ImageFormat format = ImageFormat::Undefined;
@@ -186,10 +193,10 @@ namespace Sierra
         uint32 levelCount = 1;
         uint32 layerCount = 1;
         ImageUsage usage = ImageUsage::Undefined;
-        ImageChannelSwizzling swizzling[4] = { ImageChannelSwizzling::Identity, ImageChannelSwizzling::Identity, ImageChannelSwizzling::Identity, ImageChannelSwizzling::Identity };
+        ImageSwizzling swizzling = { };
 
         ImageSampling sampling = ImageSampling::x1;
-        ImageMemoryLocation memoryLocation = ImageMemoryLocation::GPU;
+        ImageMemoryLocation memoryLocation = ImageMemoryLocation::VRAM;
     };
 
     struct SampledImageID  final : ResourceID { };
@@ -199,9 +206,11 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual uint32 GetWidth() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetHeight() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetDepth() const noexcept = 0;
+        [[nodiscard]] virtual Dimensions3D GetDimensions() const noexcept = 0;
+
+        [[nodiscard]] uint32 GetWidth() const noexcept;
+        [[nodiscard]] uint32 GetHeight() const noexcept;
+        [[nodiscard]] uint32 GetDepth() const noexcept;
 
         [[nodiscard]] virtual ImageFormat GetFormat() const noexcept = 0;
         [[nodiscard]] uint64 GetMemorySize() const noexcept;

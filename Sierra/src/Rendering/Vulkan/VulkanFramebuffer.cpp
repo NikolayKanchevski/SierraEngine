@@ -14,10 +14,10 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanFramebuffer::VulkanFramebuffer(const VulkanDevice& givenDevice, const FramebufferCreateInfo& createInfo)
-        : Framebuffer(createInfo), name(createInfo.name), device(&givenDevice), width(createInfo.width), height(createInfo.height)
+        : VulkanResource(createInfo.name), Framebuffer(createInfo), device(&givenDevice), dimensions(createInfo.dimensions)
     {
-        SR_THROW_IF(createInfo.width > device->GetLimits().maxFramebufferWidth, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified width is exceeds device [{1}]'s max framebuffer width - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.width, 1U, device->GetLimits().maxFramebufferWidth));
-        SR_THROW_IF(createInfo.height > device->GetLimits().maxFramebufferHeight, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified height is exceeds device [{1}]'s max framebuffer height - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.height, 1U, device->GetLimits().maxFramebufferHeight));
+        SR_THROW_IF(createInfo.dimensions.width > device->GetLimits().maxFramebufferWidth, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified width is exceeds device [{1}]'s max framebuffer width - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.dimensions.width, 1U, device->GetLimits().maxFramebufferWidth));
+        SR_THROW_IF(createInfo.dimensions.height > device->GetLimits().maxFramebufferHeight, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified height is exceeds device [{1}]'s max framebuffer height - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.dimensions.height, 1U, device->GetLimits().maxFramebufferHeight));
 
         SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create framebuffer [{0}] using render pass [{1}] as template, as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanTemplateRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
@@ -79,8 +79,8 @@ namespace Sierra
             .renderPass = vulkanTemplateRenderPass.GetVulkanRenderPass(),
             .attachmentCount = static_cast<uint32>(attachments.size()),
             .pAttachments = attachments.data(),
-            .width = createInfo.width,
-            .height = createInfo.height,
+            .width = createInfo.dimensions.width,
+            .height = createInfo.dimensions.height,
             .layers = 1
         };
 

@@ -97,8 +97,7 @@ namespace SierraEngine
 
         TranscodedImage transcodedImage
         {
-            .width = horizontalBlockCount * blockSize,
-            .height = verticalBlockCount * blockSize,
+            .dimensions = { horizontalBlockCount * blockSize, verticalBlockCount * blockSize },
             .levelCount = levelCount,
             .layerCount = layerCount,
             .buffer = trasncodedBuffer.Release()

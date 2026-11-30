@@ -37,7 +37,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanRenderPass::VulkanRenderPass(const VulkanDevice& givenDevice, const RenderPassCreateInfo& createInfo)
-        : RenderPass(createInfo), name(createInfo.name), device(&givenDevice), subpassCount(createInfo.subpassDescriptions.size())
+        : VulkanResource(createInfo.name), RenderPass(createInfo), device(&givenDevice), subpassCount(createInfo.subpassDescriptions.size())
     {
         // Set attachment descriptions
         std::vector<VkAttachmentDescription> attachmentDescriptions(createInfo.attachments.size());

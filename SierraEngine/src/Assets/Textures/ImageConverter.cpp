@@ -24,12 +24,12 @@ namespace SierraEngine
         const uint8 originalChannelCount = Sierra::ImageFormatToChannelCount(convertInfo.image.format);
         const uint8 channelCount = ImageFormatToChannelCount(convertInfo.format);
 
-        LoadedImage convertedImage = LoadedImage({ .width = convertInfo.image.width, .height = convertInfo.image.height, .format = convertInfo.format });
-        convertedImage.buffer.resize(convertedImage.width * convertedImage.height * Sierra::ImageFormatToBlockMemorySize(convertedImage.format));
+        LoadedImage convertedImage = LoadedImage({ .dimensions = convertInfo.image.dimensions, .format = convertInfo.format });
+        convertedImage.buffer.resize(convertedImage.dimensions.width * convertedImage.dimensions.height * Sierra::ImageFormatToBlockMemorySize(convertedImage.format));
 
-        for (size x = 0; x < convertInfo.image.width; x++)
+        for (size x = 0; x < convertInfo.image.dimensions.width; x++)
         {
-            for (size y = 0; y < convertInfo.image.height; y++)
+            for (size y = 0; y < convertInfo.image.dimensions.height; y++)
             {
                 Color64 color = ImageAccessor::ReadPixel(convertInfo.image, { x, y });
                 color.w += (channelCount >= 4 && channelCount > originalChannelCount) * (1.0f - color.w);

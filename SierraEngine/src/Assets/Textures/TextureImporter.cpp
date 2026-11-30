@@ -19,14 +19,14 @@ namespace SierraEngine
 
             /* === Reference: https://gaim.umbc.edu/2010/05/27/mip-size/ === */
             const uint8 pixelMemorySize = Sierra::ImageFormatToBlockMemorySize(header.format);
-            const size approximatedMemorySize = (4 * (header.width * header.height * pixelMemorySize) - ((header.width >> (header.levelCount - 1)) * (header.height >> (header.levelCount - 1)) * pixelMemorySize)) / 3;
+            const size approximatedMemorySize = (4 * (header.dimensions.width * header.dimensions.height * pixelMemorySize) - ((header.dimensions.width >> (header.levelCount - 1)) * (header.dimensions.height >> (header.levelCount - 1)) * pixelMemorySize)) / 3;
             Sierra::WriteStream blob(approximatedMemorySize);
 
             const ImageConverter converter = { };
             for (size level = 0; level < header.levelCount; level++)
             {
-                const uint32 width = glm::max(1U, header.width >> level);
-                const uint32 height = glm::max(1U, header.height >> level);
+                const uint32 width = glm::max(1U, header.dimensions.width >> level);
+                const uint32 height = glm::max(1U, header.dimensions.height >> level);
 
                 const size layerMemorySize = width * height * pixelMemorySize;
                 for (size layer = 0; layer < header.layerCount; layer++)
@@ -37,7 +37,7 @@ namespace SierraEngine
                     if (const Sierra::StreamResult result = stream.Read(layerBuffer); result != Sierra::StreamResult::Success)
                         return result;
 
-                    const LoadedImage image = LoadedImage({ .width = width, .height = height, .format = header.format, .buffer = layerBuffer });
+                    const LoadedImage image = LoadedImage({ .dimensions = { width, height }, .format = header.format, .buffer = layerBuffer });
                     const LoadedImage convertedImage = converter.Convert({ .image = image, .format = format });
 
                     if (const Sierra::StreamResult result = blob.Write(convertedImage.buffer); result != Sierra::StreamResult::Success)

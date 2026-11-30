@@ -24,17 +24,20 @@ namespace Sierra
 
     struct DeviceLimits
     {
-        uint64 maxUniformBufferSize = 0;
-        uint64 maxStorageBufferSize = 0;
+        uint64 maxUniformBufferMemorySize = 0;
+        uint32 uniformBufferCapacity = 0;
+
+        uint64 maxStorageBufferMemorySize = 0;
+        uint32 storageBufferCapacity = 0;
+
         uint32 maxLineImageDimensions = 0;
         uint32 maxPlaneImageDimensions = 0;
         uint32 maxVolumeImageDimensions = 0;
         uint32 maxCubeImageDimensions = 0;
-        uint32 resourceTableUniformBufferCapacity = 0;
-        uint32 resourceTableStorageBufferCapacity = 0;
-        uint32 resourceTableSampledImageCapacity = 0;
-        uint32 resourceTableStorageImageCapacity = 0;
-        uint32 resourceTableSamplerCapacity = 0;
+        uint32 sampledImageCapacity = 0;
+        uint32 storageImageCapacity = 0;
+        uint32 samplerCapacity = 0;
+
         uint32 maxFramebufferWidth = 0;
         uint32 maxFramebufferHeight = 0;
         Vector3UInt maxWorkGroupSize = { 0, 0, 0 };
@@ -51,6 +54,16 @@ namespace Sierra
     {
         std::string_view name = "Device";
         DeviceRequirements requirements = { };
+    };
+
+    enum class DeviceResult : uint8
+    {
+        Unknown,
+        Success,
+        InsufficientRAM,
+        InsufficientVRAM,
+        UnsupportedFeature,
+        UnsupportedFormat
     };
 
     class SIERRA_API Device : public virtual RenderingResource

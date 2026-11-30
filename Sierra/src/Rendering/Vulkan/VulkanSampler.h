@@ -26,9 +26,7 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         VulkanSampler(const VulkanDevice& device, const SamplerCreateInfo& createInfo);
 
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
+        /* --- GETTER METHODS --- */        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
 
         [[nodiscard]] VkSampler GetVulkanSampler() const noexcept { return sampler; }
 
@@ -44,7 +42,6 @@ namespace Sierra
         ~VulkanSampler() noexcept override;
 
     private:
-        std::string name = { };
         const VulkanDevice* device = nullptr;
 
         VkSampler sampler = VK_NULL_HANDLE;

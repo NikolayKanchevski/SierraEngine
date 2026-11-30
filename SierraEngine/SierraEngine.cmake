@@ -63,6 +63,9 @@ set_target_properties(SierraEngine PROPERTIES
     COMPILE_WARNING_AS_ERROR ON
 )
 
+# Disable run-time type information
+target_compile_options(SierraEngine PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)
+
 function(SierraEngineBuildApplication SOURCE_FILES)
     # Create executable
     SierraBuildApplication(${SOURCE_FILES})
