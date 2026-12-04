@@ -76,7 +76,12 @@ set_target_properties(Sierra PROPERTIES
 )
 
 # Disable run-time type information
-target_compile_options(Sierra PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)
+target_compile_options(Sierra PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:
+        $<$<CXX_COMPILER_ID:MSVC>:/GR->
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fno-rtti>
+    >
+)
 
 # Set compiler options
 if(SIERRA_ENABLE_OPTIMIZATIONS)

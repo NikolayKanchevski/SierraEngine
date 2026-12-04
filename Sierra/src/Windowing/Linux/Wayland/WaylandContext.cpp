@@ -9,10 +9,14 @@
 #include <cstring>
 #include <poll.h>
 #include <unistd.h>
+#include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/timerfd.h>
 
 #include "WaylandWindow.h"
+#include "WaylandApplicationInfo.h"
+
+#include <QImage>
 
 
 namespace Sierra
@@ -38,6 +42,9 @@ namespace Sierra
 
         constexpr int DEFAULT_CURSOR_SIZE = 24;
         constexpr uint32 LIBDECOR_INIT_ATTEMPTS = 8;
+
+        // Sizes application icon is provided in, along with those compositor prefers
+        constexpr std::array<int32, 8> DEFAULT_ICON_SIZES = { 16, 22, 24, 32, 48, 64, 128, 256 };
 
         template<typename T>
         [[nodiscard]] T* BindGlobal(wl_registry* registry, const uint32 name, const wl_interface& interface, const uint32 version) noexcept
@@ -448,6 +455,23 @@ namespace Sierra
             .done = libdecorReadyHandleDone
         };
 
+        static void toplevelIconManagerHandleIconSize(void* userData, xdg_toplevel_icon_manager_v1*, const int32_t size)
+        {
+            WaylandContext& context = *static_cast<WaylandContext*>(userData);
+            if (size > 0) context.preferredIconSizes.emplace_back(size);
+        }
+
+        static void toplevelIconManagerHandleDone(void*, xdg_toplevel_icon_manager_v1*)
+        {
+
+        }
+
+        constexpr static xdg_toplevel_icon_manager_v1_listener TOPLEVEL_ICON_MANAGER_LISTENER
+        {
+            .icon_size = toplevelIconManagerHandleIconSize,
+            .done = toplevelIconManagerHandleDone
+        };
+
         /* --- REGISTRY --- */
 
         static void registryHandleGlobal(void* userData, wl_registry* registry, const uint32_t name, const char* interface, const uint32_t version)
@@ -501,6 +525,14 @@ namespace Sierra
             else if (interfaceName == xdg_activation_v1_interface.name)
             {
                 if (context.activationManager == nullptr) context.activationManager = BindGlobal<xdg_activation_v1>(registry, name, xdg_activation_v1_interface, 1);
+            }
+            else if (interfaceName == xdg_toplevel_icon_manager_v1_interface.name)
+            {
+                if (context.toplevelIconManager == nullptr)
+                {
+                    context.toplevelIconManager = BindGlobal<xdg_toplevel_icon_manager_v1>(registry, name, xdg_toplevel_icon_manager_v1_interface, 1);
+                    xdg_toplevel_icon_manager_v1_add_listener(context.toplevelIconManager, &TOPLEVEL_ICON_MANAGER_LISTENER, &context);
+                }
             }
             else if (interfaceName == wp_viewporter_interface.name)
             {
@@ -613,6 +645,9 @@ namespace Sierra
             cursorThemeHiDPI = wl_cursor_theme_load(cursorThemeName, cursorSize * 2, shm);
             cursorSurface = wl_compositor_create_surface(compositor);
         }
+
+        // Upload icon windows are to be given (compositor otherwise takes it from the desktop file, whose name matches the application ID)
+        if (toplevelIconManager != nullptr && shm != nullptr) CreateIconBuffers();
     }
 
     /* --- POLLING METHODS --- */
@@ -712,11 +747,31 @@ namespace Sierra
         wl_surface_commit(cursorSurface);
     }
 
+    void WaylandContext::SetToplevelIcon(xdg_toplevel* toplevel) const noexcept
+    {
+        if (toplevelIconManager == nullptr || iconBuffers.empty() || toplevel == nullptr) return;
+
+        // Toplevel keeps its own copy of the icon, so it is only needed until assigned
+        xdg_toplevel_icon_v1* const icon = xdg_toplevel_icon_manager_v1_create_icon(toplevelIconManager);
+        for (wl_buffer* const buffer : iconBuffers)
+        {
+            xdg_toplevel_icon_v1_add_buffer(icon, buffer, 1);
+        }
+
+        xdg_toplevel_icon_manager_v1_set_icon(toplevelIconManager, toplevel, icon);
+        xdg_toplevel_icon_v1_destroy(icon);
+    }
+
     /* --- GETTER METHODS --- */
 
     const char* const* WaylandContext::GetTag() const noexcept
     {
         return &TAG;
+    }
+
+    const char* WaylandContext::GetApplicationID() const noexcept
+    {
+        return APPLICATION_ID;
     }
 
     /* --- DESTRUCTOR --- */
@@ -735,6 +790,9 @@ namespace Sierra
         if (cursorSurface != nullptr)           wl_surface_destroy(cursorSurface);
         if (cursorThemeHiDPI != nullptr)        wl_cursor_theme_destroy(cursorThemeHiDPI);
         if (cursorTheme != nullptr)             wl_cursor_theme_destroy(cursorTheme);
+
+        for (wl_buffer* const buffer : iconBuffers) wl_buffer_destroy(buffer);
+        if (toplevelIconManager != nullptr)     xdg_toplevel_icon_manager_v1_destroy(toplevelIconManager);
 
         if (pointer != nullptr)
         {
@@ -860,6 +918,67 @@ namespace Sierra
                 }
             }
         }
+    }
+
+    void WaylandContext::CreateIconBuffers()
+    {
+        // Decode embedded icon
+        QImage image;
+        if (!image.loadFromData(APPLICATION_ICON_PNG, sizeof(APPLICATION_ICON_PNG), "PNG"))
+        {
+            SR_WARNING("Wayland: Could not decode application icon, so windows are going to be given the icon of their desktop file");
+            return;
+        }
+
+        // Collect sizes to provide icon in
+        std::vector<int32> iconSizes(DEFAULT_ICON_SIZES.begin(), DEFAULT_ICON_SIZES.end());
+        iconSizes.insert(iconSizes.end(), preferredIconSizes.begin(), preferredIconSizes.end());
+        std::ranges::sort(iconSizes);
+        iconSizes.erase(std::ranges::unique(iconSizes).begin(), iconSizes.end());
+
+        size_t memorySize = 0;
+        for (const int32 iconSize : iconSizes) memorySize += static_cast<size_t>(iconSize) * static_cast<size_t>(iconSize) * 4;
+
+        // Create shared memory
+        #if defined(HAVE_MEMFD_CREATE)
+            const int file = memfd_create("SierraApplicationIcon", MFD_CLOEXEC);
+        #else
+            const std::string sharedMemoryName = SR_FORMAT("/SierraApplicationIcon-{0}", getpid());
+            const int file = shm_open(sharedMemoryName.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+            if (file != -1) shm_unlink(sharedMemoryName.c_str());
+        #endif
+
+        void* memory = MAP_FAILED;
+        if (file != -1 && ftruncate(file, static_cast<off_t>(memorySize)) == 0) memory = mmap(nullptr, memorySize, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+        if (memory == MAP_FAILED)
+        {
+            SR_WARNING("Wayland: Could not allocate memory for application icon, so windows are going to be given the icon of their desktop file - {0}", std::strerror(errno));
+            if (file != -1) close(file);
+            return;
+        }
+
+        // Scale icon to every size, and center it within its buffer (memory starts out transparent)
+        wl_shm_pool* const pool = wl_shm_create_pool(shm, file, static_cast<int32>(memorySize));
+        size_t offset = 0;
+        for (const int32 iconSize : iconSizes)
+        {
+            const QImage scaledImage = image.scaled(iconSize, iconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+            const int32 stride = iconSize * 4;
+
+            uint8* const pixels = static_cast<uint8*>(memory) + offset + static_cast<size_t>((iconSize - scaledImage.height()) / 2 * stride + (iconSize - scaledImage.width()) / 2 * 4);
+            for (int32 row = 0; row < scaledImage.height(); row++)
+            {
+                std::memcpy(pixels + static_cast<size_t>(row * stride), scaledImage.constScanLine(row), static_cast<size_t>(scaledImage.width()) * 4);
+            }
+
+            iconBuffers.emplace_back(wl_shm_pool_create_buffer(pool, static_cast<int32>(offset), iconSize, iconSize, stride, WL_SHM_FORMAT_ARGB8888));
+            offset += static_cast<size_t>(stride) * static_cast<size_t>(iconSize);
+        }
+
+        // Buffers keep memory alive on their own
+        wl_shm_pool_destroy(pool);
+        munmap(memory, memorySize);
+        close(file);
     }
 
     void WaylandContext::StopKeyRepeat() const noexcept

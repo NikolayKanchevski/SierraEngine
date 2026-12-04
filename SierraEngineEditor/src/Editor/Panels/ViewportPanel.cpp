@@ -47,23 +47,7 @@ namespace SierraEngine
             {
                 if (ImGui::BeginMenu("View"))
                 {
-                    constexpr std::array<std::pair<RenderDebugView, std::string_view>, 5> DEBUG_VIEWS
-                    {{
-                        { RenderDebugView::None, "Final" },
-                        { RenderDebugView::Albedo, "Albedo" },
-                        { RenderDebugView::Normal, "Normal" },
-                        { RenderDebugView::Depth, "Depth" },
-                        { RenderDebugView::Position, "Position" }
-                    }};
-
-                    for (const auto& [debugView, name] : DEBUG_VIEWS)
-                    {
-                        if (ImGui::MenuItem(name.data(), nullptr, viewport.GetDebugView() == debugView)) viewport.SetDebugView(debugView);
-                    }
-
-                    ImGui::Separator();
                     if (ImGui::MenuItem("Fullscreen", "F11", fullscreen)) fullscreen = !fullscreen;
-
                     ImGui::EndMenu();
                 }
                 ImGui::EndMenuBar();
@@ -87,7 +71,7 @@ namespace SierraEngine
                 viewport.Hide();
                 ReleaseCursor(applicationFrame);
             }
-            else if (viewport.Resize(drawFrame, width, height))
+            else if (viewport.Resize(drawFrame, { width, height }))
             {
                 ImGui::Image(ImTextureRef(viewport.GetImageID().GetValue()), { static_cast<float32>(width), static_cast<float32>(height) });
 

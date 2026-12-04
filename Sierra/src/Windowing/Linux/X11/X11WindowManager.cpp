@@ -27,7 +27,9 @@ namespace Sierra
     {
         // NOTE: Windows are managed by the window manager (no override redirect), which is what provides decorations, focus handling, and the ability to move, resize, maximize and minimize them
         XSetWindowAttributes setAttributes = { 0 };
-        setAttributes.background_pixel = WhitePixel(x11Context.GetDisplay(), x11Context.GetScreen());
+
+        // Window has no background for the server to paint, so it only shows once something is presented to it, the same way as on Wayland
+        setAttributes.background_pixmap = None;
         setAttributes.event_mask = StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | ExposureMask | FocusChangeMask | VisibilityChangeMask | EnterWindowMask | LeaveWindowMask | PropertyChangeMask;
 
         // Window is created with its physical size, which is its logical size scaled by the scale of the desktop
@@ -37,7 +39,7 @@ namespace Sierra
         const XID window = XCreateWindow(
             x11Context.GetDisplay(), x11Context.GetRootWindow(), 0, 0,
             physicalSize.x, physicalSize.y, 0, DefaultDepth(x11Context.GetDisplay(), x11Context.GetScreen()),
-            InputOutput, DefaultVisual(x11Context.GetDisplay(), x11Context.GetScreen()), CWBackPixel | CWBorderPixel | CWEventMask, &setAttributes
+            InputOutput, DefaultVisual(x11Context.GetDisplay(), x11Context.GetScreen()), CWBackPixmap | CWBorderPixel | CWEventMask, &setAttributes
         );
 
         // Set window manager protocols

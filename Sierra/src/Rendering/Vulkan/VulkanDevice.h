@@ -145,7 +145,9 @@ namespace Sierra
         std::vector<std::unique_ptr<QueueTimeline>> queueTimelines = { };
         [[nodiscard]] QueueTimeline& GetQueueTimeline(uint32 family) const;
 
-        std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / 4 + 1> pipelineLayouts = { };
+
+        constexpr static uint32 PUSH_CONSTANT_ALIGNMENT = 16;
+        std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };
 
         std::unique_ptr<VulkanResourceTable> resourceTable = nullptr;
 

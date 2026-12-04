@@ -7,10 +7,18 @@
 namespace SierraEngine
 {
 
+    struct ShaderDefinition
+    {
+        std::string_view name = { };
+        std::string_view value = { "1" };
+    };
+
     struct ShaderCompileInfo
     {
         Sierra::FileStream& fileStream;
         const Sierra::FileManager& fileManager;
+
+        std::span<const ShaderDefinition> definitions = { };
     };
 
     struct ShaderEntryPoint

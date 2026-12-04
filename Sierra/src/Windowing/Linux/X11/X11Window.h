@@ -110,6 +110,7 @@ namespace Sierra
         Vector2UInt unmaximizedSize = { 0, 0 };
 
         bool closed = false;
+        bool mapPending = true;
         bool mapped = false;
         bool focused = false;
         bool minimized = false;

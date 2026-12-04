@@ -231,7 +231,7 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
-    template<ResourceIDType ID>
+    template<HandleType ID>
     ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const uint32 capacity, const uint32 binding, const VkDescriptorType descriptorType, const VkDescriptorImageInfo* const imageInfo, const VkDescriptorBufferInfo* const bufferInfo)
     {
         const std::lock_guard lock(mutex);
@@ -262,7 +262,7 @@ namespace Sierra
         return resourceID;
     }
 
-    template<ResourceIDType ID>
+    template<HandleType ID>
     void VulkanResourceTable::Remove(HandleManager<ID>& IDs, const ID resourceID) noexcept
     {
         if (!resourceID.HasValue()) return;

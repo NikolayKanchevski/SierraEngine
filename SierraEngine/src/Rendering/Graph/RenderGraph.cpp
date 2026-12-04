@@ -1,0 +1,369 @@
+//
+// Created by Nikolay Kanchevski on 12.2.26.
+//
+
+#include "RenderGraph.h"
+
+namespace SierraEngine
+{
+
+    namespace
+    {
+        [[nodiscard]] bool Contains(const std::span<const uint32> values, const uint32 value) noexcept
+        {
+            return std::ranges::find(values, value) != values.end();
+        }
+
+        [[nodiscard]] Sierra::Dimensions2D ScaleDimensions(const Sierra::Dimensions2D dimensions, const float32 scale) noexcept
+        {
+            return
+            {
+                .width = std::max(static_cast<uint32>(static_cast<float32>(dimensions.width) * scale), 1U),
+                .height = std::max(static_cast<uint32>(static_cast<float32>(dimensions.height) * scale), 1U)
+            };
+        }
+    }
+
+    /* --- CONSTRUCTORS --- */
+
+    RenderGraph::RenderGraph(const RenderGraphCreateInfo& createInfo)
+        : name(createInfo.name), output(createInfo.layout.GetOutput())
+    {
+        const RenderGraphLayout& layout = createInfo.layout;
+
+        APP_THROW_IF(name.empty(), Sierra::InvalidValueError("Cannot create render graph, as specified name must not be empty"));
+        APP_THROW_IF(layout.passes.empty(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as it has no passes", name)));
+        APP_THROW_IF(!output.HasValue(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image has not been set", name)));
+
+        // Merge consecutive passes, which then become subpasses of a shared render pass
+        const std::vector<std::vector<uint32>> passGroups = GroupPasses(layout);
+
+        // Find out how every image is used, and which render passes use it
+        std::vector<Sierra::ImageUsage> imageUsages(layout.images.size(), Sierra::ImageUsage::Undefined);
+        std::vector<uint32> firstRenderPasses(layout.images.size(), std::numeric_limits<uint32>::max());
+        std::vector<uint32> lastRenderPasses(layout.images.size(), 0);
+        std::vector<uint32> passCounts(layout.images.size(), 0);
+        for (uint32 i = 0; i < passGroups.size(); i++)
+        {
+            for (const uint32 passIndex : passGroups[i])
+            {
+                const RenderGraphLayout::PassDeclaration& pass = layout.passes[passIndex];
+
+                std::vector<uint32> passImages = GetPassAttachments(pass);
+                passImages.insert(passImages.end(), pass.samples.begin(), pass.samples.end());
+                for (const uint32 image : passImages)
+                {
+                    firstRenderPasses[image] = std::min(firstRenderPasses[image], i);
+                    lastRenderPasses[image] = std::max(lastRenderPasses[image], i);
+                    passCounts[image]++;
+                }
+
+                for (const uint32 input : pass.inputs)
+                    imageUsages[input] |= Sierra::ImageUsage::InputAttachment;
+
+                if (pass.depth.has_value()) imageUsages[*pass.depth] |= Sierra::ImageUsage::DepthAttachment;
+                for (const uint32 sample : pass.samples) imageUsages[sample] |= Sierra::ImageUsage::Sample;
+
+                for (const uint32 target : pass.outputs)
+                    imageUsages[target] |= Sierra::ImageUsage::ColorAttachment;
+            }
+        }
+        imageUsages[output.GetValue()] |= Sierra::ImageUsage::Sample;
+
+        // Metal encodes every subpass on its own, so its memoryless images cannot outlive a single pass
+        const bool transientImagesSpanSubpasses = createInfo.device.GetBackendType() != Sierra::RenderingBackendType::Metal; // TODO: Change once Metal transient attachments are figured out, so it is platform-independent
+
+        images.resize(layout.images.size());
+        for (size i = 0; i < images.size(); i++)
+        {
+            const RenderGraphLayout::ImageDeclaration& image = layout.images[i];
+            APP_THROW_IF(imageUsages[i] == Sierra::ImageUsage::Undefined, Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as none of its passes use image [{1}]", name, image.name)));
+
+            // Images, which are never sampled and never leave a single render pass, need no memory outside of it
+            const bool transient = !(imageUsages[i] & Sierra::ImageUsage::Sample) && firstRenderPasses[i] == lastRenderPasses[i] && (transientImagesSpanSubpasses || passCounts[i] == 1);
+            if (transient)
+            {
+                imageUsages[i] |= Sierra::ImageUsage::TransientAttachment;
+            }
+
+            // Replace preferred format with one the device supports for the image's usage
+            const std::optional<Sierra::ImageFormat> format = createInfo.device.GetSupportedImageFormat(image.format, imageUsages[i]);
+            APP_THROW_IF(!format.has_value(), Sierra::UnsupportedFeatureError(SR_FORMAT("Cannot create render graph [{0}], as device [{1}] does not support any format suitable for image [{2}]", name, createInfo.device.GetName(), image.name)));
+
+            images[i] = {
+                .name = image.name,
+                .format = *format,
+                .usage = imageUsages[i],
+                .scale = image.scale,
+                .clearColor = image.clearColor
+            };
+        }
+
+        // Compile every group of passes into a render pass
+        passes.resize(layout.passes.size());
+        std::vector<bool> writtenImages(images.size(), false);
+        for (const std::vector<uint32>& passGroup : passGroups)
+        {
+            CompileRenderPass(createInfo.device, layout, passGroup, lastRenderPasses, writtenImages);
+        }
+
+        APP_THROW_IF(!writtenImages[output.GetValue()], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as none of its passes write its output image [{1}]", name, images[output.GetValue()].name)));
+    }
+
+    /* --- POLLING METHODS --- */
+
+    RenderGraphTarget RenderGraph::CreateTarget(const Sierra::Device& device, const Sierra::Dimensions2D dimensions) const
+    {
+        RenderGraphTarget target = { };
+        target.imageUsages.resize(images.size(), Sierra::ImageCommandUsage::None);
+
+        // Create images, sized relative to the target
+        target.images.reserve(images.size());
+        for (const Image& image : images)
+        {
+            const Sierra::Dimensions2D imageDimensions = ScaleDimensions(dimensions, image.scale);
+            target.images.push_back(device.CreateImage({
+                .name = SR_FORMAT("{0} Image of {1}", image.name, name),
+                .dimensions = { imageDimensions.width, imageDimensions.height },
+                .format = image.format,
+                .usage = image.usage,
+                .memoryLocation = Sierra::ImageMemoryLocation::VRAM
+            }));
+        }
+
+        // Create a framebuffer for every render pass, with images in the order of its attachments
+        target.framebuffers.reserve(renderPasses.size());
+        for (const RenderPass& renderPass : renderPasses)
+        {
+            std::vector<Sierra::FramebufferAttachment> attachments;
+            attachments.reserve(renderPass.attachments.size());
+            for (const uint32 attachment : renderPass.attachments)
+            {
+                attachments.push_back({ .image = *target.images[attachment], .clearColor = images[attachment].clearColor });
+            }
+
+            target.framebuffers.push_back(device.CreateFramebuffer({
+                .name = SR_FORMAT("Framebuffer of {0}", renderPass.name),
+                .dimensions = ScaleDimensions(dimensions, renderPass.scale),
+                .templateRenderPass = *renderPass.renderPass,
+                .attachments = attachments
+            }));
+        }
+
+        return target;
+    }
+
+    void RenderGraph::Execute(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, const RenderGraphExecutionBlackboard& blackboard) const
+    {
+        APP_THROW_IF(target.images.size() != images.size() || target.framebuffers.size() != renderPasses.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot execute render graph [{0}], as specified target was not created from it", name)));
+
+        for (size i = 0; i < renderPasses.size(); i++)
+        {
+            const RenderPass& renderPass = renderPasses[i];
+
+            // Move images to the usage the render pass expects them in
+            for (const ImageUse& imageUse : renderPass.imageUses) SynchronizeImage(commandBuffer, target, imageUse.image, imageUse.usage);
+
+            // Record passes, each within its subpass
+            const Sierra::Framebuffer& framebuffer = *target.framebuffers[i];
+            commandBuffer.BeginRenderPass(*renderPass.renderPass, framebuffer);
+            for (size j = 0; j < renderPass.passes.size(); j++)
+            {
+                if (j != 0) commandBuffer.BeginNextSubpass();
+                passes[renderPass.passes[j]].RecordCallback({
+                    .commandBuffer = commandBuffer,
+                    .target = target,
+                    .blackboard = blackboard
+                });
+            }
+            commandBuffer.EndRenderPass();
+        }
+
+        // Leave output ready to be sampled
+        SynchronizeImage(commandBuffer, target, output.GetValue(), Sierra::ImageCommandUsage::GraphicsRead);
+    }
+
+    /* --- GETTER METHODS --- */
+
+    uint32 RenderGraph::GetSubpass(const RenderGraphPass pass) const
+    {
+        APP_THROW_IF(!pass.HasValue() || pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get subpass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
+        return passes[pass.GetValue()].subpassIndex;
+    }
+
+    const Sierra::RenderPass& RenderGraph::GetRenderPass(const RenderGraphPass pass) const
+    {
+        APP_THROW_IF(!pass.HasValue() || pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get render pass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
+        return *renderPasses[passes[pass.GetValue()].renderPassIndex].renderPass;
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    std::vector<uint32> RenderGraph::GetPassAttachments(const RenderGraphLayout::PassDeclaration& pass) const
+    {
+        // A depth image may be both depth-tested and read as an input, but is a single attachment
+        std::vector<uint32> attachments = pass.outputs;
+        if (pass.depth.has_value()) attachments.push_back(*pass.depth);
+        for (const uint32 input : pass.inputs)
+        {
+            if (!Contains(attachments, input)) attachments.push_back(input);
+        }
+
+        return attachments;
+    }
+
+    std::vector<std::vector<uint32>> RenderGraph::GroupPasses(const RenderGraphLayout& layout) const
+    {
+        std::vector<std::vector<uint32>> passGroups;
+        std::vector<uint32> groupAttachments;
+        std::vector<uint32> groupSamples;
+
+        for (uint32 i = 0; i < layout.passes.size(); i++)
+        {
+            const RenderGraphLayout::PassDeclaration& pass = layout.passes[i];
+            const std::vector<uint32> attachments = GetPassAttachments(pass);
+            APP_THROW_IF(attachments.empty(), Sierra::UnsupportedFeatureError(SR_FORMAT("Cannot create render graph [{0}], as pass [{1}] uses no attachments, and such passes are not supported yet", name, pass.name)));
+
+            // Check if all attachments of the pass share the same size and sampling, as framebuffers require
+            const RenderGraphLayout::ImageDeclaration& firstAttachment = layout.images[attachments.front()];
+            for (const uint32 attachment : attachments)
+            {
+                const RenderGraphLayout::ImageDeclaration& declaration = layout.images[attachment];
+                APP_THROW_IF(declaration.scale != firstAttachment.scale, Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as pass [{1}] uses images [{2}] and [{3}], whose scales differ", name, pass.name, firstAttachment.name, declaration.name)));
+            }
+
+            // Check if the pass can join the current render pass, which needs matching sizes and samplings, and no image both being its attachment and sampled within it
+            bool merge = !passGroups.empty();
+            if (merge)
+            {
+                const RenderGraphLayout::ImageDeclaration& groupAttachment = layout.images[groupAttachments.front()];
+                merge = groupAttachment.scale == firstAttachment.scale;
+                merge = merge && std::ranges::none_of(pass.samples, [&groupAttachments](const uint32 sample) -> bool { return Contains(groupAttachments, sample); });
+                merge = merge && std::ranges::none_of(attachments, [&groupSamples](const uint32 attachment) -> bool { return Contains(groupSamples, attachment); });
+            }
+
+            // Otherwise, start a new render pass
+            if (!merge)
+            {
+                passGroups.emplace_back();
+                groupAttachments.clear();
+                groupSamples.clear();
+            }
+
+            passGroups.back().push_back(i);
+            groupAttachments.insert(groupAttachments.end(), attachments.begin(), attachments.end());
+            groupSamples.insert(groupSamples.end(), pass.samples.begin(), pass.samples.end());
+        }
+
+        return passGroups;
+    }
+
+    void RenderGraph::CompileRenderPass(const Sierra::Device& device, const RenderGraphLayout& layout, const std::span<const uint32> passIndices, const std::span<const uint32> lastRenderPasses, std::vector<bool>& writtenImages)
+    {
+        const uint32 renderPassIndex = static_cast<uint32>(renderPasses.size());
+        RenderPass& renderPass = renderPasses.emplace_back();
+
+        std::vector<Sierra::RenderPassAttachment> attachmentDescriptions;
+        std::vector<bool> attachmentsWritten;
+
+        // Look up the attachment index of an image, adding it to the render pass on its first use
+        const auto GetAttachmentIndex = [&](const uint32 image, const bool written, const std::string& passName) -> uint32
+        {
+            if (const auto iterator = std::ranges::find(renderPass.attachments, image); iterator != renderPass.attachments.end())
+            {
+                const uint32 attachmentIndex = static_cast<uint32>(std::distance(renderPass.attachments.begin(), iterator));
+                attachmentsWritten[attachmentIndex] = attachmentsWritten[attachmentIndex] || written;
+                return attachmentIndex;
+            }
+
+            const Image& graphImage = images[image];
+            APP_THROW_IF(!written && !writtenImages[image], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as pass [{1}] reads image [{2}] before any pass writes it", name, passName, graphImage.name)));
+
+            // Load contents only if an earlier render pass wrote them, and store them only if a later one (or whoever samples the output) reads them
+            const bool loaded = writtenImages[image];
+            const bool stored = image == output.GetValue() || lastRenderPasses[image] > renderPassIndex;
+
+            renderPass.attachments.push_back(image);
+            attachmentsWritten.push_back(written);
+            attachmentDescriptions.push_back({
+                .format = graphImage.format,
+                .loadOperation = loaded ? Sierra::RenderPassAttachmentLoadOperation::Load : Sierra::RenderPassAttachmentLoadOperation::Clear,
+                .storeOperation = stored ? Sierra::RenderPassAttachmentStoreOperation::Store : Sierra::RenderPassAttachmentStoreOperation::Discard
+            });
+
+            return static_cast<uint32>(renderPass.attachments.size() - 1);
+        };
+
+        std::vector<std::vector<uint32>> renderTargets(passIndices.size());
+        std::vector<std::vector<uint32>> inputs(passIndices.size());
+        std::vector<Sierra::SubpassDescription> subpassDescriptions(passIndices.size());
+
+        for (uint32 i = 0; i < passIndices.size(); i++)
+        {
+            const RenderGraphLayout::PassDeclaration& pass = layout.passes[passIndices[i]];
+
+            // Reference images the subpass renders to, depth-tests, and reads
+            for (const uint32 renderTarget : pass.outputs) renderTargets[i].push_back(GetAttachmentIndex(renderTarget, true, pass.name));
+            if (pass.depth.has_value())
+            {
+                const uint32 depthAttachment = GetAttachmentIndex(*pass.depth, pass.writesDepth, pass.name);
+                if (pass.writesDepth) renderTargets[i].push_back(depthAttachment);
+                else subpassDescriptions[i].depthAttachment = depthAttachment;
+            }
+            for (const uint32 input : pass.inputs) inputs[i].push_back(GetAttachmentIndex(input, false, pass.name));
+
+            subpassDescriptions[i].inputs = inputs[i];
+            subpassDescriptions[i].outputs = renderTargets[i];
+
+            // Let later subpasses and render passes read what the subpass writes
+            for (const uint32 renderTarget : pass.outputs) writtenImages[renderTarget] = true;
+            if (pass.depth.has_value() && pass.writesDepth) writtenImages[*pass.depth] = true;
+
+            // Point the pass to its subpass
+            renderPass.name += renderPass.name.empty() ? pass.name : SR_FORMAT(" + {0}", pass.name);
+            renderPass.passes.push_back(passIndices[i]);
+            passes[passIndices[i]] = { .name = pass.name, .renderPassIndex = renderPassIndex, .subpassIndex = i, .RecordCallback = pass.RecordCallback };
+        }
+        renderPass.name = SR_FORMAT("Render Pass [{0}] of {1}", renderPass.name, name);
+        renderPass.scale = images[renderPass.attachments.front()].scale;
+
+        // Attachments are expected to be in, and are left in, the usage of their most demanding use within the render pass
+        for (uint32 i = 0; i < renderPass.attachments.size(); i++)
+        {
+            const bool depthAttachment = Sierra::IsImageFormatDepth(images[renderPass.attachments[i]].format);
+            Sierra::ImageCommandUsage usage = depthAttachment ? Sierra::ImageCommandUsage::DepthRead : Sierra::ImageCommandUsage::GraphicsRead;
+            if (attachmentsWritten[i]) usage = depthAttachment ? Sierra::ImageCommandUsage::DepthWrite : Sierra::ImageCommandUsage::ColorWrite;
+
+            renderPass.imageUses.push_back({ .image = renderPass.attachments[i], .usage = usage });
+        }
+
+        // Sampled images must be readable by shaders before the render pass begins
+        for (const uint32 passIndex : passIndices)
+        {
+            const RenderGraphLayout::PassDeclaration& pass = layout.passes[passIndex];
+            for (const uint32 sample : pass.samples)
+            {
+                APP_THROW_IF(!writtenImages[sample], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as pass [{1}] samples image [{2}] before any pass writes it", name, pass.name, images[sample].name)));
+                if (std::ranges::none_of(renderPass.imageUses, [sample](const ImageUse& imageUse) -> bool { return imageUse.image == sample; })) renderPass.imageUses.push_back({ .image = sample, .usage = Sierra::ImageCommandUsage::GraphicsRead });
+            }
+        }
+
+        // Create render pass
+        renderPass.renderPass = device.CreateRenderPass({
+            .name = renderPass.name,
+            .attachments = attachmentDescriptions,
+            .subpassDescriptions = subpassDescriptions
+        });
+    }
+
+    void RenderGraph::SynchronizeImage(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, const uint32 image, const Sierra::ImageCommandUsage usage)
+    {
+        // Skip barriers between equal usages, as render pass dependencies already cover them
+        Sierra::ImageCommandUsage& currentUsage = target.imageUsages[image];
+        if (currentUsage == usage) return;
+
+        commandBuffer.SynchronizeImageUsage(*target.images[image], { .previousUsage = currentUsage, .nextUsage = usage });
+        currentUsage = usage;
+    }
+
+}

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../../../SierraEngine/src/Rendering/Renderer.h"
+#include "Renderers/SceneRenderer.h"
 #include "EditorCamera.h"
 
 namespace SierraEngine
@@ -12,7 +12,7 @@ namespace SierraEngine
 
     struct ViewportCreateInfo
     {
-        const std::shared_ptr<Renderer>& renderer;
+        const std::shared_ptr<SceneRenderer>& renderer;
     };
 
     class Viewport final
@@ -22,18 +22,15 @@ namespace SierraEngine
         explicit Viewport(const ViewportCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Resize(const DrawFrame& drawFrame, uint32 width, uint32 height);
+        [[nodiscard]] bool Resize(const DrawFrame& drawFrame, Sierra::Dimensions2D dimensions);
+        void Render(const DrawFrame& drawFrame, RenderScene& renderScene);
 
-        void Render(const DrawFrame& drawFrame, const Scene& scene, SceneResources& sceneResources);
-
-        // Stops the viewport from being rendered until it is resized again, while keeping its render target, so that showing it at its previous size recreates nothing
         void Hide() noexcept;
 
         void DestroyRenderTarget(const DrawFrame& drawFrame);
 
         /* --- SETTER METHODS --- */
-        void SetRenderer(const DrawFrame& drawFrame, const std::shared_ptr<Renderer>& renderer);
-        void SetDebugView(RenderDebugView debugView) noexcept;
+        void SetRenderer(const DrawFrame& drawFrame, const std::shared_ptr<SceneRenderer>& renderer);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsHidden() const noexcept { return dimensions.width == 0 || dimensions.height == 0; }
@@ -42,9 +39,8 @@ namespace SierraEngine
         [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
         [[nodiscard]] Sierra::SampledImageID GetImageID() const noexcept;
 
-        [[nodiscard]] Renderer& GetRenderer() const noexcept { return *renderer; }
+        [[nodiscard]] SceneRenderer& GetRenderer() const noexcept { return *renderer; }
         [[nodiscard]] RenderTargetID GetRenderTarget() const noexcept { return renderTarget; }
-        [[nodiscard]] RenderDebugView GetDebugView() const noexcept { return debugView; }
 
         [[nodiscard]] EditorCamera& GetEditorCamera() noexcept { return editorCamera; }
         [[nodiscard]] const EditorCamera& GetEditorCamera() const noexcept { return editorCamera; }
@@ -62,8 +58,7 @@ namespace SierraEngine
 
     private:
         RenderTargetID renderTarget = { };
-        std::shared_ptr<Renderer> renderer = nullptr;
-        RenderDebugView debugView = RenderDebugView::None;
+        std::shared_ptr<SceneRenderer> renderer = nullptr;
 
         EditorCamera editorCamera = { };
         Sierra::Dimensions2D dimensions = { };

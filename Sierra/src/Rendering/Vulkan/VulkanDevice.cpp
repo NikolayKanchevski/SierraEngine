@@ -33,7 +33,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanDevice::VulkanDevice(const VulkanInstance& givenInstance, VkPhysicalDevice physicalDevice, const std::span<const char*> extensions, std::span<const VulkanQueueDescription> givenQueueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), Device(createInfo), instance(&givenInstance), physicalDevice(physicalDevice)
+        : Device(createInfo), VulkanResource(createInfo.name), instance(&givenInstance), physicalDevice(physicalDevice)
     {
         SR_THROW_IF(physicalDevice == VK_NULL_HANDLE, InvalidValueError(SR_FORMAT("Cannot create Vulkan device [{0}], as specified physical device must not be null", createInfo.name)));
 
@@ -209,7 +209,7 @@ namespace Sierra
             pipelineLayoutCreateInfo.pPushConstantRanges = &pushConstantRange;
             for (size i = 0; i < pipelineLayouts.size(); i++)
             {
-                pushConstantRange.size = i * 4;
+                pushConstantRange.size = i * PUSH_CONSTANT_ALIGNMENT;
                 pipelineLayoutCreateInfo.pushConstantRangeCount = i != 0;
                 pipelineLayoutCreateInfo.pPushConstantRanges = i != 0 ? &pushConstantRange : nullptr;
 
@@ -272,7 +272,7 @@ namespace Sierra
         return std::make_unique<VulkanQueue>(*this, createInfo);
     }
 
-    std::unique_ptr<Sierra::DestructionScheduler> VulkanDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const
+    std::unique_ptr<DestructionScheduler> VulkanDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const
     {
         return std::make_unique<VulkanDestructionScheduler>(*this, createInfo);
     }

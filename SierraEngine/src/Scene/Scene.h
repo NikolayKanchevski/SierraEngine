@@ -22,6 +22,9 @@ namespace SierraEngine
         template<ComponentType... Components>
         using ComponentCallback = std::function<bool(Components&...)>;
 
+        template<ComponentType... Components>
+        using EntityComponentCallback = std::function<bool(EntityID, Components&...)>;
+
         /* --- CONSTRUCTORS --- */
         Scene() = default;
         explicit Scene(const SceneCreateInfo& createInfo);
@@ -48,13 +51,25 @@ namespace SierraEngine
         template<ComponentType... Components>
         void ForEachComponent(const ComponentCallback<Components...>& Callback)
         {
-            ForEachInView(registry.view<Components...>(), Callback);
+            ForEachComponentInView(registry.view<Components...>(), Callback);
         }
 
         template<ComponentType... Components>
         void ForEachComponent(const ComponentCallback<const Components...>& Callback) const
         {
-            ForEachInView(registry.view<const Components...>(), Callback);
+            ForEachComponentInView(registry.view<const Components...>(), Callback);
+        }
+
+        template<ComponentType... Components>
+        void ForEachEntityComponent(const EntityComponentCallback<Components...>& Callback)
+        {
+            ForEachEntityComponentInView(registry.view<const Components...>(), Callback);
+        }
+
+        template<ComponentType... Components>
+        void ForEachEntityComponent(const EntityComponentCallback<const Components...>& Callback) const
+        {
+            ForEachEntityComponentInView(registry.view<const Components...>(), Callback);
         }
 
         /* --- SETTER METHODS --- */
@@ -114,12 +129,25 @@ namespace SierraEngine
         std::vector<EntityID> rootEntities = { };
 
         template<typename View, typename CallbackType>
-        static void ForEachInView(const View& view, const CallbackType& Callback)
+        static void ForEachComponentInView(const View& view, const CallbackType& Callback)
         {
             // Views pass each entity along with its components, which callbacks do not take
             for (const auto element : view.each())
             {
                 if (std::apply([&Callback](const entt::entity, auto&... components) -> bool { return Callback(components...); }, element))
+                {
+                    break;
+                }
+            }
+        }
+
+        template<typename View, typename CallbackType>
+        static void ForEachEntityComponentInView(const View& view, const CallbackType& Callback)
+        {
+            // Views pass each entity along with its components, which callbacks do not take
+            for (const auto element : view.each())
+            {
+                if (std::apply([&Callback](const entt::entity entityID, auto&... components) -> bool { return Callback(EntityID(static_cast<ENTT_ID_TYPE>(entityID)), components...); }, element))
                 {
                     break;
                 }

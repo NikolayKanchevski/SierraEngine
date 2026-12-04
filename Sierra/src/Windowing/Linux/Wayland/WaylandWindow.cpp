@@ -9,9 +9,6 @@ namespace Sierra
 
     namespace
     {
-        // Identifies which application the window belongs to (same as class hint of X11 windows)
-        constexpr const char* APPLICATION_ID = "SierraEngine";
-
         // Scales are reported as fractions with this denominator
         constexpr uint32 FRACTIONAL_SCALE_DENOMINATOR = 120;
 
@@ -485,8 +482,9 @@ namespace Sierra
 
         if (libdecorFrame != nullptr)
         {
-            libdecor_frame_set_app_id(libdecorFrame, APPLICATION_ID);
+            libdecor_frame_set_app_id(libdecorFrame, waylandContext.GetApplicationID());
             libdecor_frame_set_title(libdecorFrame, title.c_str());
+            waylandContext.SetToplevelIcon(libdecor_frame_get_xdg_toplevel(libdecorFrame));
 
             if (!resizable) libdecor_frame_unset_capabilities(libdecorFrame, LIBDECOR_ACTION_RESIZE);
             ApplySizeLimits();
@@ -502,8 +500,9 @@ namespace Sierra
             xdgToplevel = xdg_surface_get_toplevel(xdgSurface);
             xdg_toplevel_add_listener(xdgToplevel, &Callbacks::XDG_TOPLEVEL_LISTENER, this);
 
-            xdg_toplevel_set_app_id(xdgToplevel, APPLICATION_ID);
+            xdg_toplevel_set_app_id(xdgToplevel, waylandContext.GetApplicationID());
             xdg_toplevel_set_title(xdgToplevel, title.c_str());
+            waylandContext.SetToplevelIcon(xdgToplevel);
 
             // NOTE: Without libdecor, window can only be decorated by the compositor
             if (waylandContext.GetDecorationManager() != nullptr)
@@ -632,7 +631,7 @@ namespace Sierra
             if (const WaylandWindow* const focusedWindow = waylandContext.GetKeyboardFocus(); focusedWindow != nullptr) xdg_activation_token_v1_set_surface(activationToken, focusedWindow->GetSurface());
         }
 
-        xdg_activation_token_v1_set_app_id(activationToken, APPLICATION_ID);
+        xdg_activation_token_v1_set_app_id(activationToken, waylandContext.GetApplicationID());
         xdg_activation_token_v1_commit(activationToken);
     }
 

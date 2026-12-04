@@ -30,7 +30,7 @@ jobs:
 
       # Slang has many submodules of its own, of which only the ones its compiler library is built from are fetched (mimalloc being one only on Windows, where Slang uses it when built with MSVC)
       - name: Fetch Slang Dependencies
-        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/lua external/mimalloc
+        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/glslang external/spirv-tools external/lua external/mimalloc
 
       - name: Prepare Vulkan SDK
         uses: ./.github/actions/setup-vulkan-sdk

@@ -6,6 +6,8 @@
 
 #include "Handle.hpp"
 
+// TODO: Maybe rewowrk
+
 namespace Sierra
 {
 
@@ -13,7 +15,6 @@ namespace Sierra
     template<typename T>
     concept HandleType = std::is_same_v<T, Handle<typename T::ValueType>> || std::is_base_of_v<Handle<typename T::ValueType>, T>;
 
-    // NOTE: Template is not exported (with SIERRA_API), as it is fully defined here, and every module instantiates it itself (exported templates are only importable for arguments the library itself has instantiated them with)
     template<HandleType HandleType, typename Item = void>
     class HandleManager
     {
@@ -36,17 +37,17 @@ namespace Sierra
         }
 
         template<typename... Args>
-        [[nodiscard]] Item& AddItem(HandleType& handle, Args&&... args)
+        Item& AddItem(HandleType& outHandle, Args&&... args)
         {
             if (!freedHandles.empty())
             {
-                handle = freedHandles.back();
+                outHandle = freedHandles.back();
                 freedHandles.pop_back();
 
-                return items[handle.GetValue()].emplace(std::forward<Args>(args)...);
+                return items[outHandle.GetValue()].emplace(std::forward<Args>(args)...);
             }
 
-            handle = HandleType(static_cast<HandleType::ValueType>(items.size()));
+            outHandle = HandleType(static_cast<HandleType::ValueType>(items.size()));
             return items.emplace_back().emplace(std::forward<Args>(args)...);
         }
 

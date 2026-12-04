@@ -1,28 +1,43 @@
 //
 // Created by Nikolay Kanchevski on 29.11.26.
 //
-#include "SceneResources.h"
 
-#include "Scene.h"
-#include "Components/Camera.h"
-#include "Components/Transform.h"
-#include "Components/PointLight.h"
-#include "Components/MeshRenderer.h"
-#include "Components/WorldTransform.h"
-#include "Components/DirectionalLight.h"
+#include "RenderScene.h"
+
+#include "../../Scene/Scene.h"
+#include "../../Scene/Components/Camera.h"
+#include "../../Scene/Components/Transform.h"
+#include "../../Scene/Components/PointLight.h"
+#include "../../Scene/Components/MeshRenderer.h"
+#include "../../Scene/Components/WorldTransform.h"
+#include "../../Scene/Components/DirectionalLight.h"
 
 namespace SierraEngine
 {
 
     namespace
     {
-        struct alignas(16) ObjectData
+        struct alignas(16) ViewData
+        {
+            Matrix4x4 viewProjection = { };
+            Matrix4x4 inverseViewProjection = { };
+
+            uint32 width = 0;
+            uint32 height = 0;
+            float32 texelWidth = 0.0f;
+            float32 texelHeight = 0.0f;
+
+            Vector3 position = { };
+        };
+
+        struct alignas(16) MeshData
         {
             Matrix4x4 model = { };
 
             Vector3 albedoColor = { 1.0f, 1.0f, 1.0f };
-            float32 shininess = 0.0f;
+            uint32 ID = 0;
 
+            float32 shininess = 0.0f;
             float32 specularStrength = 0.0f;
         };
 
@@ -43,8 +58,8 @@ namespace SierraEngine
             float32 intensity = 1.0f;
         };
 
-        constexpr size MAX_OBJECT_COUNT = 1024;
         constexpr size MAX_VIEW_COUNT = 16;
+        constexpr size MAX_MESH_COUNT = 1024;
         constexpr size MAX_DIRECTIONAL_LIGHT_COUNT = 4;
         constexpr size MAX_POINT_LIGHT_COUNT = 16;
 
@@ -53,13 +68,13 @@ namespace SierraEngine
 
         struct alignas(16) UniformBufferData
         {
-            uint32 objectCount = 0;
             uint32 viewCount = 0;
+            uint32 meshCount = 0;
             uint32 directionalLightCount = 0;
             uint32 pointLightCount = 0;
 
-            std::array<ObjectData, MAX_OBJECT_COUNT> objects = { };
             std::array<ViewData, MAX_VIEW_COUNT> views = { };
+            std::array<MeshData, MAX_MESH_COUNT> meshes = { };
             std::array<DirectionalLightData, MAX_DIRECTIONAL_LIGHT_COUNT> directionalLights = { };
             std::array<PointLightData, MAX_POINT_LIGHT_COUNT> pointLights = { };
         };
@@ -67,7 +82,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    SceneResources::SceneResources(const SceneResourcesCreateInfo& createInfo)
+    RenderScene::RenderScene(const RenderSceneCreateInfo& createInfo)
         : arenaAllocator({ .device = createInfo.device })
     {
         APP_THROW_IF(createInfo.concurrentFrameCount == 0, Sierra::InvalidValueError("Cannot create scene resources, as specified concurrent frame count must be greater than [0]"));
@@ -86,7 +101,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    void SceneResources::Update(const Scene& scene)
+    void RenderScene::Update(const Scene& scene)
     {
         currentFrame = (currentFrame + 1) % static_cast<uint32>(uniformBuffers.size());
         Sierra::Buffer& uniformBuffer = *uniformBuffers[currentFrame];
@@ -94,36 +109,37 @@ namespace SierraEngine
         UniformBufferData& uniformBufferData = *uniformBuffer.GetMappedMemoryAs<UniformBufferData>();
         {
             // The buffer still holds what was written to it the last time it was used, so its counts start over
-            uniformBufferData.objectCount = 0;
             uniformBufferData.viewCount = 0;
+            uniformBufferData.meshCount = 0;
             uniformBufferData.directionalLightCount = 0;
             uniformBufferData.pointLightCount = 0;
-            objectMeshes.clear();
+            meshes.clear();
 
-            const Scene::ComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &uniformBufferData](const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
+            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &uniformBufferData](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
             {
                 if (!meshRenderer.IsEnabled())
                     return false;
 
-                if (uniformBufferData.objectCount >= MAX_OBJECT_COUNT)
+                if (uniformBufferData.meshCount >= MAX_MESH_COUNT)
                 {
-                    APP_WARNING("Mesh Renderer limit [{0}] exceeded", MAX_OBJECT_COUNT);
+                    APP_WARNING("Mesh Renderer limit [{0}] exceeded", MAX_MESH_COUNT);
                     return true;
                 }
 
-                ObjectData& objectData = uniformBufferData.objects[uniformBufferData.objectCount];
-                objectData = {
+                MeshData& meshData = uniformBufferData.meshes[uniformBufferData.meshCount];
+                meshData = {
                     .model = worldTransform.GetMatrix(),
                     .albedoColor = meshRenderer.GetAlbedoColor(),
+                    .ID = ID.GetValue(),
                     .shininess = meshRenderer.GetShininess(),
                     .specularStrength = meshRenderer.GetSpecularStrength()
                 };
-                objectMeshes.push_back(meshRenderer.GetMesh());
+                meshes.push_back(meshRenderer.GetMesh());
 
-                uniformBufferData.objectCount++;
+                uniformBufferData.meshCount++;
                 return false;
             };
-            scene.ForEachComponent(ProcessMeshes);
+            scene.ForEachEntityComponent(ProcessMeshes);
 
             const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&uniformBufferData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
             {
@@ -175,7 +191,7 @@ namespace SierraEngine
         uniformBuffer.Flush(0, sizeof(uniformBufferData));
     }
 
-    bool SceneResources::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions, uint32& outIndex)
+    bool RenderScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions, uint32& outIndex)
     {
         Sierra::Buffer& uniformBuffer = *uniformBuffers[currentFrame];
         UniformBufferData& uniformBufferData = *uniformBuffer.GetMappedMemoryAs<UniformBufferData>();
@@ -189,6 +205,13 @@ namespace SierraEngine
         ViewData& viewData = uniformBufferData.views[uniformBufferData.viewCount];
         viewData.viewProjection = camera.GetProjectionMatrix(static_cast<float32>(dimensions.width), static_cast<float32>(dimensions.height)) * camera.GetViewMatrix(eye);
         viewData.inverseViewProjection = glm::inverse(viewData.viewProjection);
+
+        // Size of a pixel lets passes turn their pixel position into a clip-space one
+        viewData.width = dimensions.width;
+        viewData.height = dimensions.height;
+        viewData.texelWidth = 1.0f / static_cast<float32>(dimensions.width);
+        viewData.texelHeight = 1.0f / static_cast<float32>(dimensions.height);
+
         viewData.position = eye.GetPosition();
 
         outIndex = uniformBufferData.viewCount;

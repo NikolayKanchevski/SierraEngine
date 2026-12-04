@@ -5,7 +5,7 @@
 #pragma once
 
 #include "RenderingResource.h"
-#include "ResourceID.h"
+#include "DeviceResourceID.h"
 
 namespace Sierra
 {
@@ -35,9 +35,6 @@ namespace Sierra
         BufferUsage usage = BufferUsage::Undefined;
         BufferMemoryLocation memoryLocation = BufferMemoryLocation::VRAM;
     };
-
-    struct UniformBufferID final : ResourceID { };
-    struct StorageBufferID final : ResourceID { };
 
     struct BufferMemoryRange
     {

@@ -1,0 +1,104 @@
+//
+// Created by Nikolay Kanchevski on 03.12.26.
+//
+
+#include "SierraEngine.slang"
+
+#include "../../Common/RenderScene.slang"
+
+static const float3 SKY_COLOR = float3(0.30, 0.45, 0.70);
+static const float SPECULAR_STRENGTH = 0.5;
+
+struct PushConstant
+{
+    uint sceneUniformBufferID;
+    uint viewIndex;
+
+    float3 ambientColor;
+};
+SIERRA_PUSH_CONSTANT(PushConstant, pushConstant);
+
+SIERRA_INPUT_ATTACHMENT(float4, depthInput, 0);
+SIERRA_INPUT_ATTACHMENT(float4, albedoInput, 1);
+SIERRA_INPUT_ATTACHMENT(float4, normalShininessInput, 2);
+
+float3 GetBlinnPhong(const float3 normal, const float3 viewDirection, const float3 lightDirection, const float3 radiance, const float3 albedo, const float shininess)
+{
+    const float lambert = dot(normal, lightDirection);
+    if (lambert <= 0.0) return float3(0.0);
+
+    const float3 halfway = normalize(lightDirection + viewDirection);
+    const float specular = SPECULAR_STRENGTH * pow(max(dot(normal, halfway), 0.0), shininess);
+    return (albedo * lambert + specular) * radiance;
+}
+
+// Inverse-square falloff, windowed so that it reaches zero exactly at the radius
+float GetAttenuation(const float distance, const float radius)
+{
+    const float window = saturate(1.0 - pow(distance / radius, 4.0));
+    return window * window / (distance * distance + 1.0);
+}
+
+// Viewports are flipped, so clip-space Y points up, while pixel rows go down
+float2 GetClipPositionFromPosition(const float4 position, const float2 texelSize)
+{
+    const float2 uv = position.xy * texelSize;
+    return float2(uv.x, 1.0 - uv.y) * 2.0 - 1.0;
+}
+
+[shader("fragment")]
+float4 fragmentMain(const float4 fragmentPosition : SV_Position) : SV_Target
+{
+    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
+    const ViewData view = scene.views[pushConstant.viewIndex];
+
+    const float3 albedo = albedoInput.SubpassLoad().rgb;
+    const float4 normalShininess = normalShininessInput.SubpassLoad();
+    const float depth = depthInput.SubpassLoad().r;
+    const bool sky = depth >= 1.0;
+
+    const float4 homogeneousPosition = mul(view.inverseViewProjection, float4(GetClipPositionFromPosition(fragmentPosition, float2(view.texelWidth, view.texelHeight)), depth, 1.0));
+    const float3 position = homogeneousPosition.xyz / homogeneousPosition.w;
+
+    // Debug views write display-ready colors, which tone mapping leaves as they are
+    #if defined(DEBUG_ALBEDO)
+        return float4(GetSRGB(albedo), 1.0);
+    #elif defined(DEBUG_NORMAL)
+        return float4(normalShininess.xyz * 0.5 + 0.5, 1.0);
+    #elif defined(DEBUG_DEPTH)
+        if (sky) return float4(1.0);
+        return float4(float3(1.0 - exp(-0.1 * distance(position, view.position))), 1.0);
+    #elif defined(DEBUG_POSITION)
+        if (sky) return float4(1.0);
+        return float4(frac(position), 1.0);
+    #endif
+
+    float3 color = SKY_COLOR;
+    if (!sky)
+    {
+        const float3 normal = normalize(normalShininess.xyz);
+        const float shininess = normalShininess.w;
+        const float3 viewDirection = normalize(view.position - position);
+
+        color = albedo * pushConstant.ambientColor;
+
+        for (uint i = 0; i < scene.directionalLightCount; i++)
+        {
+            const DirectionalLightData directionalLight = scene.directionalLights[i];
+            color += GetBlinnPhong(normal, viewDirection, -directionalLight.direction, directionalLight.color * directionalLight.intensity, albedo, shininess);
+        }
+
+        for (uint i = 0; i < scene.pointLightCount; i++)
+        {
+            const PointLightData pointLight = scene.pointLights[i];
+            const float3 toLight = pointLight.position - position;
+            const float lightDistance = length(toLight);
+            if (lightDistance >= pointLight.radius) continue;
+
+            const float3 radiance = pointLight.color * pointLight.intensity * GetAttenuation(lightDistance, pointLight.radius);
+            color += GetBlinnPhong(normal, viewDirection, toLight / lightDistance, radiance, albedo, shininess);
+        }
+    }
+
+    return float4(color, 1.0);
+}

@@ -9,8 +9,6 @@
 #include "Components/Relationship.h"
 #include "Components/WorldTransform.h"
 
-#include "SceneResources.h"
-
 namespace SierraEngine
 {
 

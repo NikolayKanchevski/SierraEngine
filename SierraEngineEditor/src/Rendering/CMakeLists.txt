@@ -7,4 +7,6 @@ target_sources(SierraEngineEditor PRIVATE
 )
 
 add_subdirectory(ImGui)
+add_subdirectory(Primitives)
 add_subdirectory(Renderers)
+add_subdirectory(Tasks)

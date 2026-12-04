@@ -14,13 +14,14 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanFramebuffer::VulkanFramebuffer(const VulkanDevice& givenDevice, const FramebufferCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), Framebuffer(createInfo), device(&givenDevice), dimensions(createInfo.dimensions)
+        : Framebuffer(createInfo), VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions)
     {
         SR_THROW_IF(createInfo.dimensions.width > device->GetLimits().maxFramebufferWidth, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified width is exceeds device [{1}]'s max framebuffer width - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.dimensions.width, 1U, device->GetLimits().maxFramebufferWidth));
         SR_THROW_IF(createInfo.dimensions.height > device->GetLimits().maxFramebufferHeight, ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as specified height is exceeds device [{1}]'s max framebuffer height - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.dimensions.height, 1U, device->GetLimits().maxFramebufferHeight));
 
         SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create framebuffer [{0}] using render pass [{1}] as template, as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanTemplateRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
+        SR_THROW_IF(createInfo.attachments.size() != vulkanTemplateRenderPass.GetSpecifiedAttachmentCount(), InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}], as it specifies [{1}] attachments, while its template render pass [{2}] has [{3}]", createInfo.name, createInfo.attachments.size(), vulkanTemplateRenderPass.GetName(), vulkanTemplateRenderPass.GetSpecifiedAttachmentCount())));
 
         std::vector<VkImageView> attachments(createInfo.attachments.size());
         clearValues.resize(createInfo.attachments.size());
@@ -32,22 +33,22 @@ namespace Sierra
             SR_THROW_IF(attachment.image.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create framebuffer [{0}] using image [{1}] for attachment [{2}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, attachment.image.GetName(), i)));
             const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(attachment.image);
 
+            const uint32 attachmentIndex = static_cast<uint32>(i);
+            SR_THROW_IF(vulkanImage.GetSampling() != vulkanTemplateRenderPass.GetAttachmentSampling(attachmentIndex), InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}] using image [{1}] for attachment [{2}], as its sampling differs from that of the attachment in template render pass [{3}]", createInfo.name, attachment.image.GetName(), i, vulkanTemplateRenderPass.GetName())));
+            SR_THROW_IF(vulkanTemplateRenderPass.IsAttachmentResolved(attachmentIndex) && attachment.resolveImage == nullptr, InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}], as attachment [{1}] is a multisampled color attachment, which template render pass [{2}] renders to, so it must specify a resolve image", createInfo.name, i, vulkanTemplateRenderPass.GetName())));
+            SR_THROW_IF(!vulkanTemplateRenderPass.IsAttachmentResolved(attachmentIndex) && attachment.resolveImage != nullptr, InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}], as attachment [{1}] specifies a resolve image, but only multisampled color attachments, which template render pass [{2}] renders to, can be resolved", createInfo.name, i, vulkanTemplateRenderPass.GetName())));
+
             attachments[i] = vulkanImage.GetVulkanImageView();
             if (vulkanImage.IsSwapchainImage()) swapchainImages.emplace_back(&vulkanImage);
 
-            switch (vulkanImage.GetFormat())
+            const bool depthAttachment = IsImageFormatDepth(vulkanImage.GetFormat());
+            if (depthAttachment)
             {
-                case ImageFormat::D16_UNorm:
-                case ImageFormat::D32_Float:
-                {
-                    clearValues[i].depthStencil = { attachment.clearDepth, 0 };
-                    break;
-                }
-                default:
-                {
-                    clearValues[i].color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
-                    break;
-                }
+                clearValues[i].depthStencil = { attachment.clearDepth, 0 };
+            }
+            else
+            {
+                clearValues[i].color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
             }
 
             if (attachment.resolveImage != nullptr)
@@ -56,20 +57,9 @@ namespace Sierra
                 const VulkanImage& vulkanResolveImage = static_cast<const VulkanImage&>(*attachment.resolveImage);
 
                 attachments.emplace_back(vulkanResolveImage.GetVulkanImageView());
-                switch (vulkanResolveImage.GetFormat())
-                {
-                    case ImageFormat::D16_UNorm:
-                    case ImageFormat::D32_Float:
-                    {
-                        clearValues.emplace_back().depthStencil = { attachment.clearDepth, 0 };
-                        break;
-                    }
-                    default:
-                    {
-                        clearValues.emplace_back().color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
-                        break;
-                    }
-                }
+
+                if (depthAttachment) clearValues.emplace_back().depthStencil = { attachment.clearDepth, 0 };
+                else clearValues.emplace_back().color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
             }
         }
 
@@ -118,7 +108,7 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create input descriptor pool of framebuffer [{0}]", createInfo.name));
         device->SetResourceName(inputDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Input descriptor pool of framebuffer [{0}]", createInfo.name));
 
-        inputDescriptorSets.resize(vulkanTemplateRenderPass.GetSubpassCount(), VK_NULL_HANDLE);
+        inputDescriptorSets.resize(vulkanTemplateRenderPass.GetSubpassCount());
         for (uint32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
         {
             const std::span<const uint32> inputs = vulkanTemplateRenderPass.GetSubpassInputs(i);
@@ -142,7 +132,7 @@ namespace Sierra
             for (size j = 0; j < inputs.size(); j++)
             {
                 SR_THROW_IF(inputs[j] >= createInfo.attachments.size(), ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as input [{1}] of subpass [{2}] of its template render pass [{3}] refers to a missing attachment", createInfo.name, j, i, vulkanTemplateRenderPass.GetName()), inputs[j], uint32(0), static_cast<uint32>(createInfo.attachments.size()) - 1));
-                imageInfos[j] = { .sampler = VK_NULL_HANDLE, .imageView = attachments[inputs[j]], .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+                imageInfos[j] = { .sampler = VK_NULL_HANDLE, .imageView = attachments[inputs[j]], .imageLayout = vulkanTemplateRenderPass.GetSubpassInputLayouts(i)[j] };
             }
 
             const VkWriteDescriptorSet writeDescriptorSet

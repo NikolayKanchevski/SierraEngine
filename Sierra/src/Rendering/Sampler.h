@@ -5,7 +5,7 @@
 #pragma once
 
 #include "RenderingResource.h"
-#include "ResourceID.h"
+#include "DeviceResourceID.h"
 
 namespace Sierra
 {
@@ -66,8 +66,6 @@ namespace Sierra
         SamplerAnisotropy anisotropy = SamplerAnisotropy::x1;
         SamplerBorderColor borderColor = SamplerBorderColor::Black;
     };
-
-    struct SamplerID final : ResourceID { };
 
     class SIERRA_API Sampler : public virtual RenderingResource
     {

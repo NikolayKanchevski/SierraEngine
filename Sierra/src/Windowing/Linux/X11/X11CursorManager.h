@@ -54,12 +54,29 @@ namespace Sierra
         Vector2Int cursorPosition = { 0, 0 };
         Vector2Int lastCursorPosition = { 0, 0 };
 
+        // Position, which the server last reported, measured downwards from the top of the window (it differs from that of the cursor, while the cursor is hidden)
+        Vector2Int serverCursorPosition = { 0, 0 };
+        Vector2 relativeMotion = { 0, 0 };
+
         bool cursorShown = true;
+        bool focused = false;
+
+        // Hidden cursor is only captured (confined to the window, and kept at its center) while the window is focused, the same way as on Wayland
+        bool captured = false;
+        bool grabbed = false;
 
         friend class X11Window;
-        void Update(bool focused);
+        void Update();
+        void RegisterServerCursorMove(Vector2Int position);
+        void SetFocus(bool focus);
         void SetWindowSize(Vector2UInt size);
-        void WarpCursor(Vector2Int physicalPosition);
+
+        void Capture();
+        void Release();
+        void Grab();
+
+        [[nodiscard]] Vector2Int GetServerCenter() const noexcept;
+        [[nodiscard]] Vector2Int ToServerPosition(Vector2Int position) const noexcept;
 
     };
 

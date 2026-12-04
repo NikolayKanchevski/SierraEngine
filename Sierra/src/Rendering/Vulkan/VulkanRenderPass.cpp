@@ -10,6 +10,50 @@
 namespace Sierra
 {
 
+    namespace
+    {
+        constexpr VkPipelineStageFlags DEPTH_TEST_STAGES = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        constexpr VkAccessFlags WRITE_ACCESS = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+
+        struct AttachmentUse
+        {
+            VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
+            VkPipelineStageFlags stages = VK_PIPELINE_STAGE_NONE;
+            VkAccessFlags access = VK_ACCESS_NONE;
+        };
+
+        // Covers the stages and accesses of every ImageCommandUsage mapping to the layout, so barriers recorded around render passes chain with their external dependencies
+        [[nodiscard]] AttachmentUse GetExternalUse(const VkImageLayout layout) noexcept
+        {
+            switch (layout)
+            {
+                case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:          return { layout, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
+                case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:  return { layout, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
+                case VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:   return { layout, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT };
+                case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:          return { layout, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT };
+                default:                                                break;
+            }
+
+            return { layout, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_ACCESS_NONE };
+        }
+
+        void AddSubpassDependency(std::vector<VkSubpassDependency>& dependencies, const uint32 sourceSubpass, const uint32 destinationSubpass, const AttachmentUse& sourceUse, const AttachmentUse& destinationUse)
+        {
+            auto iterator = std::ranges::find_if(dependencies, [sourceSubpass, destinationSubpass](const VkSubpassDependency& dependency) -> bool { return dependency.srcSubpass == sourceSubpass && dependency.dstSubpass == destinationSubpass; });
+            if (iterator == dependencies.end())
+            {
+                // Subpasses only ever access attachments at the pixel being shaded, unlike commands outside of the render pass
+                const bool internal = sourceSubpass != VK_SUBPASS_EXTERNAL && destinationSubpass != VK_SUBPASS_EXTERNAL;
+                iterator = dependencies.insert(dependencies.end(), VkSubpassDependency { .srcSubpass = sourceSubpass, .dstSubpass = destinationSubpass, .dependencyFlags = internal ? VkDependencyFlags(VK_DEPENDENCY_BY_REGION_BIT) : VkDependencyFlags(0) });
+            }
+
+            iterator->srcStageMask |= sourceUse.stages;
+            iterator->dstStageMask |= destinationUse.stages;
+            iterator->srcAccessMask |= sourceUse.access & WRITE_ACCESS;
+            iterator->dstAccessMask |= destinationUse.access;
+        }
+    }
+
     /* --- CONVERSIONS --- */
 
     VkAttachmentLoadOp AttachmentLoadOperationToVkAttachmentLoadOp(const RenderPassAttachmentLoadOperation loadOperation) noexcept
@@ -37,148 +81,215 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanRenderPass::VulkanRenderPass(const VulkanDevice& givenDevice, const RenderPassCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), RenderPass(createInfo), device(&givenDevice), subpassCount(createInfo.subpassDescriptions.size())
+        : RenderPass(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
     {
-        // Set attachment descriptions
-        std::vector<VkAttachmentDescription> attachmentDescriptions(createInfo.attachments.size());
-        attachmentDescriptions.reserve(createInfo.attachments.size() * 2); // NOTE: We are reserving twice the space, so we can potentially put resolve attachments at back without reallocating and invalidating pointer connections
+        const uint32 attachmentCount = static_cast<uint32>(createInfo.attachments.size());
+        const uint32 subpassCount = static_cast<uint32>(createInfo.subpassDescriptions.size());
 
-        // Index of the multisampled description of every multisampled attachment, which are appended after all others, in the order of the attachments they belong to (as framebuffers do with their resolve images)
-        std::vector<uint32> multisampledAttachmentIndices(createInfo.attachments.size(), 0);
-        for (size i = 0; i < createInfo.attachments.size(); i++)
+        // Descriptions of resolve images follow those of all attachments, in the order of the attachments they belong to, just like framebuffers order their images
+        attachments.resize(attachmentCount);
+        std::vector<uint32> resolveDescriptionIndices(attachmentCount, VK_ATTACHMENT_UNUSED);
+        std::vector<uint32> descriptionAttachmentIndices(attachmentCount);
+        for (uint32 i = 0; i < attachmentCount; i++)
         {
             const RenderPassAttachment& attachment = createInfo.attachments[i];
-
-            // Set up render pass attachment of output image
-            VkAttachmentDescription& attachmentDescription = attachmentDescriptions[i];
-            attachmentDescription.format = ImageFormatToVkFormat(attachment.format);
-            attachmentDescription.samples = VK_SAMPLE_COUNT_1_BIT;
-            attachmentDescription.loadOp = AttachmentLoadOperationToVkAttachmentLoadOp(attachment.loadOperation);
-            attachmentDescription.storeOp = AttachmentStoreOperationToVkAttachmentStoreOp(attachment.storeOperation);
-            attachmentDescription.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-            attachmentDescription.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-            attachmentDescription.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
             const bool depthAttachment = IsImageFormatDepth(attachment.format);
-            attachmentDescription.finalLayout = depthAttachment ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
             colorAttachmentCount += !depthAttachment;
             hasDepthAttachment = hasDepthAttachment || depthAttachment;
 
-            if (attachment.sampling != ImageSampling::x1)
-            {
-                multisampledAttachmentIndices[i] = static_cast<uint32>(attachmentDescriptions.size());
-                VkAttachmentDescription& resolveAttachmentDescription = attachmentDescriptions.emplace_back();
-                resolveAttachmentDescription.format = attachmentDescription.format;
-                resolveAttachmentDescription.samples = ImageSamplingToVkSampleCountFlags(attachment.sampling);
-                resolveAttachmentDescription.loadOp = attachmentDescription.loadOp;
-                resolveAttachmentDescription.storeOp = attachmentDescription.storeOp;
-                resolveAttachmentDescription.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-                resolveAttachmentDescription.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-                resolveAttachmentDescription.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-                resolveAttachmentDescription.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            const bool renderedTo = std::ranges::any_of(createInfo.subpassDescriptions, [i](const SubpassDescription& subpass) -> bool { return std::ranges::find(subpass.outputs, i) != subpass.outputs.end(); });
+            attachments[i] = { .sampling = attachment.sampling, .resolved = !depthAttachment && attachment.sampling != ImageSampling::x1 && renderedTo };
 
-                // In order to resolve an image, it must be in VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL layout
-                attachmentDescription.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            descriptionAttachmentIndices[i] = i;
+            if (attachments[i].resolved)
+            {
+                resolveDescriptionIndices[i] = static_cast<uint32>(descriptionAttachmentIndices.size());
+                descriptionAttachmentIndices.push_back(i);
+            }
+        }
+        const uint32 descriptionCount = static_cast<uint32>(descriptionAttachmentIndices.size());
+
+        // Determine how every subpass uses each attachment description
+        std::vector<std::vector<std::optional<AttachmentUse>>> uses(subpassCount, std::vector<std::optional<AttachmentUse>>(descriptionCount));
+        std::vector<std::optional<uint32>> subpassDepthAttachments(subpassCount);
+        subpasses.resize(subpassCount);
+
+        for (uint32 i = 0; i < subpassCount; i++)
+        {
+            const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
+            Subpass& subpass = subpasses[i];
+
+            subpassDepthAttachments[i] = subpassDescription.depthAttachment;
+            for (const uint32 renderTarget : subpassDescription.outputs)
+            {
+                if (IsImageFormatDepth(createInfo.attachments[renderTarget].format))
+                {
+                    subpassDepthAttachments[i] = renderTarget;
+                    subpass.writesDepthAttachment = true;
+                    continue;
+                }
+
+                uses[i][renderTarget] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
+                if (attachments[renderTarget].resolved) uses[i][resolveDescriptionIndices[renderTarget]] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
+                subpass.colorAttachmentCount++;
+            }
+
+            if (subpassDepthAttachments[i].has_value())
+            {
+                subpass.hasDepthAttachment = true;
+                writesToDepthAttachment = writesToDepthAttachment || subpass.writesDepthAttachment;
+
+                if (subpass.writesDepthAttachment) uses[i][*subpassDepthAttachments[i]] = { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
+                else uses[i][*subpassDepthAttachments[i]] = { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT };
+            }
+
+            // A read-only depth attachment may also be an input of the same subpass, in which case both references share its layout
+            for (const uint32 input : subpassDescription.inputs)
+            {
+                std::optional<AttachmentUse>& use = uses[i][input];
+                if (!use.has_value()) use = AttachmentUse { .layout = IsImageFormatDepth(createInfo.attachments[input].format) ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+
+                use->stages |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                use->access |= VK_ACCESS_INPUT_ATTACHMENT_READ_BIT;
+
+                subpass.inputs.push_back(input);
+                subpass.inputLayouts.push_back(use->layout);
             }
         }
 
-        // Allocate subpass descriptions
-        std::vector<VkSubpassDescription> subpassDescriptions(subpassCount);
+        // Set attachment descriptions, and the dependencies and preserved attachments their uses require
+        std::vector<VkAttachmentDescription> attachmentDescriptions(descriptionCount);
+        std::vector<VkSubpassDependency> subpassDependencies;
+        std::vector<std::vector<uint32>> preserveAttachments(subpassCount);
 
-        // Allocate attachment references (a vector for every attachment type, for every subpass)
+        for (uint32 i = 0; i < descriptionCount; i++)
+        {
+            const bool resolveDescription = i >= attachmentCount;
+            const RenderPassAttachment& attachment = createInfo.attachments[descriptionAttachmentIndices[i]];
+            const bool depthAttachment = IsImageFormatDepth(attachment.format);
+
+            bool used = false;
+            bool written = false;
+            for (uint32 j = 0; j < subpassCount; j++)
+            {
+                if (!uses[j][i].has_value())
+                    continue;
+
+                used = true;
+                written = written || (uses[j][i]->access & WRITE_ACCESS) != 0;
+            }
+
+            // Attachments must be in this layout when the render pass begins (unless their contents are not loaded), and are left in it once it ends
+            VkImageLayout boundaryLayout = depthAttachment ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            if (used && !written) boundaryLayout = depthAttachment ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+            VkAttachmentDescription& attachmentDescription = attachmentDescriptions[i];
+            attachmentDescription.format = ImageFormatToVkFormat(attachment.format);
+            attachmentDescription.samples = resolveDescription ? VK_SAMPLE_COUNT_1_BIT : ImageSamplingToVkSampleCountFlags(attachment.sampling);
+            attachmentDescription.loadOp = resolveDescription ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : AttachmentLoadOperationToVkAttachmentLoadOp(attachment.loadOperation);
+            attachmentDescription.storeOp = resolveDescription ? VK_ATTACHMENT_STORE_OP_STORE : AttachmentStoreOperationToVkAttachmentStoreOp(attachment.storeOperation);
+            attachmentDescription.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+            attachmentDescription.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+            attachmentDescription.initialLayout = attachmentDescription.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD || !used ? boundaryLayout : VK_IMAGE_LAYOUT_UNDEFINED;
+            attachmentDescription.finalLayout = boundaryLayout;
+
+            std::vector<uint32> usingSubpasses;
+            for (uint32 j = 0; j < subpassCount; j++)
+            {
+                if (uses[j][i].has_value()) usingSubpasses.push_back(j);
+            }
+
+            // Load operations happen within the first subpass to use the attachment, and store ones (along with the transition to the final layout) within the last
+            const bool loaded = attachmentDescription.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD;
+            const auto GetUse = [&](const size usingSubpassIndex) -> AttachmentUse
+            {
+                AttachmentUse use = *uses[usingSubpasses[usingSubpassIndex]][i];
+                if (usingSubpassIndex == 0)
+                {
+                    use.stages |= depthAttachment ? VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                    if (depthAttachment) use.access |= loaded ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT : VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+                    else use.access |= loaded ? VK_ACCESS_COLOR_ATTACHMENT_READ_BIT : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                }
+                if (usingSubpassIndex == usingSubpasses.size() - 1)
+                {
+                    use.stages |= depthAttachment ? VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+                    use.access |= depthAttachment ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+                }
+                return use;
+            };
+
+            std::optional<size> lastWritingUse = std::nullopt;
+            for (size j = 0; j < usingSubpasses.size(); j++)
+            {
+                const AttachmentUse use = GetUse(j);
+                if (j == 0)
+                {
+                    AddSubpassDependency(subpassDependencies, VK_SUBPASS_EXTERNAL, usingSubpasses[j], GetExternalUse(boundaryLayout), use);
+                    if ((use.access & WRITE_ACCESS) != 0) lastWritingUse = j;
+                    continue;
+                }
+
+                // Reads following reads in the same layout need no ordering among them, but still need ordering after the last write
+                const AttachmentUse previousUse = GetUse(j - 1);
+                if (((previousUse.access | use.access) & WRITE_ACCESS) != 0 || previousUse.layout != use.layout) AddSubpassDependency(subpassDependencies, usingSubpasses[j - 1], usingSubpasses[j], previousUse, use);
+                else if (lastWritingUse.has_value()) AddSubpassDependency(subpassDependencies, usingSubpasses[*lastWritingUse], usingSubpasses[j], GetUse(*lastWritingUse), use);
+                if ((use.access & WRITE_ACCESS) != 0) lastWritingUse = j;
+
+                // Contents are otherwise undefined within subpasses, which do not use the attachment, between ones that do
+                for (uint32 k = usingSubpasses[j - 1] + 1; k < usingSubpasses[j]; k++) preserveAttachments[k].push_back(i);
+            }
+
+            if (!usingSubpasses.empty())
+            {
+                AddSubpassDependency(subpassDependencies, usingSubpasses.back(), VK_SUBPASS_EXTERNAL, GetUse(usingSubpasses.size() - 1), GetExternalUse(boundaryLayout));
+            }
+        }
+
+        // Set subpass descriptions (references live in the outer scope, so they outlive the loop)
+        std::vector<VkSubpassDescription> subpassDescriptions(subpassCount);
         std::vector<std::vector<VkAttachmentReference>> colorAttachmentReferences(subpassCount);
         std::vector<std::vector<VkAttachmentReference>> resolveAttachmentReferences(subpassCount);
         std::vector<std::vector<VkAttachmentReference>> inputAttachmentReferences(subpassCount);
+        std::vector<VkAttachmentReference> depthAttachmentReferences(subpassCount);
 
-        // Only subpasses rendering to the depth attachment reference it as such, as others may take it as an input, which requires a different layout
-        std::vector<VkAttachmentReference> depthAttachmentReferences(subpassCount, { .attachment = VK_ATTACHMENT_UNUSED, .layout = VK_IMAGE_LAYOUT_UNDEFINED });
-        subpasses.resize(subpassCount);
-
-        // Set subpass descriptions
-        for (size i = 0; i < subpassCount; i++)
+        for (uint32 i = 0; i < subpassCount; i++)
         {
-            const SubpassDescription& subpass = createInfo.subpassDescriptions[i];
-            subpassDescriptions[i].pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+            const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
 
-            // Create render target attachment references (they live in the outer scope, in the attachment references vectors, so they are not deallocated after the loop)
-            for (const uint32 renderTargetIndex : subpass.renderTargets)
+            // Color attachments are referenced in the order the subpass lists them in, which is the one fragment shaders output to
+            bool resolvesAttachments = false;
+            for (const uint32 renderTarget : subpassDescription.outputs)
             {
-                const RenderPassAttachment& renderTarget = createInfo.attachments[renderTargetIndex];
+                if (IsImageFormatDepth(createInfo.attachments[renderTarget].format)) continue;
 
-                // Check attachment type, then create and assign a VkAttachmentReference
-                const bool depthAttachment = IsImageFormatDepth(renderTarget.format);
-                if (!depthAttachment)
-                {
-                    // Multisampled attachments are drawn to through their multisampled description, and then resolved into their own one
-                    const uint32 colorAttachmentIndex = renderTarget.sampling != ImageSampling::x1 ? multisampledAttachmentIndices[renderTargetIndex] : renderTargetIndex;
-                    colorAttachmentReferences[i].push_back({ .attachment = colorAttachmentIndex, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
-                }
-                else
-                {
-                    depthAttachmentReferences[i] = { .attachment = renderTargetIndex, .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
-                    subpasses[i].hasDepthAttachment = true;
-                    writesToDepthAttachment = true;
-                }
-
-                if (renderTarget.sampling != ImageSampling::x1)
-                {
-                    resolveAttachmentReferences[i].push_back({ .attachment = renderTargetIndex, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
-                }
+                colorAttachmentReferences[i].push_back({ .attachment = renderTarget, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
+                resolveAttachmentReferences[i].push_back({ .attachment = resolveDescriptionIndices[renderTarget], .layout = attachments[renderTarget].resolved ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED });
+                resolvesAttachments = resolvesAttachments || attachments[renderTarget].resolved;
             }
 
-            // Create input attachment references
-            for (const uint32 inputIndex : subpass.inputs)
+            for (const uint32 input : subpassDescription.inputs)
             {
-                inputAttachmentReferences[i].push_back({ .attachment = inputIndex, .layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
+                inputAttachmentReferences[i].push_back({ .attachment = input, .layout = uses[i][input]->layout });
             }
-            subpasses[i].inputs.assign(subpass.inputs.begin(), subpass.inputs.end());
 
-            // Reference subpass attachments
-            subpassDescriptions[i].inputAttachmentCount = static_cast<uint32>(inputAttachmentReferences[i].size());
-            subpassDescriptions[i].pInputAttachments = inputAttachmentReferences[i].data();
-            subpassDescriptions[i].colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size());
-            subpassDescriptions[i].pColorAttachments = colorAttachmentReferences[i].data();
-            subpassDescriptions[i].pDepthStencilAttachment = subpasses[i].hasDepthAttachment ? &depthAttachmentReferences[i] : nullptr;
-            subpassDescriptions[i].pResolveAttachments = resolveAttachmentReferences[i].data();
+            if (subpassDepthAttachments[i].has_value())
+            {
+                depthAttachmentReferences[i] = { .attachment = *subpassDepthAttachments[i], .layout = uses[i][*subpassDepthAttachments[i]]->layout };
+            }
 
-            subpasses[i].colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size());
+            subpassDescriptions[i] = {
+                .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
+                .inputAttachmentCount = static_cast<uint32>(inputAttachmentReferences[i].size()),
+                .pInputAttachments = inputAttachmentReferences[i].data(),
+                .colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size()),
+                .pColorAttachments = colorAttachmentReferences[i].data(),
+                .pResolveAttachments = resolvesAttachments ? resolveAttachmentReferences[i].data() : nullptr,
+                .pDepthStencilAttachment = subpassDepthAttachments[i].has_value() ? &depthAttachmentReferences[i] : nullptr,
+                .preserveAttachmentCount = static_cast<uint32>(preserveAttachments[i].size()),
+                .pPreserveAttachments = preserveAttachments[i].data()
+            };
         }
-
-        // Create subpass dependencies (one before the first subpass, one between every two consecutive ones, and one after the last)
-        std::vector<VkSubpassDependency> subpassDependencies(subpassCount + 1);
-
-        // Create entry dependency
-        VkSubpassDependency& firstDependency = subpassDependencies.front();
-        firstDependency.srcSubpass = VK_SUBPASS_EXTERNAL;
-        firstDependency.dstSubpass = 0;
-        firstDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        firstDependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        firstDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        firstDependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        firstDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-
-        // Create inner dependencies (by region, as attachments of previous subpasses are only read as inputs, at the pixel being shaded)
-        for (size i = 1; i < subpassDependencies.size() - 1; i++)
-        {
-            subpassDependencies[i].srcSubpass = i - 1;
-            subpassDependencies[i].dstSubpass = i;
-            subpassDependencies[i].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            subpassDependencies[i].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-            subpassDependencies[i].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            subpassDependencies[i].dstAccessMask = VK_ACCESS_INPUT_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            subpassDependencies[i].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-        }
-
-        // Create exit dependency
-        VkSubpassDependency& lastDependency = subpassDependencies.back();
-        lastDependency.srcSubpass = subpassCount - 1;
-        lastDependency.dstSubpass = VK_SUBPASS_EXTERNAL;
-        lastDependency.srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        lastDependency.dstStageMask = VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-        lastDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        lastDependency.dstAccessMask = VK_ACCESS_NONE;
-        lastDependency.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
 
         // Set up render pass create info
         const VkRenderPassCreateInfo renderPassCreateInfo
@@ -198,15 +309,15 @@ namespace Sierra
         device->SetResourceName(renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
 
         // Inputs of a subpass are read through a descriptor set of their own, with one binding per input, in the order the subpass lists them (framebuffers allocate and write the sets)
-        for (size i = 0; i < subpassCount; i++)
+        for (uint32 i = 0; i < subpassCount; i++)
         {
             Subpass& subpass = subpasses[i];
             if (subpass.inputs.empty()) continue;
 
             std::vector<VkDescriptorSetLayoutBinding> inputBindings(subpass.inputs.size());
-            for (size j = 0; j < inputBindings.size(); j++)
+            for (uint32 j = 0; j < inputBindings.size(); j++)
             {
-                inputBindings[j] = { .binding = static_cast<uint32>(j), .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT };
+                inputBindings[j] = { .binding = j, .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT };
             }
 
             const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo

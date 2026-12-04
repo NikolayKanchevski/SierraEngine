@@ -4,8 +4,8 @@
 
 #pragma once
 
+#include "DeviceResourceID.h"
 #include "RenderingResource.h"
-#include "ResourceID.h"
 #include "../Utilities/Dimensions.h"
 
 namespace Sierra
@@ -198,9 +198,6 @@ namespace Sierra
         ImageSampling sampling = ImageSampling::x1;
         ImageMemoryLocation memoryLocation = ImageMemoryLocation::VRAM;
     };
-
-    struct SampledImageID  final : ResourceID { };
-    struct StorageImageID  final : ResourceID { };
 
     class SIERRA_API Image : public virtual RenderingResource
     {

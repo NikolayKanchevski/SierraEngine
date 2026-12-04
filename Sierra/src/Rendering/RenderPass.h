@@ -34,8 +34,10 @@ namespace Sierra
 
     struct SubpassDescription
     {
+        std::optional<uint32> depthAttachment = std::nullopt;
+
         std::span<const uint32> inputs = { };
-        std::span<const uint32> renderTargets = { };
+        std::span<const uint32> outputs = { };
     };
 
     struct RenderPassCreateInfo

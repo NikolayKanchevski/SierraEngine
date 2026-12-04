@@ -42,6 +42,7 @@ namespace Sierra
 
         [[nodiscard]] ImageFormat GetSubpassColorAttachmentFormat(size subpassIndex, size attachmentIndex) const;
         [[nodiscard]] ImageFormat GetSubpassDepthAttachmentFormat(size subpassIndex) const;
+        [[nodiscard]] bool SubpassWritesDepthAttachment(size subpassIndex) const;
 
         [[nodiscard]] std::span<MTLRenderPassAttachmentDescriptor* const> GetAttachmentReferences(size attachmentIndex) const;
         [[nodiscard]] bool WritesToDepthAttachment() const noexcept { return writesToDepthAttachment; }
@@ -63,6 +64,7 @@ namespace Sierra
         {
             std::vector<ImageFormat> colorFormats = { };
             ImageFormat depthFormat = ImageFormat::Undefined;
+            bool writesDepthAttachment = false;
             std::vector<uint32> inputs = { }; // Indices of attachments, in the order shaders read them in
             MTLRenderPassDescriptor* renderPass = nil;
         };

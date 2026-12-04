@@ -59,4 +59,23 @@ namespace Sierra
 
     };
 
+    struct XfixesExtensionCreateInfo
+    {
+        Display* display = nullptr;
+    };
+
+    class SIERRA_API XfixesExtension final
+    {
+    public:
+        /* --- CONSTRUCTORS --- */
+        explicit XfixesExtension(const XfixesExtensionCreateInfo& createInfo);
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] bool IsSupported() const { return supported; }
+
+    private:
+        bool supported = false;
+
+    };
+
 }

@@ -51,7 +51,6 @@ namespace SierraEngine
         std::vector<std::unique_ptr<Sierra::CommandBuffer>> commandBuffers = { };
 
         std::optional<EditorSurface> surface;
-        std::shared_ptr<Renderer> renderer = nullptr;
 
         EditorAssetManager assetManager;
         std::optional<Editor> editor = std::nullopt;

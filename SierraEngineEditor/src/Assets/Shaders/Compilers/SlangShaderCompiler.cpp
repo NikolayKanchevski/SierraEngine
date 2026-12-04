@@ -27,6 +27,17 @@ namespace SierraEngine
         constexpr uint32 INPUT_ATTACHMENT_SET = 1;
         constexpr uint32 MAX_INPUT_ATTACHMENT_COUNT = 8;
 
+        // SPIR-V is optimized with SPIRV-Tools (through slang-glslang), while validating it is left to the validation layers, which already check every shader module created
+        // Warning 41012 reports every capability an entry point may use beyond the profile, which is noise, as only those actually used are declared
+        // Warning 39001 reports overlapping bindings, which bindless resource arrays of different types (all images of a binding, for example) intentionally do
+        constexpr std::array DEFAULT_COMPILER_OPTIONS
+        {
+            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::Optimization, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = SLANG_OPTIMIZATION_LEVEL_HIGH } },
+            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::SkipSPIRVValidation, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } },
+            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::DisableWarnings, .value = { .kind = slang::CompilerOptionValueKind::String, .stringValue0 = "41012,39001" } },
+            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::VulkanUseGLLayout, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } }
+        };
+
         constexpr std::array<spirv_cross::MSLResourceBinding, 5> BINDLESS_BINDINGS
         {
             spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 0, .count = UNIFORM_BUFFER_CAPACITY },
@@ -305,14 +316,14 @@ namespace SierraEngine
         }
         source.code = std::string(reinterpret_cast<const char*>(sourceCode.data()), sourceCode.size()); // Slang expects it null-terminated
 
-        // Includes are searched for next to the source, and then within Sierra's include directory, so that any shader can #include "Sierra/Sierra.slang"
+        // Includes are searched for next to the source, and then within Sierra's include directory, so that any shader can #include "SierraEngine.slang"
         std::vector<std::string> searchPathStrings = { };
         searchPathStrings.reserve(2);
         if (sourceFilePath.HasParentPath())
         {
             searchPathStrings.emplace_back(sourceFilePath.GetParentPath().GetString());
         }
-        if (const Sierra::Path sierraIncludeDirectoryPath = SR_EDITOR_SHADER_INCLUDE_DIRECTORY_PATH; compileInfo.fileManager.IsDirectory(sierraIncludeDirectoryPath))
+        if (const Sierra::Path sierraIncludeDirectoryPath = SRE_SHADER_INCLUDE_DIRECTORY_PATH; compileInfo.fileManager.IsDirectory(sierraIncludeDirectoryPath))
         {
             searchPathStrings.emplace_back(sierraIncludeDirectoryPath.GetString());
         }
@@ -328,15 +339,28 @@ namespace SierraEngine
         targetDesc.format = SLANG_SPIRV;
         targetDesc.profile = globalSession->findProfile("spirv_1_4");
 
-        // NOTE: Optimizing and validating SPIR-V needs SPIRV-Tools, which Slang is built without, so neither is attempted
-        // Warning 41012 reports every capability an entry point may use beyond the profile, which is noise, as only those actually used are declared
-        // Warning 39001 reports overlapping bindings, which bindless resource arrays of different types (all images of a binding, for example) intentionally do
-        constexpr std::array<slang::CompilerOptionEntry, 3> compilerOptions
+        std::vector<slang::CompilerOptionEntry> compilerOptions = { };
+        compilerOptions.reserve(DEFAULT_COMPILER_OPTIONS.size() + compileInfo.definitions.size());
+
+        for (const slang::CompilerOptionEntry compilerOption : DEFAULT_COMPILER_OPTIONS)
         {
-            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::Optimization, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = SLANG_OPTIMIZATION_LEVEL_NONE } },
-            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::SkipSPIRVValidation, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } },
-            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::DisableWarnings, .value = { .kind = slang::CompilerOptionValueKind::String, .stringValue0 = "41012,39001" } }
-        };
+            compilerOptions.emplace_back(compilerOption);
+        }
+
+        for (const ShaderDefinition definition : compileInfo.definitions)
+        {
+            slang::CompilerOptionEntry compilerOption
+            {
+                .name = slang::CompilerOptionName::MacroDefine,
+                .value = {
+                    .kind = slang::CompilerOptionValueKind::String,
+                    .stringValue0 = definition.name.data(),
+                    .stringValue1 = definition.value.data()
+                }
+            };
+
+            compilerOptions.emplace_back(compilerOption);
+        }
 
         slang::SessionDesc sessionDesc = { };
         sessionDesc.compilerOptionEntries = compilerOptions.data();

@@ -250,8 +250,9 @@ namespace Sierra
         const VmaAllocationCreateInfo allocationCreateInfo
         {
             .usage = ImageMemoryLocationToVmaMemoryUsage(createInfo.memoryLocation),
+            .preferredFlags = static_cast<VkMemoryPropertyFlags>((createInfo.usage & ImageUsage::TransientAttachment) != 0 ? VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT : 0),
             .memoryTypeBits = std::numeric_limits<uint32>::max(),
-            .priority = 0.5f
+            .priority = 0.5f,
         };
 
         // Create and allocate image

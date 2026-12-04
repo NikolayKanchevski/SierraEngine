@@ -50,9 +50,8 @@
     #include <X11/Xlib.h>
     #include <vulkan/vulkan_xlib.h>
 
-    #if defined(None)
-        #undef None
-    #endif
+    #undef None
+    #undef Success
 
     #include <vulkan/vulkan_wayland.h>
 #elif SR_PLATFORM_ANDROID

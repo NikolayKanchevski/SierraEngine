@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../../Rendering/Vertex.h"
+#include "../../Rendering/Primitives/Vertex.h"
 #include "../Textures/ImageLoader.h"
 #include "../Materials/MaterialSerializer.h"
 

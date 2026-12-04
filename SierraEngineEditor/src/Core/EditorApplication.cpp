@@ -8,8 +8,9 @@
 #include "../Assets/Shaders/Compilers/SlangShaderCompiler.h"
 #include "../Assets/Shaders/Importers/AutoShaderImporter.h"
 #include "../Assets/Shaders/Serializers/YAMLShaderSerializer.h"
-#include "../Rendering/Renderers/DeferredRenderer.h"
+#include "../Rendering/Renderers/SceneRenderer.h"
 #include "../Rendering/Renderers/TriangleRenderer.h"
+#include "../Rendering/Primitives/PrimitiveGenerator.h"
 
 namespace SierraEngine
 {
@@ -20,19 +21,18 @@ namespace SierraEngine
         const Sierra::Version APPLICATION_VERSION = Sierra::Version({ 1, 0, 0 });
 
         constexpr uint32 VIEWPORT_COUNT = 4;
-        constexpr std::array<RenderDebugView, VIEWPORT_COUNT> VIEWPORT_DEBUG_VIEWS = { RenderDebugView::None, RenderDebugView::Normal, RenderDebugView::Position, RenderDebugView::Depth };
-
         constexpr float32 LIGHT_RIG_ROTATION_SPEED = 45.0f; // Degrees per second
 
+        // Shaders may have just one of the entry points, as stages shared between passes (such as the fullscreen triangle) live in shaders of their own
         struct GraphicsShaders
         {
-            const Sierra::Shader& vertexShader;
-            const Sierra::Shader& fragmentShader;
+            const Sierra::Shader* vertexShader = nullptr;
+            const Sierra::Shader* fragmentShader = nullptr;
         };
 
         [[nodiscard]] GraphicsShaders LoadRendererShaders(EditorAssetManager& assetManager, const SlangShaderCompiler& compiler, const Sierra::FileManager& fileManager, const Sierra::RenderingBackendType backendType, const std::string_view name)
         {
-            const Sierra::Path sourceFilePath = Sierra::Path(SR_EDITOR_RENDERER_SHADER_DIRECTORY_PATH) / Sierra::Path(SR_FORMAT("{0}.slang", name));
+            const Sierra::Path sourceFilePath = Sierra::Path(SRE_EDITOR_SHADERS_DIRECTORY_PATH) / Sierra::Path(SR_FORMAT("{0}.slang", name));
 
             std::unique_ptr<Sierra::FileStream> sourceFileStream = nullptr;
             APP_THROW_IF(fileManager.OpenFileStream({ .filePath = sourceFilePath, .access = Sierra::StreamAccess::ReadOnly }, sourceFileStream) != Sierra::PathResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as its source [{1}] could not be opened", name, sourceFilePath.GetString())));
@@ -49,9 +49,9 @@ namespace SierraEngine
 
             const Sierra::Shader* vertexShader = assetManager.GetShader(ID, Sierra::ShaderType::Vertex);
             const Sierra::Shader* fragmentShader = assetManager.GetShader(ID, Sierra::ShaderType::Fragment);
-            APP_THROW_IF(vertexShader == nullptr || fragmentShader == nullptr, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it must have both a vertex and a fragment entry point", name)));
+            APP_THROW_IF(vertexShader == nullptr && fragmentShader == nullptr, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it has neither a vertex, nor a fragment entry point", name)));
 
-            return { .vertexShader = *vertexShader, .fragmentShader = *fragmentShader };
+            return { .vertexShader = vertexShader, .fragmentShader = fragmentShader };
         }
     }
 
@@ -67,7 +67,6 @@ namespace SierraEngine
     {
         SR_PROFILE_SCOPE();
 
-        bool b1 = assetManager.ImportShader(project.GetAssetDirectoryPath() / "Shaders" / "TriangleRenderer.shader");
         bool b2 = assetManager.ImportScene(project.GetAssetDirectoryPath() / "Scenes" / "Demo.scene");
 
         const std::unique_ptr<Sierra::CommandBuffer> commandBuffer = queue->CreateCommandBuffer({ .name = "Staging Command Buffer" });
@@ -87,40 +86,39 @@ namespace SierraEngine
         assetManager.Update(drawFrame);
 
         const auto UploadMesh = [&](const Mesh& mesh) -> MeshView { return editor->GetSceneResources().GetArenaAllocator().CreateMesh(drawFrame, mesh.vertices, mesh.indices); };
-        const MeshView planeMesh = UploadMesh(CreatePlaneMesh({ .width = 20.0f, .length = 20.0f }));
-        const MeshView cubeMesh = UploadMesh(CreateCubeMesh());
-        const MeshView sphereMesh = UploadMesh(CreateSphereMesh());
-        const MeshView cylinderMesh = UploadMesh(CreateCylinderMesh());
-        const MeshView torusMesh = UploadMesh(CreateTorusMesh());
+        const MeshView planeMesh = UploadMesh(PrimitiveGenerator::GeneratePlane({ .width = 20.0f, .length = 20.0f }));
+        const MeshView cubeMesh = UploadMesh(PrimitiveGenerator::GenerateCube());
+        const MeshView sphereMesh = UploadMesh(PrimitiveGenerator::GenerateSphere());
+        const MeshView cylinderMesh = UploadMesh(PrimitiveGenerator::GenerateCylinder());
+        const MeshView torusMesh = UploadMesh(PrimitiveGenerator::GenerateTorus());
 
         commandBuffer->End();
         queue->SubmitCommandBuffer(*commandBuffer);
 
-        renderer = std::make_shared<TriangleRenderer>(TriangleRendererCreateInfo {
-            .device = renderingContext.GetDevice(),
-            .vertexShader = *assetManager.GetShader(ShaderID(15556101563151508450UL), Sierra::ShaderType::Vertex),
-            .fragmentShader = *assetManager.GetShader(ShaderID(15556101563151508450UL), Sierra::ShaderType::Fragment)
-        });
-
         const SlangShaderCompiler shaderCompiler = { };
         const Sierra::RenderingBackendType backendType = renderingContext.GetDevice().GetBackendType();
-        const GraphicsShaders geometryShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "DeferredGeometry");
-        const GraphicsShaders assemblyShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "DeferredAssembly");
+        const GraphicsShaders fullscreenTriangleShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "FullscreenTriangle");
+        const GraphicsShaders earlyDepthShader = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "EarlyDepth");
+        const GraphicsShaders geometryShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Geometry");
+        const GraphicsShaders lightingShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Lighting");
+        const GraphicsShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "ToneMap");
+        const GraphicsShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "FXAA");
 
-        const std::shared_ptr<Renderer> deferredRenderer = std::make_shared<DeferredRenderer>(DeferredRendererCreateInfo {
+        const std::shared_ptr<SceneRenderer> sceneRenderer = std::make_shared<SceneRenderer>(SceneRendererCreateInfo {
             .device = renderingContext.GetDevice(),
-            .geometryVertexShader = geometryShaders.vertexShader,
-            .geometryFragmentShader = geometryShaders.fragmentShader,
-            .assemblyVertexShader = assemblyShaders.vertexShader,
-            .assemblyFragmentShader = assemblyShaders.fragmentShader
+            .fullscreenTriangleVertexShader = *fullscreenTriangleShaders.vertexShader,
+            .earlyDepthVertexShader = *earlyDepthShader.vertexShader,
+            .geometryVertexShader = *geometryShaders.vertexShader,
+            .geometryFragmentShader = *geometryShaders.fragmentShader,
+            .lightingFragmentShader = *lightingShaders.fragmentShader,
+            .toneMapFragmentShader = *toneMapShaders.fragmentShader,
+            .fxaaFragmentShader = *fxaaShaders.fragmentShader
         });
 
         for (size i = 0; i < VIEWPORT_COUNT; i++)
         {
             ViewportID viewportID;
-            Viewport& viewport = editor->CreateViewport(viewportID, { .renderer = i != (VIEWPORT_COUNT - 1) ? deferredRenderer : renderer });
-            viewport.SetDebugView(VIEWPORT_DEBUG_VIEWS[i]);
-
+            Viewport& viewport = editor->CreateViewport(viewportID, { .renderer = sceneRenderer });
             viewport.GetEditorCamera().eye.SetPosition({ 0.0f, 3.5f, -3.5f });
             viewport.GetEditorCamera().eye.SetRotation({ 0.0f, -20.0f * 1.5f, 0.0f });
         }

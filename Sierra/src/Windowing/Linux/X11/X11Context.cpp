@@ -56,7 +56,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     X11Context::X11Context(const X11ContextCreateInfo& createInfo)
-        : display(createInfo.display), screen(XDefaultScreen(display)), rootWindow(XRootWindow(display, screen)), xkbExtension({ .display = display }), xrandrExtension({ .display = display })
+        : display(createInfo.display), screen(XDefaultScreen(display)), rootWindow(XRootWindow(display, screen)), xkbExtension({ .display = display }), xrandrExtension({ .display = display }), xfixesExtension({ .display = display })
     {
         XrmInitialize();
 

@@ -23,7 +23,6 @@ namespace Sierra
 
     void Logger::Initialize(const std::string_view applicationName)
     {
-
         // Create loggers
         #if !SR_PLATFORM_ANDROID
             coreLogger = spdlog::stderr_color_mt("Sierra API");

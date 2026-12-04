@@ -30,13 +30,13 @@ jobs:
 
       # Slang has many submodules of its own, of which only the ones its compiler library is built from are fetched
       - name: Fetch Slang Dependencies
-        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/lua
+        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/glslang external/spirv-tools external/lua
 
       # Installed before the Vulkan SDK, as its loader is built with support for whichever windowing systems it finds
       - name: Install Windowing Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libx11-dev libxcb-xkb-dev libxcursor-dev libxrandr-dev libwayland-dev libwayland-bin libxkbcommon-dev libdecor-0-dev
+          sudo apt-get install -y pkg-config libx11-dev libxcb-xkb-dev libxcursor-dev libxrandr-dev libxfixes-dev libwayland-dev libwayland-bin libxkbcommon-dev libdecor-0-dev
 
       # Platform dialogs are built with Qt, and paths are opened through GIO
       - name: Install Platform Libraries

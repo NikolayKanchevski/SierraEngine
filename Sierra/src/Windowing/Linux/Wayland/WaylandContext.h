@@ -19,6 +19,7 @@
 #include "protocols/fractional-scale-v1-client-protocol.h"
 #include "protocols/cursor-shape-v1-client-protocol.h"
 #include "protocols/xdg-decoration-unstable-v1-client-protocol.h"
+#include "protocols/xdg-toplevel-icon-v1-client-protocol.h"
 #include "protocols/relative-pointer-unstable-v1-client-protocol.h"
 #include "protocols/pointer-constraints-unstable-v1-client-protocol.h"
 
@@ -49,10 +50,12 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetCursor(bool visible, uint32 scale) const noexcept;
+        void SetToplevelIcon(xdg_toplevel* toplevel) const noexcept;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] wl_display* GetDisplay() const noexcept { return display; }
         [[nodiscard]] const char* const* GetTag() const noexcept;
+        [[nodiscard]] const char* GetApplicationID() const noexcept;
 
         [[nodiscard]] wl_compositor* GetCompositor() const noexcept { return compositor; }
         [[nodiscard]] wl_seat* GetSeat() const noexcept { return seat; }
@@ -106,6 +109,10 @@ namespace Sierra
         zxdg_decoration_manager_v1* decorationManager = nullptr;
         xdg_activation_v1* activationManager = nullptr;
 
+        xdg_toplevel_icon_manager_v1* toplevelIconManager = nullptr;
+        std::vector<int32> preferredIconSizes = { };
+        std::vector<wl_buffer*> iconBuffers = { };
+
         wp_viewporter* viewporter = nullptr;
         wp_fractional_scale_manager_v1* fractionalScaleManager = nullptr;
         wp_cursor_shape_manager_v1* cursorShapeManager = nullptr;
@@ -144,6 +151,7 @@ namespace Sierra
         [[nodiscard]] WaylandScreen* FindScreen(const wl_output* output) const noexcept;
 
         void DispatchEvents();
+        void CreateIconBuffers();
         void StopKeyRepeat() const noexcept;
         void HandleConnectionLoss();
 

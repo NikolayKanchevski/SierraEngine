@@ -10,14 +10,26 @@
 #include "../../src/Core/FrameLimiter.h"
 #include "../../src/Core/ThreadPool.h"
 
-#include "../../src/Rendering/ArenaAllocator.h"
 #include "../../src/Rendering/DrawFrame.h"
-#include "../../src/Rendering/Mesh.h"
-#include "../../src/Rendering/MeshPrimitives.h"
-#include "../../src/Rendering/MeshView.h"
 #include "../../src/Rendering/Renderer.h"
 #include "../../src/Rendering/RenderingContext.h"
-#include "../../src/Rendering/Vertex.h"
+#include "../../src/Rendering/Graph/GraphicsTask.h"
+
+#include "../../src/Rendering/Primitives/Mesh.h"
+#include "../../src/Rendering/Primitives/MeshView.h"
+#include "../../src/Rendering/Primitives/Vertex.h"
+
+#include "../../src/Rendering/Objects/ArenaAllocator.h"
+#include "../../src/Rendering/Objects/RenderScene.h"
+
+#include "../../src/Rendering/Graph/RenderGraph.h"
+#include "../../src/Rendering/Graph/RenderGraphExecutionBlackboard.h"
+#include "../../src/Rendering/Graph/RenderGraphResourceBlackboard.h"
+#include "../../src/Rendering/Graph/RenderGraphLayout.h"
+#include "../../src/Rendering/Graph/RenderGraphRenderer.h"
+#include "../../src/Rendering/Graph/RenderGraphResources.h"
+#include "../../src/Rendering/Graph/RenderGraphTarget.h"
+#include "../../src/Rendering/Graph/RenderGraphResources.h"
 
 #include "../../src/Assets/Asset.h"
 #include "../../src/Assets/AssetHeader.h"

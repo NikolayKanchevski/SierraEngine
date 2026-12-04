@@ -6,6 +6,7 @@
 
 #include <X11/XKBlib.h>
 #include <X11/extensions/Xrandr.h>
+#include <X11/extensions/Xfixes.h>
 
 namespace Sierra
 {
@@ -400,6 +401,18 @@ namespace Sierra
                 SR_THROW_IF(!(versionMajor > 1 || versionMinor >= 3), UnsupportedFeatureError("X11 does not support the Xrandr extension, which is mandatory"));
             }
         }
+    }
+
+    XfixesExtension::XfixesExtension(const XfixesExtensionCreateInfo& createInfo)
+    {
+        int eventBase = 0;
+        int errorBase = 0;
+        if (!XFixesQueryExtension(createInfo.display, &eventBase, &errorBase)) return;
+
+        // Cursor can only be hidden since version 4
+        int versionMajor = 0;
+        int versionMinor = 0;
+        supported = XFixesQueryVersion(createInfo.display, &versionMajor, &versionMinor) && versionMajor >= 4;
     }
 
 }

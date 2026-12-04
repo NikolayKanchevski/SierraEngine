@@ -6,6 +6,8 @@
 
 #include "MetalImage.h"
 
+// TODO: Only make transient attachments who are never used within more than a single subpass
+
 namespace Sierra
 {
 
@@ -41,6 +43,33 @@ namespace Sierra
         attachmentReferences.resize(createInfo.attachments.size());
         subpasses.resize(createInfo.subpassDescriptions.size());
 
+        // Find the first and last subpass to use every attachment
+        std::vector<size> firstUses(createInfo.attachments.size(), std::numeric_limits<size>::max());
+        std::vector<size> lastUses(createInfo.attachments.size(), 0);
+        for (size i = 0; i < createInfo.subpassDescriptions.size(); i++)
+        {
+            const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
+            const auto UseAttachment = [&firstUses, &lastUses, i](const uint32 attachmentIndex) -> void
+            {
+                firstUses[attachmentIndex] = std::min(firstUses[attachmentIndex], i);
+                lastUses[attachmentIndex] = std::max(lastUses[attachmentIndex], i);
+            };
+
+            for (const uint32 output : subpassDescription.outputs) UseAttachment(renderTarget);
+            for (const uint32 input : subpassDescription.inputs) UseAttachment(input);
+            if (subpassDescription.depthAttachment.has_value()) UseAttachment(*subpassDescription.depthAttachment);
+        }
+
+        // Only apply load and store operations of attachments within their first and last subpass, as every subpass is encoded on its own, and must otherwise keep their contents
+        const auto GetLoadAction = [&createInfo, &firstUses](const uint32 attachmentIndex, const size subpassIndex) -> MTLLoadAction
+        {
+            return subpassIndex == firstUses[attachmentIndex] ? AttachmentLoadOperationToLoadAction(createInfo.attachments[attachmentIndex].loadOperation) : MTLLoadActionLoad;
+        };
+        const auto GetStoreAction = [&createInfo, &lastUses](const uint32 attachmentIndex, const size subpassIndex) -> MTLStoreAction
+        {
+            return subpassIndex == lastUses[attachmentIndex] ? AttachmentStoreOperationToStoreAction(createInfo.attachments[attachmentIndex].storeOperation) : MTLStoreActionStore;
+        };
+
         for (size i = 0; i < subpasses.size(); i++)
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
@@ -67,6 +96,7 @@ namespace Sierra
                 {
                     attachmentDescriptor = [subpassDescriptor depthAttachment];
                     subpass.depthFormat = renderTarget.format;
+                    subpass.writesDepthAttachment = true;
 
                     hasDepthAttachment = true;
                     writesToDepthAttachment = true;
@@ -76,14 +106,27 @@ namespace Sierra
                 attachmentReferences[renderTargetIndex].emplace_back(attachmentDescriptor);
                 if (renderTarget.sampling == ImageSampling::x1)
                 {
-                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(renderTarget.loadOperation)];
-                    [attachmentDescriptor setStoreAction: AttachmentStoreOperationToStoreAction(renderTarget.storeOperation)];
+                    [attachmentDescriptor setLoadAction: GetLoadAction(renderTargetIndex, i)];
+                    [attachmentDescriptor setStoreAction: GetStoreAction(renderTargetIndex, i)];
                 }
                 else
                 {
-                    [attachmentDescriptor setLoadAction: AttachmentLoadOperationToLoadAction(renderTarget.loadOperation)];
-                    [attachmentDescriptor setStoreAction: MTLStoreActionMultisampleResolve];
+                    [attachmentDescriptor setLoadAction: GetLoadAction(renderTargetIndex, i)];
+                    [attachmentDescriptor setStoreAction: i == lastUses[renderTargetIndex] ? MTLStoreActionMultisampleResolve : MTLStoreActionStoreAndMultisampleResolve];
                 }
+            }
+
+            if (subpassDescription.depthAttachment.has_value() && !subpass.writesDepthAttachment)
+            {
+                const RenderPassAttachment& depthAttachment = createInfo.attachments[*subpassDescription.depthAttachment];
+
+                MTLRenderPassDepthAttachmentDescriptor* const attachmentDescriptor = [subpassDescriptor depthAttachment];
+                subpass.depthFormat = depthAttachment.format;
+                hasDepthAttachment = true;
+
+                attachmentReferences[*subpassDescription.depthAttachment].emplace_back(attachmentDescriptor);
+                [attachmentDescriptor setLoadAction: GetLoadAction(*subpassDescription.depthAttachment, i)];
+                [attachmentDescriptor setStoreAction: GetStoreAction(*subpassDescription.depthAttachment, i)];
             }
         }
 
@@ -128,6 +171,12 @@ namespace Sierra
     {
         SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot get depth attachment's format of invalid subpass [{0}] of Metal render pass [{1}]", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
         return subpasses[subpassIndex].depthFormat;
+    }
+
+    bool MetalRenderPass::SubpassWritesDepthAttachment(const size subpassIndex) const
+    {
+        SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot check whether invalid subpass [{0}] of Metal render pass [{1}] writes to its depth attachment", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
+        return subpasses[subpassIndex].writesDepthAttachment;
     }
 
     std::span<MTLRenderPassAttachmentDescriptor* const> MetalRenderPass::GetAttachmentReferences(const size attachmentIndex) const

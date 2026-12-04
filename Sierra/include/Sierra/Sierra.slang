@@ -1,15 +1,8 @@
-// Bindless resources of Sierra, which shaders include with: #include "Sierra/Sierra.slang"
-// Every resource lives in a single descriptor set, within unbounded arrays, which are indexed by values passed through push constants ([[vk::push_constant]] ConstantBuffer<T>)
+//
+// Created by Nikolay Kanchevski on 03.12.26.
+//
 
-#ifndef SIERRA_SLANG
-#define SIERRA_SLANG
-
-typealias int32 = int;
-typealias int64 = int64_t;
-typealias uint32 = uint;
-typealias uint64 = uint64_t;
-typealias float32 = float;
-typealias float64 = double;
+#pragma once
 
 // NOTE: These must match the resource table layouts of every backend (VulkanDevice.h, MetalResourceTable.h)
 #define SIERRA_BINDLESS_SET                 0
@@ -20,6 +13,9 @@ typealias float64 = double;
 #define SIERRA_SAMPLED_IMAGE_BINDING        2
 #define SIERRA_STORAGE_IMAGE_BINDING        3
 #define SIERRA_SAMPLER_BINDING              4
+
+// Create push constant definition
+#define SIERRA_PUSH_CONSTANT(TYPE, NAME) [[vk::push_constant]] ConstantBuffer<TYPE> NAME
 
 // Buffers can hold data of any type, so a shader declares the arrays of each type it reads, e.g. SIERRA_STORAGE_BUFFERS(ObjectData, objectBuffers), then reads objectBuffers[index][element]
 #define SIERRA_UNIFORM_BUFFERS(TYPE, NAME)              [[vk::binding(SIERRA_UNIFORM_BUFFER_BINDING, SIERRA_BINDLESS_SET)]] ConstantBuffer<TYPE> NAME[]
@@ -45,17 +41,15 @@ typealias float64 = double;
 
 namespace Sierra
 {
-    Texture1D GetSampledImage1D(const uint32 index) { return _sierraSampledImages1D[index]; }
-    Texture2D GetSampledImage2D(const uint32 index) { return _sierraSampledImages2D[index]; }
-    Texture3D GetSampledImage3D(const uint32 index) { return _sierraSampledImages3D[index]; }
-    TextureCube GetSampledImageCube(const uint32 index) { return _sierraSampledImagesCube[index]; }
+    Texture1D GetSampledImage1D(const uint index) { return _sierraSampledImages1D[index]; }
+    Texture2D GetSampledImage2D(const uint index) { return _sierraSampledImages2D[index]; }
+    Texture3D GetSampledImage3D(const uint index) { return _sierraSampledImages3D[index]; }
+    TextureCube GetSampledImageCube(const uint index) { return _sierraSampledImagesCube[index]; }
 
-    RWTexture1D<float4> GetStorageImage1D(const uint32 index) { return _sierraStorageImages1D[index]; }
-    RWTexture2D<float4> GetStorageImage2D(const uint32 index) { return _sierraStorageImages2D[index]; }
-    RWTexture3D<float4> GetStorageImage3D(const uint32 index) { return _sierraStorageImages3D[index]; }
-    RWTexture2DArray<float4> GetStorageImageCube(const uint32 index) { return _sierraStorageImagesCube[index]; }
+    RWTexture1D<float4> GetStorageImage1D(const uint index) { return _sierraStorageImages1D[index]; }
+    RWTexture2D<float4> GetStorageImage2D(const uint index) { return _sierraStorageImages2D[index]; }
+    RWTexture3D<float4> GetStorageImage3D(const uint index) { return _sierraStorageImages3D[index]; }
+    RWTexture2DArray<float4> GetStorageImageCube(const uint index) { return _sierraStorageImagesCube[index]; }
 
-    SamplerState GetSampler(const uint32 index) { return _sierraSamplers[index]; }
+    SamplerState GetSampler(const uint index) { return _sierraSamplers[index]; }
 }
-
-#endif

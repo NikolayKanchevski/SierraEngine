@@ -228,7 +228,7 @@ namespace SierraEngine
                 }}
             },
             .subpassDescriptions = {
-                {{ .renderTargets = {{ 0 }} }}
+                {{ .outputs = {{ 0 }} }}
             }
         });
 
@@ -287,7 +287,8 @@ namespace SierraEngine
         vertexBuffers.resize(concurrentFrameCount);
         indexBuffers.resize(concurrentFrameCount);
 
-        sampler = createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear });
+        // Images (such as viewports) are scaled to the display, so filtering at their borders must not wrap around to the opposite side
+        sampler = createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear, .addressMode = Sierra::SamplerAddressMode::ClampToEdge });
     }
 
     /* --- POLLING METHODS --- */

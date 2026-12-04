@@ -28,7 +28,7 @@ namespace SierraEngine
         EditorTheme theme = EditorTheme::Dark;
     };
 
-    using ViewportID = Sierra::Handle<uint32>;
+    struct ViewportID : Sierra::Handle<uint32> { };
 
     class Editor final
     {
@@ -50,10 +50,10 @@ namespace SierraEngine
         void SetScene(Scene* scene) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Scene* GetScene() noexcept { return scene; }
+        [[nodiscard]] Scene* GetScene() const noexcept { return scene; }
         [[nodiscard]] bool HasScene() const noexcept { return scene != nullptr; }
 
-        [[nodiscard]] SceneResources& GetSceneResources() noexcept { return sceneResources; }
+        [[nodiscard]] RenderScene& GetSceneResources() noexcept { return sceneResources; }
         [[nodiscard]] Viewport* GetViewport(const ViewportID ID) noexcept { ViewportPanel* viewportPanel = viewportPanels.GetItem(ID); return viewportPanel != nullptr ? &viewportPanel->GetViewport() : nullptr; }
 
         /* --- COPY SEMANTICS --- */
@@ -69,7 +69,7 @@ namespace SierraEngine
 
     private:
         Scene* scene = nullptr;
-        SceneResources sceneResources;
+        RenderScene sceneResources;
 
         ModalManager modalManager = { };
 

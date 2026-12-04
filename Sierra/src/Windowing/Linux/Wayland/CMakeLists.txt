@@ -60,6 +60,27 @@ generate_wayland_protocol("tablet-unstable-v2.xml")
 generate_wayland_protocol("cursor-shape-v1.xml")
 generate_wayland_protocol("xdg-activation-v1.xml")
 generate_wayland_protocol("xdg-decoration-unstable-v1.xml")
+generate_wayland_protocol("xdg-toplevel-icon-v1.xml")
+
+# Embed name and icon of application, which its windows are identified by (name must match that of its desktop file)
+get_filename_component(application_icon_path "${SIERRA_APPLICATION_ICON_PNG}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+if(NOT EXISTS "${application_icon_path}")
+    message(FATAL_ERROR "[Sierra]: Could not find application icon [${application_icon_path}]!")
+endif()
+
+file(READ "${application_icon_path}" application_icon_data HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," application_icon_data "${application_icon_data}")
+
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/WaylandApplicationInfo.h" @ONLY CONTENT [=[
+#pragma once
+
+namespace Sierra
+{
+    constexpr const char* APPLICATION_ID = "@SIERRA_APPLICATION_NAME@";
+    constexpr unsigned char APPLICATION_ICON_PNG[] = { @application_icon_data@ };
+}
+]=])
+target_include_directories(Sierra PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/")
 
 include(FindPkgConfig)
 

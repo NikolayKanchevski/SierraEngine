@@ -6,6 +6,7 @@
 
 namespace SierraEngine
 {
+
     /* --- CONSTRUCTORS --- */
 
     Viewport::Viewport(const ViewportCreateInfo& createInfo)
@@ -16,23 +17,25 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool Viewport::Resize(const DrawFrame& drawFrame, const uint32 givenWidth, const uint32 givenHeight)
+    bool Viewport::Resize(const DrawFrame& drawFrame, const Sierra::Dimensions2D givenDimensions)
     {
-        dimensions = { givenWidth, givenHeight };
-        if (IsHidden()) return false;
+        dimensions = givenDimensions;
+
+        if (IsHidden())
+            return false;
 
         if (const Sierra::Image* outputImage = renderer->GetRenderTargetOutput(renderTarget); outputImage != nullptr && outputImage->GetDimensions() == dimensions)
             return true;
 
         // Render targets cannot be resized, so one of the new size replaces the current one, which (along with the index it is drawn through) is only freed once frames in flight are done with it
         DestroyRenderTarget(drawFrame);
-        return renderer->CreateRenderTarget(drawFrame, { .dimensions = dimensions }, renderTarget);
+        return renderer->CreateRenderTarget(drawFrame, dimensions, renderTarget);
     }
 
-    void Viewport::Render(const DrawFrame& drawFrame, const Scene& scene, SceneResources& sceneResources)
+    void Viewport::Render(const DrawFrame& drawFrame, RenderScene& renderScene)
     {
         if (IsHidden() || renderer->GetRenderTargetOutput(renderTarget) == nullptr) return;
-        renderer->Render(drawFrame, { .renderTarget = renderTarget, .debugView = debugView, .scene = scene, .sceneResources = sceneResources, .camera = editorCamera.camera, .eye = editorCamera.eye });
+        renderer->Render(drawFrame, renderTarget, { .renderScene = renderScene, .camera = editorCamera.camera, .eye = editorCamera.eye });
     }
 
     void Viewport::Hide() noexcept
@@ -50,16 +53,11 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void Viewport::SetRenderer(const DrawFrame& drawFrame, const std::shared_ptr<Renderer>& givenRenderer)
+    void Viewport::SetRenderer(const DrawFrame& drawFrame, const std::shared_ptr<SceneRenderer>& givenRenderer)
     {
         // Render target of the new renderer is created next time the viewport is resized
         DestroyRenderTarget(drawFrame);
         renderer = givenRenderer;
-    }
-
-    void Viewport::SetDebugView(const RenderDebugView givenDebugView) noexcept
-    {
-        debugView = givenDebugView;
     }
 
     /* --- GETTER METHODS --- */

@@ -80,10 +80,10 @@ namespace Sierra
         HandleManager<StorageImageID> storageImages = { };
         HandleManager<SamplerID> samplers = { };
 
-        template<ResourceIDType ID>
+        template<HandleType ID>
         [[nodiscard]] ID Add(HandleManager<ID>& IDs, uint32 capacity, uint32 binding, VkDescriptorType descriptorType, const VkDescriptorImageInfo* imageInfo, const VkDescriptorBufferInfo* bufferInfo);
 
-        template<ResourceIDType ID>
+        template<HandleType ID>
         void Remove(HandleManager<ID>& IDs, ID resourceID) noexcept;
 
     };

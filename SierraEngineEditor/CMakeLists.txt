@@ -20,7 +20,7 @@ add_subdirectory(src)
 # Windows only looks for libraries next to executables (other platforms find them through the executable's runtime search paths)
 # NOTE: Post-build steps can only be attached to a target from the directory it was created in, which is this one
 if(WIN32)
-    add_custom_command(TARGET SierraEngineEditor POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:slang> $<TARGET_FILE_DIR:SierraEngineEditor>)
+    add_custom_command(TARGET SierraEngineEditor POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:slang> $<TARGET_FILE:slang-glslang> $<TARGET_FILE_DIR:SierraEngineEditor>)
 endif()
 
 # === SET FLAGS === #

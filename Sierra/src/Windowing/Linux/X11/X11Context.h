@@ -89,6 +89,7 @@ namespace Sierra
 
         [[nodiscard]] const XkbExtension& GetXkbExtension() const noexcept { return xkbExtension; }
         [[nodiscard]] const XrandrExtension& GetXrandrExtension() const noexcept { return xrandrExtension; }
+        [[nodiscard]] const XfixesExtension& GetXfixesExtension() const noexcept { return xfixesExtension; }
 
         // Scale of the desktop, which windows are laid out in logical units of. Physical units are those of the framebuffer and of the server
         [[nodiscard]] float32 GetScaling() const noexcept { return scaling; }
@@ -121,6 +122,7 @@ namespace Sierra
 
         XkbExtension xkbExtension;
         XrandrExtension xrandrExtension;
+        XfixesExtension xfixesExtension;
 
         std::vector<X11Screen> screens = {  };
         void ReloadScreens() noexcept;

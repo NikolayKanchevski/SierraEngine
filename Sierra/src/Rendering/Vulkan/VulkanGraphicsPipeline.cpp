@@ -51,13 +51,14 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanGraphicsPipeline::VulkanGraphicsPipeline(const VulkanDevice& givenDevice, const GraphicsPipelineCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), GraphicsPipeline(createInfo), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
+        : GraphicsPipeline(createInfo), VulkanResource(createInfo.name), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
     {
         SR_THROW_IF(createInfo.vertexShader.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with vertex shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.vertexShader.GetName())));
         const VulkanShader& vulkanVertexShader = static_cast<const VulkanShader&>(createInfo.vertexShader);
 
         SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with template render pass [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
+
         SR_THROW_IF(createInfo.subpassIndex >= vulkanRenderPass.GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot create graphics pipeline [{0}] for invalid subpass [{1}] of template render pass [{2}]", createInfo.name, createInfo.subpassIndex, vulkanRenderPass.GetName()), createInfo.subpassIndex, uint32(0), vulkanRenderPass.GetSubpassCount() - 1));
         const bool hasDepthAttachment = vulkanRenderPass.SubpassHasDepthAttachment(createInfo.subpassIndex);
 
@@ -236,7 +237,7 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
             .depthTestEnable = hasDepthAttachment,
-            .depthWriteEnable = hasDepthAttachment,
+            .depthWriteEnable = vulkanRenderPass.SubpassWritesDepthAttachment(createInfo.subpassIndex),
             .depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL,
             .depthBoundsTestEnable = VK_FALSE,
             .stencilTestEnable = VK_FALSE,

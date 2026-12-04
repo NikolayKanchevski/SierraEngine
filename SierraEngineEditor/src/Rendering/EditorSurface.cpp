@@ -65,7 +65,7 @@ namespace SierraEngine
             }},
             .subpassDescriptions = {{
                 Sierra::SubpassDescription {
-                    .renderTargets = {{ 0 }}
+                    .outputs = {{ 0 }}
                 }
             }}
         });
@@ -103,7 +103,7 @@ namespace SierraEngine
                 if (viewport.IsHidden()) return;
 
                 drawFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
-                viewport.Render(drawFrame, *editor.GetScene(), editor.GetSceneResources());
+                viewport.Render(drawFrame, editor.GetSceneResources());
                 drawFrame.commandBuffer.EndTimestampRegion();
             });
         }

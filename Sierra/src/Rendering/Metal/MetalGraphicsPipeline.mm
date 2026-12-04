@@ -168,7 +168,7 @@ namespace Sierra
         {
             MTLDepthStencilDescriptor* const depthStencilDescriptor = [[MTLDepthStencilDescriptor alloc] init];
             device.SetResourceName(depthStencilDescriptor, SR_FORMAT("Depth stencil state of graphics pipeline [{0}]", GetName()));
-            [depthStencilDescriptor setDepthWriteEnabled: YES];
+            [depthStencilDescriptor setDepthWriteEnabled: metalRenderPass.SubpassWritesDepthAttachment(createInfo.subpassIndex)];
             [depthStencilDescriptor setDepthCompareFunction: MTLCompareFunctionLessEqual];
 
             depthStencilState = [device.GetMetalDevice() newDepthStencilStateWithDescriptor: depthStencilDescriptor];

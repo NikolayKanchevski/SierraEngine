@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../../Rendering/Mesh.h"
+#include "../../Rendering/Primitives/Mesh.h"
 
 namespace SierraEngine
 {

@@ -28,6 +28,9 @@ endif()
 if(NOT ${X11_Xrandr_FOUND})
     message(FATAL_ERROR "[Sierra]: Could not find Xrandr extension of the X11 library!")
 endif()
+if(NOT ${X11_Xfixes_FOUND})
+    message(FATAL_ERROR "[Sierra]: Could not find Xfixes extension of the X11 library!")
+endif()
 
 # Link libraries
 target_link_libraries(Sierra PRIVATE
@@ -35,4 +38,5 @@ target_link_libraries(Sierra PRIVATE
     ${X11_xcb_xkb_LIB}
     ${X11_Xcursor_LIB}
     ${X11_Xrandr_LIB}
+    ${X11_Xfixes_LIB}
 )

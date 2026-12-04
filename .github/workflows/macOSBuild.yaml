@@ -30,7 +30,7 @@ jobs:
 
       # Slang has many submodules of its own, of which only the ones its compiler library is built from are fetched
       - name: Fetch Slang Dependencies
-        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/lua
+        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/glslang external/spirv-tools external/lua
 
       # Without the Vulkan SDK, only the Metal backend would be built
       - name: Prepare Vulkan SDK

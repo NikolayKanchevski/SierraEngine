@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "MeshView.h"
-#include "RenderingContext.h"
-#include "Vertex.h"
+#include "../Primitives/MeshView.h"
+#include "../RenderingContext.h"
+#include "../Primitives/Vertex.h"
 
 namespace SierraEngine
 {

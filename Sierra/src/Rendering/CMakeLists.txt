@@ -25,7 +25,7 @@ target_sources(Sierra PRIVATE
     RenderingResource.h
     RenderPass.cpp
     RenderPass.h
-    ResourceID.h
+    DeviceResourceID.h
     Sampler.cpp
     Sampler.h
     Shader.cpp

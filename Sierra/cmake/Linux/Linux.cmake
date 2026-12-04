@@ -6,21 +6,20 @@ function(BuildLinuxExecutable SOURCE_FILES)
     set(ICON_OUTPUT_PATH "${RESOURCES_DIRECTORY_PATH}/${SIERRA_APPLICATION_NAME}Icon.ico")
     configure_file(${SIERRA_APPLICATION_ICON_ICO} ${ICON_OUTPUT_PATH} COPYONLY)
 
-    # Define desktop file data
-    set(DESKTOP_FILE_DATA "
-        [Desktop Entry]
-        Encoding=UTF-8
-        Version=${SIERRA_APPLICATION_VERSION_MAJOR}.${SIERRA_APPLICATION_VERSION_MINOR}.${SIERRA_APPLICATION_VERSION_PATCH}
-        Type=Application
-        Terminal=false
-        Exec=${CMAKE_CURRENT_BINARY_DIR}/${SIERRA_APPLICATION_NAME}
-        Name=${SIERRA_APPLICATION_NAME}
-        Icon=${ICON_OUTPUT_PATH}
-    ")
+    # Define desktop file data (its version is that of the desktop entry specification, not of the application)
+    string(CONCAT DESKTOP_FILE_DATA
+        "[Desktop Entry]\n"
+        "Version=1.5\n"
+        "Type=Application\n"
+        "Terminal=false\n"
+        "Exec=${CMAKE_CURRENT_BINARY_DIR}/${SIERRA_APPLICATION_NAME}\n"
+        "Name=${SIERRA_APPLICATION_NAME}\n"
+        "Icon=${ICON_OUTPUT_PATH}\n"
+    )
 
     # Create and write to desktop file
     set(DESKTOP_FILE_PATH "$ENV{HOME}/.local/share/applications/${SIERRA_APPLICATION_NAME}.desktop")
-    file(WRITE ${DESKTOP_FILE_PATH} ${DESKTOP_FILE_DATA})
+    file(WRITE "${DESKTOP_FILE_PATH}" "${DESKTOP_FILE_DATA}")
 
     # Create executable
     add_executable(${SIERRA_APPLICATION_NAME} ${SOURCE_FILES})

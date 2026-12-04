@@ -76,7 +76,7 @@ namespace Sierra
         // Events are routed to this instance from now on, which is done before mapping, so that none of them are missed
         XSaveContext(display, window, x11Context.GetContext(), reinterpret_cast<XPointer>(this));
 
-        XMapWindow(display, window);
+        // NOTE: Window is only mapped upon its first update (which follows the first frame presented to it), so it never shows without content, the same way as on Wayland
         XFlush(display);
 
         // Without a window manager there is nothing to apply the maximized state, so the window covers its screen itself
@@ -93,12 +93,15 @@ namespace Sierra
     {
         if (closed) return;
 
+        // Something has now been presented to the window, so it can be shown, unless it has been shown or hidden explicitly before that
+        if (mapPending) Show();
+
+        // State of the current frame becomes that of the last one before events are read, so that changes, which happen in between two updates, are compared against it
+        inputManager.Update();
+        cursorManager.Update();
+
         // Events are read here as well, so the state of the window stays current, even while it is being waited on (such as while it is minimized)
         x11Context.Update();
-        if (closed) return;
-
-        inputManager.Update();
-        cursorManager.Update(focused);
     }
 
     void X11Window::Minimize()
@@ -175,6 +178,7 @@ namespace Sierra
     void X11Window::Show()
     {
         if (closed) return;
+        mapPending = false;
 
         XMapWindow(x11Context.GetDisplay(), window);
         XFlush(x11Context.GetDisplay());
@@ -183,6 +187,7 @@ namespace Sierra
     void X11Window::Hide()
     {
         if (closed) return;
+        mapPending = false;
 
         XUnmapWindow(x11Context.GetDisplay(), window);
         XFlush(x11Context.GetDisplay());
@@ -398,6 +403,7 @@ namespace Sierra
                 if (focused) break;
 
                 focused = true;
+                cursorManager.SetFocus(true);
 
                 // Attention, which was requested, has now been given, so the window manager is told to stop signaling it
                 if (attentionRequested)
@@ -420,6 +426,7 @@ namespace Sierra
                 if (!focused) break;
 
                 focused = false;
+                cursorManager.SetFocus(false);
 
                 // Releases are not reported to a window, which is not focused, so keys and buttons, which were still held, would otherwise remain held
                 inputManager.ReleaseKeys();
@@ -469,8 +476,7 @@ namespace Sierra
             }
             case MotionNotify:
             {
-                // Cursor's Y coordinate is measured upwards from the bottom of the window
-                cursorManager.RegisterCursorMove({ event.xmotion.x, static_cast<int32>(size.y) - event.xmotion.y });
+                cursorManager.RegisterServerCursorMove({ event.xmotion.x, event.xmotion.y });
                 break;
             }
             default:

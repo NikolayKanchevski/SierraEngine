@@ -6,7 +6,7 @@
 
 #include "../Component.h"
 
-#include "../../Rendering/MeshView.h"
+#include "../../Rendering/Primitives/MeshView.h"
 
 namespace SierraEngine
 {

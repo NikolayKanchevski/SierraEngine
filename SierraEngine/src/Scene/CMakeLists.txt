@@ -10,8 +10,6 @@ target_sources(SierraEngine PRIVATE
     EntityID.h
     Scene.cpp
     Scene.h
-    SceneResources.cpp
-    SceneResources.h
 )
 
 add_subdirectory(Components)

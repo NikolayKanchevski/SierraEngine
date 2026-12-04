@@ -124,6 +124,12 @@ namespace Sierra
             };
         #endif
 
+        VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR uniformBufferStandardLayoutFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR,
+            .uniformBufferStandardLayout = true
+        };
+
         VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures
         {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT,
@@ -153,6 +159,12 @@ namespace Sierra
             {
                 // Core in Vulkan 1.1
                 .name = VK_KHR_MAINTENANCE_1_EXTENSION_NAME
+            },
+            VulkanDeviceExtension
+            {
+                // Core in Vulkan 1.2
+                .name = VK_KHR_UNIFORM_BUFFER_STANDARD_LAYOUT_EXTENSION_NAME,
+                .data = &uniformBufferStandardLayoutFeatures
             },
             VulkanDeviceExtension
             {
@@ -409,10 +421,14 @@ namespace Sierra
             functionTable.vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures.features);
 
             // Resources write themselves to the bindless descriptor set while it is bound to command buffers, which requires these features (devices lacking any are discarded)
-            VkPhysicalDeviceDescriptorIndexingFeaturesEXT supportedDescriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT };
+            VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR supportedBufferStandardLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR };
+            VkPhysicalDeviceDescriptorIndexingFeaturesEXT supportedDescriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT, .pNext = &supportedBufferStandardLayoutFeatures };
+
             VkPhysicalDeviceFeatures2 supportedFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &supportedDescriptorIndexingFeatures };
             functionTable.vkGetPhysicalDeviceFeatures2(physicalDevice, &supportedFeatures);
+
             if (
+                !supportedBufferStandardLayoutFeatures.uniformBufferStandardLayout ||
                 !supportedDescriptorIndexingFeatures.runtimeDescriptorArray ||
                 !supportedDescriptorIndexingFeatures.descriptorBindingPartiallyBound ||
                 !supportedDescriptorIndexingFeatures.descriptorBindingUpdateUnusedWhilePending ||
@@ -425,7 +441,7 @@ namespace Sierra
             descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind = supportedDescriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind;
 
             // Define extensions array
-            if (!REQUESTED_DEVICE_EXTENSIONS.empty())
+            if constexpr (!REQUESTED_DEVICE_EXTENSIONS.empty())
             {
                 // Retrieve supported extension count
                 uint32 supportedExtensionCount = 0;

@@ -2,7 +2,7 @@
 // Created by Nikolay Kanchevski on 25.11.26.
 //
 
-#include "MeshPrimitives.h"
+#include "PrimitiveGenerator.h"
 
 namespace SierraEngine
 {
@@ -63,16 +63,16 @@ namespace SierraEngine
         }
     }
 
-    Mesh CreatePlaneMesh(const PlaneMeshCreateInfo& createInfo)
+    Mesh PrimitiveGenerator::GeneratePlane(const PlaneGenerateInfo& generateInfo)
     {
         Mesh mesh = { };
-        AppendQuad(mesh, { 0.0f, 0.0f, 0.0f }, { createInfo.width * 0.5f, 0.0f, 0.0f }, { 0.0f, 0.0f, -createInfo.length * 0.5f });
+        AppendQuad(mesh, { 0.0f, 0.0f, 0.0f }, { generateInfo.width * 0.5f, 0.0f, 0.0f }, { 0.0f, 0.0f, -generateInfo.length * 0.5f });
         return mesh;
     }
 
-    Mesh CreateCubeMesh(const CubeMeshCreateInfo& createInfo)
+    Mesh PrimitiveGenerator::GenerateCube(const CubeGenerateInfo& generateInfo)
     {
-        const float32 halfSize = createInfo.size * 0.5f;
+        const float32 halfSize = generateInfo.size * 0.5f;
 
         Mesh mesh = { };
         AppendQuad(mesh, {  halfSize, 0.0f, 0.0f }, { 0.0f, 0.0f, -halfSize }, { 0.0f, halfSize, 0.0f });
@@ -84,10 +84,10 @@ namespace SierraEngine
         return mesh;
     }
 
-    Mesh CreateSphereMesh(const SphereMeshCreateInfo& createInfo)
+    Mesh PrimitiveGenerator::GenerateSphere(const SphereGenerateInfo& generateInfo)
     {
-        const uint32 segmentCount = glm::max(createInfo.segmentCount, 3U);
-        const uint32 ringCount = glm::max(createInfo.ringCount, 2U);
+        const uint32 segmentCount = glm::max(generateInfo.segmentCount, 3U);
+        const uint32 ringCount = glm::max(generateInfo.ringCount, 2U);
 
         Mesh mesh = { };
         mesh.vertices.reserve(static_cast<size>(segmentCount + 1) * (ringCount + 1));
@@ -100,7 +100,7 @@ namespace SierraEngine
             {
                 const float32 u = static_cast<float32>(segment) / static_cast<float32>(segmentCount);
                 const Vector3 normal = GetAzimuthDirection(u * glm::two_pi<float32>()) * glm::sin(polarAngle) + Vector3(0.0f, glm::cos(polarAngle), 0.0f);
-                mesh.vertices.push_back({ .position = normal * createInfo.radius, .normal = normal, .UV = { u, v } });
+                mesh.vertices.push_back({ .position = normal * generateInfo.radius, .normal = normal, .UV = { u, v } });
             }
         }
 
@@ -108,10 +108,10 @@ namespace SierraEngine
         return mesh;
     }
 
-    Mesh CreateCylinderMesh(const CylinderMeshCreateInfo& createInfo)
+    Mesh PrimitiveGenerator::GenerateCylinder(const CylinderGenerateInfo& generateInfo)
     {
-        const uint32 segmentCount = glm::max(createInfo.segmentCount, 3U);
-        const float32 halfHeight = createInfo.height * 0.5f;
+        const uint32 segmentCount = glm::max(generateInfo.segmentCount, 3U);
+        const float32 halfHeight = generateInfo.height * 0.5f;
 
         Mesh mesh = { };
         for (uint32 row = 0; row <= 1; row++)
@@ -120,20 +120,20 @@ namespace SierraEngine
             {
                 const float32 u = static_cast<float32>(segment) / static_cast<float32>(segmentCount);
                 const Vector3 normal = GetAzimuthDirection(u * glm::two_pi<float32>());
-                mesh.vertices.push_back({ .position = normal * createInfo.radius + Vector3(0.0f, row == 0 ? halfHeight : -halfHeight, 0.0f), .normal = normal, .UV = { u, static_cast<float32>(row) } });
+                mesh.vertices.push_back({ .position = normal * generateInfo.radius + Vector3(0.0f, row == 0 ? halfHeight : -halfHeight, 0.0f), .normal = normal, .UV = { u, static_cast<float32>(row) } });
             }
         }
         AppendGridIndices(mesh, segmentCount, 1);
 
-        AppendDisk(mesh, createInfo.radius, halfHeight, segmentCount, true);
-        AppendDisk(mesh, createInfo.radius, -halfHeight, segmentCount, false);
+        AppendDisk(mesh, generateInfo.radius, halfHeight, segmentCount, true);
+        AppendDisk(mesh, generateInfo.radius, -halfHeight, segmentCount, false);
         return mesh;
     }
 
-    Mesh CreateTorusMesh(const TorusMeshCreateInfo& createInfo)
+    Mesh PrimitiveGenerator::GenerateTorus(const TorusGenerateInfo& generateInfo)
     {
-        const uint32 majorSegmentCount = glm::max(createInfo.majorSegmentCount, 3U);
-        const uint32 minorSegmentCount = glm::max(createInfo.minorSegmentCount, 3U);
+        const uint32 majorSegmentCount = glm::max(generateInfo.majorSegmentCount, 3U);
+        const uint32 minorSegmentCount = glm::max(generateInfo.minorSegmentCount, 3U);
 
         Mesh mesh = { };
         mesh.vertices.reserve(static_cast<size>(majorSegmentCount + 1) * (minorSegmentCount + 1));
@@ -147,7 +147,7 @@ namespace SierraEngine
                 const float32 u = static_cast<float32>(majorSegment) / static_cast<float32>(majorSegmentCount);
                 const Vector3 direction = GetAzimuthDirection(u * glm::two_pi<float32>());
                 const Vector3 normal = direction * glm::cos(tubeAngle) - Vector3(0.0f, glm::sin(tubeAngle), 0.0f);
-                mesh.vertices.push_back({ .position = direction * createInfo.majorRadius + normal * createInfo.minorRadius, .normal = normal, .UV = { u, v } });
+                mesh.vertices.push_back({ .position = direction * generateInfo.majorRadius + normal * generateInfo.minorRadius, .normal = normal, .UV = { u, v } });
             }
         }
 

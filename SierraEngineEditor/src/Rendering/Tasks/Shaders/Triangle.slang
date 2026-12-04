@@ -1,10 +1,15 @@
-#include "Sierra/Sierra.slang"
+//
+// Created by Nikolay Kanchevski on 03.12.26.
+//
 
+#include "SierraEngine.slang"
+
+// Positions are in clip space, so the triangle is drawn fixed on screen
 static const float3 POSITIONS[3] =
 {
-    float3( 0.0,  0.5, 2.0), // Top
-    float3( 0.5, -0.5, 2.0), // Bottom left
-    float3(-0.5, -0.5, 2.0)  // Bottom right
+    float3( 0.0,  0.5, 0.5), // Top
+    float3(-0.5, -0.5, 0.5), // Bottom left
+    float3( 0.5, -0.5, 0.5)  // Bottom right
 };
 
 static const float3 COLORS[3] =
@@ -13,13 +18,6 @@ static const float3 COLORS[3] =
     float3(0.20, 0.78, 0.35), // Green
     float3(0.04, 0.52, 1.00)  // Blue
 };
-
-struct PushConstant
-{
-    float4x4 view;
-    float4x4 projection;
-};
-[[vk::push_constant]] ConstantBuffer<PushConstant> pushConstant;
 
 struct VertexOutput
 {
@@ -31,7 +29,7 @@ struct VertexOutput
 VertexOutput vertexMain(const uint vertexIndex : SV_VulkanVertexID)
 {
     VertexOutput output;
-    output.position = mul(pushConstant.projection, mul(pushConstant.view, float4(POSITIONS[vertexIndex], 1.0)));
+    output.position = float4(POSITIONS[vertexIndex], 1.0);
     output.color = COLORS[vertexIndex];
     return output;
 }
