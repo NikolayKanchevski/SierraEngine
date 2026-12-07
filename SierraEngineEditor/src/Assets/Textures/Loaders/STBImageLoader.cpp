@@ -24,6 +24,7 @@ namespace SierraEngine
             return std::nullopt;
         }
 
+        const bool isHDR = static_cast<bool>(stbi_is_hdr_from_memory(loadInfo.buffer.data(), static_cast<int>(loadInfo.buffer.size_bytes())));
         const bool is16Bit = static_cast<bool>(stbi_is_16_bit_from_memory(loadInfo.buffer.data(), static_cast<int>(loadInfo.buffer.size_bytes())));
 
         int channelLoadCount = channelCount;
@@ -36,7 +37,16 @@ namespace SierraEngine
             default:                            break;
         }
 
-        const std::unique_ptr<void, void(*)(void*)> stbiBuffer = { is16Bit ? reinterpret_cast<void*>(stbi_load_16_from_memory(reinterpret_cast<const stbi_uc*>(loadInfo.buffer.data()), static_cast<int>(loadInfo.buffer.size_bytes()), &width, &height, &channelCount, channelLoadCount)) : reinterpret_cast<void*>(stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(loadInfo.buffer.data()), static_cast<int>(loadInfo.buffer.size_bytes()), &width, &height, &channelCount, channelLoadCount)), stbi_image_free };
+        // Load HDR images as floats, so their values above one are kept
+        const stbi_uc* const memory = reinterpret_cast<const stbi_uc*>(loadInfo.buffer.data());
+        const int memorySize = static_cast<int>(loadInfo.buffer.size_bytes());
+
+        void* loadedBuffer = nullptr;
+        if (isHDR)          loadedBuffer = stbi_loadf_from_memory(memory, memorySize, &width, &height, &channelCount, channelLoadCount);
+        else if (is16Bit)   loadedBuffer = stbi_load_16_from_memory(memory, memorySize, &width, &height, &channelCount, channelLoadCount);
+        else                loadedBuffer = stbi_load_from_memory(memory, memorySize, &width, &height, &channelCount, channelLoadCount);
+
+        const std::unique_ptr<void, void(*)(void*)> stbiBuffer = { loadedBuffer, stbi_image_free };
         if (stbiBuffer == nullptr)
         {
             APP_WARNING("Failed to STB load image! Error: {0}.", stbi_failure_reason());
@@ -44,16 +54,31 @@ namespace SierraEngine
         }
 
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
-        switch (channelLoadCount)
+        if (isHDR)
         {
-            case 1:         { format = is16Bit ? Sierra::ImageFormat::R16_UNorm          : Sierra::ImageFormat::R8_UNorm;       break; }
-            case 2:         { format = is16Bit ? Sierra::ImageFormat::R16G16_UNorm       : Sierra::ImageFormat::R8G8_UNorm;     break; }
-            case 3:         { format = is16Bit ? Sierra::ImageFormat::R16G16B16_UNorm    : Sierra::ImageFormat::R8G8B8_UNorm;   break; }
-            case 4:         { format = is16Bit ? Sierra::ImageFormat::R16G16B16A16_UNorm : Sierra::ImageFormat::R8G8B8A8_UNorm; break; }
-            default:        break;
+            switch (channelLoadCount)
+            {
+                case 1:         { format = Sierra::ImageFormat::R32_Float;          break; }
+                case 2:         { format = Sierra::ImageFormat::R32G32_Float;       break; }
+                case 3:         { format = Sierra::ImageFormat::R32G32B32_Float;    break; }
+                case 4:         { format = Sierra::ImageFormat::R32G32B32A32_Float; break; }
+                default:        break;
+            }
+        }
+        else
+        {
+            switch (channelLoadCount)
+            {
+                case 1:         { format = is16Bit ? Sierra::ImageFormat::R16_UNorm          : Sierra::ImageFormat::R8_UNorm;       break; }
+                case 2:         { format = is16Bit ? Sierra::ImageFormat::R16G16_UNorm       : Sierra::ImageFormat::R8G8_UNorm;     break; }
+                case 3:         { format = is16Bit ? Sierra::ImageFormat::R16G16B16_UNorm    : Sierra::ImageFormat::R8G8B8_UNorm;   break; }
+                case 4:         { format = is16Bit ? Sierra::ImageFormat::R16G16B16A16_UNorm : Sierra::ImageFormat::R8G8B8A8_UNorm; break; }
+                default:        break;
+            }
         }
 
-        std::vector<uint8> buffer(width * height * channelLoadCount * (is16Bit + 1));
+        const size channelMemorySize = isHDR ? sizeof(float32) : (is16Bit ? sizeof(uint16) : sizeof(uint8));
+        std::vector<uint8> buffer(width * height * channelLoadCount * channelMemorySize);
         std::memcpy(buffer.data(), stbiBuffer.get(), buffer.size());
 
         LoadedImage image

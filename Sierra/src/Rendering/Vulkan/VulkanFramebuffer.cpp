@@ -44,11 +44,14 @@ namespace Sierra
             const bool depthAttachment = IsImageFormatDepth(vulkanImage.GetFormat());
             if (depthAttachment)
             {
-                clearValues[i].depthStencil = { attachment.clearDepth, 0 };
+                clearValues[i].depthStencil = { .depth = attachment.clearValue.depth.value, .stencil = 0 };
             }
             else
             {
-                clearValues[i].color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
+                clearValues[i].color.float32[0] = attachment.clearValue.color.floatingPoint[0];
+                clearValues[i].color.float32[1] = attachment.clearValue.color.floatingPoint[1];
+                clearValues[i].color.float32[2] = attachment.clearValue.color.floatingPoint[2];
+                clearValues[i].color.float32[3] = attachment.clearValue.color.floatingPoint[3];
             }
 
             if (attachment.resolveImage != nullptr)
@@ -58,8 +61,17 @@ namespace Sierra
 
                 attachments.emplace_back(vulkanResolveImage.GetVulkanImageView());
 
-                if (depthAttachment) clearValues.emplace_back().depthStencil = { attachment.clearDepth, 0 };
-                else clearValues.emplace_back().color = { attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a };
+                if (depthAttachment)
+                {
+                    clearValues[i].depthStencil = { .depth = attachment.clearValue.depth.value, .stencil = 0 };
+                }
+                else
+                {
+                    clearValues[i].color.float32[0] = attachment.clearValue.color.floatingPoint[0];
+                    clearValues[i].color.float32[1] = attachment.clearValue.color.floatingPoint[1];
+                    clearValues[i].color.float32[2] = attachment.clearValue.color.floatingPoint[2];
+                    clearValues[i].color.float32[3] = attachment.clearValue.color.floatingPoint[3];
+                }
             }
         }
 

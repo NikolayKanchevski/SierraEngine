@@ -4,7 +4,10 @@
 
 #pragma once
 
+#include <Sierra/src/Platform/PlatformContext.h>
+
 #include "../Core/Project.h"
+#include "../Assets/EditorAssetManager.h"
 
 namespace SierraEngine
 {
@@ -13,6 +16,7 @@ namespace SierraEngine
     {
         Sierra::TimeStep timeStep = { };
         Project& project;
+        EditorAssetManager& assetManager;
 
         const Sierra::PlatformContext& platformContext;
         Sierra::InputManager* inputManager = nullptr;

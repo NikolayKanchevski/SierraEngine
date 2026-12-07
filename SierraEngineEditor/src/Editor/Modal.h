@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Rendering/CommandFrame.h>
+
 #include "../Core/ApplicationFrame.h"
 
 namespace SierraEngine
@@ -13,7 +15,7 @@ namespace SierraEngine
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) = 0;
+        [[nodiscard]] virtual bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) = 0;
 
         /* --- COPY SEMANTICS --- */
         Modal(const Modal&) = delete;

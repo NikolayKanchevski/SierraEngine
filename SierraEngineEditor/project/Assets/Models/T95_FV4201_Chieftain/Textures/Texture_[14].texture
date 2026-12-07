@@ -1,0 +1,15 @@
+ID: 10243382846288780681
+metadata:
+  name: Texture_[14]
+  author: nikolay
+  tags: []
+settings:
+  filter: Smooth
+properties:
+  type: Normal
+  width: 1024
+  height: 512
+  levelCount: 1
+  layerCount: 1
+  format: R8G8B8_UNorm
+  compression: BasisUniversal

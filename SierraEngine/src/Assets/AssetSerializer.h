@@ -4,16 +4,22 @@
 
 #pragma once
 
+#include <Sierra/src/Utilities/Stream.h>
+
+#include "../Core/API.h"
 #include "AssetID.h"
 #include "AssetHeader.h"
 
 namespace SierraEngine
 {
 
+    using SerializedAssetData = std::vector<uint8>;
+    using SerializedAssetBlob = std::vector<uint8>;
+
     struct SerializedAsset
     {
-        std::vector<uint8> data = { };
-        std::vector<uint8> blob = { };
+        SerializedAssetData data = { };
+        SerializedAssetBlob blob = { };
     };
 
     class SIERRA_ENGINE_API AssetSerializer

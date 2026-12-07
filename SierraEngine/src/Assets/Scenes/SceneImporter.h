@@ -10,11 +10,6 @@
 namespace SierraEngine
 {
 
-    struct SceneImportInfo
-    {
-        const SerializedScene& serializedScene;
-    };
-
     struct ImportedScene
     {
         SceneID ID = { };
@@ -30,7 +25,9 @@ namespace SierraEngine
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'S', 'C' };
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<ImportedScene> Import(const SceneImportInfo& importInfo) const = 0;
+        [[nodiscard]] virtual std::optional<SceneID> ImportID() const = 0;
+        [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
+        [[nodiscard]] virtual std::optional<ImportedScene> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }

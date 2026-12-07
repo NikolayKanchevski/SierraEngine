@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../../Core/Base.h"
+
 #if !SR_PLATFORM_LINUX
     #error "Including the WaylandWindow.h file is only allowed in Linux builds!"
 #endif
@@ -123,13 +125,14 @@ namespace Sierra
             Vector2UInt size = { 0, 0 };
             bool maximized = false;
             bool fullscreen = false;
+            bool activated = false;
         };
         ToplevelState pendingToplevelState = { };
 
         bool configured = false;
         bool maximized = false;
         bool fullscreen = false;
-        bool focused = false;
+        bool focused = false; // Set by activation, as keyboard focus also leaves for compositor grabs (such as window switchers)
 
         bool closeRequested = false;
         bool closed = false;
@@ -137,8 +140,9 @@ namespace Sierra
         void CreateShellObjects();
         void DestroyShellObjects() noexcept;
 
-        void Configure(Vector2UInt newSize, bool newMaximized, bool newFullscreen);
+        void Configure(Vector2UInt newSize, bool newMaximized, bool newFullscreen, bool newActivated);
         bool Resize(Vector2UInt newSize);
+        void SetFocused(bool newFocused);
 
         void ApplySizeLimits() const noexcept;
         void RequestActivation(bool takeFocus);
@@ -160,7 +164,6 @@ namespace Sierra
         void HandlePointerButton(uint32 buttonCode, bool pressed);
         void HandlePointerScroll(Vector2 scroll);
 
-        void HandleKeyboardEnter();
         void HandleKeyboardLeave();
         void HandleKey(uint32 scancode, bool pressed);
 

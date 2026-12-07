@@ -265,8 +265,6 @@ namespace Sierra
     template<HandleType ID>
     void VulkanResourceTable::Remove(HandleManager<ID>& IDs, const ID resourceID) noexcept
     {
-        if (!resourceID.HasValue()) return;
-
         // NOTE: Resources are only destroyed once the GPU is done with them, so nothing can be reading the slot anymore, and its (now dangling) descriptor is left as is, which partially bound bindings allow
         const std::lock_guard lock(mutex);
         IDs.RemoveItem(resourceID);

@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MeshRenderer::MeshRenderer(const MeshView& mesh) noexcept
+    MeshRenderer::MeshRenderer(const MeshID mesh) noexcept
         : mesh(mesh)
     {
 
@@ -17,19 +17,14 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void MeshRenderer::SetAlbedoColor(const ColorRGB givenAlbedoColor) noexcept
+    void MeshRenderer::SetMesh(const MeshID givenMesh) noexcept
     {
-        albedoColor = givenAlbedoColor;
+        mesh = givenMesh;
     }
 
-    void MeshRenderer::SetSpecularStrength(const float32 givenSpecularStrength) noexcept
+    void MeshRenderer::SetMaterial(const std::optional<MaterialID> givenMaterial) noexcept
     {
-        specularStrength = givenSpecularStrength;
-    }
-
-    void MeshRenderer::SetShininess(const float32 givenShininess) noexcept
-    {
-        shininess = givenShininess;
+        material = givenMaterial;
     }
 
 }

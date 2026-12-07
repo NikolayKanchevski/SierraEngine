@@ -13,7 +13,7 @@ namespace SierraEngine
 
     void YAMLSerializer::SerializeID(ryml::NodeRef rootNode, const AssetID ID) const
     {
-        YAML::SerializeNumeric(rootNode["ID"], ID.GetValue());
+        YAML::SerializeNumeric(rootNode["ID"], ID);
     }
 
     void YAMLSerializer::SerializeMetadata(ryml::NodeRef rootNode, const AssetMetadata& metadata) const

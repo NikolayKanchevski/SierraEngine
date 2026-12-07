@@ -121,6 +121,7 @@ namespace Sierra
     };
 
     [[nodiscard]] SIERRA_API bool IsImageFormatDepth(ImageFormat format);
+    [[nodiscard]] SIERRA_API bool IsImageFormatFloatingPoint(ImageFormat format);
 
     /* --- CONVERSIONS --- */
     [[nodiscard]] SIERRA_API float32 ImageFormatToPixelMemorySize(ImageFormat format);
@@ -132,8 +133,8 @@ namespace Sierra
 
     enum class ImageMemoryLocation : bool
     {
-        RAM,
-        VRAM
+        Host,
+        Device
     };
 
     enum class ImageUsage : uint16
@@ -196,7 +197,7 @@ namespace Sierra
         ImageSwizzling swizzling = { };
 
         ImageSampling sampling = ImageSampling::x1;
-        ImageMemoryLocation memoryLocation = ImageMemoryLocation::VRAM;
+        ImageMemoryLocation memoryLocation = ImageMemoryLocation::Device;
     };
 
     class SIERRA_API Image : public virtual RenderingResource
@@ -216,8 +217,8 @@ namespace Sierra
         [[nodiscard]] virtual uint32 GetLayerCount() const noexcept = 0;
         [[nodiscard]] virtual ImageSampling GetSampling() const noexcept = 0;
 
-        [[nodiscard]] virtual SampledImageID GetSampledID() const noexcept = 0;
-        [[nodiscard]] virtual StorageImageID GetStorageID() const noexcept = 0;
+        [[nodiscard]] virtual std::optional<SampledImageID> GetSampledID() const noexcept = 0;
+        [[nodiscard]] virtual std::optional<StorageImageID> GetStorageID() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         Image(const Image&) = delete;

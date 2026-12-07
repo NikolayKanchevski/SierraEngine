@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_iOS
     #error "Including the UIKitContext.h file is only allowed in iOS builds!"
 #endif

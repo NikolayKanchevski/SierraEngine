@@ -6,10 +6,10 @@
 
 #if defined(__cplusplus)
     #pragma region Core Library
-        #include <Sierra/Sierra.h>
+        #include <Sierra/src/srpch.h>
     #pragma endregion
 
-    #pragma region Symbol Definitions
-        #include "Core/API.h"
+    #pragma region External Libraries
+        #include <entt/entt.hpp>
     #pragma endregion
 #endif

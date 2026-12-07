@@ -17,63 +17,66 @@ namespace SierraEngine
     {
         std::vector<ModelNode> LoadNodes(const fastgltf::Asset& asset)
         {
-            std::vector<std::optional<ModelNode>> nodes = { };
-            nodes.reserve(asset.nodes.size());
+            // Meshes are flattened to one per primitive, so each glTF mesh starts where primitives of previous ones end
+            std::vector<uint32> meshOffsets(asset.meshes.size());
+            uint32 primitiveCount = 0;
+            for (size i = 0; i < asset.meshes.size(); i++)
+            {
+                meshOffsets[i] = primitiveCount;
+                primitiveCount += static_cast<uint32>(asset.meshes[i].primitives.size());
+            }
 
-            // Load all nodes in a list
-            uint32 meshOffset = 0;
+            // Nodes no other node lists as a child are roots
+            std::vector<bool> parented(asset.nodes.size(), false);
             for (const fastgltf::Node& nodeInfo : asset.nodes)
             {
-                ModelNode& node = nodes.emplace_back().emplace();
-
-                node.name = nodeInfo.name;
-                if (nodeInfo.meshIndex.has_value())
+                for (const size childIndex : nodeInfo.children)
                 {
-                    const fastgltf::Mesh& meshInfo = asset.meshes[nodeInfo.meshIndex.value()];
+                    if (childIndex < parented.size()) parented[childIndex] = true;
+                }
+            }
 
-                    node.meshIndices.reserve(meshInfo.primitives.size());
-                    for (size i = 0; i < meshInfo.primitives.size(); i++)
+            // Build trees top-down, so each child is complete before it is added; visited nodes are skipped, so cycles in malformed files end
+            std::vector<bool> visited(asset.nodes.size(), false);
+            const std::function<ModelNode(size)> LoadNode = [&asset, &meshOffsets, &visited, &LoadNode](const size nodeIndex) -> ModelNode
+            {
+                visited[nodeIndex] = true;
+                const fastgltf::Node& nodeInfo = asset.nodes[nodeIndex];
+
+                ModelNode node = { };
+                node.name = nodeInfo.name;
+
+                if (nodeInfo.meshIndex.has_value() && *nodeInfo.meshIndex < asset.meshes.size())
+                {
+                    const uint32 meshOffset = meshOffsets[*nodeInfo.meshIndex];
+                    const size meshPrimitiveCount = asset.meshes[*nodeInfo.meshIndex].primitives.size();
+
+                    node.meshIndices.reserve(meshPrimitiveCount);
+                    for (size i = 0; i < meshPrimitiveCount; i++)
                     {
-                        meshOffset += i > 0;
-                        node.meshIndices.emplace_back(static_cast<uint32>(*nodeInfo.meshIndex + meshOffset));
+                        node.meshIndices.emplace_back(meshOffset + static_cast<uint32>(i));
                     }
                 }
-            }
 
-            // Empty out and move nodes to their parents
-            uint32 parentedNodeCount = 0;
+                node.children.reserve(nodeInfo.children.size());
+                for (const size childIndex : nodeInfo.children)
+                {
+                    if (childIndex >= asset.nodes.size() || visited[childIndex]) continue;
+                    node.children.emplace_back(LoadNode(childIndex));
+                }
+
+                return node;
+            };
+
+            std::vector<ModelNode> nodes = { };
             for (size i = 0; i < asset.nodes.size(); i++)
             {
-                const fastgltf::Node& nodeInfo = asset.nodes[i];
-
-                ModelNode& node = *nodes[i];
-                node.children.resize(nodeInfo.children.size());
-
-                for (size j = 0; j < nodeInfo.children.size(); j++)
-                {
-                    const uint32 childIndex = nodeInfo.children[j];
-                    node.children[j] = std::move(nodes[childIndex].value());
-
-                    nodes[childIndex] = std::nullopt;
-                    parentedNodeCount++;
-                }
+                if (!parented[i]) nodes.emplace_back(LoadNode(i));
             }
 
-            std::vector<ModelNode> finalNodes = { };
-            finalNodes.reserve(asset.nodes.size() - parentedNodeCount);
-
-            // Construct final tree from valid nodes in the initial list
-            for (std::optional<ModelNode>& treeNode : nodes)
-            {
-                if (treeNode.has_value())
-                {
-                    finalNodes.emplace_back(std::move(treeNode.value()));
-                }
-            }
-
-            return finalNodes;
+            return nodes;
         }
-        
+
         std::vector<ModelMesh> LoadMeshes(const fastgltf::Asset& asset, std::vector<Vertex>& vertexBuffer, std::vector<uint32>& indexBuffer)
         {
             std::vector<ModelMesh> meshes = { };
@@ -230,18 +233,23 @@ namespace SierraEngine
                 ModelMaterial& material = materials.emplace_back();
                 material.name = !materialInfo.name.empty() ? std::string(materialInfo.name) : SR_FORMAT("Material [{0}]", materials.size());
 
-                material.diffuse.tint = { materialInfo.pbrData.baseColorFactor.x(), materialInfo.pbrData.baseColorFactor.y(), materialInfo.pbrData.baseColorFactor.z() };
+                material.albedo.tint = { materialInfo.pbrData.baseColorFactor.x(), materialInfo.pbrData.baseColorFactor.y(), materialInfo.pbrData.baseColorFactor.z() };
                 if (const std::optional<fastgltf::TextureInfo>& textureInfo = materialInfo.pbrData.baseColorTexture; textureInfo.has_value())
                 {
-                    material.diffuseTextureIndex = textureInfo->textureIndex;
+                    material.albedoTextureIndex = textureInfo->textureIndex;
                 }
 
+                // glTF has no Blinn-Phong exponent (its specular factor is a strength), so shininess is left at its default
+                // Prefer strength texture, and fall back to color one
                 if (materialInfo.specular.has_value())
                 {
-                    material.specular.shininess = materialInfo.specular->specularFactor;
-                    if (const std::optional<fastgltf::TextureInfo>& textureInfo = materialInfo.specular->specularColorTexture; textureInfo.has_value())
+                    if (const std::optional<fastgltf::TextureInfo>& textureInfo = materialInfo.specular->specularTexture; textureInfo.has_value())
                     {
                         material.specularTextureIndex = textureInfo->textureIndex;
+                    }
+                    else if (const std::optional<fastgltf::TextureInfo>& colorTextureInfo = materialInfo.specular->specularColorTexture; colorTextureInfo.has_value())
+                    {
+                        material.specularTextureIndex = colorTextureInfo->textureIndex;
                     }
                 }
 

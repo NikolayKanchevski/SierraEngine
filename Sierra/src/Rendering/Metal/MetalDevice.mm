@@ -165,6 +165,11 @@ namespace Sierra
         return { device.name.UTF8String, device.name.length };
     }
 
+    DeviceMemoryUsage MetalDevice::GetMemoryUsage() const noexcept
+    {
+        return { .usedMemorySize = device.currentAllocatedSize, .budgetMemorySize = device.recommendedMaxWorkingSetSize };
+    }
+
     DeviceLimits MetalDevice::GetLimits() const noexcept
     {
         /* === Reference: https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf === */

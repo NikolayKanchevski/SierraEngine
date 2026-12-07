@@ -1,0 +1,10 @@
+ID: 2007328490736532240
+metadata:
+  name: chassis_1
+  author: nikolay
+  tags: []
+settings: {}
+properties:
+  vertexCount: 11714
+  indexCount: 32364
+  compression: None

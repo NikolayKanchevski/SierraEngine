@@ -4,19 +4,19 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Handle.hpp>
+
 namespace SierraEngine
 {
 
     /* --- TYPE DEFINITIONS --- */
-    using AssetID = Sierra::Handle<uint64>;
-    struct TextureID  final : public AssetID { };
-    struct ShaderID   final : public AssetID { };
-    struct MaterialID final : public AssetID { };
-    struct ModelID    final : public AssetID { };
-    struct SceneID    final : public AssetID { };
+    using AssetID = uint64;
 
-    /* --- CONCEPTS --- */
-    template<typename T>
-    concept AssetIDType = std::is_base_of_v<AssetID, T> && !std::is_same_v<AssetID, T>;
+    using TextureID = Sierra::Handle<AssetID, struct TextureIDTag>;
+    using ShaderID = Sierra::Handle<AssetID, struct ShaderIDTag>;
+    using MaterialID = Sierra::Handle<AssetID, struct MaterialIDTag>;
+    using MeshID = Sierra::Handle<AssetID, struct MeshIDTag>;
+    using ModelID = Sierra::Handle<AssetID, struct ModelIDTag>;
+    using SceneID = Sierra::Handle<AssetID, struct SceneIDTag>;
 
 }

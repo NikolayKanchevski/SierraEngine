@@ -2,6 +2,8 @@
 // Created by Nikolay Kanchevski on 9.17.24.
 //
 
+#include "../EntryPoint.h"
+
 int main(const int argc, char* argv[])
 {
     // Create application

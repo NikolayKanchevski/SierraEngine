@@ -4,6 +4,8 @@
 
 #include "EditorThemes.h"
 
+#include <Sierra/src/Core/Base.h>
+
 namespace SierraEngine
 {
 

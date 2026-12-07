@@ -23,7 +23,9 @@ namespace Sierra
             case BufferCommandUsage::MemoryRead:
             case BufferCommandUsage::MemoryWrite:
             case BufferCommandUsage::ComputeRead:
-            case BufferCommandUsage::ComputeWrite:       return 0;
+            case BufferCommandUsage::ComputeWrite:
+            case BufferCommandUsage::HostRead:
+            case BufferCommandUsage::HostWrite:          return 0;
             case BufferCommandUsage::VertexRead:
             case BufferCommandUsage::IndexRead:          return MTLRenderStageVertex;
             case BufferCommandUsage::GraphicsWrite:
@@ -218,13 +220,36 @@ namespace Sierra
         [currentBlitEncoder optimizeContentsForGPUAccess: metalDestinationImage.GetMetalTexture() slice: copyInfo.layer level: copyInfo.level];
         [currentBlitEncoder copyFromBuffer: metalSourceBuffer.GetMetalBuffer()
             sourceOffset: copyInfo.sourceOffset
-            sourceBytesPerRow: static_cast<uint64>(static_cast<float32>(copyInfo.pixelRange.x * ImageFormatToBlockSize(destinationImage.GetFormat())) * Sierra::ImageFormatToPixelMemorySize(destinationImage.GetFormat())) // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's
+            sourceBytesPerRow: static_cast<uint64>(static_cast<float32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(destinationImage.GetFormat())) * Sierra::ImageFormatToPixelMemorySize(destinationImage.GetFormat())) // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's
             sourceBytesPerImage: 0
-            sourceSize: MTLSizeMake(copyInfo.pixelRange.x, copyInfo.pixelRange.y, copyInfo.pixelRange.z)
+            sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
             toTexture: metalDestinationImage.GetMetalTexture()
             destinationSlice: copyInfo.layer
             destinationLevel: copyInfo.level
             destinationOrigin: MTLOriginMake(copyInfo.destinationPixelOffset.x, copyInfo.destinationPixelOffset.y, copyInfo.destinationPixelOffset.z)
+        ];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::CopyImageToBuffer(const Image& sourceImage, const Buffer& destinationBuffer, const ImageToBufferCopyInfo& copyInfo)
+    {
+        if (const CommandResult result = CommandBuffer::CopyImageToBuffer(sourceImage, destinationBuffer, copyInfo); result != CommandResult::Success)
+            return result;
+
+        const MetalImage& metalSourceImage = static_cast<const MetalImage&>(sourceImage);
+        const MetalBuffer& metalDestinationBuffer = static_cast<const MetalBuffer&>(destinationBuffer);
+
+        UpdateBlitEncoder();
+        [currentBlitEncoder copyFromTexture: metalSourceImage.GetMetalTexture()
+            sourceSlice: copyInfo.layer
+            sourceLevel: copyInfo.level
+            sourceOrigin: MTLOriginMake(copyInfo.pixelOffset.x, copyInfo.pixelOffset.y, copyInfo.pixelOffset.z)
+            sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
+            toBuffer: metalDestinationBuffer.GetMetalBuffer()
+            destinationOffset: copyInfo.destinationOffset
+            destinationBytesPerRow: static_cast<uint64>(static_cast<float32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(sourceImage.GetFormat())) * ImageFormatToPixelMemorySize(sourceImage.GetFormat())) // Destination rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0)
+            destinationBytesPerImage: 0
         ];
 
         return CommandResult::Success;

@@ -17,7 +17,7 @@ namespace SierraEngine
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
 
         float32 scale = 1.0f;
-        Color32 clearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+        Sierra::ClearValue clearValue = { };
     };
 
     struct RenderGraphPassRecordInfo
@@ -31,13 +31,17 @@ namespace SierraEngine
 
     using RenderGraphPassRecordCallback = std::function<void(const RenderGraphPassRecordInfo&)>;
 
+    struct RenderGraphPassDepthInfo
+    {
+        RenderGraphImage image;
+        bool writes = false;
+    };
+
     struct RenderGraphPassAddInfo
     {
         std::string_view name = "Pass";
 
-        RenderGraphImage depth = { };
-        bool writesDepth = false;
-
+        std::optional<RenderGraphPassDepthInfo> depth = std::nullopt;
         std::span<const RenderGraphImage> samples = { };
         std::span<const RenderGraphImage> inputs = { };
         std::span<const RenderGraphImage> outputs = { };
@@ -55,9 +59,10 @@ namespace SierraEngine
         [[nodiscard]] RenderGraphImage AddImage(const RenderGraphImageAddInfo& addInfo);
         [[nodiscard]] RenderGraphPass AddPass(const RenderGraphPassAddInfo& addInfo);
         void SetOutput(RenderGraphImage image);
+        void ExportImage(RenderGraphImage image, Sierra::ImageCommandUsage usage);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] RenderGraphImage GetOutput() const noexcept { return output; }
+        [[nodiscard]] std::optional<RenderGraphImage> GetOutput() const noexcept { return output; }
 
         /* --- COPY SEMANTICS --- */
         RenderGraphLayout(const RenderGraphLayout&) = delete;
@@ -79,7 +84,9 @@ namespace SierraEngine
             Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
 
             float32 scale = 1.0f;
-            Color32 clearColor = { };
+            Sierra::ClearValue clearValue = { };
+
+            Sierra::ImageCommandUsage exportUsage = Sierra::ImageCommandUsage::None; // Usage the image is left in, for whoever reads it once the graph executes
         };
         std::vector<ImageDeclaration> images = { };
 
@@ -98,7 +105,7 @@ namespace SierraEngine
         };
         std::vector<PassDeclaration> passes = { };
 
-        RenderGraphImage output = { };
+        std::optional<RenderGraphImage> output = std::nullopt;
 
         [[nodiscard]] const std::string& GetImageName(RenderGraphImage image, std::string_view usage) const;
 

@@ -24,8 +24,8 @@ namespace Sierra
 
     enum class BufferMemoryLocation : bool
     {
-        RAM,
-        VRAM
+        Host,
+        Device
     };
 
     struct BufferCreateInfo
@@ -33,13 +33,7 @@ namespace Sierra
         std::string_view name = "Buffer";
         uint64 memorySize = 0;
         BufferUsage usage = BufferUsage::Undefined;
-        BufferMemoryLocation memoryLocation = BufferMemoryLocation::VRAM;
-    };
-
-    struct BufferMemoryRange
-    {
-        uint64 offset = 0;
-        uint64 memorySize = 0;
+        BufferMemoryLocation memoryLocation = BufferMemoryLocation::Device;
     };
 
     class SIERRA_API Buffer : public virtual RenderingResource
@@ -47,6 +41,7 @@ namespace Sierra
     public:
         /* --- POLLING METHODS --- */
         virtual bool Flush(uint64 offset, uint64 memorySize);
+        virtual bool Invalidate(uint64 offset, uint64 memorySize);
 
         bool Write(uint64 offset, std::span<const uint8> buffer);
         bool Read(uint64 offset, uint64 memorySize, std::span<const uint8>& outBuffer);
@@ -77,11 +72,11 @@ namespace Sierra
             if (sizeof(T) > GetMemorySize())
                 return nullptr;
 
-            return reinterpret_cast<T*>(GetMappedMemory());
+            return static_cast<T*>(GetMappedMemory());
         }
 
-        [[nodiscard]] virtual UniformBufferID GetUniformID() const noexcept = 0;
-        [[nodiscard]] virtual StorageBufferID GetStorageID() const noexcept = 0;
+        [[nodiscard]] virtual std::optional<UniformBufferID> GetUniformID() const noexcept = 0;
+        [[nodiscard]] virtual std::optional<StorageBufferID> GetStorageID() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         Buffer(const Buffer&) = delete;

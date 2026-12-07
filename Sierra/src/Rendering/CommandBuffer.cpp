@@ -94,26 +94,59 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
+    CommandResult CommandBuffer::CopyBufferToImage(const Buffer& buffer, const Image& image, const BufferToImageCopyInfo& copyInfo)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
 
-        if (sourceBuffer.GetBackendType() != GetBackendType() || destinationImage.GetBackendType() != GetBackendType())
+        if (buffer.GetBackendType() != GetBackendType() || image.GetBackendType() != GetBackendType())
             return CommandResult::BackendMismatch;
 
         if (GetCurrentRenderPass() != nullptr)
             return CommandResult::RenderPassActive;
 
-        if (copyInfo.pixelRange.x == 0 || copyInfo.pixelRange.y == 0 || copyInfo.pixelRange.z == 0)
+        if (copyInfo.pixelRange.width == 0 || copyInfo.pixelRange.height == 0 || copyInfo.pixelRange.depth == 0)
             return CommandResult::InvalidValue;
 
-        if (copyInfo.sourceOffset >= sourceBuffer.GetMemorySize() || copyInfo.level >= destinationImage.GetLevelCount() || copyInfo.layer >= destinationImage.GetLayerCount())
+        if (copyInfo.sourceOffset >= buffer.GetMemorySize() || copyInfo.level >= image.GetLevelCount() || copyInfo.layer >= image.GetLayerCount())
             return CommandResult::InvalidRange;
 
         // Every level is half the size of the one before it (but never less than a single pixel)
-        const Vector3UInt levelDimensions = { glm::max(1U, destinationImage.GetWidth() >> copyInfo.level), glm::max(1U, destinationImage.GetHeight() >> copyInfo.level), glm::max(1U, destinationImage.GetDepth() >> copyInfo.level) };
-        if (copyInfo.destinationPixelOffset.x + copyInfo.pixelRange.x > levelDimensions.x || copyInfo.destinationPixelOffset.y + copyInfo.pixelRange.y > levelDimensions.y || copyInfo.destinationPixelOffset.z + copyInfo.pixelRange.z > levelDimensions.z)
+        const Dimensions3D levelDimensions = { glm::max(1U, image.GetWidth() >> copyInfo.level), glm::max(1U, image.GetHeight() >> copyInfo.level), glm::max(1U, image.GetDepth() >> copyInfo.level) };
+        if (copyInfo.destinationPixelOffset.x + copyInfo.pixelRange.width > levelDimensions.width || copyInfo.destinationPixelOffset.y + copyInfo.pixelRange.height > levelDimensions.height || copyInfo.destinationPixelOffset.z + copyInfo.pixelRange.depth > levelDimensions.depth)
+            return CommandResult::InvalidRange;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult CommandBuffer::CopyImageToBuffer(const Image& image, const Buffer& buffer, const ImageToBufferCopyInfo& copyInfo)
+    {
+        if (!IsRecording())
+            return CommandResult::NotRecording;
+
+        if (buffer.GetBackendType() != GetBackendType() || image.GetBackendType() != GetBackendType())
+            return CommandResult::BackendMismatch;
+
+        if (GetCurrentRenderPass() != nullptr)
+            return CommandResult::RenderPassActive;
+
+        if (copyInfo.pixelRange.width == 0 || copyInfo.pixelRange.height == 0 || copyInfo.pixelRange.depth == 0)
+            return CommandResult::InvalidValue;
+
+        if (copyInfo.level >= image.GetLevelCount() || copyInfo.layer >= image.GetLayerCount())
+            return CommandResult::InvalidRange;
+
+        // Every level is half the size of the one before it (but never less than a single pixel)
+        const Dimensions3D levelDimensions = { glm::max(1U, image.GetWidth() >> copyInfo.level), glm::max(1U, image.GetHeight() >> copyInfo.level), glm::max(1U, image.GetDepth() >> copyInfo.level) };
+        if (copyInfo.pixelOffset.x + copyInfo.pixelRange.width > levelDimensions.width || copyInfo.pixelOffset.y + copyInfo.pixelRange.height > levelDimensions.height || copyInfo.pixelOffset.z + copyInfo.pixelRange.depth > levelDimensions.depth)
+            return CommandResult::InvalidRange;
+
+        // Copied pixels must start at a whole block (and at a multiple of four bytes for depth)
+        const uint64 offsetAlignment = IsImageFormatDepth(image.GetFormat()) ? 4 : ImageFormatToBlockMemorySize(image.GetFormat());
+        if (copyInfo.destinationOffset % offsetAlignment != 0)
+            return CommandResult::InvalidValue;
+
+        if (copyInfo.destinationOffset + ImageFormatToBlockMemorySize(image.GetFormat()) * copyInfo.pixelRange.width * copyInfo.pixelRange.height * copyInfo.pixelRange.depth > buffer.GetMemorySize())
             return CommandResult::InvalidRange;
 
         return CommandResult::Success;

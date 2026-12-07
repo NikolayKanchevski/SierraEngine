@@ -13,6 +13,9 @@ target_sources(SierraEngine PRIVATE
 # Link precompiled headers
 target_precompile_headers(SierraEngine PRIVATE "${SIERRA_ENGINE_DIRECTORY_PATH}/src/srepch.h")
 
+# Allow dependents to include individual headers as <SierraEngine/src/...>
+target_include_directories(SierraEngine PUBLIC "${SIERRA_ENGINE_DIRECTORY_PATH}/..")
+
 # Export engine module symbols
 if(SIERRA_ENGINE_BUILD_SHARED_LIBRARY)
     target_compile_definitions(SierraEngine PRIVATE "SRE_BUILD_SHARED_LIBRARY")

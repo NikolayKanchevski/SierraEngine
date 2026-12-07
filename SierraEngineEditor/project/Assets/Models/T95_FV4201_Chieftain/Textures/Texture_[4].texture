@@ -1,0 +1,15 @@
+ID: 324043030048109749
+metadata:
+  name: Texture_[4]
+  author: nikolay
+  tags: []
+settings:
+  filter: Smooth
+properties:
+  type: Specular
+  width: 1024
+  height: 1024
+  levelCount: 1
+  layerCount: 1
+  format: R8_UNorm
+  compression: BasisUniversal

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../Core/API.h"
+
 #include "AssetHeader.h"
 
 namespace SierraEngine

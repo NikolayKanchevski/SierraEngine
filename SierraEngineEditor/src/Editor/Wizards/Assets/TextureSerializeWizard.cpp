@@ -6,6 +6,7 @@
 
 #include "../../../Assets/Textures/Loaders/AutoImageLoader.h"
 #include "../../../Assets/Textures/Serializers/YAMLTextureSerializer.h"
+#include "glm/gtx/vec_swizzle.hpp"
 
 namespace SierraEngine
 {
@@ -53,13 +54,13 @@ namespace SierraEngine
             return !image.buffer.empty();
         }
 
-        void FreePreview(const DrawFrame& drawFrame, std::optional<ImagePreview>& preview) noexcept
+        void FreePreview(const CommandFrame& commandFrame, std::optional<ImagePreview>& preview) noexcept
         {
             if (!preview.has_value())
                 return;
 
             // NOTE: Frames in flight may still be drawing it, which is why it is only queued for destruction (which is also when its index gets freed)
-            drawFrame.destructionScheduler.QueueResource(std::move(preview->image));
+            commandFrame.destructionScheduler.QueueResource(std::move(preview->image));
 
             preview = std::nullopt;
         }
@@ -96,13 +97,13 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool TextureSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame)
+    bool TextureSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         if (const std::optional<Sierra::Path> inputFilePath = std::exchange(pendingInputFilePath, std::nullopt); inputFilePath.has_value())
         {
-            LoadInputFile(applicationFrame, drawFrame, *inputFilePath);
+            LoadInputFile(applicationFrame, commandFrame, *inputFilePath);
         }
-        UpdatePreviews(drawFrame);
+        UpdatePreviews(commandFrame);
 
         bool open = BeginWizard("Texture Serialize Wizard");
         if (open)
@@ -112,7 +113,7 @@ namespace SierraEngine
 
             DrawSettingsMenu();
             DrawSerializeInfoMenu();
-            DrawExtrasMenu(applicationFrame, drawFrame);
+            DrawExtrasMenu(applicationFrame, commandFrame);
 
             constexpr std::array FORMAT_OPTIONS
             {
@@ -129,7 +130,7 @@ namespace SierraEngine
 
         if (!open)
         {
-            FreePreviews(drawFrame);
+            FreePreviews(commandFrame);
         }
 
         return open;
@@ -145,7 +146,7 @@ namespace SierraEngine
 
     /* --- PRIVATE METHODS --- */
 
-    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, const Sierra::Path& inputFilePath) noexcept
+    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath) noexcept
     {
         LoadedImage& rootImage = levels.front().images.front();
         ImageLayerData& rootLayer = levels.front().layers.front();
@@ -167,7 +168,7 @@ namespace SierraEngine
         if (layoutChanged)
         {
             // Every other level and layer must match the source's dimensions and format, so the level count is recalculated and layers that no longer fit are dropped
-            ResizeLevels(drawFrame);
+            ResizeLevels(commandFrame);
             for (uint32 levelIndex = 0; levelIndex < levels.size(); levelIndex++)
             {
                 ImageLevelData& level = levels[levelIndex];
@@ -178,7 +179,7 @@ namespace SierraEngine
                         continue;
 
                     ImageLayerData& layer = level.layers[layerIndex];
-                    FreePreview(drawFrame, layer.preview);
+                    FreePreview(commandFrame, layer.preview);
 
                     layerImage = { };
                     layer = { };
@@ -241,14 +242,14 @@ namespace SierraEngine
         return Vector2UInt(image.dimensions.width, image.dimensions.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
     }
 
-    void TextureSerializeWizard::ResizeLevels(const DrawFrame& drawFrame) noexcept
+    void TextureSerializeWizard::ResizeLevels(const CommandFrame& commandFrame) noexcept
     {
         const uint32 levelCount = GetLevelCount();
         for (uint32 levelIndex = levelCount; levelIndex < levels.size(); levelIndex++)
         {
             for (ImageLayerData& layer : levels[levelIndex].layers)
             {
-                FreePreview(drawFrame, layer.preview);
+                FreePreview(commandFrame, layer.preview);
             }
         }
         levels.resize(levelCount);
@@ -257,7 +258,7 @@ namespace SierraEngine
         {
             for (uint32 layerIndex = layerCount; layerIndex < level.layers.size(); layerIndex++)
             {
-                FreePreview(drawFrame, level.layers[layerIndex].preview);
+                FreePreview(commandFrame, level.layers[layerIndex].preview);
             }
 
             level.images.resize(layerCount);
@@ -265,7 +266,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::UpdatePreviews(const DrawFrame& drawFrame) noexcept
+    void TextureSerializeWizard::UpdatePreviews(const CommandFrame& commandFrame) noexcept
     {
         for (ImageLevelData& level : levels)
         {
@@ -277,25 +278,25 @@ namespace SierraEngine
 
                 layer.previewOutdated = false;
 
-                std::optional<ImagePreview> preview = ImagePreviewer::Preview(drawFrame, { .image = level.images[layerIndex] });
+                std::optional<ImagePreview> preview = ImagePreviewer::Preview(commandFrame, { .image = level.images[layerIndex] });
                 if (!preview.has_value())
                 {
                     APP_WARNING("Could not create a preview of image [{0}]", layer.filePath.GetString());
                 }
 
-                FreePreview(drawFrame, layer.preview);
+                FreePreview(commandFrame, layer.preview);
                 layer.preview = std::move(preview);
             }
         }
     }
 
-    void TextureSerializeWizard::FreePreviews(const DrawFrame& drawFrame) noexcept
+    void TextureSerializeWizard::FreePreviews(const CommandFrame& commandFrame) noexcept
     {
         for (ImageLevelData& level : levels)
         {
             for (ImageLayerData& layer : level.layers)
             {
-                FreePreview(drawFrame, layer.preview);
+                FreePreview(commandFrame, layer.preview);
             }
         }
     }
@@ -359,6 +360,24 @@ namespace SierraEngine
         {
             if (ImGuiWidgets::BeginPropertyTable())
             {
+                ImGuiWidgets::BeginProperty("Type");
+                {
+                    constexpr std::array OPTIONS
+                    {
+                        ImGuiDropdownOption { .text = "Unknown" },
+                        ImGuiDropdownOption { .text = "Albedo" },
+                        ImGuiDropdownOption { .text = "Specular" },
+                        ImGuiDropdownOption { .text = "Normal" },
+                        ImGuiDropdownOption { .text = "Skybox" }
+                    };
+
+                    if (uint32 typeIndex = static_cast<uint32>(serializeInfo.type); ImGuiWidgets::Dropdown("##TypeDropdown", typeIndex, { .options = OPTIONS }))
+                    {
+                        serializeInfo.type = static_cast<TextureType>(typeIndex);
+                    }
+                }
+                ImGuiWidgets::EndProperty();
+
                 ImGuiWidgets::BeginProperty("Filter");
                 {
                     constexpr std::array OPTIONS
@@ -430,7 +449,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::DrawExtrasMenu(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) noexcept
+    void TextureSerializeWizard::DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) noexcept
     {
         if (ImGui::TreeNodeEx("Extras", MENU_TREE_FLAGS))
         {
@@ -447,7 +466,7 @@ namespace SierraEngine
                     if (uint32 levelOptionsIndex = static_cast<uint32>(levelOptions); ImGuiWidgets::Dropdown("##LevelOptionsDropdown", levelOptionsIndex, { .options = OPTIONS }))
                     {
                         levelOptions = static_cast<LevelOptions>(levelOptionsIndex);
-                        ResizeLevels(drawFrame);
+                        ResizeLevels(commandFrame);
                     }
                 }
                 ImGuiWidgets::EndProperty();
@@ -456,7 +475,7 @@ namespace SierraEngine
                 {
                     if (ImGuiWidgets::NumericEnterInput("##LayerCountInput", layerCount, 1U, MAX_LAYER_COUNT))
                     {
-                        ResizeLevels(drawFrame);
+                        ResizeLevels(commandFrame);
                     }
                 }
                 ImGuiWidgets::EndProperty();
@@ -513,7 +532,7 @@ namespace SierraEngine
 
                 const ImGuiImageInputInfo inputInfo
                 {
-                    .previewID = layer.preview.has_value() ? std::optional(layer.preview->image->GetSampledID()) : std::nullopt,
+                    .previewID = layer.preview.has_value() ? layer.preview->image->GetSampledID() : std::nullopt,
                     .allowedFileExtensions = INPUT_FILE_EXTENSIONS,
                     .imageWidth = image.dimensions.width,
                     .imageHeight = image.dimensions.height,

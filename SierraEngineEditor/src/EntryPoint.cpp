@@ -2,6 +2,8 @@
 // Created by Nikolay Kanchevski on 13.05.24.
 //
 
+#include <Sierra/src/Platform/EntryPoint.h>
+
 #define REQUIRED_ARGS \
     REQUIRED_STRING_ARG(projectDirectoryPath, "project_directory_path", "Directory where project is stored")
 

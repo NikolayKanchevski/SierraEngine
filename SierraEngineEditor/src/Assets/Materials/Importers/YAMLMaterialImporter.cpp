@@ -34,21 +34,30 @@ namespace SierraEngine
 
             MaterialSettings settings = { };
 
-            if (const ryml::ConstNodeRef diffuse = settingsNode.find_child("diffuse"); !diffuse.invalid())
+            if (const ryml::ConstNodeRef albedoNode = settingsNode.find_child("albedo"); !albedoNode.invalid())
             {
-                settings.diffuse.tint = YAML::ImportVector<Color32>(diffuse.find_child("tint")).value_or(Color32(1.0f, 1.0f, 1.0f, 1.0f));
-                settings.diffuseTexture = TextureID(YAML::ImportNumeric<AssetID::ValueType>(diffuse["texture"]).value_or(0));
+                settings.albedo.tint = YAML::ImportVector<ColorRGB<float32>>(albedoNode.find_child("tint")).value_or({ 1.0f, 1.0f, 1.0f });
+                if (const ryml::ConstNodeRef texture = albedoNode.find_child("texture"); !texture.invalid())
+                {
+                    settings.albedo.texture = TextureID(YAML::ImportNumeric<AssetID>(texture).value_or(0));
+                }
             }
 
-            if (const ryml::ConstNodeRef specular = settingsNode.find_child("specular"); !specular.invalid())
+            if (const ryml::ConstNodeRef specularNode = settingsNode.find_child("specular"); !specularNode.invalid())
             {
-                settings.specular.shininess = glm::clamp(YAML::ImportNumeric<float32>(specular.find_child("shininess")).value_or(1.0f), 0.0f, 512.0f);
-                settings.specularTexture = TextureID(YAML::ImportNumeric<AssetID::ValueType>(specular["texture"]).value_or(0));
+                settings.specular.shininess = glm::clamp(YAML::ImportNumeric<float32>(specularNode.find_child("shininess")).value_or(MaterialSpecular().shininess), 0.0f, 512.0f);
+                if (const ryml::ConstNodeRef texture = specularNode.find_child("texture"); !texture.invalid())
+                {
+                    settings.specular.texture = TextureID(YAML::ImportNumeric<AssetID>(texture).value_or(0));
+                }
             }
 
-            if (const ryml::ConstNodeRef normal = settingsNode.find_child("normal"); !normal.invalid())
+            if (const ryml::ConstNodeRef normalNode = settingsNode.find_child("normal"); !normalNode.invalid())
             {
-                settings.normalTexture = TextureID(YAML::ImportNumeric<AssetID::ValueType>(normal["texture"]).value_or(0));
+                if (const ryml::ConstNodeRef texture = normalNode.find_child("texture"); !texture.invalid())
+                {
+                    settings.normal.texture = TextureID(YAML::ImportNumeric<AssetID>(texture).value_or(0));
+                }
             }
 
             settings.alphaMode = YAML::ImportEnum(settingsNode.find_child("alphaMode"), StringToMaterialAlphaMode).value_or(AlphaMode::Opaque);
@@ -58,14 +67,37 @@ namespace SierraEngine
         }
     }
 
+    /* --- CONSTRUCTORS --- */
+
+    YAMLMaterialImporter::YAMLMaterialImporter(const SerializedAssetData& data) noexcept
+        : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
+    {
+
+    }
+
     /* --- POLLING METHODS --- */
 
-    std::optional<ImportedMaterial> YAMLMaterialImporter::Import(const MaterialImportInfo& importInfo) const
+    std::optional<MaterialID> YAMLMaterialImporter::ImportID() const
     {
-        Sierra::ReadStream blob(importInfo.serializedMaterial.blob);
+        const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
+        if (!ID.has_value()) return std::nullopt;
 
+        return *ID;
+    }
+
+    std::optional<AssetMetadata> YAMLMaterialImporter::ImportMetadata() const
+    {
+        return YAMLImporter::ImportMetadata(rootNode);
+    }
+
+    std::optional<ImportedMaterial> YAMLMaterialImporter::Import(Sierra::Stream& blob) const
+    {
         AssetHeader header = { };
-        blob.ReadAs<AssetHeader>(header);
+        if (blob.ReadAs<AssetHeader>(header) != Sierra::StreamResult::Success)
+        {
+            APP_WARNING("Cannot YAML import material, as its header could not be read");
+            return std::nullopt;
+        }
 
         if (header.signature.type != TYPE_SIGNATURE)
         {
@@ -84,17 +116,14 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(importInfo.serializedMaterial.data.data()), importInfo.serializedMaterial.data.size())));
-        const ryml::ConstNodeRef rootNode = tree.rootref();
-
-        const std::optional<AssetID> ID = ImportID(rootNode);
+        const std::optional<MaterialID> ID = ImportID();
         if (!ID.has_value())
         {
-            APP_WARNING("Cannot YAML import texture, as its ID is corrupted");
+            APP_WARNING("Cannot YAML import material, as its ID is corrupted");
             return std::nullopt;
         }
 
-        std::optional<AssetMetadata> metadata = ImportMetadata(rootNode);
+        std::optional<AssetMetadata> metadata = ImportMetadata();
         if (!metadata.has_value())
         {
             APP_WARNING("Cannot YAML import material, as its metadata is corrupted");

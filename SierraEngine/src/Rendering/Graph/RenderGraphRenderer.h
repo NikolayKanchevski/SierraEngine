@@ -25,10 +25,10 @@ namespace SierraEngine
         explicit RenderGraphRenderer(const GraphRendererCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool CreateRenderTarget(const DrawFrame& drawFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) override;
-        bool DestroyRenderTarget(const DrawFrame& drawFrame, RenderTargetID ID) override;
+        [[nodiscard]] bool CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) override;
+        bool DestroyRenderTarget(const CommandFrame& commandFrame, RenderTargetID ID) override;
 
-        void Render(const DrawFrame& drawFrame, RenderTargetID renderTarget) override;
+        void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const noexcept override;
@@ -51,6 +51,7 @@ namespace SierraEngine
         /* --- GETTER METHODS --- */
         [[nodiscard]] const std::string& GetName() const noexcept { return name; }
         [[nodiscard]] RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) noexcept { return renderTargets.GetItem(ID); }
+        [[nodiscard]] const RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) const noexcept { return renderTargets.GetItem(ID); }
 
     private:
         std::string name;

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Materials/MaterialSerializer.h>
+
 #include "../../Serializers/YAMLSerializer.h"
 
 namespace SierraEngine

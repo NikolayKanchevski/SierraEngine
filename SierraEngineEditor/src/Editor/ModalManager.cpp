@@ -15,13 +15,13 @@ namespace SierraEngine
         return *queue.back();
     }
 
-    void ModalManager::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame)
+    void ModalManager::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         if (queue.empty())
             return;
 
         Modal& modal = *queue.front();
-        if (!modal.Draw(applicationFrame, drawFrame))
+        if (!modal.Draw(applicationFrame, commandFrame))
         {
             queue.pop();
         }

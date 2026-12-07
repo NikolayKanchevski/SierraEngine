@@ -4,8 +4,9 @@
 
 #pragma once
 
+#include <SierraEngine/src/Rendering/CommandFrame.h>
+
 #include "../Primitives/MeshView.h"
-#include "../RenderingContext.h"
 #include "../Primitives/Vertex.h"
 
 namespace SierraEngine
@@ -25,14 +26,15 @@ namespace SierraEngine
         explicit ArenaAllocator(const ArenaAllocatorCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void Bind(const DrawFrame& drawFrame) const;
-        [[nodiscard]] MeshView CreateMesh(const DrawFrame& drawFrame, std::span<const Vertex> vertices, std::span<const uint32> indices);
+        void Update(const CommandFrame& commandFrame);
+        void Bind(const CommandFrame& commandFrame) const;
+        [[nodiscard]] MeshView CreateMesh(std::span<const Vertex> vertices, std::span<const uint32> indices);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetVertexCount() const noexcept { return static_cast<uint32>(currentVertexOffset / sizeof(Vertex)); }
+        [[nodiscard]] uint32 GetVertexCount() const noexcept { return uploadedVertexCount + static_cast<uint32>(pendingVertices.size()); }
         [[nodiscard]] const Sierra::Buffer& GetVertexBuffer() const noexcept { return *vertexBuffer; }
 
-        [[nodiscard]] uint32 GetIndexCount() const noexcept { return static_cast<uint32>(currentIndexOffset / sizeof(uint32)); }
+        [[nodiscard]] uint32 GetIndexCount() const noexcept { return uploadedIndexCount + static_cast<uint32>(pendingIndices.size()); }
         [[nodiscard]] const Sierra::Buffer& GetIndexBuffer() const noexcept { return *indexBuffer; }
 
         /* --- COPY SEMANTICS --- */
@@ -47,10 +49,12 @@ namespace SierraEngine
         ~ArenaAllocator() noexcept = default;
 
     private:
-        uint64 currentVertexOffset = 0;
+        uint32 uploadedVertexCount = 0;
+        std::vector<Vertex> pendingVertices = { };
         std::unique_ptr<Sierra::Buffer> vertexBuffer = nullptr;
 
-        uint64 currentIndexOffset = 0;
+        uint32 uploadedIndexCount = 0;
+        std::vector<uint32> pendingIndices = { };
         std::unique_ptr<Sierra::Buffer> indexBuffer = nullptr;
 
     };

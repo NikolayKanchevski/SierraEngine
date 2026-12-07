@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Models/ModelSerializer.h>
+
 #include "../../Serializers/YAMLSerializer.h"
 
 namespace SierraEngine
@@ -20,7 +22,7 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { 'Y', 'A', 'M', 'D' }; }
-        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
+        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 2, 0, 0 }); }
 
         /* --- COPY SEMANTICS --- */
         YAMLModelSerializer(const YAMLModelSerializer&) = delete;

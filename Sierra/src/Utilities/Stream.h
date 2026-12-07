@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../Core/Base.h"
+
 namespace Sierra
 {
 
@@ -28,10 +30,10 @@ namespace Sierra
     public:
         /* --- POLLING METHODS --- */
         virtual StreamResult Read(std::span<uint8> outMemory);
-        [[nodiscard]] virtual StreamResult Write(std::span<const uint8> memory);
+        virtual StreamResult Write(std::span<const uint8> memory);
 
-        [[nodiscard]] StreamResult ReadToEnd(std::vector<uint8>& outMemory);
-        [[nodiscard]] StreamResult ReadAll(std::vector<uint8>& outMemory);
+        StreamResult ReadToEnd(std::vector<uint8>& outMemory);
+        StreamResult ReadAll(std::vector<uint8>& outMemory);
 
         template<typename T>
         StreamResult ReadAs(T& outValue)
@@ -46,10 +48,10 @@ namespace Sierra
             return StreamResult::Success;
         }
 
-        [[nodiscard]] StreamResult Peek(std::span<uint8> outMemory);
+        StreamResult Peek(std::span<uint8> outMemory);
 
         template<typename T>
-        [[nodiscard]] StreamResult PeekAs(T& outValue)
+        StreamResult PeekAs(T& outValue)
         {
             std::vector<uint8> buffer = { };
             buffer.resize(sizeof(T));

@@ -19,7 +19,7 @@ namespace SierraEngine
         std::ranges::copy(createInfo.placeholder.substr(0, inputBuffer.size()), inputBuffer.begin());
     }
 
-    bool TextDialog::Draw(const ApplicationFrame&, const DrawFrame&)
+    bool TextDialog::Draw(const ApplicationFrame&, const CommandFrame&)
     {
         bool open = BeginWizard(title);
         if (open)

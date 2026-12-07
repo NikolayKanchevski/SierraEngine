@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_macOS
     #error "Including the CocoaInputManager.h file is only allowed in macOS builds!"
 #endif

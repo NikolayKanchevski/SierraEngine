@@ -13,6 +13,11 @@ include(../SierraEngine/SierraEngine.cmake)
 # === BUILD APPLICATION === #
 SierraEngineBuildApplication(src/EntryPoint.cpp)
 
+# === FIND DEPENDENCIES === #
+# Slang is taken prebuilt from the Vulkan SDK, along with slang-glslang, through which it optimizes SPIR-V with SPIRV-Tools (when the SDK has none, the shader compilers' CMakeLists.txt builds it from source instead)
+# NOTE: Found here, so that its targets are visible to both the sources and the post-build steps below
+find_package(slang CONFIG QUIET HINTS "${VULKAN_SDK_PATH}" "$ENV{VULKAN_SDK}")
+
 # === LINK SOURCE FILES === #
 add_subdirectory(src)
 
@@ -20,7 +25,11 @@ add_subdirectory(src)
 # Windows only looks for libraries next to executables (other platforms find them through the executable's runtime search paths)
 # NOTE: Post-build steps can only be attached to a target from the directory it was created in, which is this one
 if(WIN32)
-    add_custom_command(TARGET SierraEngineEditor POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:slang> $<TARGET_FILE:slang-glslang> $<TARGET_FILE_DIR:SierraEngineEditor>)
+    if(TARGET slang::slang)
+        add_custom_command(TARGET SierraEngineEditor POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:slang::slang> $<TARGET_FILE:slang::slang-glslang> $<TARGET_FILE_DIR:SierraEngineEditor>)
+    else()
+        add_custom_command(TARGET SierraEngineEditor POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:slang> $<TARGET_FILE:slang-glslang> $<TARGET_FILE_DIR:SierraEngineEditor>)
+    endif()
 endif()
 
 # === SET FLAGS === #

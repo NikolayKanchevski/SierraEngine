@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../../src/srpch.h"
+#include "../../src/Core/Base.h"
 
 #include "../../src/Core/Application.h"
 #if SR_ENABLE_LOGGING

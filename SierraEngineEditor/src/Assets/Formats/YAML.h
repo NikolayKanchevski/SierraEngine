@@ -8,6 +8,8 @@
 #include <ryml_std.hpp>
 #include <c4/std/std.hpp>
 
+#include <Sierra/src/Core/Base.h>
+
 namespace SierraEngine
 {
 
@@ -59,7 +61,8 @@ namespace SierraEngine
         template<VectorType Vector>
         [[nodiscard]] std::optional<Vector> ImportVector(const ryml::ConstNodeRef node) noexcept
         {
-            if (node.invalid())
+            // Sequences of another length are rejected, as indexing past their end aborts
+            if (node.invalid() || !node.is_seq() || node.num_children() != static_cast<size>(Vector::length()))
             {
                 return std::nullopt;
             }

@@ -12,19 +12,17 @@
 namespace SierraEngine
 {
 
-    struct ModelImportInfo
+    // Mesh asset a model node draws, and the material it is drawn with
+    struct ModelMeshReference
     {
-        const SerializedModel& serializedModel;
+        MeshID mesh = { };
+        std::optional<MaterialID> material = std::nullopt;
     };
 
     struct ModelProperties
     {
         std::vector<ModelNode> nodes = { };
-
-        std::vector<ModelMesh> meshes = { };
-        size totalVertexCount = 0;
-        size totalIndexCount = 0;
-        MeshCompression compression = MeshCompression::None;
+        std::vector<ModelMeshReference> meshes = { };
 
         std::vector<TextureID> textures = { };
         std::vector<MaterialID> materials = { };
@@ -38,8 +36,6 @@ namespace SierraEngine
         ModelSettings settings = { };
 
         ModelProperties properties = { };
-        std::vector<Vertex> vertexBuffer = { };
-        std::vector<uint32> indexBuffer = { };
     };
 
     class SIERRA_ENGINE_API ModelImporter : public virtual AssetImporter
@@ -49,7 +45,9 @@ namespace SierraEngine
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'M', 'D' };
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<ImportedModel> Import(const ModelImportInfo& importInfo) const = 0;
+        [[nodiscard]] virtual std::optional<ModelID> ImportID() const = 0;
+        [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
+        [[nodiscard]] virtual std::optional<ImportedModel> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
@@ -64,9 +62,6 @@ namespace SierraEngine
     protected:
         /* --- CONSTRUCTORS --- */
         ModelImporter() noexcept = default;
-
-        /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& stream, const ModelProperties& properties, std::vector<Vertex>& outVertexBuffer, std::vector<uint32>& outIndexBuffer) const;
 
         /* --- MOVE SEMANTICS --- */
         ModelImporter(ModelImporter&&) noexcept = default;

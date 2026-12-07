@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Textures/TextureSerializer.h>
+
 #include "../FileInputWizard.h"
 #include "../AssetSerializeWizard.h"
 
@@ -23,14 +25,14 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTANTS --- */
-        constexpr static std::array<std::string_view, 3> INPUT_FILE_EXTENSIONS = { ".jpg", ".jpeg", ".png" };
+        constexpr static std::array<std::string_view, 4> INPUT_FILE_EXTENSIONS = { ".jpg", ".jpeg", ".png", ".hdr" };
         constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".texture";
 
         /* --- CONSTRUCTORS --- */
         explicit TextureSerializeWizard(const TextureSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- COPY SEMANTICS --- */
         TextureSerializeWizard(const TextureSerializeWizard&) = delete;
@@ -82,7 +84,7 @@ namespace SierraEngine
         std::vector<ImageLevelData> levels = { };
 
         std::optional<Sierra::Path> pendingInputFilePath = std::nullopt;
-        void LoadInputFile(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, const Sierra::Path& inputFilePath) noexcept;
+        void LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath) noexcept;
         void LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, uint32 levelIndex, uint32 layerIndex, const Sierra::Path& filePath) noexcept;
 
         [[nodiscard]] const LoadedImage& GetRootImage() const noexcept { return levels.front().images.front(); }
@@ -90,14 +92,14 @@ namespace SierraEngine
         [[nodiscard]] Vector2UInt GetLevelDimensions(uint32 levelIndex) const noexcept;
         [[nodiscard]] bool FitsLevel(const LoadedImage& image, uint32 levelIndex) const noexcept;
 
-        void ResizeLevels(const DrawFrame& drawFrame) noexcept;
-        void UpdatePreviews(const DrawFrame& drawFrame) noexcept;
-        void FreePreviews(const DrawFrame& drawFrame) noexcept;
+        void ResizeLevels(const CommandFrame& commandFrame) noexcept;
+        void UpdatePreviews(const CommandFrame& commandFrame) noexcept;
+        void FreePreviews(const CommandFrame& commandFrame) noexcept;
         [[nodiscard]] bool Serialize(const ApplicationFrame& applicationFrame) const noexcept;
 
         void DrawSettingsMenu() noexcept;
         void DrawSerializeInfoMenu() noexcept;
-        void DrawExtrasMenu(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) noexcept;
+        void DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) noexcept;
         void DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, uint32 levelIndex) noexcept;
 
     };

@@ -60,8 +60,7 @@ namespace SierraEngine
 
         outProperties =
         {
-            .entryPoints = std::move(entryPointProperties),
-            .backendType = backendType
+            .entryPoints = std::move(entryPointProperties)
         };
 
         return Sierra::StreamResult::Success;

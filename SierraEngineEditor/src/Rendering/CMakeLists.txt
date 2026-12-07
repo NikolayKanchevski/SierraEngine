@@ -2,6 +2,8 @@ target_sources(SierraEngineEditor PRIVATE
     EditorSurface.cpp
     EditorCamera.h
     EditorSurface.h
+    EntityPicker.cpp
+    EntityPicker.h
     Viewport.cpp
     Viewport.h
 )

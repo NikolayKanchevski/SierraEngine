@@ -60,7 +60,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool ModelSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame)
+    bool ModelSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         bool open = BeginWizard("Model Serialize Wizard");
         if (open)
@@ -163,6 +163,15 @@ namespace SierraEngine
         }
 
         const Sierra::Path outputDirectoryPath = outputDataFilePath.GetParentPath() / GetInputFilePath().GetStem();
+        for (const std::optional<SerializedModelMeshDependency>& dependency : dependencies.meshes)
+        {
+            if (!dependency.has_value())
+                continue;
+
+            const Sierra::Path filePath = outputDirectoryPath / "Meshes" / SR_FORMAT("{0}{1}", dependency->name, MESH_OUTPUT_FILE_EXTENSION);
+            APP_WARNING_IF(!WriteAssetFiles(applicationFrame.platformContext.GetFileManager(), filePath, dependency->mesh), "Could not write serialized model's mesh dependency to file storage");
+        }
+
         for (const std::optional<SerializedModelTextureDependency>& dependency : dependencies.textures)
         {
             if (!dependency.has_value())

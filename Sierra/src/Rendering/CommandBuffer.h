@@ -16,17 +16,38 @@
 namespace Sierra
 {
 
+    enum class CommandResult : uint8
+    {
+        Unknown,
+        Success,
+        NotRecording,
+        AlreadyRecording,
+        RenderPassActive,
+        RenderPassInactive,
+        PipelineNotBound,
+        IndexBufferNotBound,
+        RegionMismatch,
+        InvalidValue,
+        InvalidRange,
+        BackendMismatch,
+        LimitExceeded,
+        InsufficientRAM,
+        InsufficientVRAM
+    };
+
     enum class BufferCommandUsage : uint8
     {
         None,
-        MemoryRead,
-        MemoryWrite,
+        DeviceRead,
+        DeviceWrite,
         VertexRead,
         IndexRead,
         GraphicsRead,
         GraphicsWrite,
         ComputeRead,
-        ComputeWrite
+        ComputeWrite,
+        HostRead,
+        HostWrite
     };
 
     enum class ImageCommandUsage : uint8
@@ -80,37 +101,27 @@ namespace Sierra
 
     struct BufferToImageCopyInfo
     {
+        uint64 sourceOffset = 0;
         uint32 level = 0;
         uint32 layer = 0;
-
-        uint64 sourceOffset = 0;
         Vector3UInt destinationPixelOffset = { 0, 0, 0 };
-        Vector3UInt pixelRange = { 0, 1, 1 };
+        Dimensions3D pixelRange = { 0, 1, 1 };
+    };
+
+    struct ImageToBufferCopyInfo
+    {
+        uint32 level = 0;
+        uint32 layer = 0;
+        Vector3UInt pixelOffset = { 0, 0, 0 };
+        Dimensions3D pixelRange = { 0, 1, 1 };
+
+        uint64 destinationOffset = 0;
     };
 
     struct TimestampRegion
     {
         std::string name = { };
         TimeStep duration = { }; // GPU time from the start of the first pass within the region, to the end of the last one
-    };
-
-    enum class CommandResult : uint8
-    {
-        Unknown,
-        Success,
-        NotRecording,
-        AlreadyRecording,
-        RenderPassActive,
-        RenderPassInactive,
-        PipelineNotBound,
-        IndexBufferNotBound,
-        RegionMismatch,
-        InvalidValue,
-        InvalidRange,
-        BackendMismatch,
-        LimitExceeded,
-        InsufficientRAM,
-        InsufficientVRAM
     };
 
     class SIERRA_API CommandBuffer : public virtual RenderingResource
@@ -124,7 +135,8 @@ namespace Sierra
         virtual CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo);
 
         virtual CommandResult CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo);
-        virtual CommandResult CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo);
+        virtual CommandResult CopyBufferToImage(const Buffer& buffer, const Image& image, const BufferToImageCopyInfo& copyInfo);
+        virtual CommandResult CopyImageToBuffer(const Image& image, const Buffer& buffer, const ImageToBufferCopyInfo& copyInfo);
         virtual CommandResult GenerateMipMapsForImage(const Image& image);
 
         virtual CommandResult PushConstants(std::span<const uint8> buffer);

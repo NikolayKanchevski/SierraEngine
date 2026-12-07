@@ -4,6 +4,8 @@
 
 #include "Errors.h"
 
+#include "Base.h"
+
 namespace Sierra
 {
 

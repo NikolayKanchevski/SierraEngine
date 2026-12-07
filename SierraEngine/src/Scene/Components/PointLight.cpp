@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void PointLight::SetColor(const ColorRGB givenColor) noexcept
+    void PointLight::SetColor(const ColorRGB<float32> givenColor) noexcept
     {
         color = givenColor;
     }

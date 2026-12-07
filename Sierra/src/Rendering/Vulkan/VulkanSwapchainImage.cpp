@@ -28,7 +28,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanSwapchainImage::VulkanSwapchainImage(const VulkanDevice& device, const VulkanSwapchainImageCreateInfo& createInfo)
-        : VulkanImage(device, createInfo.image, { .name = createInfo.name, .dimensions = createInfo.dimensions, .format = SwapchainVkFormatToImageFormat(createInfo.format), .usage = ImageUsage::SourceMemory | ImageUsage::ColorAttachment, .memoryLocation = ImageMemoryLocation::VRAM }) // Must match the usage swapchains are created with (see VulkanSwapchain::CreateSwapchain())
+        : VulkanImage(device, createInfo.image, { .name = createInfo.name, .dimensions = createInfo.dimensions, .format = SwapchainVkFormatToImageFormat(createInfo.format), .usage = ImageUsage::SourceMemory | ImageUsage::ColorAttachment, .memoryLocation = ImageMemoryLocation::Device }) // Must match the usage swapchains are created with (see VulkanSwapchain::CreateSwapchain())
     {
 
     }

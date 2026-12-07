@@ -4,6 +4,11 @@
 
 #pragma once
 
+float GetLuma(const float3 color)
+{
+    return dot(color, float3(0.2126, 0.7152, 0.0722));
+}
+
 // Narkowicz's fit of the ACES filmic curve
 [[NoDiscard]] float3 GetACESFilmic(const float3 color)
 {

@@ -4,8 +4,11 @@
 
 #pragma once
 
-#include "../Tasks/DeferredRenderTask.h"
-#include "../Tasks/ToneMapTask.h"
+#include <SierraEngine/src/Rendering/Graph/RenderGraphRenderer.h>
+#include <SierraEngine/src/Rendering/Objects/DrawScene.h>
+
+#include "../Tasks/Drawing/DeferredRenderTask.h"
+#include "../Tasks/Post-Processing/ToneMapTask.h"
 
 namespace SierraEngine
 {
@@ -21,15 +24,15 @@ namespace SierraEngine
 
         const Sierra::Shader& geometryVertexShader;
         const Sierra::Shader& geometryFragmentShader;
-
         const Sierra::Shader& lightingFragmentShader;
+
         const Sierra::Shader& toneMapFragmentShader;
         const Sierra::Shader& fxaaFragmentShader;
     };
 
     struct SceneRendererRenderInfo
     {
-        RenderScene& renderScene;
+        DrawScene& drawScene;
 
         const Camera& camera;
         const Transform& eye;
@@ -42,7 +45,10 @@ namespace SierraEngine
         explicit SceneRenderer(const SceneRendererCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void Render(const DrawFrame& drawFrame, RenderTargetID renderTarget, const SceneRendererRenderInfo& renderInfo);
+        void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget, const SceneRendererRenderInfo& renderInfo);
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] const Sierra::Image* GetRenderTargetEntityIDs(RenderTargetID ID) const noexcept;
 
         /* --- COPY SEMANTICS --- */
         SceneRenderer(const SceneRenderer&) = delete;
@@ -56,7 +62,7 @@ namespace SierraEngine
         ~SceneRenderer() noexcept override = default;
 
     private:
-        void Render(const DrawFrame& drawFrame, RenderTargetID renderTarget) override;
+        void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;
 
     };
 

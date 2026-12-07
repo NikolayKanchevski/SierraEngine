@@ -6,9 +6,12 @@
 
 #include <ryml.hpp>
 
+#include <SierraEngine/src/Assets/AssetID.h>
+#include <SierraEngine/src/Assets/AssetImporter.h>
+#include <SierraEngine/src/Assets/AssetMetadata.h>
+
 namespace SierraEngine
 {
-
 
     class YAMLImporter : public virtual AssetImporter
     {

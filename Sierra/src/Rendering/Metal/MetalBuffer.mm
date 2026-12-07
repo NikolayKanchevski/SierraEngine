@@ -76,8 +76,8 @@ namespace Sierra
     MetalBuffer::~MetalBuffer() noexcept
     {
         // NOTE: Buffers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        device->GetResourceTable().RemoveUniformBuffer(uniformBufferID);
-        device->GetResourceTable().RemoveStorageBuffer(storageBufferID);
+        if (uniformBufferID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformBufferID);
+        if (storageBufferID.has_value()) device->GetResourceTable().RemoveStorageBuffer(*storageBufferID);
 
         [buffer release];
     }

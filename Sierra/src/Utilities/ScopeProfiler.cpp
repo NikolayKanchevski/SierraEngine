@@ -4,6 +4,8 @@
 
 #include "ScopeProfiler.h"
 
+#include "../Core/Base.h"
+
 namespace Sierra
 {
 

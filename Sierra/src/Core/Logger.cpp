@@ -4,6 +4,8 @@
 
 #include "Logger.h"
 
+#include "Base.h"
+
 #if !SR_PLATFORM_ANDROID
     #include <spdlog/sinks/stdout_color_sinks.h>
 #else

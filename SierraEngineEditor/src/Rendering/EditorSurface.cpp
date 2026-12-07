@@ -30,10 +30,10 @@ namespace SierraEngine
             });
         }
 
-        [[nodiscard]] ImGuiRenderer CreateImGuiRenderer(const DrawFrame& drawFrame, const Sierra::Swapchain& swapchain)
+        [[nodiscard]] ImGuiRenderer CreateImGuiRenderer(const CommandFrame& commandFrame, const Sierra::Swapchain& swapchain)
         {
             return ImGuiRenderer({
-                .device = drawFrame.device,
+                .device = commandFrame.device,
                 .concurrentFrameCount = swapchain.GetConcurrentFrameCount(),
                 .format = swapchain.GetCurrentImage().GetFormat(),
                 .fontCreateInfos = {{
@@ -45,8 +45,8 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    EditorSurface::EditorSurface(const DrawFrame& drawFrame, const EditorSurfaceCreateInfo& createInfo)
-        : window(CreateWindow(createInfo.windowManager)), swapchain(CreateSwapchain(drawFrame.device, *window)), imGuiRenderer(CreateImGuiRenderer(drawFrame, *swapchain))
+    EditorSurface::EditorSurface(const CommandFrame& commandFrame, const EditorSurfaceCreateInfo& createInfo)
+        : window(CreateWindow(createInfo.windowManager)), swapchain(CreateSwapchain(commandFrame.device, *window)), imGuiRenderer(CreateImGuiRenderer(commandFrame, *swapchain))
     {
         swapchain->AddEventListener<Sierra::SwapchainResizeEvent>([this](const Sierra::SwapchainResizeEvent&) -> bool
         {
@@ -54,7 +54,7 @@ namespace SierraEngine
             return false;
         });
 
-        renderPass = drawFrame.device.CreateRenderPass({
+        renderPass = commandFrame.device.CreateRenderPass({
             .name = "Editor render pass",
             .attachments = {{
                 Sierra::RenderPassAttachment {
@@ -70,7 +70,7 @@ namespace SierraEngine
             }}
         });
 
-        CreateFramebuffers(drawFrame);
+        CreateFramebuffers(commandFrame);
     }
 
     /* --- POLLING METHODS --- */
@@ -83,57 +83,45 @@ namespace SierraEngine
         return false;
     }
 
-    void EditorSurface::Render(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, Editor& editor)
+    void EditorSurface::BeginFrame(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         if (swapchainResized)
         {
-            CreateFramebuffers(drawFrame);
+            CreateFramebuffers(commandFrame);
             swapchainResized = false;
         }
 
         imGuiRenderer.Update(applicationFrame, { window->GetFramebufferWidth(), window->GetFramebufferHeight() }, swapchain->GetScaling());
-        editor.Draw(applicationFrame, drawFrame);
-
-        if (editor.HasScene())
-        {
-            uint32 viewportIndex = 0;
-            editor.ForEachViewport([&drawFrame, &editor, &viewportIndex](Viewport& viewport) -> void
-            {
-                const uint32 index = viewportIndex++;
-                if (viewport.IsHidden()) return;
-
-                drawFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
-                viewport.Render(drawFrame, editor.GetSceneResources());
-                drawFrame.commandBuffer.EndTimestampRegion();
-            });
-        }
-
-        drawFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::ColorWrite });
-        drawFrame.commandBuffer.BeginTimestampRegion("ImGui");
-        imGuiRenderer.Render(drawFrame, *framebuffers[swapchain->GetCurrentImageIndex()]);
-        drawFrame.commandBuffer.EndTimestampRegion();
-        drawFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::ColorWrite, .nextUsage = Sierra::ImageCommandUsage::Present });
     }
 
-    void EditorSurface::Present(const DrawFrame& drawFrame) const
+    void EditorSurface::Render(const CommandFrame& commandFrame)
     {
-        swapchain->Present(drawFrame.commandBuffer);
+        commandFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::ColorWrite });
+        commandFrame.commandBuffer.BeginTimestampRegion("ImGui");
+        imGuiRenderer.Render(commandFrame, *framebuffers[swapchain->GetCurrentImageIndex()]);
+        commandFrame.commandBuffer.EndTimestampRegion();
+        commandFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::ColorWrite, .nextUsage = Sierra::ImageCommandUsage::Present });
+    }
+
+    void EditorSurface::Present(const CommandFrame& commandFrame) const
+    {
+        swapchain->Present(commandFrame.commandBuffer);
         window->Update();
     }
 
     /* --- POLLING METHODS --- */
 
-    void EditorSurface::CreateFramebuffers(const DrawFrame& drawFrame)
+    void EditorSurface::CreateFramebuffers(const CommandFrame& commandFrame)
     {
         framebuffers.resize(swapchain->GetConcurrentFrameCount());
         for (size i = 0; i < swapchain->GetConcurrentFrameCount(); i++)
         {
             if (framebuffers[i] != nullptr)
             {
-                drawFrame.destructionScheduler.QueueResource(std::move(framebuffers[i]));
+                commandFrame.destructionScheduler.QueueResource(std::move(framebuffers[i]));
             }
 
-            framebuffers[i] = drawFrame.device.CreateFramebuffer({
+            framebuffers[i] = commandFrame.device.CreateFramebuffer({
                 .name = SR_FORMAT("Editor framebuffer [{0}]", i),
                 .dimensions = { swapchain->GetWidth(), swapchain->GetHeight() },
                 .templateRenderPass = *renderPass,

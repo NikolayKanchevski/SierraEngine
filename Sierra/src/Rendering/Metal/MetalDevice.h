@@ -53,6 +53,7 @@ namespace Sierra
         [[nodiscard]] Version GetBackendVersion() const noexcept override { return context->GetBackendVersion(); }
         [[nodiscard]] Version GetDriverVersion() const noexcept override { return driverVersion; }
         [[nodiscard]] DeviceLimits GetLimits() const noexcept override;
+        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const noexcept override;
 
         [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const noexcept override;
         [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const noexcept override;

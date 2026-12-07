@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include <Sierra/src/Rendering/Image.h>
+#include <Sierra/src/Utilities/Stream.h>
+
+#include "../../Core/API.h"
+
 namespace SierraEngine
 {
 

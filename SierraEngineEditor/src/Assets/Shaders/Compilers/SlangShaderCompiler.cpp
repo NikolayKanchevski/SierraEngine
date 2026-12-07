@@ -4,6 +4,8 @@
 
 #include "SlangShaderCompiler.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+
 #include <slang.h>
 #include <slang-com-ptr.h>
 #include <spirv_msl.hpp>

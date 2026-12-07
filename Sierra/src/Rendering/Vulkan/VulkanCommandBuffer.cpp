@@ -24,14 +24,16 @@ namespace Sierra
         switch (bufferCommandUsage)
         {
             case BufferCommandUsage::None:              return VK_ACCESS_NONE;
-            case BufferCommandUsage::MemoryRead:        return VK_ACCESS_TRANSFER_READ_BIT;
-            case BufferCommandUsage::MemoryWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
+            case BufferCommandUsage::DeviceRead:        return VK_ACCESS_TRANSFER_READ_BIT;
+            case BufferCommandUsage::DeviceWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
             case BufferCommandUsage::VertexRead:        return VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
             case BufferCommandUsage::IndexRead:         return VK_ACCESS_INDEX_READ_BIT;
             case BufferCommandUsage::GraphicsRead:
             case BufferCommandUsage::ComputeRead:       return VK_ACCESS_SHADER_READ_BIT;
             case BufferCommandUsage::GraphicsWrite:
             case BufferCommandUsage::ComputeWrite:      return VK_ACCESS_SHADER_WRITE_BIT;
+            case BufferCommandUsage::HostRead:          return VK_ACCESS_HOST_READ_BIT;
+            case BufferCommandUsage::HostWrite:         return VK_ACCESS_HOST_WRITE_BIT;
         }
 
         return VK_ACCESS_NONE;
@@ -44,12 +46,14 @@ namespace Sierra
             case BufferCommandUsage::None:             return VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
             case BufferCommandUsage::VertexRead:
             case BufferCommandUsage::IndexRead:        return VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
-            case BufferCommandUsage::MemoryRead:
-            case BufferCommandUsage::MemoryWrite:      return VK_PIPELINE_STAGE_TRANSFER_BIT;
+            case BufferCommandUsage::DeviceRead:
+            case BufferCommandUsage::DeviceWrite:      return VK_PIPELINE_STAGE_TRANSFER_BIT;
             case BufferCommandUsage::GraphicsRead:
             case BufferCommandUsage::GraphicsWrite:    return VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
             case BufferCommandUsage::ComputeRead:
             case BufferCommandUsage::ComputeWrite:     return VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+            case BufferCommandUsage::HostRead:
+            case BufferCommandUsage::HostWrite:        return VK_PIPELINE_STAGE_HOST_BIT;
         }
 
         return VK_PIPELINE_STAGE_NONE;
@@ -337,13 +341,14 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo)
+    CommandResult VulkanCommandBuffer::CopyBufferToImage(const Buffer& buffer, const Image& image, const BufferToImageCopyInfo& copyInfo)
     {
-        if (const CommandResult result = CommandBuffer::CopyBufferToImage(sourceBuffer, destinationImage, copyInfo); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::CopyBufferToImage(buffer, image, copyInfo); result != CommandResult::Success)
             return result;
 
-        const VulkanBuffer& vulkanSourceBuffer = static_cast<const VulkanBuffer&>(sourceBuffer);
-        const VulkanImage& vulkanDestinationImage = static_cast<const VulkanImage&>(destinationImage);
+        const VulkanBuffer& vulkanSourceBuffer = static_cast<const VulkanBuffer&>(buffer);
+        const VulkanImage& vulkanDestinationImage = static_cast<const VulkanImage&>(image);
+
         WaitForImageAcquisition(vulkanDestinationImage);
         UnbindComputePipeline();
 
@@ -365,15 +370,58 @@ namespace Sierra
                 .z = static_cast<int32>(copyInfo.destinationPixelOffset.z)
             },
             .imageExtent = {
-                .width = copyInfo.pixelRange.x,
-                .height = copyInfo.pixelRange.y,
-                .depth = copyInfo.pixelRange.z
+                .width = copyInfo.pixelRange.width,
+                .height = copyInfo.pixelRange.height,
+                .depth = copyInfo.pixelRange.depth
             }
         };
 
         // Copy data and change layout
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdCopyBufferToImage(commandBuffer, vulkanSourceBuffer.GetVulkanBuffer(), vulkanDestinationImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
+        operations |= QueueOperations::Transfer;
+
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::CopyImageToBuffer(const Image& image, const Buffer& buffer, const ImageToBufferCopyInfo& copyInfo)
+    {
+        if (const CommandResult result = CommandBuffer::CopyImageToBuffer(image, buffer, copyInfo); result != CommandResult::Success)
+            return result;
+
+        const VulkanImage& vulkanSourceImage = static_cast<const VulkanImage&>(image);
+        const VulkanBuffer& vulkanDestinationBuffer = static_cast<const VulkanBuffer&>(buffer);
+
+        WaitForImageAcquisition(vulkanSourceImage);
+        UnbindComputePipeline();
+
+        // Set copy region, with rows tightly packed to the copied width
+        const VkBufferImageCopy copyRegion
+        {
+            .bufferOffset = copyInfo.destinationOffset,
+            .bufferRowLength = 0,
+            .bufferImageHeight = 0,
+            .imageSubresource = {
+                .aspectMask = vulkanSourceImage.GetVulkanAspectFlags(),
+                .mipLevel = copyInfo.level,
+                .baseArrayLayer = copyInfo.layer,
+                .layerCount = 1
+            },
+            .imageOffset = {
+                .x = static_cast<int32>(copyInfo.pixelOffset.x),
+                .y = static_cast<int32>(copyInfo.pixelOffset.y),
+                .z = static_cast<int32>(copyInfo.pixelOffset.z)
+            },
+            .imageExtent = {
+                .width = copyInfo.pixelRange.width,
+                .height = copyInfo.pixelRange.height,
+                .depth = copyInfo.pixelRange.depth
+            }
+        };
+
+        // Record copy, which expects image to have been synchronized for ImageCommandUsage::MemoryRead
+        WriteTimestampRegionStart();
+        queue->GetDevice().GetFunctionTable().vkCmdCopyImageToBuffer(commandBuffer, vulkanSourceImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkanDestinationBuffer.GetVulkanBuffer(), 1, &copyRegion);
         operations |= QueueOperations::Transfer;
 
         return CommandResult::Success;
@@ -810,12 +858,14 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
+    // Only exists to match Metal, so both backends validate the same
     void VulkanCommandBuffer::UnbindComputePipeline()
     {
         // Metal records compute work in encoders of its own, which end once any other kind of pass is recorded, and its pipeline with them, so it is unbound at the same points here, for both backends to validate the same
         if (std::holds_alternative<const VulkanComputePipeline*>(currentPipeline)) currentPipeline = std::monostate { };
     }
 
+    // Only exists to match Metal, which can only sample timestamps at the start of passes, so region start is written once first pass within it is recorded
     void VulkanCommandBuffer::WriteTimestampRegionStart()
     {
         if (!timestampRegionBegan || timestampRegionStarted) return;

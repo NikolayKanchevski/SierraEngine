@@ -45,6 +45,12 @@ namespace Sierra
         SamplerAnisotropy highestSamplerAnisotropy = SamplerAnisotropy::x1;
     };
 
+    struct DeviceMemoryUsage
+    {
+        uint64 usedMemorySize = 0;
+        uint64 budgetMemorySize = 0;
+    };
+
     struct DeviceRequirements
     {
         DeviceLimits limits = { };
@@ -90,6 +96,7 @@ namespace Sierra
         [[nodiscard]] virtual Version GetBackendVersion() const noexcept = 0;
         [[nodiscard]] virtual Version GetDriverVersion() const noexcept = 0;
         [[nodiscard]] virtual DeviceLimits GetLimits() const noexcept = 0;
+        [[nodiscard]] virtual DeviceMemoryUsage GetMemoryUsage() const noexcept = 0;
 
         [[nodiscard]] virtual bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const noexcept = 0;
         [[nodiscard]] std::optional<ImageFormat> GetSupportedImageFormat(ImageFormat preferredFormat, ImageUsage usage) const noexcept;

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_ANDROID
     #error "Including the GameActivityContext.h file is only allowed in Android builds!"
 #endif

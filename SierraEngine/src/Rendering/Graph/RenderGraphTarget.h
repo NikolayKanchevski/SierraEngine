@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <Sierra/src/Rendering/CommandBuffer.h>
+#include <Sierra/src/Rendering/DestructionScheduler.h>
+
+#include "../../Core/API.h"
 #include "RenderGraphResources.h"
 
 namespace SierraEngine

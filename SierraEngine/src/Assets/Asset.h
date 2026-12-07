@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Base.h>
+
+#include "AssetID.h"
+#include "../Core/API.h"
+
 namespace SierraEngine
 {
 
@@ -12,7 +17,9 @@ namespace SierraEngine
         Unknown,
         Texture,
         Material,
+        Mesh,
         Model,
+        Scene,
         Shader
     };
 

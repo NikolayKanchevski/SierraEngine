@@ -30,7 +30,7 @@ namespace SierraEngine
         explicit ShaderSerializeWizard(const ShaderSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- COPY SEMANTICS --- */
         ShaderSerializeWizard(const ShaderSerializeWizard&) = delete;

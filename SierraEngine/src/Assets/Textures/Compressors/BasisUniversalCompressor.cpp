@@ -4,6 +4,8 @@
 
 #include "BasisUniversalCompressor.h"
 
+#include "../ImageAccessor.h"
+
 #if defined(__clang__)
     #pragma clang diagnostic push
     #pragma clang diagnostic ignored "-Wdeprecated-builtins"
@@ -20,6 +22,32 @@ namespace SierraEngine
     namespace
     {
         uint32 compressorCount = 0;
+
+        [[nodiscard]] basisu::image CreateLDRImage(const LoadedImage& image)
+        {
+            basisu::image ldrImage = { };
+            ldrImage.init(image.buffer.data(), image.dimensions.width, image.dimensions.height, Sierra::ImageFormatToChannelCount(image.format));
+            return ldrImage;
+        }
+
+        [[nodiscard]] basisu::imagef CreateHDRImage(const LoadedImage& image)
+        {
+            basisu::imagef hdrImage(image.dimensions.width, image.dimensions.height);
+            const bool hasAlpha = Sierra::ImageFormatToChannelCount(image.format) >= 4;
+
+            // Copy pixels over, making them opaque if image has no alpha
+            // Clamp them to the highest value UASTC HDR holds, as the encoder would otherwise scale the whole image down, and only KTX2 files record by how much
+            for (uint32 y = 0; y < image.dimensions.height; y++)
+            {
+                for (uint32 x = 0; x < image.dimensions.width; x++)
+                {
+                    const Color64 color = glm::clamp(ImageAccessor::ReadPixel(image, { x, y }), 0.0, static_cast<float64>(basist::ASTC_HDR_MAX_VAL));
+                    hdrImage(x, y) = basisu::vec4F(static_cast<float32>(color.x), static_cast<float32>(color.y), static_cast<float32>(color.z), hasAlpha ? static_cast<float32>(color.w) : 1.0f);
+                }
+            }
+
+            return hdrImage;
+        }
     }
 
     /* --- CONSTRUCTORS --- */
@@ -49,17 +77,20 @@ namespace SierraEngine
         bool useUASTC = false;
         int qualityLevel = 0;
         int compressionLevel = 0;
+        int hdrEffort = -1;
 
         switch (compressInfo.compressionLevel)
         {
             case TextureCompressionAggressiveness::Lowest:
             {
                 compressionLevel = 1;
+                hdrEffort = 1;
                 break;
             }
             case TextureCompressionAggressiveness::Low:
             {
                 compressionLevel = 3;
+                hdrEffort = 3;
                 break;
             }
             case TextureCompressionAggressiveness::Standard:
@@ -71,12 +102,14 @@ namespace SierraEngine
             {
                 useUASTC = false;
                 compressionLevel = 5;
+                hdrEffort = 7;
                 break;
             }
             case TextureCompressionAggressiveness::Highest:
             {
                 useUASTC = false;
                 compressionLevel = 6;
+                hdrEffort = 10;
                 break;
             }
         }
@@ -118,33 +151,55 @@ namespace SierraEngine
         basisu::enable_debug_printf(ENABLE_DEBUGGING);
 
         basisu::basis_compressor_params compressorParameters = { };
-        compressorParameters.m_uastc = useUASTC;
+        const bool isHDR = Sierra::IsImageFormatFloatingPoint(compressInfo.levels[0].layers[0].format);
+
+        // Pick UASTC HDR for floating-point images (it has no quality setting, only effort), and ETC1S or UASTC LDR otherwise
+        if (isHDR)
+        {
+            compressorParameters.set_format_mode_and_effort(basist::basis_tex_format::cUASTC_HDR_4x4, hdrEffort);
+            compressorParameters.set_srgb_options(false);
+        }
+        else
+        {
+            compressorParameters.m_uastc = useUASTC;
+            compressorParameters.m_etc1s_compression_level = compressionLevel;
+            compressorParameters.m_perceptual = true;
+            compressorParameters.m_quality_level = qualityLevel;
+        }
+
         compressorParameters.m_status_output = ENABLE_DEBUGGING;
         compressorParameters.m_debug = ENABLE_DEBUGGING;
         compressorParameters.m_validate_etc1s = false;
         compressorParameters.m_debug_images = false;
-        compressorParameters.m_etc1s_compression_level = compressionLevel;
         compressorParameters.m_ktx2_zstd_supercompression_level = compressionLevel;
-        compressorParameters.m_perceptual = true;
         compressorParameters.m_print_stats = ENABLE_DEBUGGING;
         compressorParameters.m_mip_gen = false;
-        compressorParameters.m_quality_level = qualityLevel;
         compressorParameters.m_pJob_pool = &jobPool;
 
-        const LoadedImage& rootImage = compressInfo.levels[0].layers[0];
-        compressorParameters.m_source_images.resize(compressInfo.levels[0].layers.size());
-        for (size layer = 0; layer < compressInfo.levels[0].layers.size(); layer++)
+        // Give each layer a source image, followed by its own mipmaps (from level one onwards)
+        const size layerCount = compressInfo.levels[0].layers.size();
+        const size levelCount = compressInfo.levels.size();
+        if (isHDR)
         {
-            compressorParameters.m_source_images[layer].init(rootImage.buffer.data(), rootImage.dimensions.width, rootImage.dimensions.height, Sierra::ImageFormatToChannelCount(rootImage.format));
+            compressorParameters.m_source_images_hdr.resize(layerCount);
+            compressorParameters.m_source_mipmap_images_hdr.resize(levelCount > 1 ? layerCount : 0);
+        }
+        else
+        {
+            compressorParameters.m_source_images.resize(layerCount);
+            compressorParameters.m_source_mipmap_images.resize(levelCount > 1 ? layerCount : 0);
         }
 
-        compressorParameters.m_source_mipmap_images.resize(compressInfo.levels.size() - 1);
-        for (size level = 1; level < compressInfo.levels.size(); level++)
+        for (size layer = 0; layer < layerCount; layer++)
         {
-            for (size layer = 0; layer < compressInfo.levels.size(); layer++)
+            if (isHDR) compressorParameters.m_source_images_hdr[layer] = CreateHDRImage(compressInfo.levels[0].layers[layer]);
+            else compressorParameters.m_source_images[layer] = CreateLDRImage(compressInfo.levels[0].layers[layer]);
+
+            for (size level = 1; level < levelCount; level++)
             {
-                const LoadedImage& layerImage = compressInfo.levels[level].layers[layer];
-                compressorParameters.m_source_mipmap_images[level][layer].init(layerImage.buffer.data(), glm::max(1U, rootImage.dimensions.width >> level), glm::max(1U, rootImage.dimensions.height >> level), Sierra::ImageFormatToChannelCount(rootImage.format));
+                const LoadedImage& levelImage = compressInfo.levels[level].layers[layer];
+                if (isHDR) compressorParameters.m_source_mipmap_images_hdr[layer].push_back(CreateHDRImage(levelImage));
+                else compressorParameters.m_source_mipmap_images[layer].push_back(CreateLDRImage(levelImage));
             }
         }
 

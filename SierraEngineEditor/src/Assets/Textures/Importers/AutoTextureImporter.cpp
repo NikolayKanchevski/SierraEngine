@@ -6,28 +6,70 @@
 
 #include "YAMLTextureImporter.h"
 
-#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) return TYPE().Import(importInfo);
+#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) importer = std::make_unique<TYPE>(data);
 
 namespace SierraEngine
 {
 
     /* --- POLLING METHODS --- */
 
-    std::optional<ImportedTexture> AutoTextureImporter::Import(const TextureImportInfo& importInfo) noexcept
+    AutoTextureImporter::AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
+        : blob(&blob)
     {
-        if (importInfo.serializedTexture.blob.size() < sizeof(AssetSignature))
+        if (blob.GetSize() < sizeof(AssetSignature))
         {
-            APP_WARNING("Could not automatically import serialized texture, as its blob is too small to contain an asset signature");
-            return std::nullopt;
+            APP_WARNING("Cannot automatically import serialized texture, as its blob is too small to contain an asset signature");
+            return;
         }
 
-        const AssetSignature& signature = reinterpret_cast<const AssetSignature&>(*importInfo.serializedTexture.blob.data());
-        if (signature.type != TextureImporter::TYPE_SIGNATURE) return std::nullopt;
+        AssetHeader header = { };
+        blob.PeekAs(header);
 
-        TRY_IMPORTER(YAMLTextureImporter);
+        if (header.signature.type != TextureImporter::TYPE_SIGNATURE)
+        {
+            APP_WARNING("Cannot automatically import texture, as provided asset is not in fact one");
+            return;
+        }
 
-        APP_WARNING("Failed to not automatically import serialized texture, as its importer type could not be deduced");
-        return std::nullopt;
+        if (header.signature.format == YAMLTextureImporter::FORMAT_SIGNATURE)
+        {
+            strategy = std::make_unique<YAMLTextureImporter>(data);
+            return;
+        }
+
+        APP_WARNING("Cannot import serialized texture, as its serialized format could not be deduced");
+    }
+
+    std::optional<TextureID> AutoTextureImporter::ImportID() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportID();
+    }
+
+    std::optional<AssetMetadata> AutoTextureImporter::ImportMetadata() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportMetadata();
+    }
+
+    std::optional<TextureProperties> AutoTextureImporter::ImportProperties() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportProperties();
+    }
+
+    std::optional<ImportedTexture> AutoTextureImporter::Import(const TextureImportInfo& importInfo) const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->Import(*blob, importInfo);
     }
 
 }

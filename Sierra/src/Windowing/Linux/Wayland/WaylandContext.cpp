@@ -275,7 +275,6 @@ namespace Sierra
             if (window == nullptr) return;
 
             context.keyboardFocus = window;
-            window->HandleKeyboardEnter();
         }
 
         static void keyboardHandleLeave(void* userData, wl_keyboard*, const uint32_t serial, wl_surface*)

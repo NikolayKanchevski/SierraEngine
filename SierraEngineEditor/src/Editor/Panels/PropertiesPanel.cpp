@@ -4,6 +4,8 @@
 
 #include "PropertiesPanel.h"
 
+#include <SierraEngine/src/Scene/Components.h>
+
 #include "../Widgets/ImGuiWidgets.h"
 
 namespace SierraEngine
@@ -12,9 +14,9 @@ namespace SierraEngine
     namespace
     {
         template<ComponentType Component>
-        void DrawComponentProperties(Component&) { }
+        void DrawComponentProperties(Component&, const PropertiesPanelDrawInfo&) { }
 
-        template<> void DrawComponentProperties(Camera& camera)
+        template<> void DrawComponentProperties(Camera& camera, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Projection Type");
             {
@@ -53,7 +55,7 @@ namespace SierraEngine
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(PointLight& pointLight)
+        template<> void DrawComponentProperties(PointLight& pointLight, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Color");
             {
@@ -77,7 +79,7 @@ namespace SierraEngine
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(DirectionalLight& directionalLight)
+        template<> void DrawComponentProperties(DirectionalLight& directionalLight, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Color");
             {
@@ -94,7 +96,86 @@ namespace SierraEngine
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(Tag& tag)
+        // Picks a project asset of given type by name, optionally allowing none
+        bool AssetDropdown(const std::string_view label, std::optional<AssetID>& value, const AssetType type, const EditorAssetManager& assetManager, const bool allowNone)
+        {
+            constexpr std::string_view NONE_TEXT = "None";
+
+            std::string preview = std::string(NONE_TEXT);
+            if (value.has_value())
+            {
+                const AssetMetadata* metadata = assetManager.GetMetadata(*value);
+                preview = metadata != nullptr ? metadata->name : SR_FORMAT("Missing [{0}]", *value);
+            }
+
+            bool modified = false;
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+            if (ImGui::BeginCombo(label.data(), preview.c_str()))
+            {
+                if (allowNone && ImGui::Selectable(NONE_TEXT.data(), !value.has_value()))
+                {
+                    modified = value.has_value();
+                    value = std::nullopt;
+                }
+
+                // Sort by name, then ID, as asset files are indexed in no particular order
+                std::vector<std::pair<AssetID, const AssetFile*>> assetFiles;
+                for (const auto& [ID, assetFile] : assetManager.GetAssetFiles())
+                {
+                    if (assetFile.type == type) assetFiles.emplace_back(ID, &assetFile);
+                }
+                std::ranges::sort(assetFiles, [](const auto& left, const auto& right) -> bool { return std::tie(left.second->metadata.name, left.first) < std::tie(right.second->metadata.name, right.first); });
+
+                for (const auto& [ID, assetFile] : assetFiles)
+                {
+                    // Assets may share a name, so push a unique ID for each
+                    ImGui::PushID(assetFile);
+
+                    const bool selected = value == ID;
+                    if (ImGui::Selectable(assetFile->metadata.name.c_str(), selected))
+                    {
+                        modified = !selected;
+                        value = ID;
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                    ImGui::SetItemTooltip("%s", assetFile->filePath.GetString().c_str());
+
+                    ImGui::PopID();
+                }
+
+                ImGui::EndCombo();
+            }
+
+            return modified;
+        }
+
+        template<> void DrawComponentProperties(MeshRenderer& meshRenderer, const PropertiesPanelDrawInfo& drawInfo)
+        {
+            ImGuiWidgets::BeginProperty("Mesh");
+            {
+                // Import picked mesh, so it is drawn right away
+                if (std::optional<AssetID> modifiedMesh = meshRenderer.GetMesh().GetValue(); AssetDropdown("##MeshDropdown", modifiedMesh, AssetType::Mesh, drawInfo.assetManager, false))
+                {
+                    if (drawInfo.assetManager.ImportMesh(MeshID(*modifiedMesh))) meshRenderer.SetMesh(MeshID(*modifiedMesh));
+                    else APP_WARNING("Could not import mesh [{0}]", *modifiedMesh);
+                }
+            }
+            ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::BeginProperty("Material");
+            {
+                const std::optional<MaterialID> material = meshRenderer.GetMaterial();
+                if (std::optional<AssetID> modifiedMaterial = material.has_value() ? std::optional(material->GetValue()) : std::nullopt; AssetDropdown("##MaterialDropdown", modifiedMaterial, AssetType::Material, drawInfo.assetManager, true))
+                {
+                    if (!modifiedMaterial.has_value()) meshRenderer.SetMaterial(std::nullopt);
+                    else if (drawInfo.assetManager.ImportMaterial(MaterialID(*modifiedMaterial))) meshRenderer.SetMaterial(MaterialID(*modifiedMaterial));
+                    else APP_WARNING("Could not import material [{0}]", *modifiedMaterial);
+                }
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
+        template<> void DrawComponentProperties(Tag& tag, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Tag");
             {
@@ -104,7 +185,7 @@ namespace SierraEngine
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(Transform& transform)
+        template<> void DrawComponentProperties(Transform& transform, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Position");
             {
@@ -129,9 +210,10 @@ namespace SierraEngine
         }
 
         template<ComponentType Component>
-        void DrawComponent(const EntityID entityID, Scene& scene)
+        void DrawComponent(const EntityID entityID, const PropertiesPanelDrawInfo& drawInfo)
         {
-            Component* component = scene.GetEntityComponent<Component>(entityID);
+            Scene& scene = drawInfo.scene;
+            Component* component = scene.GetComponent<Component>(entityID);
             if (component == nullptr) return;
 
             const ImGuiStyle style = ImGui::GetStyle();
@@ -161,7 +243,7 @@ namespace SierraEngine
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, style.CellPadding * 2.0f);
                 if (ImGuiWidgets::BeginPropertyTable({ .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner }))
                 {
-                    DrawComponentProperties(*component);
+                    DrawComponentProperties(*component, drawInfo);
                     ImGuiWidgets::EndPropertyTable();
                 }
                 ImGui::PopStyleVar();
@@ -176,11 +258,11 @@ namespace SierraEngine
         }
 
         template<ComponentType... Components>
-        void DrawComponents(const EntityID entityID, Scene& scene, const ComponentGroup<Components...>)
+        void DrawComponents(const EntityID entityID, const PropertiesPanelDrawInfo& drawInfo, const ComponentGroup<Components...>)
         {
             ([&]() -> void
             {
-                DrawComponent<Components>(entityID, scene);
+                DrawComponent<Components>(entityID, drawInfo);
             }(), ...);
         }
     }
@@ -193,7 +275,7 @@ namespace SierraEngine
         {
             if (drawInfo.selectedEntity.has_value())
             {
-                DrawComponents(*drawInfo.selectedEntity, drawInfo.scene, AllComponents());
+                DrawComponents(*drawInfo.selectedEntity, drawInfo, AllComponents());
             }
         }
         ImGui::End();

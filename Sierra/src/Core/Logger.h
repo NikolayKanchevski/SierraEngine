@@ -6,6 +6,8 @@
 
 #include <spdlog/spdlog.h>
 
+#include "API.h"
+
 namespace Sierra
 {
 

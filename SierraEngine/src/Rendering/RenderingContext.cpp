@@ -17,7 +17,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    DrawFrame RenderingContext::Bind(Sierra::CommandBuffer& commandBuffer) const
+    CommandFrame RenderingContext::Bind(Sierra::CommandBuffer& commandBuffer) const
     {
         destructionScheduler->Flush();
 

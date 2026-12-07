@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Textures/ImageLoader.h>
+
 namespace SierraEngine
 {
 

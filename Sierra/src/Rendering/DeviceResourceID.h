@@ -9,10 +9,13 @@
 namespace Sierra
 {
 
-    struct UniformBufferID : Handle<uint32> { };
-    struct StorageBufferID : Handle<uint32> { };
-    struct SampledImageID : Handle<uint32> { };
-    struct StorageImageID : Handle<uint32> { };
-    struct SamplerID : Handle<uint32> { };
+    /* --- TYPE DEFINITIONS --- */
+    using DeviceResourceID = uint32;
+
+    using UniformBufferID = Handle<DeviceResourceID, struct UniformBufferIDTag>;
+    using StorageBufferID = Handle<DeviceResourceID, struct StorageBufferIDTag>;
+    using SampledImageID = Handle<DeviceResourceID, struct SampledImageIDTag>;
+    using StorageImageID = Handle<DeviceResourceID, struct StorageImageIDTag>;
+    using SamplerID = Handle<DeviceResourceID, struct SamplerIDTag>;
 
 }

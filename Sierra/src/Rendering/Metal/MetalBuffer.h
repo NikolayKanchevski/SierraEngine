@@ -38,8 +38,8 @@ namespace Sierra
         [[nodiscard]] uint64 GetMemorySize() const noexcept override;
         [[nodiscard]] void* GetMappedMemory() const noexcept override;
 
-        [[nodiscard]] UniformBufferID GetUniformID() const noexcept override { return uniformBufferID; }
-        [[nodiscard]] StorageBufferID GetStorageID() const noexcept override { return storageBufferID; }
+        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformBufferID; }
+        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const noexcept override { return storageBufferID; }
 
         [[nodiscard]] id<MTLBuffer> GetMetalBuffer() const noexcept { return buffer; }
 
@@ -58,8 +58,8 @@ namespace Sierra
         const MetalDevice* device = nullptr;
         id<MTLBuffer> buffer = nil;
 
-        UniformBufferID uniformBufferID = { };
-        StorageBufferID storageBufferID = { };
+        std::optional<UniformBufferID> uniformBufferID = std::nullopt;
+        std::optional<StorageBufferID> storageBufferID = std::nullopt;
 
     };
 

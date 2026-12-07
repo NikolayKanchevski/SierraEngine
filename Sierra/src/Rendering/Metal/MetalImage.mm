@@ -307,8 +307,8 @@ namespace Sierra
     MetalImage::~MetalImage() noexcept
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        device->GetResourceTable().RemoveSampledImage(sampledImageID);
-        device->GetResourceTable().RemoveStorageImage(storageImageID);
+        if (sampledImageID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledImageID);
+        if (storageImageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageImageID);
 
         if (texture != nil) [texture release];
     }

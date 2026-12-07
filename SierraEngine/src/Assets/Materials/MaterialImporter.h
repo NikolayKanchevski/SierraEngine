@@ -11,11 +11,6 @@
 namespace SierraEngine
 {
 
-    struct MaterialImportInfo
-    {
-        const SerializedMaterial& serializedMaterial;
-    };
-
     struct ImportedMaterial
     {
         MaterialID ID = { };
@@ -32,7 +27,9 @@ namespace SierraEngine
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'M', 'T' };
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<ImportedMaterial> Import(const MaterialImportInfo& importInfo) const = 0;
+        [[nodiscard]] virtual std::optional<MaterialID> ImportID() const = 0;
+        [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
+        [[nodiscard]] virtual std::optional<ImportedMaterial> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }

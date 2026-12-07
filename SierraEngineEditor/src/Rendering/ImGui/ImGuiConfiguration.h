@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <Sierra/src/Core/Types.h>
 
 // #define IMGUI_DISABLE_OBSOLETE_FUNCTIONS // Editor UI code still uses some functions ImGui has obsoleted (the renderer does not)
 #define IMGUI_DEFINE_MATH_OPERATORS

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Materials/MaterialSerializer.h>
+
 #include "../AssetSerializeWizard.h"
 
 namespace SierraEngine
@@ -22,7 +24,7 @@ namespace SierraEngine
         explicit MaterialSerializeWizard(const MaterialSerializeWizardCreateInfo& createInfo) noexcept;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- CONSTANTS --- */
         constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".material";

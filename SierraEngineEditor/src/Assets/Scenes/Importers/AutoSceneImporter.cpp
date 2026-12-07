@@ -6,28 +6,62 @@
 
 #include "YAMLSceneImporter.h"
 
-#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) return TYPE().Import(importInfo);
-
 namespace SierraEngine
 {
 
-    /* --- POLLING METHODS --- */
+    /* --- CONSTRUCTORS --- */
 
-    std::optional<ImportedScene> AutoSceneImporter::Import(const SceneImportInfo& importInfo) noexcept
+    AutoSceneImporter::AutoSceneImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
+        : blob(&blob)
     {
-        if (importInfo.serializedScene.blob.size() < sizeof(AssetSignature))
+        if (blob.GetSize() < sizeof(AssetSignature))
         {
-            APP_WARNING("Could not automatically import serialized scene, as its blob is too small to contain an asset signature");
-            return std::nullopt;
+            APP_WARNING("Cannot automatically import serialized scene, as its blob is too small to contain an asset signature");
+            return;
         }
 
-        const AssetSignature& signature = reinterpret_cast<const AssetSignature&>(*importInfo.serializedScene.blob.data());
-        if (signature.type != SceneImporter::TYPE_SIGNATURE) return std::nullopt;
+        AssetHeader header = { };
+        blob.PeekAs(header);
 
-        TRY_IMPORTER(YAMLSceneImporter);
+        if (header.signature.type != SceneImporter::TYPE_SIGNATURE)
+        {
+            APP_WARNING("Cannot automatically import scene, as provided asset is not in fact one");
+            return;
+        }
 
-        APP_WARNING("Could not automatically import serialized scene, as its importer type could not be deduced");
-        return std::nullopt;
+        if (header.signature.format == YAMLSceneImporter::FORMAT_SIGNATURE)
+        {
+            strategy = std::make_unique<YAMLSceneImporter>(data);
+            return;
+        }
+
+        APP_WARNING("Cannot import serialized scene, as its serialized format could not be deduced");
+    }
+
+    /* --- POLLING METHODS --- */
+
+    std::optional<SceneID> AutoSceneImporter::ImportID() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportID();
+    }
+
+    std::optional<AssetMetadata> AutoSceneImporter::ImportMetadata() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportMetadata();
+    }
+
+    std::optional<ImportedScene> AutoSceneImporter::Import() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->Import(*blob);
     }
 
 }

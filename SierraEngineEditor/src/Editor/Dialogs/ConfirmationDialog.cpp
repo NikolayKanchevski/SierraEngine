@@ -17,7 +17,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool ConfirmationDialog::Draw(const ApplicationFrame& applicationFrame, const DrawFrame&)
+    bool ConfirmationDialog::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
         constexpr ImVec4 DESTRUCTIVE_BUTTON_COLOR         = { 0.72f, 0.22f, 0.22f, 1.0f };
         constexpr ImVec4 DESTRUCTIVE_BUTTON_HOVERED_COLOR = { 0.85f, 0.28f, 0.28f, 1.0f };

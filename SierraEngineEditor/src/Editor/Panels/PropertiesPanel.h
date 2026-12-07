@@ -4,12 +4,17 @@
 
 #pragma once
 
+#include <SierraEngine/src/Scene/Scene.h>
+
+#include "../../Assets/EditorAssetManager.h"
+
 namespace SierraEngine
 {
 
     struct PropertiesPanelDrawInfo
     {
         Scene& scene;
+        EditorAssetManager& assetManager;
         std::optional<EntityID> selectedEntity = std::nullopt;
     };
 

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Scenes/SceneImporter.h>
+
 #include "../../Importers/YAMLImporter.h"
 
 namespace SierraEngine
@@ -13,10 +15,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        YAMLSceneImporter() noexcept = default;
+        explicit YAMLSceneImporter(const SerializedAssetData& data) noexcept;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<ImportedScene> Import(const SceneImportInfo& importInfo) const override;
+        [[nodiscard]] std::optional<SceneID> ImportID() const override;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const override;
+        [[nodiscard]] std::optional<ImportedScene> Import(Sierra::Stream& blob) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { 'Y', 'A', 'S', 'C' }; }
@@ -32,6 +36,10 @@ namespace SierraEngine
 
         /* --- DESTRUCTOR --- */
         ~YAMLSceneImporter() noexcept override = default;
+
+    private:
+        ryml::Tree tree;
+        ryml::ConstNodeRef rootNode;
 
     };
 

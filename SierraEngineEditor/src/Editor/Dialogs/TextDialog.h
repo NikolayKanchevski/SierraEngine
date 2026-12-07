@@ -33,7 +33,7 @@ namespace SierraEngine
         explicit TextDialog(const TextDialogCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- COPY SEMANTICS --- */
         TextDialog(const TextDialog&) = delete;

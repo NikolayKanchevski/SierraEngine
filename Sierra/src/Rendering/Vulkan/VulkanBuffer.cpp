@@ -27,8 +27,8 @@ namespace Sierra
     {
         switch (memoryLocation)
         {
-            case BufferMemoryLocation::RAM:       return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
-            case BufferMemoryLocation::VRAM:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+            case BufferMemoryLocation::Host:       return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+            case BufferMemoryLocation::Device:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
             default:                              break;
         }
 
@@ -66,11 +66,12 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create buffer [{0}]", createInfo.name));
         device->SetResourceName(buffer, VK_OBJECT_TYPE_BUFFER, createInfo.name);
 
-        // Map and reset memory if CPU-visible
-        if (createInfo.memoryLocation == BufferMemoryLocation::RAM)
+        // Map and reset memory if CPU-visible, flushing reset, so it is not written back over what device later writes to non-coherent memory
+        if (createInfo.memoryLocation == BufferMemoryLocation::Host)
         {
             vmaMapMemory(device->GetVulkanMemoryAllocator(), allocation, &mappedMemory);
             std::memset(mappedMemory, 0, createInfo.memorySize);
+            vmaFlushAllocation(device->GetVulkanMemoryAllocator(), allocation, 0, VK_WHOLE_SIZE);
         }
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
@@ -89,12 +90,21 @@ namespace Sierra
         return result == VK_SUCCESS;
     }
 
+    bool VulkanBuffer::Invalidate(const uint64 offset, const uint64 givenMemorySize)
+    {
+        if (!Buffer::Invalidate(offset, givenMemorySize))
+            return false;
+
+        const VkResult result = vmaInvalidateAllocation(device->GetVulkanMemoryAllocator(), allocation, offset, givenMemorySize);
+        return result == VK_SUCCESS;
+    }
+
     /* --- DESTRUCTOR --- */
 
     VulkanBuffer::~VulkanBuffer() noexcept
     {
-        device->GetResourceTable().RemoveUniformBuffer(uniformID);
-        device->GetResourceTable().RemoveStorageBuffer(storageID);
+        if (uniformID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformID);
+        if (storageID.has_value()) device->GetResourceTable().RemoveStorageBuffer(*storageID);
 
         if (mappedMemory != nullptr) vmaUnmapMemory(device->GetVulkanMemoryAllocator(), allocation);
         vmaDestroyBuffer(device->GetVulkanMemoryAllocator(), buffer, allocation);

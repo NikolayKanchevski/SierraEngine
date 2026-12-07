@@ -25,8 +25,9 @@ namespace SierraEngine
         bool RemoveChild(EntityID child) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] EntityID GetParentID() const noexcept { return parent; }
-        [[nodiscard]] std::span<const EntityID> GetChildrenIDs() const noexcept { return children; }
+        [[nodiscard]] bool HasParent() const noexcept { return parent.has_value(); }
+        [[nodiscard]] std::optional<EntityID> GetParent() const noexcept { return parent; }
+        [[nodiscard]] std::span<const EntityID> GetChildren() const noexcept { return children; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Relationship"; }
@@ -43,7 +44,7 @@ namespace SierraEngine
         ~Relationship() noexcept = default;
     
     private:
-        EntityID parent = 0;
+        std::optional<EntityID> parent = { };
         std::vector<EntityID> children = { };
 
     };

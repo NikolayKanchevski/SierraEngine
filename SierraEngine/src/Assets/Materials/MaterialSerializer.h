@@ -24,31 +24,28 @@ namespace SierraEngine
         DoubleSided
     };
 
-    struct MaterialDiffuse
+    struct MaterialAlbedo
     {
-        Color<3, float32> tint = { 1.0f, 1.0f, 1.0f };
+        ColorRGB<float32> tint = { 1.0f, 1.0f, 1.0f };
+        std::optional<TextureID> texture = std::nullopt;
     };
 
     struct MaterialSpecular
     {
-        float32 shininess = 1.0f;
+        float32 shininess = 32.0f;
+        std::optional<TextureID> texture = std::nullopt;
     };
 
     struct MaterialNormal
     {
-
+        std::optional<TextureID> texture = std::nullopt;
     };
 
     struct MaterialSettings
     {
-        MaterialDiffuse diffuse = { };
-        TextureID diffuseTexture = { };
-
+        MaterialAlbedo albedo = { };
         MaterialSpecular specular = { };
-        TextureID specularTexture = { };
-
         MaterialNormal normal = { };
-        TextureID normalTexture = { };
 
         AlphaMode alphaMode = AlphaMode::Opaque;
         CullMode cullMode = CullMode::SingleSided;

@@ -4,8 +4,7 @@
 
 #pragma once
 
-#include <Sierra/Sierra.h>
-#include <SierraEngine/SierraEngine.h>
+#include <SierraEngine/src/srepch.h>
 
 #include <imgui.h>
 #include <imgui_internal.h>

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <Sierra/src/Rendering/Sampler.h>
+
 #include "../../Rendering/Primitives/Vertex.h"
 #include "../Textures/ImageLoader.h"
 #include "../Materials/MaterialSerializer.h"
@@ -47,8 +49,8 @@ namespace SierraEngine
     {
         std::string name = { };
 
-        MaterialDiffuse diffuse = { };
-        std::optional<size> diffuseTextureIndex = { };
+        MaterialAlbedo albedo = { };
+        std::optional<size> albedoTextureIndex = { };
 
         MaterialSpecular specular = { };
         std::optional<size> specularTextureIndex = { };

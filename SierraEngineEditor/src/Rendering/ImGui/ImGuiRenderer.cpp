@@ -132,37 +132,37 @@ namespace SierraEngine
 
         }
 
-        void ReserveBuffer(const DrawFrame& drawFrame, std::unique_ptr<Sierra::Buffer>& buffer, const uint64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
+        void ReserveBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const uint64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
         {
             const uint64 currentMemorySize = buffer != nullptr ? buffer->GetMemorySize() : 0;
             if (requiredMemorySize <= currentMemorySize)
                 return;
 
-            std::unique_ptr<Sierra::Buffer> newBuffer = drawFrame.device.CreateBuffer({
+            std::unique_ptr<Sierra::Buffer> newBuffer = commandFrame.device.CreateBuffer({
                 .name = name,
                 .memorySize = glm::max(requiredMemorySize, currentMemorySize * 2),
                 .usage = usage,
-                .memoryLocation = Sierra::BufferMemoryLocation::RAM
+                .memoryLocation = Sierra::BufferMemoryLocation::Host
             });
 
             if (buffer != nullptr)
             {
-                drawFrame.destructionScheduler.QueueResource(std::move(buffer));
+                commandFrame.destructionScheduler.QueueResource(std::move(buffer));
             }
             buffer = std::move(newBuffer);
         }
 
-        void UploadTexturePixels(const DrawFrame& drawFrame, ImTextureData& textureData, const Sierra::Image& image, const ImTextureRect& rect, const bool initialUpload)
+        void UploadTexturePixels(const CommandFrame& commandFrame, ImTextureData& textureData, const Sierra::Image& image, const ImTextureRect& rect, const bool initialUpload)
         {
             if (rect.w == 0 || rect.h == 0)
                 return;
 
             const uint64 rowMemorySize = static_cast<uint64>(rect.w) * textureData.BytesPerPixel;
-            std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
+            std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
                 .name = "ImGui Texture Staging Buffer",
                 .memorySize = rowMemorySize * rect.h,
                 .usage = Sierra::BufferUsage::SourceMemory,
-                .memoryLocation = Sierra::BufferMemoryLocation::RAM
+                .memoryLocation = Sierra::BufferMemoryLocation::Host
             });
 
             // ImGui keeps every texture's pixels on the CPU, so only the rows of the rectangle are staged, tightly packed
@@ -178,11 +178,11 @@ namespace SierraEngine
                 }
             }
 
-            drawFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = initialUpload ? Sierra::ImageCommandUsage::None : Sierra::ImageCommandUsage::GraphicsRead, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
-            drawFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, image, { .destinationPixelOffset = { rect.x, rect.y, 0 }, .pixelRange = { rect.w, rect.h, 1 } });
-            drawFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
+            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = initialUpload ? Sierra::ImageCommandUsage::None : Sierra::ImageCommandUsage::GraphicsRead, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
+            commandFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, image, { .destinationPixelOffset = { rect.x, rect.y, 0 }, .pixelRange = { rect.w, rect.h, 1 } });
+            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
 
-            drawFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
+            commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
         }
     }
 
@@ -380,7 +380,7 @@ namespace SierraEngine
         ImGui::NewFrame();
     }
 
-    void ImGuiRenderer::Render(const DrawFrame& drawFrame, const Sierra::Framebuffer& framebuffer)
+    void ImGuiRenderer::Render(const CommandFrame& commandFrame, const Sierra::Framebuffer& framebuffer)
     {
         ImGui::Render();
         ImDrawData* drawData = ImGui::GetDrawData();
@@ -395,7 +395,7 @@ namespace SierraEngine
             {
                 if (textureData->Status != ImTextureStatus_OK)
                 {
-                    UpdateTexture(drawFrame, *textureData);
+                    UpdateTexture(commandFrame, *textureData);
                 }
             }
         }
@@ -409,14 +409,14 @@ namespace SierraEngine
 
         std::unique_ptr<Sierra::Buffer>& vertexBuffer = vertexBuffers[frameIndex];
         std::unique_ptr<Sierra::Buffer>& indexBuffer = indexBuffers[frameIndex];
-        ReserveBuffer(drawFrame, vertexBuffer, static_cast<uint64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer");
-        ReserveBuffer(drawFrame, indexBuffer, static_cast<uint64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
+        ReserveBuffer(commandFrame, vertexBuffer, static_cast<uint64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer");
+        ReserveBuffer(commandFrame, indexBuffer, static_cast<uint64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
 
-        drawFrame.commandBuffer.BeginRenderPass(*renderPass, framebuffer);
+        commandFrame.commandBuffer.BeginRenderPass(*renderPass, framebuffer);
         {
-            drawFrame.commandBuffer.BindPipeline(*pipeline);
-            drawFrame.commandBuffer.BindVertexBuffer(*vertexBuffer, 0);
-            drawFrame.commandBuffer.BindIndexBuffer(*indexBuffer, 0);
+            commandFrame.commandBuffer.BindPipeline(*pipeline);
+            commandFrame.commandBuffer.BindVertexBuffer(*vertexBuffer, 0);
+            commandFrame.commandBuffer.BindIndexBuffer(*indexBuffer, 0);
 
             PushConstant pushConstant
             {
@@ -447,24 +447,24 @@ namespace SierraEngine
                     if (clipMax.x <= clipMin.x || clipMax.y <= clipMin.y)
                         continue;
 
-                    drawFrame.commandBuffer.SetScissor(Vector4UInt(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
+                    commandFrame.commandBuffer.SetScissor(Vector4UInt(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
 
                     pushConstant.textureIndex = static_cast<uint32>(drawCommand.GetTexID());
-                    drawFrame.commandBuffer.PushConstantsAs(pushConstant);
+                    commandFrame.commandBuffer.PushConstantsAs(pushConstant);
 
-                    drawFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
+                    commandFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
                 }
 
                 vertexOffset += drawList->VtxBuffer.Size;
                 indexOffset += drawList->IdxBuffer.Size;
             }
         }
-        drawFrame.commandBuffer.EndRenderPass();
+        commandFrame.commandBuffer.EndRenderPass();
     }
 
     /* --- PRIVATE METHODS --- */
 
-    void ImGuiRenderer::UpdateTexture(const DrawFrame& drawFrame, ImTextureData& textureData)
+    void ImGuiRenderer::UpdateTexture(const CommandFrame& commandFrame, ImTextureData& textureData)
     {
         switch (textureData.Status)
         {
@@ -478,7 +478,7 @@ namespace SierraEngine
                     .dimensions = { static_cast<uint32>(textureData.Width), static_cast<uint32>(textureData.Height) },
                     .format = alphaOnly ? Sierra::ImageFormat::R8_UNorm : Sierra::ImageFormat::R8G8B8A8_UNorm,
                     .usage = TEXTURE_USAGE,
-                    .memoryLocation = Sierra::ImageMemoryLocation::VRAM
+                    .memoryLocation = Sierra::ImageMemoryLocation::Device
                 };
 
                 if (alphaOnly)
@@ -488,12 +488,12 @@ namespace SierraEngine
                 }
 
                 std::unique_ptr<Texture> texture = std::make_unique<Texture>();
-                texture->image = drawFrame.device.CreateImage(imageCreateInfo);
+                texture->image = commandFrame.device.CreateImage(imageCreateInfo);
 
                 const ImTextureRect wholeRect = { 0, 0, static_cast<unsigned short>(textureData.Width), static_cast<unsigned short>(textureData.Height) };
-                UploadTexturePixels(drawFrame, textureData, *texture->image, wholeRect, true);
+                UploadTexturePixels(commandFrame, textureData, *texture->image, wholeRect, true);
 
-                textureData.SetTexID(texture->image->GetSampledID().GetValue());
+                textureData.SetTexID(texture->image->GetSampledID()->GetValue());
                 textureData.BackendUserData = texture.get();
                 textureData.SetStatus(ImTextureStatus_OK);
 
@@ -504,7 +504,7 @@ namespace SierraEngine
             {
                 // ImGui only ever writes to regions no draw call has sampled yet, so frames in flight are unaffected
                 const Texture& texture = *static_cast<const Texture*>(textureData.BackendUserData);
-                UploadTexturePixels(drawFrame, textureData, *texture.image, textureData.UpdateRect, false);
+                UploadTexturePixels(commandFrame, textureData, *texture.image, textureData.UpdateRect, false);
 
                 textureData.SetStatus(ImTextureStatus_OK);
                 break;
@@ -512,7 +512,7 @@ namespace SierraEngine
             case ImTextureStatus_WantDestroy:
             {
                 // NOTE: Frames in flight may still be sampling it, which is why it is only queued for destruction (which is also when its index gets freed)
-                DestroyTexture(textureData, &drawFrame.destructionScheduler);
+                DestroyTexture(textureData, &commandFrame.destructionScheduler);
                 break;
             }
             default:

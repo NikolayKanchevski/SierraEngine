@@ -26,7 +26,7 @@ namespace Sierra
 
         [[nodiscard]] VkInstance GetVulkanInstance() const noexcept { return instance; }
         [[nodiscard]] const VulkanInstanceFunctionTable& GetFunctionTable() const noexcept { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(std::string_view extensionName) const noexcept { return std::find(loadedExtensions.begin(), loadedExtensions.end(), std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
+        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const noexcept { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
 
         /* --- COPY SEMANTICS --- */
         VulkanInstance(const VulkanInstance&) = delete;

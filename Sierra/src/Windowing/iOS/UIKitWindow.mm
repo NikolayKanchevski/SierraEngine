@@ -72,7 +72,7 @@
 
             // Create touch
             const Sierra::Touch touch = Sierra::Touch({
-                .ID = std::bit_cast<uint64>([rawTouch timestamp]),
+                .ID = Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])),
                 .type = Sierra::TouchType::Press,
                 .tapTime = Sierra::TimePoint::Now(),
                 .force = static_cast<float32>([rawTouch force] / [rawTouch maximumPossibleForce]),
@@ -92,7 +92,7 @@
         {
             // Get position within the screen and flip Y coordinate
             const Vector2 position = { static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<float32>([UIScreen mainScreen].bounds.size.height) - static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchMove(std::bit_cast<uint64>([rawTouch timestamp]), position);
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchMove(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])), position);
         }
     }
 
@@ -102,7 +102,7 @@
 
         for (const UITouch* rawTouch in touches)
         {
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(std::bit_cast<uint64>([rawTouch timestamp]));
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])));
         }
     }
 
@@ -112,7 +112,7 @@
 
         for (const UITouch* rawTouch in touches)
         {
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(std::bit_cast<uint64>([rawTouch timestamp]));
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])));
         }
     }
 

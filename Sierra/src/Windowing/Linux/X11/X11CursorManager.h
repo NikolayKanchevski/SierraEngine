@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../../Core/Base.h"
+
 #if !SR_PLATFORM_LINUX
     #error "Including the X11CursorManager.h file is only allowed in Linux builds!"
 #endif

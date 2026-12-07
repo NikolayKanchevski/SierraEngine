@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Base.h>
+
 namespace SierraEngine
 {
 

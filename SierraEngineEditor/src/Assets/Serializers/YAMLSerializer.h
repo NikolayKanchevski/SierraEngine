@@ -6,6 +6,9 @@
 
 #include <ryml.hpp>
 
+#include <SierraEngine/src/Assets/AssetMetadata.h>
+#include <SierraEngine/src/Assets/AssetSerializer.h>
+
 namespace SierraEngine
 {
 

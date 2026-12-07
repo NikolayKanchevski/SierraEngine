@@ -4,6 +4,11 @@
 
 #pragma once
 
+#include <Sierra/src/Files/FileManager.h>
+#include <Sierra/src/Rendering/Shader.h>
+
+#include "../../Core/API.h"
+
 namespace SierraEngine
 {
 

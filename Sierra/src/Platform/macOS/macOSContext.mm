@@ -5,6 +5,8 @@
 #include "macOSContext.h"
 
 #include <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#include <mach/mach.h>
+#include <sys/sysctl.h>
 
 namespace Sierra
 {
@@ -140,6 +142,34 @@ namespace Sierra
     {
         const NSString* const userName = NSUserName();
         return userName != nil ? std::string(userName.UTF8String) : "Unknown User";
+    }
+
+    HostMemoryUsage macOSContext::GetMemoryUsage() const noexcept
+    {
+        HostMemoryUsage memoryUsage = { };
+
+        // Read physical footprint of process, which is what system weighs it by when memory runs out
+        task_vm_info_data_t taskInfo = { };
+        mach_msg_type_number_t taskInfoCount = TASK_VM_INFO_COUNT;
+        if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&taskInfo), &taskInfoCount) == KERN_SUCCESS) memoryUsage.usedMemorySize = taskInfo.phys_footprint;
+
+        // Apps are only terminated once RAM and swap run out, so process can grow by as many pages as can be reclaimed, and by remaining swap
+        uint64 availableMemorySize = 0;
+        vm_statistics64_data_t memoryStatistics = { };
+        mach_msg_type_number_t memoryStatisticsCount = HOST_VM_INFO64_COUNT;
+        if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&memoryStatistics), &memoryStatisticsCount) == KERN_SUCCESS)
+        {
+            const uint64 reclaimablePageCount = static_cast<uint64>(memoryStatistics.free_count) + memoryStatistics.inactive_count + memoryStatistics.purgeable_count + memoryStatistics.speculative_count;
+            availableMemorySize += reclaimablePageCount * vm_page_size;
+        }
+
+        // Swap grows on demand, so this is only how much its current files have left
+        xsw_usage swapUsage = { };
+        size_t swapUsageSize = sizeof(swapUsage);
+        if (sysctlbyname("vm.swapusage", &swapUsage, &swapUsageSize, nullptr, 0) == 0) availableMemorySize += swapUsage.xsu_avail;
+
+        memoryUsage.budgetMemorySize = memoryUsage.usedMemorySize + availableMemorySize;
+        return memoryUsage;
     }
 
 }

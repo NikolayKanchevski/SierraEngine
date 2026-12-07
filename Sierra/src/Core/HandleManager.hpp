@@ -11,10 +11,6 @@
 namespace Sierra
 {
 
-    /* --- CONCEPTS --- */
-    template<typename T>
-    concept HandleType = std::is_same_v<T, Handle<typename T::ValueType>> || std::is_base_of_v<Handle<typename T::ValueType>, T>;
-
     template<HandleType HandleType, typename Item = void>
     class HandleManager
     {

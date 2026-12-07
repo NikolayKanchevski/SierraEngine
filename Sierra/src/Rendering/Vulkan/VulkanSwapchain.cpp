@@ -91,7 +91,7 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for image [{1}] to be acquired failed", GetName(), currentImage));
 
         imageAcquisitionSemaphoreValues[currentFrame] = acquisitionSemaphoreValue;
-                     swapchainImages[currentImage].acquisitionSemaphoreValue = acquisitionSemaphoreValue;
+        swapchainImages[currentImage].acquisitionSemaphoreValue = acquisitionSemaphoreValue;
     }
 
     void VulkanSwapchain::Present(CommandBuffer& commandBuffer)

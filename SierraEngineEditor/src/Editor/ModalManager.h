@@ -18,7 +18,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         Modal& PushModal(std::unique_ptr<Modal>&& modal);
-        void Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame);
+        void Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsEmpty() const noexcept { return queue.empty(); }

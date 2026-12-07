@@ -6,6 +6,7 @@ metadata:
 settings:
   filter: Smooth
 properties:
+  type: Albedo
   width: 1080
   height: 1879
   levelCount: 1

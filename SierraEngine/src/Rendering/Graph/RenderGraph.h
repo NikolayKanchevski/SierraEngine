@@ -14,22 +14,27 @@ namespace SierraEngine
 
     struct RenderGraphDepth
     {
-        RenderGraphImage depth = { };
+        RenderGraphImage image = { };
+    };
+
+    struct RenderGraphEntityIDs
+    {
+        RenderGraphImage image = { }; // Entity IDs
     };
 
     struct RenderGraphNormals
     {
-        RenderGraphImage normals = { }; // World-space normals within the RGB channels
+        RenderGraphImage image = { }; // World-space normals within the RGB channels
     };
 
     struct RenderGraphColor
     {
-        RenderGraphImage color = { }; // Linear HDR color, before exposure and tone mapping
+        RenderGraphImage image = { }; // Linear HDR color, before exposure and tone mapping
     };
 
     struct RenderGraphDisplayColor
     {
-        RenderGraphImage color = { }; // Tone-mapped and sRGB-encoded color, which renderers output
+        RenderGraphImage image = { }; // Tone-mapped and sRGB-encoded color, which renderers output
     };
 
     struct RenderGraphCreateInfo
@@ -53,7 +58,7 @@ namespace SierraEngine
         void Execute(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, const RenderGraphExecutionBlackboard& blackboard) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] RenderGraphImage GetOutput() const noexcept { return output; }
+        [[nodiscard]] RenderGraphImage GetOutput() const noexcept { return *output; }
 
         [[nodiscard]] uint32 GetSubpass(RenderGraphPass pass) const;
         [[nodiscard]] const Sierra::RenderPass& GetRenderPass(RenderGraphPass pass) const;
@@ -79,10 +84,12 @@ namespace SierraEngine
             Sierra::ImageUsage usage = Sierra::ImageUsage::Undefined;
 
             float32 scale = 1.0f;
-            Color32 clearColor = { };
+            Sierra::ClearValue clearValue = { };
+
+            Sierra::ImageCommandUsage exportUsage = Sierra::ImageCommandUsage::None;
         };
         std::vector<Image> images = { };
-        RenderGraphImage output = { };
+        std::optional<RenderGraphImage> output = { };
 
         struct Pass
         {

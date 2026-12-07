@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <Sierra/src/Platform/PlatformContext.h>
+#include <Sierra/src/Rendering/Device.h>
+#include <Sierra/src/Utilities/TimeStep.h>
+
 namespace SierraEngine
 {
 
@@ -11,6 +15,8 @@ namespace SierraEngine
     {
         Sierra::TimeStep frameTime = { };
         std::optional<Sierra::TimeStep> drawTime = std::nullopt; // None if the GPU time could not be measured
+        Sierra::HostMemoryUsage hostMemoryUsage = { };
+        Sierra::DeviceMemoryUsage deviceMemoryUsage = { };
     };
 
     class FrameInfoPanel

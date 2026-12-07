@@ -62,6 +62,7 @@ if(Vulkan_LIBRARIES)
         VulkanDevice.h
         VulkanDeviceFunctionTable.cpp
         VulkanDeviceFunctionTable.h
+        VulkanDeviceFunctions.inl
         VulkanErrorHandler.cpp
         VulkanErrorHandler.h
         VulkanFramebuffer.cpp
@@ -74,6 +75,7 @@ if(Vulkan_LIBRARIES)
         VulkanInstance.h
         VulkanInstanceFunctionTable.cpp
         VulkanInstanceFunctionTable.h
+        VulkanInstanceFunctions.inl
         VulkanQueue.cpp
         VulkanQueue.h
         VulkanRenderPass.cpp

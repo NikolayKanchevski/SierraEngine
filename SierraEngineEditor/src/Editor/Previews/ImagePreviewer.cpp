@@ -4,6 +4,8 @@
 
 #include "ImagePreviewer.h"
 
+#include <SierraEngine/src/Assets/Textures/ImageConverter.h>
+
 #include "../../../../Sierra/src/srpch.h"
 
 namespace SierraEngine
@@ -11,40 +13,40 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<ImagePreview> ImagePreviewer::Preview(const DrawFrame& drawFrame, const ImagePreviewInfo& previewInfo)
+    std::optional<ImagePreview> ImagePreviewer::Preview(const CommandFrame& commandFrame, const ImagePreviewInfo& previewInfo)
     {
         constexpr Sierra::ImageUsage USAGE = Sierra::ImageUsage::DestinationMemory | Sierra::ImageUsage::Sample;
-        const std::optional<Sierra::ImageFormat> format = drawFrame.device.GetSupportedImageFormat(previewInfo.image.format, USAGE);
+        const std::optional<Sierra::ImageFormat> format = commandFrame.device.GetSupportedImageFormat(previewInfo.image.format, USAGE);
 
         if (!format.has_value())
         {
-            APP_WARNING("Device [{0}] cannot create image preview, as no suitable format is supported", drawFrame.device.GetName());
+            APP_WARNING("Device [{0}] cannot create image preview, as no suitable format is supported", commandFrame.device.GetName());
             return std::nullopt;
         }
 
         const ImageConverter converter = { };
         const LoadedImage convertedImage = converter.Convert({ .image = previewInfo.image, .format = format.value() });
 
-        std::unique_ptr<Sierra::Image> image = drawFrame.device.CreateImage({
+        std::unique_ptr<Sierra::Image> image = commandFrame.device.CreateImage({
             .name = "Image Preview",
             .dimensions = { previewInfo.image.dimensions.width, previewInfo.image.dimensions.height },
             .format = format.value(),
             .usage = USAGE
         });
-        drawFrame.commandBuffer.SynchronizeImageUsage(*image, { .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
+        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
 
-        std::unique_ptr<Sierra::Buffer> stagingBuffer = drawFrame.device.CreateBuffer({
+        std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
             .name = "Image Preview Staging Buffer",
             .memorySize = convertedImage.buffer.size(),
             .usage = Sierra::BufferUsage::SourceMemory,
-            .memoryLocation = Sierra::BufferMemoryLocation::RAM
+            .memoryLocation = Sierra::BufferMemoryLocation::Host
         });
         stagingBuffer->Write(0, convertedImage.buffer);
 
-        drawFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, *image, { .pixelRange = {image->GetWidth(), image->GetHeight(), image->GetDepth() } });
-        drawFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
+        commandFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, *image, { .pixelRange = {image->GetWidth(), image->GetHeight(), image->GetDepth() } });
+        commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
 
-        drawFrame.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
+        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
 
         ImagePreview preview
         {

@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "API.h"
+#include "Types.h"
+
 namespace Sierra
 {
 

@@ -188,6 +188,10 @@ namespace Sierra
                 .name = VK_KHR_BIND_MEMORY_2_EXTENSION_NAME,
                 .optional = true
             },
+            VulkanDeviceExtension {
+                .name = VK_EXT_MEMORY_BUDGET_EXTENSION_NAME,
+                .optional = true
+            },
             #if SR_ENABLE_LOGGING
                 VulkanDeviceExtension
                 {

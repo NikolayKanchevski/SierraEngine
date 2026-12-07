@@ -19,6 +19,15 @@ namespace SierraEngine
         Smooth
     };
 
+    enum class TextureType : uint8
+    {
+        Unknown,
+        Albedo,
+        Specular,
+        Normal,
+        Skybox
+    };
+
     struct TextureSettings
     {
         TextureFilter filter = TextureFilter::Smooth;
@@ -42,6 +51,7 @@ namespace SierraEngine
         AssetMetadata metadata = { };
         TextureSettings settings = { };
 
+        TextureType type = TextureType::Unknown;
         TextureCompressionSettings compressionSettings = { };
         std::span<const LoadedImageLevel> levels = { };
     };

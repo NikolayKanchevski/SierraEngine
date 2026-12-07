@@ -25,13 +25,14 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         bool Flush(uint64 offset, uint64 memorySize) override;
+        bool Invalidate(uint64 offset, uint64 memorySize) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] uint64 GetMemorySize() const noexcept override { return memorySize; }
         [[nodiscard]] void* GetMappedMemory() const noexcept override { return mappedMemory; }
 
-        [[nodiscard]] UniformBufferID GetUniformID() const noexcept override { return uniformID; }
-        [[nodiscard]] StorageBufferID GetStorageID() const noexcept override { return storageID; }
+        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformID; }
+        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const noexcept override { return storageID; }
 
         [[nodiscard]] VkBuffer GetVulkanBuffer() const noexcept { return buffer; }
 
@@ -55,8 +56,8 @@ namespace Sierra
         void* mappedMemory = nullptr;
         size memorySize = 0;
 
-        UniformBufferID uniformID = { };
-        StorageBufferID storageID = { };
+        std::optional<UniformBufferID> uniformID = std::nullopt;
+        std::optional<StorageBufferID> storageID = std::nullopt;
 
     };
 

@@ -1,5 +1,5 @@
 target_sources(SierraEngine PRIVATE
-    DrawFrame.h
+    CommandFrame.h
     Renderer.cpp
     Renderer.h
     RenderingContext.cpp

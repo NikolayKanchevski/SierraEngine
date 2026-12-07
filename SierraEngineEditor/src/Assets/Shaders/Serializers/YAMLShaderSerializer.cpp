@@ -4,6 +4,9 @@
 
 #include "YAMLShaderSerializer.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+#include <Sierra/src/Utilities/RNG.h>
+
 #include "../../Formats/YAML.h"
 
 namespace SierraEngine
@@ -88,7 +91,7 @@ namespace SierraEngine
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID);
+        SerializeID(rootNode, outID.GetValue());
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeProperties(rootNode, serializeInfo);
 

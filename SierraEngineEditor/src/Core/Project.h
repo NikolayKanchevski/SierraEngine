@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <Sierra/src/Files/Path.h>
+
 namespace SierraEngine
 {
 

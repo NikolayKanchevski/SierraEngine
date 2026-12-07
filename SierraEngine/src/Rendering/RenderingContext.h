@@ -4,7 +4,9 @@
 
 #pragma once
 
-#include "DrawFrame.h"
+#include <Sierra/src/Rendering/RenderingInstance.h>
+
+#include "CommandFrame.h"
 
 namespace SierraEngine
 {
@@ -21,7 +23,7 @@ namespace SierraEngine
         explicit RenderingContext(const RenderingContextCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] DrawFrame Bind(Sierra::CommandBuffer& commandBuffer) const;
+        [[nodiscard]] CommandFrame Bind(Sierra::CommandBuffer& commandBuffer) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] const Sierra::Device& GetDevice() const noexcept { return *device; }

@@ -45,6 +45,7 @@ namespace Sierra
 
         CommandResult CopyBufferToBuffer(const Buffer& sourceBuffer, const Buffer& destinationBuffer, const BufferToBufferCopyInfo& copyInfo) override;
         CommandResult CopyBufferToImage(const Buffer& sourceBuffer, const Image& destinationImage, const BufferToImageCopyInfo& copyInfo) override;
+        CommandResult CopyImageToBuffer(const Image& sourceImage, const Buffer& destinationBuffer, const ImageToBufferCopyInfo& copyInfo) override;
         CommandResult GenerateMipMapsForImage(const Image& image) override;
 
         CommandResult PushConstants(std::span<const uint8> buffer) override;

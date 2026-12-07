@@ -5,12 +5,12 @@
 #pragma once
 
 #include "../../src/srepch.h"
+#include <Sierra/Sierra.h>
 
-#include "../../src/Core/Application.h"
 #include "../../src/Core/FrameLimiter.h"
 #include "../../src/Core/ThreadPool.h"
 
-#include "../../src/Rendering/DrawFrame.h"
+#include "../../src/Rendering/CommandFrame.h"
 #include "../../src/Rendering/Renderer.h"
 #include "../../src/Rendering/RenderingContext.h"
 #include "../../src/Rendering/Graph/GraphicsTask.h"
@@ -20,7 +20,7 @@
 #include "../../src/Rendering/Primitives/Vertex.h"
 
 #include "../../src/Rendering/Objects/ArenaAllocator.h"
-#include "../../src/Rendering/Objects/RenderScene.h"
+#include "../../src/Rendering/Objects/DrawScene.h"
 
 #include "../../src/Rendering/Graph/RenderGraph.h"
 #include "../../src/Rendering/Graph/RenderGraphExecutionBlackboard.h"
@@ -38,6 +38,7 @@
 #include "../../src/Assets/AssetManager.h"
 #include "../../src/Assets/AssetMetadata.h"
 #include "../../src/Assets/AssetSerializer.h"
+#include "../../src/Assets/TextureAsset.h"
 
 #include "../../src/Assets/Materials/MaterialImporter.h"
 #include "../../src/Assets/Materials/MaterialSerializer.h"

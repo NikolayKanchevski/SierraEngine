@@ -4,11 +4,6 @@
 
 #pragma once
 
-#define GLM_FORCE_RADIANS
-#define GLM_FORCE_RIGHT_HANDED
-#define GLM_ENABLE_EXPERIMENTAL
-#define GLM_FORCE_SIZE_T_LENGTH
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/gtc/integer.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -93,9 +88,17 @@
     using Color32 = Color<4, float32>;
     using Color64 = Color<4, float64>;
 
-    using ColorRG = Color<2, float32>;
-    using ColorRGB = Color<3, float32>;
-    using ColorRGBA = Color<4, float32>;
+    template<NumericType Numeric = float32>
+    using ColorR = Color<1, Numeric>;
+
+    template<NumericType Numeric = float32>
+    using ColorRG = Color<2, Numeric>;
+
+    template<NumericType Numeric = float32>
+    using ColorRGB = Color<3, Numeric>;
+
+    template<NumericType Numeric = float32>
+    using ColorRGBA = Color<4, Numeric>;
 #pragma endregion
 
 #pragma region Concepts

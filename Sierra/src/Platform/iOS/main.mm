@@ -4,6 +4,8 @@
 
 #include <UIKit/UIKit.h>
 
+#include "../EntryPoint.h"
+
 namespace
 {
     int _argc;

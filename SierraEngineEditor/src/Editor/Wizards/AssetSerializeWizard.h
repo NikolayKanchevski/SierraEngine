@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/AssetMetadata.h>
+#include <SierraEngine/src/Assets/AssetSerializer.h>
+
 #include "FileOutputWizard.h"
 
 namespace SierraEngine

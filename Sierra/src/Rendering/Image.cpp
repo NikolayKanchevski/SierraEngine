@@ -12,6 +12,31 @@ namespace Sierra
         return format == ImageFormat::D16_UNorm || format == ImageFormat::D32_Float;
     }
 
+    bool IsImageFormatFloatingPoint(const ImageFormat format)
+    {
+        switch (format)
+        {
+            case ImageFormat::R16_Float:
+            case ImageFormat::R16G16_Float:
+            case ImageFormat::R16G16B16_Float:
+            case ImageFormat::R16G16B16A16_Float:
+            case ImageFormat::R32_Float:
+            case ImageFormat::R32G32_Float:
+            case ImageFormat::R32G32B32_Float:
+            case ImageFormat::R32G32B32A32_Float:
+            case ImageFormat::R64_Float:
+            case ImageFormat::R64G64_Float:
+            case ImageFormat::R64G64B64_Float:
+            case ImageFormat::R64G64B64A64_Float:
+            case ImageFormat::D32_Float:
+            case ImageFormat::BC6_HDR_RGB_Float:
+            case ImageFormat::BC6_HDR_RGB_UFloat:     return true;
+            default:                                    break;
+        }
+
+        return false;
+    }
+
     /* --- CONVERSIONS --- */
 
     float32 ImageFormatToChannelMemorySize(const ImageFormat format)
@@ -320,23 +345,23 @@ namespace Sierra
             case ImageFormat::BC1_RGB_SRGB:
             case ImageFormat::BC1_RGBA_UNorm:
             case ImageFormat::BC1_RGBA_SRGB:
-            case ImageFormat::BC3_RGBA_UNorm:       return 2;
+            case ImageFormat::BC4_R_Norm:
+            case ImageFormat::BC4_R_UNorm:          return 8;
+            case ImageFormat::BC3_RGBA_UNorm:
             case ImageFormat::BC3_RGBA_SRGB:
-            case ImageFormat::BC4_R_Norm:           return 4;
-            case ImageFormat::BC4_R_UNorm:
-            case ImageFormat::BC5_RG_Norm:          return 2;
+            case ImageFormat::BC5_RG_Norm:
             case ImageFormat::BC5_RG_UNorm:
             case ImageFormat::BC6_HDR_RGB_Float:
             case ImageFormat::BC6_HDR_RGB_UFloat:
-            case ImageFormat::BC7_RGB_UNorm:        return 4;
+            case ImageFormat::BC7_RGB_UNorm:
             case ImageFormat::BC7_RGB_SRGB:
             case ImageFormat::BC7_RGBA_UNorm:
-            case ImageFormat::BC7_RGBA_SRGB:
+            case ImageFormat::BC7_RGBA_SRGB:        return 16;
 
             case ImageFormat::ASTC_4x4_UNorm:
-            case ImageFormat::ASTC_4x4_SRGB:        return 1;
+            case ImageFormat::ASTC_4x4_SRGB:
             case ImageFormat::ASTC_8x8_UNorm:
-            case ImageFormat::ASTC_8x8_SRGB:        return 2;
+            case ImageFormat::ASTC_8x8_SRGB:        return 16;
         }
 
         return 0;

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_macOS
     #error "Including the macOSContext.h file is only allowed in macOS builds!"
 #endif
@@ -35,6 +37,7 @@ namespace Sierra
         [[nodiscard]] std::string GetUserName() const noexcept override;
 
         [[nodiscard]] PlatformType GetType() const noexcept override { return PlatformType::macOS; }
+        [[nodiscard]] HostMemoryUsage GetMemoryUsage() const noexcept override;
 
         /* --- COPY SEMANTICS --- */
         macOSContext(const macOSContext&) = delete;

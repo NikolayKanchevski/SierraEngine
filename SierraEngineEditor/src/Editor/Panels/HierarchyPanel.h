@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Scene/Scene.h>
+
 namespace SierraEngine
 {
 
@@ -14,7 +16,11 @@ namespace SierraEngine
         HierarchyPanel() noexcept = default;
 
         /* --- POLLING METHODS --- */
-        void Draw(Scene& scene);
+        void Draw(const Scene& scene);
+
+        /* --- SETTER METHODS --- */
+        void SelectEntity(EntityID entity, bool additive);
+        void ClearSelection() noexcept;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::optional<EntityID> GeSelectedEntity() const noexcept { return !selectedEntities.empty() ? std::optional(selectedEntities.front()) : std::nullopt; }
@@ -33,7 +39,9 @@ namespace SierraEngine
 
     private:
         std::vector<EntityID> selectedEntities = { };
-        void DrawEntity(Scene& scene, EntityID entity);
+        std::optional<EntityID> revealedEntity = std::nullopt; // Selected from outside the panel, so it is scrolled to, with its parents opened
+
+        void DrawEntity(const Scene& scene, EntityID entity);
 
     };
 

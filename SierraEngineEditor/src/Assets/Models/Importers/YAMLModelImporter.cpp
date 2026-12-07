@@ -4,8 +4,6 @@
 
 #include "YAMLModelImporter.h"
 
-#include <encoder/basisu_gpu_texture.h>
-
 #include "../../Formats/YAML.h"
 
 namespace SierraEngine
@@ -30,18 +28,6 @@ namespace SierraEngine
             ModelNode node = { };
             node.name = YAML::ImportString(nodeNode.find_child("name")).value_or("Node");
             node.meshIndices = YAML::ImportContainer<uint32>(nodeNode.find_child("meshIndices"), YAML::ImportNumeric<uint32>).value_or(std::vector<uint32>{ });
-
-            if (const ryml::ConstNodeRef meshIndicesNode = nodeNode.find_child("meshIndices"); !meshIndicesNode.invalid())
-            {
-                node.meshIndices.reserve(meshIndicesNode.num_children());
-                for (const ryml::ConstNodeRef indexNode : meshIndicesNode.children())
-                {
-                    if (const std::optional<uint32> index = YAML::ImportNumeric<uint32>(indexNode); index.has_value())
-                    {
-                        node.meshIndices.emplace_back(*index);
-                    }
-                }
-            }
 
             if (const ryml::ConstNodeRef children = nodeNode.find_child("children"); !children.invalid())
             {
@@ -77,31 +63,25 @@ namespace SierraEngine
             return nodes;
         }
 
-        [[nodiscard]] std::vector<ModelMesh> ImportMeshes(const ryml::ConstNodeRef propertiesNode) noexcept
+        [[nodiscard]] std::vector<ModelMeshReference> ImportMeshes(const ryml::ConstNodeRef propertiesNode) noexcept
         {
             const ryml::ConstNodeRef meshesNode = propertiesNode.find_child("meshes");
             if (meshesNode.invalid()) return { };
 
-            std::vector<ModelMesh> meshes = { };
+            std::vector<ModelMeshReference> meshes = { };
             meshes.reserve(meshesNode.num_children());
 
+            // Entries without a mesh are kept, so indices of nodes keep pointing at the right ones
             for (const ryml::ConstNodeRef meshNode : meshesNode.children())
             {
-                meshes.emplace_back(ModelMesh{
-                    .vertexOffset = YAML::ImportNumeric<uint32>(meshNode.find_child("vertexOffset")).value_or(0),
-                    .vertexCount = YAML::ImportNumeric<uint32>(meshNode.find_child("vertexCount")).value_or(0),
-                    .indexOffset = YAML::ImportNumeric<uint32>(meshNode.find_child("indexOffset")).value_or(0),
-                    .indexCount = YAML::ImportNumeric<uint32>(meshNode.find_child("indexCount")).value_or(0),
-                    .materialIndex = YAML::ImportNumeric<uint32>(meshNode.find_child("materialIndex"))
+                const std::optional<AssetID> material = YAML::ImportNumeric<AssetID>(meshNode.find_child("material"));
+                meshes.emplace_back(ModelMeshReference {
+                    .mesh = MeshID(YAML::ImportNumeric<AssetID>(meshNode.find_child("mesh")).value_or(0)),
+                    .material = material.has_value() ? std::optional(MaterialID(*material)) : std::nullopt
                 });
             }
 
             return meshes;
-        }
-
-        [[nodiscard]] MeshCompression StringToMeshCompression(const std::string_view string)
-        {
-            return MeshCompression::None;
         }
 
         [[nodiscard]] std::vector<TextureID> ImportTextures(const ryml::ConstNodeRef propertiesNode) noexcept
@@ -114,9 +94,11 @@ namespace SierraEngine
 
             for (const ryml::ConstNodeRef textureNode : texturesNode.children())
             {
-                textures.emplace_back(TextureID(
-                    YAML::ImportNumeric<TextureID::ValueType>(textureNode).value_or(TextureID::NullValue)
-                ));
+                const std::optional<AssetID> ID = YAML::ImportNumeric<AssetID>(textureNode);
+                if (!ID.has_value())
+                    continue;
+
+                textures.emplace_back(*ID);
             }
 
             return textures;
@@ -132,9 +114,11 @@ namespace SierraEngine
 
             for (const ryml::ConstNodeRef materialNode : materialsNode.children())
             {
-                materials.emplace_back(MaterialID(
-                    YAML::ImportNumeric<MaterialID::ValueType>(materialNode).value_or(MaterialID::NullValue)
-                ));
+                const std::optional<AssetID> ID = YAML::ImportNumeric<AssetID>(materialNode);
+                if (!ID.has_value())
+                    continue;
+
+                materials.emplace_back(*ID);
             }
 
             return materials;
@@ -145,16 +129,10 @@ namespace SierraEngine
             const ryml::ConstNodeRef propertiesNode = rootNode.find_child("properties");
             if (propertiesNode.invalid()) return std::nullopt;
 
-            const ryml::ConstNodeRef geometryNode = propertiesNode.find_child("geometry");
-            if (geometryNode.invalid()) return std::nullopt;
-
             ModelProperties properties
             {
                 .nodes = ImportNodes(propertiesNode),
                 .meshes = ImportMeshes(propertiesNode),
-                .totalVertexCount = YAML::ImportNumeric<size>(geometryNode.find_child("totalVertexCount")).value_or(0),
-                .totalIndexCount = YAML::ImportNumeric<size>(geometryNode.find_child("totalIndexCount")).value_or(0),
-                .compression = YAML::ImportEnum(geometryNode.find_child("compression"), StringToMeshCompression).value_or(MeshCompression::None),
                 .textures = ImportTextures(propertiesNode),
                 .materials = ImportMaterials(propertiesNode)
             };
@@ -163,17 +141,43 @@ namespace SierraEngine
         }
     }
 
+    /* --- CONSTRUCTORS --- */
+
+    YAMLModelImporter::YAMLModelImporter(const SerializedAssetData& data) noexcept
+        : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
+    {
+
+    }
+
     /* --- POLLING METHODS --- */
 
-    std::optional<ImportedModel> YAMLModelImporter::Import(const ModelImportInfo& importInfo) const
+    std::optional<ModelID> YAMLModelImporter::ImportID() const
     {
-        Sierra::ReadStream blob(importInfo.serializedModel.blob);
+        const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
 
+        if (!ID.has_value())
+            return std::nullopt;
+
+        return ModelID(*ID);
+    }
+
+    std::optional<AssetMetadata> YAMLModelImporter::ImportMetadata() const
+    {
+        return YAMLImporter::ImportMetadata(rootNode);
+    }
+
+    std::optional<ImportedModel> YAMLModelImporter::Import(Sierra::Stream& blob) const
+    {
         AssetHeader header = { };
-        blob.ReadAs<AssetHeader>(header);
+        if (blob.ReadAs<AssetHeader>(header) != Sierra::StreamResult::Success)
+        {
+            APP_WARNING("Cannot YAML import model, as its header could not be read");
+            return std::nullopt;
+        }
 
         if (header.signature.type != TYPE_SIGNATURE)
         {
+            APP_WARNING("Cannot YAML import model, as it is in fact not a texture");
             return std::nullopt;
         }
 
@@ -189,17 +193,20 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(importInfo.serializedModel.data.data()), importInfo.serializedModel.data.size())));
-        const ryml::ConstNodeRef rootNode = tree.rootref();
-
-        const std::optional<AssetID> ID = ImportID(rootNode);
-        if (!ID.has_value())
+        if (header.version.GetMajor() < GetVersion().GetMajor())
         {
-            APP_WARNING("Cannot YAML import texture, as its ID is corrupted");
+            APP_WARNING("Cannot YAML import model, as it was serialized before its geometry was split into mesh assets, so it must be serialized again");
             return std::nullopt;
         }
 
-        std::optional<AssetMetadata> metadata = ImportMetadata(rootNode);
+        const std::optional<ModelID> ID = ImportID();
+        if (!ID.has_value())
+        {
+            APP_WARNING("Cannot YAML import model, as its ID is corrupted");
+            return std::nullopt;
+        }
+
+        std::optional<AssetMetadata> metadata = ImportMetadata();
         if (!metadata.has_value())
         {
             APP_WARNING("Cannot YAML import model, as its metadata is corrupted");
@@ -220,23 +227,13 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        std::vector<Vertex> vertexBuffer = { };
-        std::vector<uint32> indexBuffer = { };
-        if (ImportBlob(blob, *properties, vertexBuffer, indexBuffer) != Sierra::StreamResult::Success)
-        {
-            APP_WARNING("Could not YAML import model [{0}], as its blob is corrupted", metadata->name);
-            return std::nullopt;
-        }
-
         ImportedModel model
         {
             .ID = ModelID(ID->GetValue()),
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .settings = std::move(*settings),
-            .properties = std::move(*properties),
-            .vertexBuffer = std::move(vertexBuffer),
-            .indexBuffer = std::move(indexBuffer)
+            .properties = std::move(*properties)
         };
 
         return model;

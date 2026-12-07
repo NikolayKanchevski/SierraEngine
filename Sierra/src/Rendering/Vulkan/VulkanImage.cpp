@@ -194,8 +194,8 @@ namespace Sierra
     {
         switch (memoryLocation)
         {
-            case ImageMemoryLocation::RAM:      return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
-            case ImageMemoryLocation::VRAM:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+            case ImageMemoryLocation::Host:      return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+            case ImageMemoryLocation::Device:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         }
 
         return VMA_MEMORY_USAGE_AUTO;
@@ -331,8 +331,8 @@ namespace Sierra
     VulkanImage::~VulkanImage() noexcept
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        device->GetResourceTable().RemoveSampledImage(sampledID);
-        device->GetResourceTable().RemoveStorageImage(storageID);
+        if (sampledID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledID);
+        if (storageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageID);
 
         device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), imageView, nullptr);
         if (allocation != nullptr) vmaDestroyImage(device->GetVulkanMemoryAllocator(), image, allocation);

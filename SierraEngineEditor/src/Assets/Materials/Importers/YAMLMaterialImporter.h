@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Materials/MaterialImporter.h>
+
 #include "../../Importers/YAMLImporter.h"
 
 namespace SierraEngine
@@ -13,10 +15,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        YAMLMaterialImporter() noexcept = default;
+        explicit YAMLMaterialImporter(const SerializedAssetData& data) noexcept;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<ImportedMaterial> Import(const MaterialImportInfo& importInfo) const override;
+        [[nodiscard]] std::optional<MaterialID> ImportID() const override;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const override;
+        [[nodiscard]] std::optional<ImportedMaterial> Import(Sierra::Stream& blob) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { 'Y', 'A', 'M', 'T' }; }
@@ -32,6 +36,11 @@ namespace SierraEngine
 
         /* --- DESTRUCTOR --- */
         ~YAMLMaterialImporter() noexcept override = default;
+
+    private:
+        ryml::Tree tree;
+        ryml::ConstNodeRef rootNode;
+
     };
 
 }

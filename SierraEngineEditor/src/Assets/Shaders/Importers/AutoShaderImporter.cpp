@@ -6,28 +6,62 @@
 
 #include "YAMLShaderImporter.h"
 
-#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) return TYPE().Import(importInfo);
-
 namespace SierraEngine
 {
 
-    /* --- POLLING METHODS --- */
+    /* --- CONSTRUCTORS --- */
 
-    std::optional<ImportedShader> AutoShaderImporter::Import(const ShaderImportInfo& importInfo) noexcept
+    AutoShaderImporter::AutoShaderImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
+        : blob(&blob)
     {
-        if (importInfo.serializedShader.blob.size() < sizeof(AssetSignature))
+        if (blob.GetSize() < sizeof(AssetSignature))
         {
-            APP_WARNING("Could not automatically import serialized shader, as its blob is too small to contain an asset signature");
-            return std::nullopt;
+            APP_WARNING("Cannot automatically import serialized shader, as its blob is too small to contain an asset signature");
+            return;
         }
 
-        const AssetSignature& signature = reinterpret_cast<const AssetSignature&>(*importInfo.serializedShader.blob.data());
-        if (signature.type != ShaderImporter::TYPE_SIGNATURE) return std::nullopt;
+        AssetHeader header = { };
+        blob.PeekAs(header);
 
-        TRY_IMPORTER(YAMLShaderImporter);
+        if (header.signature.type != ShaderImporter::TYPE_SIGNATURE)
+        {
+            APP_WARNING("Cannot automatically import shader, as provided asset is not in fact one");
+            return;
+        }
 
-        APP_WARNING("Could not automatically import serialized shader, as its importer type could not be deduced");
-        return std::nullopt;
+        if (header.signature.format == YAMLShaderImporter::FORMAT_SIGNATURE)
+        {
+            strategy = std::make_unique<YAMLShaderImporter>(data);
+            return;
+        }
+
+        APP_WARNING("Cannot import serialized shader, as its serialized format could not be deduced");
+    }
+
+    /* --- POLLING METHODS --- */
+
+    std::optional<ShaderID> AutoShaderImporter::ImportID() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportID();
+    }
+
+    std::optional<AssetMetadata> AutoShaderImporter::ImportMetadata() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportMetadata();
+    }
+
+    std::optional<ImportedShader> AutoShaderImporter::Import(const ShaderImportInfo& importInfo) const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->Import(*blob, importInfo);
     }
 
 }

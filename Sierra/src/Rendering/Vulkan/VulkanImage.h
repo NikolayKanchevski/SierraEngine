@@ -36,8 +36,8 @@ namespace Sierra
         [[nodiscard]] uint32 GetLayerCount() const noexcept override { return layerCount; }
         [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
 
-        [[nodiscard]] SampledImageID GetSampledID() const noexcept override { return sampledID; }
-        [[nodiscard]] StorageImageID GetStorageID() const noexcept override { return storageID; }
+        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledID; }
+        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const noexcept override { return storageID; }
 
         [[nodiscard]] VkImage GetVulkanImage() const noexcept { return image; }
         [[nodiscard]] VkImageView GetVulkanImageView() const noexcept { return imageView; }
@@ -70,8 +70,8 @@ namespace Sierra
         VkImageView imageView = VK_NULL_HANDLE;
         VmaAllocation allocation = nullptr;
 
-        SampledImageID sampledID = { };
-        StorageImageID storageID = { };
+        std::optional<SampledImageID> sampledID = std::nullopt;
+        std::optional<StorageImageID> storageID = std::nullopt;
 
     };
 

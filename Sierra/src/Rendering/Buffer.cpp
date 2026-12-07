@@ -26,6 +26,13 @@ namespace Sierra
         return true;
     }
 
+    bool Buffer::Invalidate(const uint64 offset, const uint64 memorySize)
+    {
+        if (GetMappedMemory() == nullptr || (offset + memorySize > GetMemorySize()))
+            return false;
+
+        return true;
+    }
 
     bool Buffer::Write(const uint64 offset, const std::span<const uint8> buffer)
     {
@@ -39,6 +46,10 @@ namespace Sierra
     bool Buffer::Read(const uint64 offset, const uint64 memorySize, std::span<const uint8>& outBuffer)
     {
         if (GetMappedMemory() == nullptr || offset + memorySize > GetMemorySize())
+            return false;
+
+        // Discard stale cached memory, so what the device wrote is seen
+        if (!Invalidate(offset, memorySize))
             return false;
 
         outBuffer = { static_cast<const uint8*>(GetMappedMemory()) + offset, memorySize };

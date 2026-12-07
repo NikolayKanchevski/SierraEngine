@@ -16,10 +16,10 @@ namespace SierraEngine
 
     bool Relationship::RemoveParent() noexcept
     {
-        const EntityID oldParent = parent;
+        const bool hadParent = parent.has_value();
 
-        parent = 0;
-        return oldParent != parent;
+        parent = std::nullopt;
+        return hadParent;
     }
 
     void Relationship::AddChild(const EntityID child) noexcept

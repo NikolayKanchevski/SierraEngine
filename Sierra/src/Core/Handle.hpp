@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "Base.h"
+
 namespace Sierra
 {
 
@@ -11,19 +13,19 @@ namespace Sierra
     template<typename T>
     concept HandleValueType = UnsignedType<T>;
 
-    template<HandleValueType T, T _NullValue = std::numeric_limits<T>::max()>
-    class Handle
+    // Every handle type gets a tag of its own (an empty type, which is never defined, as only its name is ever used), so handles of different types can neither be compared, nor assigned to one another
+    // NOTE: Declared like so: using TextureID = Sierra::Handle<uint64, struct TextureIDTag>;
+    template<HandleValueType T, typename Tag>
+    class Handle final
     {
     public:
         /* --- TYPE DEFINITIONS --- */
         using ValueType = T;
 
-        /* --- CONSTANTS --- */
-        constexpr static T NullValue = _NullValue;
-
         /* --- CONSTRUCTORS --- */
         constexpr Handle() noexcept = default;
 
+        // Raw values never turn into handles by accident
         constexpr Handle(const T value) noexcept
             : value(value)
         {
@@ -31,33 +33,46 @@ namespace Sierra
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool HasValue() const noexcept { return value != NullValue; }
-        [[nodiscard]] T GetValue() const noexcept { return value; }
+        [[nodiscard]] constexpr T GetValue() const noexcept { return value; }
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const Handle other) const noexcept { return value == other.value; }
-        [[nodiscard]] bool operator!=(const Handle other) const noexcept { return !(*this == other); }
-
-        template<NumericType Numeric>
-        [[nodiscard]] bool operator==(const Numeric other) const noexcept { return value == static_cast<T>(other); }
-
-        template<NumericType Numeric>
-        [[nodiscard]] bool operator!=(const Numeric other) const noexcept { return value != static_cast<T>(other); }
+        [[nodiscard]] constexpr bool operator==(const Handle&) const noexcept = default;
+        [[nodiscard]] constexpr auto operator<=>(const Handle&) const noexcept = default;
 
         /* --- COPY SEMANTICS --- */
-        Handle(const Handle&) noexcept = default;
-        Handle& operator=(const Handle&) noexcept = default;
+        constexpr Handle(const Handle&) noexcept = default;
+        constexpr Handle& operator=(const Handle&) noexcept = default;
 
         /* --- MOVE SEMANTICS --- */
-        Handle(Handle&&) noexcept = default;
-        Handle& operator=(Handle&&) noexcept = default;
+        constexpr Handle(Handle&&) noexcept = default;
+        constexpr Handle& operator=(Handle&&) noexcept = default;
 
         /* --- DESTRUCTOR --- */
-        ~Handle() noexcept = default;
+        constexpr ~Handle() noexcept = default;
 
     private:
-        T value = NullValue;
+        T value;
 
     };
 
+    /* --- CONCEPTS --- */
+    template<typename T>
+    struct IsHandle : std::false_type { };
+
+    template<HandleValueType T, typename Tag>
+    struct IsHandle<Handle<T, Tag>> : std::true_type { };
+
+    template<typename T>
+    concept HandleType = IsHandle<T>::value;
+
 }
+
+// Lets handles key unordered containers, without a hasher being specified
+template<Sierra::HandleValueType T, typename Tag>
+struct std::hash<Sierra::Handle<T, Tag>>
+{
+    [[nodiscard]] std::size_t operator()(const Sierra::Handle<T, Tag> handle) const noexcept
+    {
+        return std::hash<T>()(handle.GetValue());
+    }
+};

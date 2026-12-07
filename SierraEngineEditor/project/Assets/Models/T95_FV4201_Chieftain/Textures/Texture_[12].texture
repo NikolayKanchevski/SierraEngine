@@ -1,0 +1,15 @@
+ID: 13565449683277215028
+metadata:
+  name: Texture_[12]
+  author: nikolay
+  tags: []
+settings:
+  filter: Smooth
+properties:
+  type: Albedo
+  width: 2048
+  height: 1024
+  levelCount: 1
+  layerCount: 1
+  format: R8G8B8_UNorm
+  compression: BasisUniversal

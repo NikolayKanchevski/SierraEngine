@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Shaders/ShaderImporter.h>
+
 #include "../../Importers/YAMLImporter.h"
 
 namespace SierraEngine
@@ -13,10 +15,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        YAMLShaderImporter() noexcept = default;
+        explicit YAMLShaderImporter(const SerializedAssetData& data) noexcept;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<ImportedShader> Import(const ShaderImportInfo& importInfo) const override;
+        [[nodiscard]] std::optional<ShaderID> ImportID() const override;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const override;
+        [[nodiscard]] std::optional<ImportedShader> Import(Sierra::Stream& blob, const ShaderImportInfo& importInfo) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
@@ -31,6 +35,10 @@ namespace SierraEngine
 
         /* --- DESTRUCTOR --- */
         ~YAMLShaderImporter() noexcept override = default;
+
+    private:
+        ryml::Tree tree;
+        ryml::ConstNodeRef rootNode;
 
     };
 

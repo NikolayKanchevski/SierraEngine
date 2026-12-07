@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Shaders/ShaderCompiler.h>
+
 namespace slang
 {
     struct IGlobalSession;

@@ -4,6 +4,8 @@
 
 #include "TextureImporter.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+
 #include "ImageConverter.h"
 #include "Transcoders/BasisUniversalTranscoder.h"
 

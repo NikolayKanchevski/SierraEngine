@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../Core/Base.h"
+
 namespace Sierra
 {
     struct Dimensions3D;

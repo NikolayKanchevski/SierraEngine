@@ -136,7 +136,7 @@ namespace Sierra
         const Version version = instance->GetBackendVersion();
         const VmaAllocatorCreateInfo vmaCreteInfo
         {
-            .flags = VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT,
+            .flags = IsExtensionLoaded(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) ? static_cast<VmaAllocatorCreateFlags>(VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT) : 0,
             .physicalDevice = physicalDevice,
             .device = device,
             .pVulkanFunctions = &vulkanFunctions,
@@ -278,6 +278,29 @@ namespace Sierra
     }
 
     /* --- GETTER METHODS --- */
+
+    DeviceMemoryUsage VulkanDevice::GetMemoryUsage() const noexcept
+    {
+        // Without VK_EXT_memory_budget, allocator only knows of its own allocations, and estimates budget from heap sizes
+        std::array<VmaBudget, VK_MAX_MEMORY_HEAPS> budgets = { };
+        vmaGetHeapBudgets(vmaAllocator, budgets.data());
+
+        // Sum up heaps local to device, which are also those backed by system memory on integrated GPUs
+        const VkPhysicalDeviceMemoryProperties* memoryProperties = nullptr;
+        vmaGetMemoryProperties(vmaAllocator, &memoryProperties);
+
+        DeviceMemoryUsage memoryUsage = { };
+        for (uint32 i = 0; i < memoryProperties->memoryHeapCount; i++)
+        {
+            if (!(memoryProperties->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT))
+                continue;
+
+            memoryUsage.usedMemorySize += budgets[i].usage;
+            memoryUsage.budgetMemorySize += budgets[i].budget;
+        }
+
+        return memoryUsage;
+    }
 
     DeviceLimits VulkanDevice::GetLimits() const noexcept
     {

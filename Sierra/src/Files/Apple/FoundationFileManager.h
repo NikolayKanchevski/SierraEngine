@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_APPLE
     #error "Including the FoundationFileManager.h file is only allowed in Apple builds!"
 #endif

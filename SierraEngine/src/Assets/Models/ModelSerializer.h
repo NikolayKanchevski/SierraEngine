@@ -7,9 +7,9 @@
 #include "../AssetSerializer.h"
 
 #include "ModelLoader.h"
-#include "MeshOptimizer.h"
 #include "../AssetMetadata.h"
 
+#include "../Meshes/MeshSerializer.h"
 #include "../Textures/TextureSerializer.h"
 #include "../Materials/MaterialSerializer.h"
 
@@ -19,16 +19,6 @@ namespace SierraEngine
     struct ModelSettings
     {
 
-    };
-
-    enum class MeshCompression : uint8
-    {
-        None
-    };
-
-    struct MeshCompressionSettings
-    {
-        MeshCompression compression = MeshCompression::None;
     };
 
     struct ModelSerializeInfo
@@ -43,14 +33,14 @@ namespace SierraEngine
         const LoadedModel& model;
     };
 
-    struct ModelGeometry
-    {
-        std::vector<Vertex> vertices = { };
-        std::vector<uint32> indices = { };
-        std::vector<ModelMesh> meshes = { };
-    };
-
     using SerializedModel = SerializedAsset;
+
+    struct SerializedModelMeshDependency
+    {
+        MeshID ID = { };
+        std::string name = { };
+        SerializedMesh mesh = { };
+    };
 
     struct SerializedModelTextureDependency
     {
@@ -68,6 +58,7 @@ namespace SierraEngine
 
     struct SerializedModelDependencies
     {
+        std::vector<std::optional<SerializedModelMeshDependency>> meshes = { };
         std::vector<std::optional<SerializedModelTextureDependency>> textures = { };
         std::vector<std::optional<SerializedModelMaterialDependency>> materials = { };
     };
@@ -94,13 +85,6 @@ namespace SierraEngine
     protected:
         /* --- CONSTRUCTORS --- */
         ModelSerializer() noexcept = default;
-
-        /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<ModelGeometry> OptimizeGeometry(const ModelSerializeInfo& serializeInfo) const;
-        [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const ModelSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const uint32> indices) const;
-
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] size GetModelMemorySize(std::span<const Vertex> vertices, std::span<const uint32> indices) const noexcept;
 
         /* --- MOVE SEMANTICS --- */
         ModelSerializer(ModelSerializer&&) noexcept = default;

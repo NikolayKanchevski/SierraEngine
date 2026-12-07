@@ -152,40 +152,30 @@ namespace Sierra
 
     void MetalResourceTable::RemoveUniformBuffer(const UniformBufferID ID) noexcept
     {
-        if (!ID.HasValue()) return;
-
         const std::lock_guard lock(mutex);
         if (uniformBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
     }
 
     void MetalResourceTable::RemoveStorageBuffer(const StorageBufferID ID) noexcept
     {
-        if (!ID.HasValue()) return;
-
         const std::lock_guard lock(mutex);
         if (storageBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
     }
 
     void MetalResourceTable::RemoveSampledImage(const SampledImageID ID) noexcept
     {
-        if (!ID.HasValue()) return;
-
         const std::lock_guard lock(mutex);
         if (sampledImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
     }
 
     void MetalResourceTable::RemoveStorageImage(const StorageImageID ID) noexcept
     {
-        if (!ID.HasValue()) return;
-
         const std::lock_guard lock(mutex);
         if (storageImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
     }
 
     void MetalResourceTable::RemoveSampler(const SamplerID ID) noexcept
     {
-        if (!ID.HasValue()) return;
-
         const std::lock_guard lock(mutex);
         if (samplers.RemoveItem(ID)) [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + ID.GetValue()];
     }

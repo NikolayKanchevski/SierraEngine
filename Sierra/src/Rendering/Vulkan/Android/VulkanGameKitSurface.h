@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../../Core/Base.h"
+
 #pragma once
 
 #if !SR_PLATFORM_ANDROID

@@ -4,10 +4,12 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Handle.hpp>
+
 namespace SierraEngine
 {
 
-    struct RenderGraphImage final : Sierra::Handle<uint32> { using Handle::Handle; };
-    struct RenderGraphPass final : Sierra::Handle<uint32> { using Handle::Handle; };
+    using RenderGraphImage = Sierra::Handle<uint32, struct RenderGraphImageTag>;
+    using RenderGraphPass = Sierra::Handle<uint32, struct RenderGraphPassTag>;
 
 }

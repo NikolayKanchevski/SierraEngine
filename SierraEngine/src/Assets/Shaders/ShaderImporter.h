@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <Sierra/src/Memory/WriteStream.h>
+
 #include "../AssetImporter.h"
 
 #include "ShaderSerializer.h"
@@ -13,7 +15,6 @@ namespace SierraEngine
 
     struct ShaderImportInfo
     {
-        const SerializedShader& serializedShader;
         Sierra::RenderingBackendType backendType = Sierra::RenderingBackendType::Undefined;
     };
 
@@ -29,7 +30,6 @@ namespace SierraEngine
     struct ShaderProperties
     {
         std::vector<ShaderEntryPointProperties> entryPoints = { };
-        Sierra::RenderingBackendType backendType = Sierra::RenderingBackendType::Undefined;
     };
 
     struct ImportedShader
@@ -39,6 +39,7 @@ namespace SierraEngine
         AssetMetadata metadata = { };
 
         ShaderProperties properties = { };
+        Sierra::RenderingBackendType backendType = Sierra::RenderingBackendType::Undefined;
         std::vector<uint8> buffer = { };
     };
 
@@ -49,7 +50,9 @@ namespace SierraEngine
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'S', 'H' };
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<ImportedShader> Import(const ShaderImportInfo& importInfo) const = 0;
+        [[nodiscard]] virtual std::optional<ShaderID> ImportID() const = 0;
+        [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
+        [[nodiscard]] virtual std::optional<ImportedShader> Import(Sierra::Stream& blob, const ShaderImportInfo& importInfo) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }

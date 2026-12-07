@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <Sierra/src/Platform/PlatformContext.h>
+#include <Sierra/src/Rendering/DeviceResourceID.h>
+
 namespace SierraEngine
 {
 
@@ -60,7 +63,8 @@ namespace SierraEngine
         const void* min = nullptr;
         const void* max = nullptr;
         std::string_view format = { };
-        ImGuiInputTextFlags flags = ImGuiInputTextFlags_None;
+        ImGuiSliderFlags dragFlags = ImGuiSliderFlags_None;      // Used by NumericInput()
+        ImGuiInputTextFlags enterFlags = ImGuiInputTextFlags_None; // Used by NumericEnterInput()
 
         float32 width = ImGui::GetContentRegionAvail().x;
         ImDrawFlags drawFlags = ImDrawFlags_RoundCornersAll;
@@ -73,7 +77,7 @@ namespace SierraEngine
         const void* step = nullptr;
         const void* min = nullptr;
         const void* max = nullptr;
-        ImGuiInputTextFlags flags = ImGuiInputTextFlags_None;
+        ImGuiSliderFlags flags = ImGuiSliderFlags_None;
 
         float32 width = ImGui::GetContentRegionAvail().x;
     };
@@ -180,48 +184,48 @@ namespace SierraEngine
         bool NumericInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
         bool NumericEnterInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
         bool VectorInput(std::string_view label, void* value, size length, ImGuiDataType dataType, const ImGuiVectorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, ColorRGB& value, const ImGuiColorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, ColorRGBA& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(std::string_view label, ColorRGB<float32>& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(std::string_view label, ColorRGBA<float32>& value, const ImGuiColorInputInfo& inputInfo = { });
         bool ImageInput(std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo = { });
 
         bool Button(std::string_view label, const ImGuiButtonInfo& buttonInfo = { });
         bool Dropdown(std::string_view label, uint32& value, const ImGuiDropdownInfo& dropdownInfo);
 
         template<NumericType Numeric>
-        bool NumericInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::min(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
+        bool NumericInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
         {
             const ImGuiNumericInputInfo inputInfo
             {
                 .step = &step,
-                .min = min != std::numeric_limits<Numeric>::min() ? &min : nullptr,
-                .max = min != std::numeric_limits<Numeric>::max() ? &max : nullptr
+                .min = min != std::numeric_limits<Numeric>::lowest() ? &min : nullptr,
+                .max = max != std::numeric_limits<Numeric>::max() ? &max : nullptr
             };
 
             return NumericInput(label, &value, NumericTypeToImGuiDataType<Numeric>(), inputInfo);
         }
 
         template<NumericType Numeric>
-        bool NumericEnterInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::min(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
+        bool NumericEnterInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
         {
             const ImGuiNumericInputInfo inputInfo
             {
                 .step = &step,
-                .min = min != std::numeric_limits<Numeric>::min() ? &min : nullptr,
-                .max = min != std::numeric_limits<Numeric>::max() ? &max : nullptr
+                .min = min != std::numeric_limits<Numeric>::lowest() ? &min : nullptr,
+                .max = max != std::numeric_limits<Numeric>::max() ? &max : nullptr
             };
 
             return NumericEnterInput(label, &value, NumericTypeToImGuiDataType<Numeric>(), inputInfo);
         }
 
         template<VectorType Vector>
-        bool VectorInput(const std::string_view label, Vector* value, const Vector resetValues = { }, const typename Vector::value_type min = std::numeric_limits<typename Vector::value_type>::min(), const typename Vector::value_type max = std::numeric_limits<typename Vector::value_type>::max(), const typename Vector::value_type step = typename Vector::value_type(1))
+        bool VectorInput(const std::string_view label, Vector* value, const Vector resetValues = { }, const typename Vector::value_type min = std::numeric_limits<typename Vector::value_type>::lowest(), const typename Vector::value_type max = std::numeric_limits<typename Vector::value_type>::max(), const typename Vector::value_type step = typename Vector::value_type(1))
         {
             const ImGuiVectorInputInfo inputInfo
             {
                 .resetValues = &resetValues[0],
                 .step = &step,
-                .min = min != std::numeric_limits<typename Vector::value_type>::min() ? &min : nullptr,
-                .max = min != std::numeric_limits<typename Vector::value_type>::max() ? &max : nullptr
+                .min = min != std::numeric_limits<typename Vector::value_type>::lowest() ? &min : nullptr,
+                .max = max != std::numeric_limits<typename Vector::value_type>::max() ? &max : nullptr
             };
 
             return VectorInput(label, value, Vector::length(), NumericTypeToImGuiDataType<typename Vector::value_type>(), inputInfo);

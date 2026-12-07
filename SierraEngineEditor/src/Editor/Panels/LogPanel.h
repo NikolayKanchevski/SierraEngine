@@ -7,6 +7,8 @@
 #include <array>
 #include <vector>
 
+#include <Sierra/src/Utilities/TimePoint.h>
+
 namespace SierraEngine
 {
 

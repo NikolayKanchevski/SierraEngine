@@ -1,0 +1,16 @@
+ID: 1217495009040129941
+metadata:
+  name: F1FD6A5B-649D-42A1-AE45-59A60567310B
+  author: nikolay
+  tags: []
+settings:
+  albedo:
+    tint: [1.00,  1.00,  1.00]
+    texture: 3204052071814858656
+  specular:
+    shininess: 32.00
+    texture: 17622600950101297445
+  normal:
+    texture: 10243382846288780681
+  alphaMode: Opaque
+  cullMode: SingleSided

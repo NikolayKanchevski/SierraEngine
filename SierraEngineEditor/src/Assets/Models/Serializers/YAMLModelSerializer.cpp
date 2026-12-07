@@ -4,7 +4,11 @@
 
 #include "YAMLModelSerializer.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+#include <Sierra/src/Utilities/RNG.h>
+
 #include "../../Formats/YAML.h"
+#include "../../Meshes/Serializers/YAMLMeshSerializer.h"
 #include "../../Textures/Serializers/YAMLTextureSerializer.h"
 #include "../../Materials/Serializers/YAMLMaterialSerializer.h"
 
@@ -18,14 +22,14 @@ namespace SierraEngine
 
         [[nodiscard]] size GetPropertiesNodeCount(const LoadedModel& model) noexcept
         {
-            // Node + (estimated node count * members) + (geometry node + members) (meshes node + members) + (textures node + members) + (materials node + members)
-            return 1 + (32 * 2) + (1 + 3) + (1 + model.meshes.size() * 5) + (1 + model.textures.size()) + (1 + model.materials.size());
+            // Node + (estimated node count * members) + (meshes node + members) + (textures node + members) + (materials node + members)
+            return 1 + (32 * 2) + (1 + model.meshes.size() * 3) + (1 + model.textures.size()) + (1 + model.materials.size());
         }
 
         [[nodiscard]] size GetPropertiesArenaSize(const LoadedModel& model) noexcept
         {
-            // (Estimated node count * cost) + (mesh count * (vertexOffset + vertexCount + indexOffset + indexCount) + (texture count * cost) + (material count * costs)
-            return (32 * 2) + (model.meshes.size() * (6 + 6 + 6 + 6 + 2)) + (model.textures.size() * 20) + (model.materials.size() * 20);
+            // (Estimated node count * cost) + (mesh count * (mesh + material)) + (texture count * cost) + (material count * cost)
+            return (32 * 2) + (model.meshes.size() * (20 + 20)) + (model.textures.size() * 20) + (model.materials.size() * 20);
         }
 
         void SerializeNode(ryml::NodeRef parent, const ModelNode& nodeInfo) noexcept
@@ -56,45 +60,27 @@ namespace SierraEngine
             }
         }
 
-        [[nodiscard]] std::string_view MeshCompressionToString(const MeshCompression compression) noexcept
+        // Textures only get a purpose from the material slots they are used in, so each takes the type of the first slot it is found in
+        [[nodiscard]] std::vector<TextureType> GetTextureTypes(const LoadedModel& model)
         {
-            switch (compression)
+            std::vector<TextureType> types(model.textures.size(), TextureType::Unknown);
+            const auto AssignType = [&model, &types](const std::optional<size> textureIndex, const TextureType type) -> void
             {
-            case MeshCompression::None:     return "None";
+                if (!textureIndex.has_value() || *textureIndex >= types.size()) return;
+
+                TextureType& textureType = types[*textureIndex];
+                if (textureType == TextureType::Unknown) textureType = type;
+                else if (textureType != type) APP_WARNING("Model texture [{0}] is used as more than one type, so it is kept as the first one it was found as", model.textures[*textureIndex].name);
+            };
+
+            for (const ModelMaterial& material : model.materials)
+            {
+                AssignType(material.albedoTextureIndex, TextureType::Albedo);
+                AssignType(material.specularTextureIndex, TextureType::Specular);
+                AssignType(material.normalTextureIndex, TextureType::Normal);
             }
 
-            return "Unknown";
-        }
-
-        void SerializeGeometry(ryml::NodeRef parent, const size totalVertexCount, const size totalIndexCount, const MeshCompression compression) noexcept
-        {
-            ryml::NodeRef geometryNode = parent["geometry"];
-            geometryNode.set_map();
-
-            YAML::SerializeNumeric(geometryNode["totalVertexCount"], totalVertexCount);
-            YAML::SerializeNumeric(geometryNode["totalIndexCount"], totalIndexCount);
-            YAML::SerializeEnum(geometryNode["compression"], compression, MeshCompressionToString);
-        }
-
-        void SerializeMeshes(ryml::NodeRef parent, const std::span<const ModelMesh> meshes) noexcept
-        {
-            ryml::NodeRef meshesNode = parent["meshes"];
-            meshesNode.set_seq();
-
-            for (const ModelMesh mesh : meshes)
-            {
-                ryml::NodeRef child = meshesNode.append_child();
-                child.set_map();
-
-                YAML::SerializeNumeric(child["vertexOffset"], mesh.vertexOffset); // Cost: ~6 chars
-                YAML::SerializeNumeric(child["vertexCount"], mesh.vertexCount);   // Cost: ~6 chars
-                YAML::SerializeNumeric(child["indexOffset"], mesh.indexOffset);   // Cost: ~6 chars
-                YAML::SerializeNumeric(child["indexCount"], mesh.indexCount);     // Cost: ~6 chars
-                if (mesh.materialIndex.has_value())
-                {
-                    YAML::SerializeNumeric(child["materialIndex"], *mesh.materialIndex); // Cost: ~2 chars
-                }
-            }
+            return types;
         }
 
         void SerializeTextures(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies) noexcept
@@ -103,6 +89,7 @@ namespace SierraEngine
             texturesNode.set_seq();
 
             const std::span<const ModelTexture> textures = serializeInfo.model.textures;
+            const std::vector<TextureType> textureTypes = GetTextureTypes(serializeInfo.model);
             outDependencies.textures.resize(textures.size());
 
             for (size i = 0; i < textures.size(); i++)
@@ -128,6 +115,7 @@ namespace SierraEngine
                     .settings = {
                         .filter = static_cast<TextureFilter>(texture.filter)
                     },
+                    .type = textureTypes[i],
                     .compressionSettings = serializeInfo.textureCompressionSettings,
                     .levels = levels
                 };
@@ -168,8 +156,8 @@ namespace SierraEngine
                 {
                     .metadata = serializeInfo.metadata,
                     .settings = {
-                        .diffuse = {
-                            .tint = material.diffuse.tint,
+                        .albedo = {
+                            .tint = material.albedo.tint,
                         },
                         .specular = {
                             .shininess = material.specular.shininess
@@ -184,22 +172,20 @@ namespace SierraEngine
                 materialSerializeInfo.metadata.name = material.name;
 
                 MaterialSettings& settings = materialSerializeInfo.settings;
-                const auto AssignTexture = [&textures = outDependencies.textures](const std::optional<size>& textureIndex, TextureID& outID) -> void
+                const auto GetTexture = [&textures = outDependencies.textures](const std::optional<size>& textureIndex) -> std::optional<TextureID>
                 {
                     if (!textureIndex.has_value() || *textureIndex >= textures.size())
-                    {
-                        return;
-                    }
+                        return std::nullopt;
 
-                    if (const std::optional<SerializedModelTextureDependency>& texture = textures[*textureIndex]; texture.has_value())
-                    {
-                        outID = texture->ID;
-                    }
+                    const std::optional<SerializedModelTextureDependency>& texture = textures[*textureIndex];
+                    if (!texture.has_value()) return std::nullopt;
+
+                    return texture->ID;
                 };
 
-                AssignTexture(material.diffuseTextureIndex, settings.diffuseTexture);
-                AssignTexture(material.specularTextureIndex, settings.specularTexture);
-                AssignTexture(material.normalTextureIndex, settings.normalTexture);
+                settings.albedo.texture = GetTexture(material.albedoTextureIndex);
+                settings.specular.texture = GetTexture(material.specularTextureIndex);
+                settings.normal.texture = GetTexture(material.normalTextureIndex);
 
                 MaterialID ID = { };
                 std::optional<SerializedMaterial> serializedMaterial = YAMLMaterialSerializer().Serialize(materialSerializeInfo, ID);
@@ -222,22 +208,115 @@ namespace SierraEngine
             }
         }
 
+        // Meshes are named after the first node drawing them, numbered when that node draws several, with names already taken suffixed by the mesh's index
+        [[nodiscard]] std::vector<std::string> GetMeshNames(const LoadedModel& model)
+        {
+            std::vector<std::string> names(model.meshes.size());
+            const std::function<void(const ModelNode&)> NameMeshes = [&names, &NameMeshes](const ModelNode& node) -> void
+            {
+                const std::string_view nodeName = !node.name.empty() ? std::string_view(node.name) : "Mesh";
+                for (size i = 0; i < node.meshIndices.size(); i++)
+                {
+                    const uint32 meshIndex = node.meshIndices[i];
+                    if (meshIndex >= names.size() || !names[meshIndex].empty()) continue;
+
+                    names[meshIndex] = node.meshIndices.size() > 1 ? SR_FORMAT("{0}_{1}", nodeName, i) : std::string(nodeName);
+                }
+
+                for (const ModelNode& child : node.children)
+                {
+                    NameMeshes(child);
+                }
+            };
+
+            for (const ModelNode& node : model.nodes)
+            {
+                NameMeshes(node);
+            }
+
+            for (size i = 0; i < names.size(); i++)
+            {
+                if (names[i].empty()) names[i] = SR_FORMAT("Mesh_[{0}]", i);
+                if (std::ranges::find(names.begin(), names.begin() + static_cast<std::ptrdiff_t>(i), names[i]) != names.begin() + static_cast<std::ptrdiff_t>(i)) names[i] = SR_FORMAT("{0}_[{1}]", names[i], i);
+            }
+
+            return names;
+        }
+
+        void SerializeMeshes(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies) noexcept
+        {
+            ryml::NodeRef meshesNode = parent["meshes"];
+            meshesNode.set_seq();
+
+            const std::span<const Vertex> vertices = serializeInfo.model.vertices;
+            const std::span<const uint32> indices = serializeInfo.model.indices;
+            const std::vector<std::string> names = GetMeshNames(serializeInfo.model);
+
+            outDependencies.meshes.resize(serializeInfo.model.meshes.size());
+            for (size i = 0; i < serializeInfo.model.meshes.size(); i++)
+            {
+                const ModelMesh& mesh = serializeInfo.model.meshes[i];
+
+                // Every mesh gets an entry, so indices of nodes keep pointing at the right ones even when serializing one fails
+                ryml::NodeRef child = meshesNode.append_child();
+                child.set_map();
+
+                if (mesh.materialIndex.has_value() && *mesh.materialIndex < outDependencies.materials.size())
+                {
+                    if (const std::optional<SerializedModelMaterialDependency>& material = outDependencies.materials[*mesh.materialIndex]; material.has_value())
+                    {
+                        YAML::SerializeNumeric(child["material"], material->ID.GetValue()); // Cost: ~20 chars
+                    }
+                }
+
+                if (static_cast<size>(mesh.vertexOffset) + mesh.vertexCount > vertices.size() || static_cast<size>(mesh.indexOffset) + mesh.indexCount > indices.size())
+                {
+                    APP_WARNING("Could not serialize mesh [{0}], which is a dependency of YAML model, as it exceeds the bounds of the model's geometry", names[i]);
+                    continue;
+                }
+
+                MeshSerializeInfo meshSerializeInfo
+                {
+                    .metadata = serializeInfo.metadata,
+                    .compressionSettings = serializeInfo.meshCompressionSettings,
+                    .optimizer = serializeInfo.meshOptimizer,
+                    .vertices = vertices.subspan(mesh.vertexOffset, mesh.vertexCount),
+                    .indices = indices.subspan(mesh.indexOffset, mesh.indexCount)
+                };
+                meshSerializeInfo.metadata.name = names[i];
+
+                MeshID ID = { };
+                std::optional<SerializedMesh> serializedMesh = YAMLMeshSerializer().Serialize(meshSerializeInfo, ID);
+                if (!serializedMesh.has_value())
+                {
+                    APP_WARNING("Could not serialize mesh [{0}], which is a dependency of YAML model", names[i]);
+                    continue;
+                }
+
+                YAML::SerializeNumeric(child["mesh"], ID.GetValue()); // Cost: ~20 chars
+                outDependencies.meshes[i].emplace(SerializedModelMeshDependency {
+                    .ID = ID,
+                    .name = names[i],
+                    .mesh = std::move(*serializedMesh)
+                });
+            }
+        }
+
         void SerializeSettings(ryml::NodeRef rootNode, const ModelSettings&)
         {
             ryml::NodeRef settingsNode = rootNode["settings"];
             settingsNode.set_map(ryml::FLOW_SPC);
         }
 
-        void SerializeProperties(ryml::NodeRef rootNode, const ModelSerializeInfo& serializeInfo, const std::span<const Vertex> vertices, const std::span<const uint32> indices, const std::span<const ModelMesh> meshes, SerializedModelDependencies& outResources)
+        void SerializeProperties(ryml::NodeRef rootNode, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies)
         {
             ryml::NodeRef propertiesNode = rootNode["properties"];
             propertiesNode.set_map();
 
             SerializeNodes(propertiesNode, serializeInfo.model.nodes);
-            SerializeGeometry(propertiesNode, vertices.size(), indices.size(), serializeInfo.meshCompressionSettings.compression);
-            SerializeMeshes(propertiesNode, meshes);
-            SerializeTextures(propertiesNode, serializeInfo, outResources);
-            SerializeMaterials(propertiesNode, serializeInfo, outResources);
+            SerializeTextures(propertiesNode, serializeInfo, outDependencies);
+            SerializeMaterials(propertiesNode, serializeInfo, outDependencies);
+            SerializeMeshes(propertiesNode, serializeInfo, outDependencies);
         }
     }
 
@@ -248,22 +327,16 @@ namespace SierraEngine
         const size nodeCount = MANDATORY_NODE_COUNT + GetMetadataNodeCount(serializeInfo.metadata) + SETTINGS_NODE_COUNT + GetPropertiesNodeCount(serializeInfo.model);
         const size arenaSize = GetMetadataArenaSize(serializeInfo.metadata) + SETTINGS_ARENA_SIZE + GetPropertiesArenaSize(serializeInfo.model);
 
-        // Optimize geometry up front, as doing so changes the vertex counts and offsets that get written out
-        const std::optional<ModelGeometry> optimizedGeometry = OptimizeGeometry(serializeInfo);
-        const std::span<const Vertex> vertices = optimizedGeometry.has_value() ? std::span<const Vertex>(optimizedGeometry->vertices) : std::span<const Vertex>(serializeInfo.model.vertices);
-        const std::span<const uint32> indices = optimizedGeometry.has_value() ? std::span<const uint32>(optimizedGeometry->indices) : std::span<const uint32>(serializeInfo.model.indices);
-        const std::span<const ModelMesh> meshes = optimizedGeometry.has_value() ? std::span<const ModelMesh>(optimizedGeometry->meshes) : std::span<const ModelMesh>(serializeInfo.model.meshes);
-
         ryml::Tree tree(nodeCount, arenaSize);
         outID = ModelID(Sierra::RNG().Random<ModelID::ValueType>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID);
+        SerializeID(rootNode, outID.GetValue());
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
-        SerializeProperties(rootNode, serializeInfo, vertices, indices, meshes, outDependencies);
+        SerializeProperties(rootNode, serializeInfo, outDependencies);
 
         const std::vector<char> data = ryml::emitrs_yaml<std::vector<char>>(tree);
         if (data.empty())
@@ -272,18 +345,11 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const size blobMemorySize = sizeof(AssetHeader) + GetModelMemorySize(vertices, indices);
-        Sierra::WriteStream blob(blobMemorySize);
-
+        // Geometry lives in mesh assets, so blob only holds the header
+        Sierra::WriteStream blob(sizeof(AssetHeader));
         if (SerializeHeader(blob) != Sierra::StreamResult::Success)
         {
             APP_WARNING("Could not YAML serialize model, as writing its asset header to stream failed");
-            return std::nullopt;
-        }
-
-        if (SerializeBlob(blob, serializeInfo, vertices, indices) != Sierra::StreamResult::Success)
-        {
-            APP_WARNING("Could not YAML serialize model, as writing its blob to stream failed");
             return std::nullopt;
         }
 

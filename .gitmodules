@@ -59,3 +59,6 @@
 	path = SierraEngineEditor/vendor/SPIRV-Cross
 	url = https://github.com/KhronosGroup/SPIRV-Cross
 	ignore = dirty
+[submodule "SierraEngineEditor/vendor/imguizmo"]
+	path = SierraEngineEditor/vendor/imguizmo
+	url = https://github.com/cedricguillemet/imguizmo

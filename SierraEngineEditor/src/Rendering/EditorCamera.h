@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "../../../SierraEngine/src/Scene/Components/Camera.h"
-#include "../../../SierraEngine/src/Scene/Components/Transform.h"
+#include <SierraEngine/src/Scene/Components/Camera.h>
+#include <SierraEngine/src/Scene/Components/Transform.h>
 
 namespace SierraEngine
 {

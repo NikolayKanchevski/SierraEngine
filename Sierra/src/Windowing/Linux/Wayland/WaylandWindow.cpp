@@ -90,10 +90,12 @@ namespace Sierra
             // Compositor is not obliged to specify state or size, in which case current ones are to be kept
             bool maximized = window.maximized;
             bool fullscreen = window.fullscreen;
+            bool activated = window.focused;
             if (libdecor_window_state windowState = LIBDECOR_WINDOW_STATE_NONE; libdecor_configuration_get_window_state(configuration, &windowState))
             {
                 maximized = (windowState & LIBDECOR_WINDOW_STATE_MAXIMIZED) != 0;
                 fullscreen = (windowState & LIBDECOR_WINDOW_STATE_FULLSCREEN) != 0;
+                activated = (windowState & LIBDECOR_WINDOW_STATE_ACTIVE) != 0;
             }
 
             int width = 0;
@@ -105,7 +107,7 @@ namespace Sierra
             }
 
             if (!maximized && !fullscreen) size = window.GetAspectRatioFittedSize(size);
-            window.Configure(size, maximized, fullscreen);
+            window.Configure(size, maximized, fullscreen, activated);
 
             // NOTE: This is what acknowledges the configuration, so it must be done even if nothing has changed
             CommitFrameState(frame, window.size, configuration);
@@ -154,6 +156,7 @@ namespace Sierra
                 {
                     case XDG_TOPLEVEL_STATE_MAXIMIZED:      { window.pendingToplevelState.maximized = true;     break; }
                     case XDG_TOPLEVEL_STATE_FULLSCREEN:     { window.pendingToplevelState.fullscreen = true;    break; }
+                    case XDG_TOPLEVEL_STATE_ACTIVATED:      { window.pendingToplevelState.activated = true;     break; }
                     default:                                { break; }
                 }
             }
@@ -184,7 +187,7 @@ namespace Sierra
             if (size.x == 0 || size.y == 0) size = floating ? window.floatingSize : window.size;
             if (floating) size = window.GetAspectRatioFittedSize(size);
 
-            window.Configure(size, state.maximized, state.fullscreen);
+            window.Configure(size, state.maximized, state.fullscreen, state.activated);
         }
 
         constexpr static xdg_surface_listener XDG_SURFACE_LISTENER
@@ -276,6 +279,9 @@ namespace Sierra
         wl_surface_commit(surface);
 
         static_cast<void>(waylandContext.Flush());
+
+        // Toplevel is gone, so compositor will no longer report it as deactivated
+        SetFocused(false);
     }
 
     void WaylandWindow::RequestFocus(const WindowFocusRequestType)
@@ -562,7 +568,7 @@ namespace Sierra
         configured = false;
     }
 
-    void WaylandWindow::Configure(const Vector2UInt newSize, const bool newMaximized, const bool newFullscreen)
+    void WaylandWindow::Configure(const Vector2UInt newSize, const bool newMaximized, const bool newFullscreen, const bool newActivated)
     {
         const bool wasFloating = IsFloating();
         const bool wasMaximized = maximized;
@@ -576,6 +582,8 @@ namespace Sierra
 
         // Windows, which are not resizable, are locked to whatever size they are floating at
         if (!resizable && (resized || IsFloating() != wasFloating)) ApplySizeLimits();
+
+        SetFocused(newActivated);
     }
 
     bool WaylandWindow::Resize(Vector2UInt newSize)
@@ -591,6 +599,14 @@ namespace Sierra
 
         GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { size.x, size.y });
         return true;
+    }
+
+    void WaylandWindow::SetFocused(const bool newFocused)
+    {
+        if (newFocused == focused) return;
+
+        focused = newFocused;
+        GetWindowFocusDispatcher().DispatchEvent(focused);
     }
 
     void WaylandWindow::ApplySizeLimits() const noexcept
@@ -728,24 +744,11 @@ namespace Sierra
         inputManager.RegisterMouseScroll(scroll);
     }
 
-    void WaylandWindow::HandleKeyboardEnter()
-    {
-        if (focused) return;
-
-        focused = true;
-        GetWindowFocusDispatcher().DispatchEvent(true);
-    }
-
     void WaylandWindow::HandleKeyboardLeave()
     {
-        if (!focused) return;
-        focused = false;
-
         // Releases are only reported to the window in focus, so whatever is still held would otherwise remain so forever
         inputManager.ReleaseKeys();
         inputManager.ReleaseMouseButtons();
-
-        GetWindowFocusDispatcher().DispatchEvent(false);
     }
 
     void WaylandWindow::HandleKey(const uint32 scancode, const bool pressed)

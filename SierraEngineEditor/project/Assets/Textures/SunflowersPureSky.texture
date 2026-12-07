@@ -1,0 +1,15 @@
+ID: 892107968631867483
+metadata:
+  name: Sunflowers Pure Sky
+  author: nikolay
+  tags: []
+settings:
+  filter: Smooth
+properties:
+  type: Skybox
+  width: 2048
+  height: 1024
+  levelCount: 1
+  layerCount: 1
+  format: R32G32B32_Float
+  compression: BasisUniversal

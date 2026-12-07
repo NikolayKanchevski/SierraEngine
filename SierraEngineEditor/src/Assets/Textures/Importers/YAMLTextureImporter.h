@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Textures/TextureImporter.h>
+
 #include "../../Importers/YAMLImporter.h"
 
 namespace SierraEngine
@@ -13,10 +15,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        YAMLTextureImporter() noexcept = default;
+        explicit YAMLTextureImporter(const SerializedAssetData& data) noexcept;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<ImportedTexture> Import(const TextureImportInfo& importInfo) const override;
+        [[nodiscard]] std::optional<TextureID> ImportID() const override;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const override;
+        [[nodiscard]] std::optional<TextureProperties> ImportProperties() const override;
+        [[nodiscard]] std::optional<ImportedTexture> Import(Sierra::Stream& blob, const TextureImportInfo& importInfo) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
@@ -31,6 +36,11 @@ namespace SierraEngine
 
         /* --- DESTRUCTOR --- */
         ~YAMLTextureImporter() noexcept override = default;
+
+    private:
+        ryml::Tree tree;
+        ryml::ConstNodeRef rootNode;
+
     };
 
 }

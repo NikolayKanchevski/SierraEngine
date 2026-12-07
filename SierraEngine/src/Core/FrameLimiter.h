@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <Sierra/src/Utilities/TimePoint.h>
+
+#include "API.h"
+
 namespace SierraEngine
 {
 

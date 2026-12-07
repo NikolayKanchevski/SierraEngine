@@ -4,21 +4,21 @@
 
 #pragma once
 
-#include "DrawFrame.h"
+#include "CommandFrame.h"
 
 namespace SierraEngine
 {
 
-    struct RenderTargetID : Sierra::Handle<uint32> { };
+    using RenderTargetID = Sierra::Handle<uint32, struct RenderTargetIDTag>;
 
     class SIERRA_ENGINE_API Renderer
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual bool CreateRenderTarget(const DrawFrame& drawFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) = 0;
-        virtual bool DestroyRenderTarget(const DrawFrame& drawFrame, RenderTargetID ID) = 0;
+        [[nodiscard]] virtual bool CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) = 0;
+        virtual bool DestroyRenderTarget(const CommandFrame& commandFrame, RenderTargetID ID) = 0;
 
-        virtual void Render(const DrawFrame& drawFrame, RenderTargetID renderTarget) = 0;
+        virtual void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const noexcept = 0;

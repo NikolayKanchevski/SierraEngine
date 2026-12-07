@@ -80,7 +80,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool ShaderSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const DrawFrame&)
+    bool ShaderSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
         const Sierra::FileManager& fileManager = applicationFrame.platformContext.GetFileManager();
         if (const std::optional<Sierra::Path> inputFilePath = std::exchange(pendingInputFilePath, std::nullopt); inputFilePath.has_value())

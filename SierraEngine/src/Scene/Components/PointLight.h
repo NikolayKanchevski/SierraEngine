@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Base.h>
+
 #include "../Component.h"
 
 namespace SierraEngine
@@ -16,12 +18,12 @@ namespace SierraEngine
         PointLight() noexcept = default;
 
         /* --- SETTER METHODS --- */
-        void SetColor(ColorRGB color) noexcept;
+        void SetColor(ColorRGB<float32> color) noexcept;
         void SetIntensity(float32 intensity) noexcept;
         void SetRadius(float32 radius) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] ColorRGB GetColor() const noexcept { return color; }
+        [[nodiscard]] ColorRGB<float32> GetColor() const noexcept { return color; }
         [[nodiscard]] float32 GetIntensity() const noexcept { return intensity; }
         [[nodiscard]] float32 GetRadius() const noexcept { return radius; }
 
@@ -40,7 +42,7 @@ namespace SierraEngine
         ~PointLight() noexcept = default;
 
     private:
-        ColorRGB color = { 1.0f, 1.0f, 1.0f };
+        ColorRGB<float32> color = { 1.0f, 1.0f, 1.0f };
         float32 intensity = 1.0f;
         float32 radius = 10.0f;
 

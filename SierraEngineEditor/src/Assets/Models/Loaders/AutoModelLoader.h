@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Models/ModelLoader.h>
+
 namespace SierraEngine
 {
 

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../Editor/Editor.h"
+#include "../Core/ApplicationFrame.h"
 #include "ImGui/ImGuiRenderer.h"
 
 namespace SierraEngine
@@ -19,12 +19,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit EditorSurface(const DrawFrame& drawFrame, const EditorSurfaceCreateInfo& createInfo);
+        explicit EditorSurface(const CommandFrame& commandFrame, const EditorSurfaceCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         bool Update() const;
-        void Render(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, Editor& editor);
-        void Present(const DrawFrame& drawFrame) const;
+        void BeginFrame(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
+        void Render(const CommandFrame& commandFrame);
+        void Present(const CommandFrame& commandFrame) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] Sierra::Window& GetWindow() noexcept { return *window; }
@@ -51,7 +52,7 @@ namespace SierraEngine
         std::vector<std::unique_ptr<Sierra::Framebuffer>> framebuffers = { };
 
         bool swapchainResized = false;
-        void CreateFramebuffers(const DrawFrame& drawFrame);
+        void CreateFramebuffers(const CommandFrame& commandFrame);
 
     };
 

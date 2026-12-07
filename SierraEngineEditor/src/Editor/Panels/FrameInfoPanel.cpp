@@ -30,6 +30,19 @@ namespace SierraEngine
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
             ImGui::PlotLines(label, samples.data(), static_cast<int>(samples.size()), static_cast<int>(oldestSampleIndex), overlay.c_str(), 0.0f, glm::max(highestSample * 1.25f, 0.001f), { 0.0f, GRAPH_HEIGHT });
         }
+
+        void DrawMemoryUsage(const char* label, const uint64 usedMemorySize, const uint64 budgetMemorySize)
+        {
+            // Show how much of its budget memory is used
+            constexpr float64 BYTES_IN_MEGABYTE = 1024.0 * 1024.0;
+            const float64 usedMegabytes = static_cast<float64>(usedMemorySize) / BYTES_IN_MEGABYTE;
+            const float64 budgetMegabytes = static_cast<float64>(budgetMemorySize) / BYTES_IN_MEGABYTE;
+            ImGui::Text("%s: %.1f / %.1f MB", label, usedMegabytes, budgetMegabytes);
+
+            const float32 usedFraction = budgetMegabytes > 0.0 ? static_cast<float32>(usedMegabytes / budgetMegabytes) : 0.0f;
+            const std::string overlay = SR_FORMAT("{0:.1f}%", usedFraction * 100.0f);
+            ImGui::ProgressBar(usedFraction, { ImGui::GetContentRegionAvail().x, 0.0f }, overlay.c_str());
+        }
     }
 
     /* --- POLLING METHODS --- */
@@ -68,6 +81,13 @@ namespace SierraEngine
             {
                 ImGui::TextUnformatted("GPU Draw Time: Unavailable");
             }
+
+            ImGui::Separator();
+
+            DrawMemoryUsage("RAM", drawInfo.hostMemoryUsage.usedMemorySize, drawInfo.hostMemoryUsage.budgetMemorySize);
+
+            // Device memory is shared system memory on integrated GPUs
+            DrawMemoryUsage("GPU Memory", drawInfo.deviceMemoryUsage.usedMemorySize, drawInfo.deviceMemoryUsage.budgetMemorySize);
         }
         ImGui::End();
     }

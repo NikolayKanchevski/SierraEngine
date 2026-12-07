@@ -4,6 +4,15 @@
 
 #include "YAMLSceneSerializer.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+#include <Sierra/src/Utilities/RNG.h>
+#include <SierraEngine/src/Scene/Components/Camera.h>
+#include <SierraEngine/src/Scene/Components/DirectionalLight.h>
+#include <SierraEngine/src/Scene/Components/MeshRenderer.h>
+#include <SierraEngine/src/Scene/Components/PointLight.h>
+#include <SierraEngine/src/Scene/Components/Relationship.h>
+#include <SierraEngine/src/Scene/Components/Tag.h>
+
 #include "../../Formats/YAML.h"
 
 namespace SierraEngine
@@ -52,18 +61,18 @@ namespace SierraEngine
             return componentNode;
         }
 
-        void SerializeEntity(ryml::NodeRef entitiesNode, const Scene& scene, const EntityID entityID, const std::optional<EntityID> parentID)
+        void SerializeEntity(ryml::NodeRef entitiesNode, const Scene& scene, const EntityID entity, const std::optional<EntityID> parentID)
         {
             ryml::NodeRef entityNode = entitiesNode.append_child();
             entityNode.set_map();
 
-            YAML::SerializeNumeric(entityNode["ID"], entityID.GetValue());
+            YAML::SerializeNumeric(entityNode["ID"], entity.GetValue());
             if (parentID.has_value()) YAML::SerializeNumeric(entityNode["parent"], parentID->GetValue());
 
-            YAML::SerializeString(entityNode["tag"], scene.GetEntityComponent<Tag>(entityID)->GetTag());
+            YAML::SerializeString(entityNode["tag"], scene.GetComponent<Tag>(entity)->GetTag());
             entityNode["tag"].set_val_style(ryml::VAL_DQUO);
 
-            if (const Transform* transform = scene.GetEntityComponent<Transform>(entityID); transform != nullptr)
+            if (const Transform* transform = scene.GetComponent<Transform>(entity); transform != nullptr)
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "transform", *transform);
                 SerializeFloatVector(node["position"], transform->GetPosition());
@@ -71,7 +80,7 @@ namespace SierraEngine
                 SerializeFloatVector(node["scale"], transform->GetScale());
             }
 
-            if (const Camera* camera = scene.GetEntityComponent<Camera>(entityID); camera != nullptr)
+            if (const Camera* camera = scene.GetComponent<Camera>(entity); camera != nullptr)
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "camera", *camera);
                 YAML::SerializeEnum(node["projection"], camera->GetProjectionType(), ProjectionTypeToString);
@@ -80,32 +89,24 @@ namespace SierraEngine
                 SerializeFloat(node["fieldOfView"], camera->GetFieldOfView());
             }
 
-            if (const MeshRenderer* meshRenderer = scene.GetEntityComponent<MeshRenderer>(entityID); meshRenderer != nullptr)
+            if (const MeshRenderer* meshRenderer = scene.GetComponent<MeshRenderer>(entity); meshRenderer != nullptr)
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "meshRenderer", *meshRenderer);
 
-                // Meshes are not assets yet, so they are stored as the ranges of the arena they were uploaded to, which only match if the same meshes are uploaded in the same order
-                const MeshView& mesh = meshRenderer->GetMesh();
-                ryml::NodeRef meshNode = node["mesh"];
-                meshNode.set_map();
-                YAML::SerializeNumeric(meshNode["vertexOffset"], mesh.vertexOffset);
-                YAML::SerializeNumeric(meshNode["vertexCount"], mesh.vertexCount);
-                YAML::SerializeNumeric(meshNode["indexOffset"], mesh.indexOffset);
-                YAML::SerializeNumeric(meshNode["indexCount"], mesh.indexCount);
+                YAML::SerializeNumeric(node["mesh"], meshRenderer->GetMesh().GetValue());
 
-                SerializeFloatVector(node["albedoColor"], meshRenderer->GetAlbedoColor());
-                SerializeFloat(node["specularStrength"], meshRenderer->GetSpecularStrength());
-                SerializeFloat(node["shininess"], meshRenderer->GetShininess());
+                // Meshes without a material leave it out, so default material is used for them
+                if (const std::optional<MaterialID> material = meshRenderer->GetMaterial(); material.has_value()) YAML::SerializeNumeric(node["material"], material->GetValue());
             }
 
-            if (const DirectionalLight* directionalLight = scene.GetEntityComponent<DirectionalLight>(entityID); directionalLight != nullptr)
+            if (const DirectionalLight* directionalLight = scene.GetComponent<DirectionalLight>(entity); directionalLight != nullptr)
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "directionalLight", *directionalLight);
                 SerializeFloatVector(node["color"], directionalLight->GetColor());
                 SerializeFloat(node["intensity"], directionalLight->GetIntensity());
             }
 
-            if (const PointLight* pointLight = scene.GetEntityComponent<PointLight>(entityID); pointLight != nullptr)
+            if (const PointLight* pointLight = scene.GetComponent<PointLight>(entity); pointLight != nullptr)
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "pointLight", *pointLight);
                 SerializeFloatVector(node["color"], pointLight->GetColor());
@@ -114,9 +115,10 @@ namespace SierraEngine
             }
 
             // Parents come before their children, so importing them in order can parent every entity as it is created
-            for (const EntityID childID : scene.GetEntityChildren(entityID))
+            const Relationship& relationship = *scene.GetComponent<const Relationship>(entity);
+            for (const EntityID child : relationship.GetChildren())
             {
-                SerializeEntity(entitiesNode, scene, childID, entityID);
+                SerializeEntity(entitiesNode, scene, child, entity);
             }
         }
     }
@@ -131,7 +133,7 @@ namespace SierraEngine
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID);
+        SerializeID(rootNode, outID.GetValue());
         SerializeMetadata(rootNode, serializeInfo.metadata);
 
         ryml::NodeRef entitiesNode = rootNode["entities"];

@@ -4,6 +4,9 @@
 
 #include "YAMLMaterialSerializer.h"
 
+#include <Sierra/src/Memory/WriteStream.h>
+#include <Sierra/src/Utilities/RNG.h>
+
 #include "../../Formats/YAML.h"
 
 namespace SierraEngine
@@ -11,10 +14,10 @@ namespace SierraEngine
 
     namespace
     {
-        // Node + members + diffuse children + specular children + normal children
+        // Node + members + albedo children + specular children + normal children
         constexpr size SETTINGS_NODE_COUNT = 1 + 5 + 3 + 2;
 
-        // Diffuse tint + diffuse texture + specular shininess + specular texture + normal texture
+        // Albedo tint + albedo texture + specular shininess + specular texture + normal texture
         constexpr size SETTINGS_ARENA_SIZE =  15 + 20 + 6 + 20 + 20;
 
         std::string_view MaterialAlphaModeToString(const AlphaMode alphaMode)
@@ -46,24 +49,24 @@ namespace SierraEngine
             ryml::NodeRef settingsNode = rootNode["settings"];
             settingsNode.set_map();
 
-            ryml::NodeRef diffuseNode = settingsNode["diffuse"];
-            diffuseNode.set_map();
+            ryml::NodeRef albedoNode = settingsNode["albedo"];
+            albedoNode.set_map();
             {
-                YAML::SerializeVector(diffuseNode["tint"], glm::clamp(settings.diffuse.tint, 0.0f, 1.0f)); // Cost: ~15 chars
-                YAML::SerializeNumeric(diffuseNode["texture"], settings.diffuseTexture.GetValue());       // Cost: ~20 chars
+                YAML::SerializeVector(albedoNode["tint"], glm::clamp(settings.albedo.tint, 0.0f, 1.0f)); // Cost: ~15 chars
+                if (settings.albedo.texture.has_value()) YAML::SerializeNumeric(albedoNode["texture"], settings.albedo.texture->GetValue()); // Cost: ~20 chars
             }
 
             ryml::NodeRef specularNode = settingsNode["specular"];
             specularNode.set_map();
             {
                 YAML::SerializeNumeric(specularNode["shininess"], glm::clamp(settings.specular.shininess, 0.0f, 512.0f)); // Cost: ~6 chars
-                YAML::SerializeNumeric(specularNode["texture"], settings.specularTexture.GetValue());                    // Cost: ~20 chars
+                if (settings.specular.texture.has_value()) YAML::SerializeNumeric(specularNode["texture"], settings.specular.texture->GetValue()); // Cost: ~20 chars
             }
 
             ryml::NodeRef normalNode = settingsNode["normal"];
             normalNode.set_map();
             {
-                YAML::SerializeNumeric(normalNode["texture"], settings.normalTexture.GetValue()); // Cost: ~20 chars
+                if (settings.normal.texture.has_value()) YAML::SerializeNumeric(normalNode["texture"], settings.normal.texture->GetValue()); // Cost: ~20 chars
             }
 
             YAML::SerializeEnum(settingsNode["alphaMode"], settings.alphaMode, MaterialAlphaModeToString);
@@ -79,12 +82,12 @@ namespace SierraEngine
         const size arenaSize = GetMetadataArenaSize(serializeInfo.metadata) + SETTINGS_ARENA_SIZE;
 
         ryml::Tree tree(nodeCount, arenaSize);
-        outID = MaterialID(Sierra::RNG().Random<MaterialID::ValueType>());
+        outID = MaterialID(Sierra::RNG().Random<AssetID>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID);
+        SerializeID(rootNode, outID.GetValue());
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
 

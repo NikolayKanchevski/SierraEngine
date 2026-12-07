@@ -6,13 +6,14 @@
 
 #include "AssetID.h"
 
-#include "Scenes/SceneImporter.h"
-#include "Models/ModelImporter.h"
-#include "Shaders/ShaderImporter.h"
-#include "Textures/TextureImporter.h"
-#include "Materials/MaterialImporter.h"
+#include "MeshAsset.h"
+#include "ModelAsset.h"
+#include "MaterialAsset.h"
+#include "TextureAsset.h"
+#include "ShaderAsset.h"
 
 #include "../Rendering/RenderingContext.h"
+#include "../Rendering/Objects/ArenaAllocator.h"
 
 namespace SierraEngine
 {
@@ -20,18 +21,19 @@ namespace SierraEngine
     class SIERRA_ENGINE_API AssetManager
     {
     public:
-        /* --- TYPE DEFINITIONS --- */
-        template<AssetIDType IDType>
-        using AssetLoadCallback = std::function<void(IDType)>;
-
         /* --- POLLING METHODS --- */
-        virtual void Update(const DrawFrame& drawFrame) = 0;
+        virtual void Update(const CommandFrame& commandFrame) = 0;
 
-        [[nodiscard]] virtual bool ImportTexture(ImportedTexture&& texture) = 0;
-        [[nodiscard]] virtual bool ImportMaterial(ImportedMaterial&& material) = 0;
-        [[nodiscard]] virtual bool ImportModel(ImportedModel&& model) = 0;
-        [[nodiscard]] virtual bool ImportScene(ImportedScene&& scene) = 0;
-        [[nodiscard]] virtual bool ImportShader(ImportedShader&& shader) = 0;
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] virtual const AssetMetadata* GetMetadata(AssetID ID) const noexcept = 0;
+        [[nodiscard]] virtual const TextureAsset* GetTexture(TextureID ID) const noexcept = 0;
+        [[nodiscard]] virtual const MaterialAsset* GetMaterial(MaterialID ID) const noexcept = 0;
+        [[nodiscard]] virtual const MeshAsset* GetMesh(MeshID ID) const noexcept = 0;
+        [[nodiscard]] virtual const ModelAsset* GetModel(ModelID ID) const noexcept = 0;
+        [[nodiscard]] virtual const ShaderAsset* GetShader(ShaderID ID) const noexcept = 0;
+
+        [[nodiscard]] virtual const ArenaAllocator& GetArenaAllocator() const noexcept = 0;
+        [[nodiscard]] virtual Sierra::SamplerID GetSampler(TextureID textureID) const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */
         AssetManager(const AssetManager&) = delete;

@@ -13,10 +13,10 @@ namespace SierraEngine
 
     std::optional<AssetID> YAMLImporter::ImportID(const ryml::ConstNodeRef rootNode) const noexcept
     {
-        const std::optional<AssetID::ValueType> ID = YAML::ImportNumeric<AssetID::ValueType>(rootNode.find_child("ID"));
+        const std::optional<AssetID> ID = YAML::ImportNumeric<AssetID>(rootNode.find_child("ID"));
         if (!ID.has_value()) return std::nullopt;
 
-        return ID.value();
+        return *ID;
     }
 
     std::optional<AssetMetadata> YAMLImporter::ImportMetadata(const ryml::ConstNodeRef rootNode) const noexcept

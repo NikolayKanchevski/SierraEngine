@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Models/ModelSerializer.h>
+
 #include "../FileInputWizard.h"
 #include "../AssetSerializeWizard.h"
 
@@ -24,11 +26,14 @@ namespace SierraEngine
         explicit ModelSerializeWizard(const ModelSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- CONSTANTS --- */
         constexpr static std::array<std::string_view, 2> INPUT_FILE_EXTENSIONS = { ".glb", ".gltf" };
         constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".model";
+
+        // Meshes are only serialized as dependencies of models
+        constexpr static std::string_view MESH_OUTPUT_FILE_EXTENSION = ".mesh";
 
         /* --- COPY SEMANTICS --- */
         ModelSerializeWizard(const ModelSerializeWizard&) = delete;

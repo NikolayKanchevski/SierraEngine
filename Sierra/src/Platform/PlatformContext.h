@@ -69,6 +69,12 @@ namespace Sierra
         std::span<const std::string_view> allowedFileExtensions = { };
     };
 
+    struct HostMemoryUsage
+    {
+        uint64 usedMemorySize = 0;
+        uint64 budgetMemorySize = 0;
+    };
+
     class SIERRA_API PlatformContext
     {
     public:
@@ -83,6 +89,7 @@ namespace Sierra
         [[nodiscard]] virtual const WindowManager& GetWindowManager() const noexcept = 0;
         [[nodiscard]] virtual const FileManager& GetFileManager() const noexcept = 0;
         [[nodiscard]] virtual PlatformType GetType() const noexcept = 0;
+        [[nodiscard]] virtual HostMemoryUsage GetMemoryUsage() const noexcept { return { }; } // Empty on platforms, which cannot query it
 
         /* --- COPY SEMANTICS --- */
         PlatformContext(const PlatformContext&) = delete;

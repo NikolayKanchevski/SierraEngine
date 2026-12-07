@@ -64,13 +64,14 @@ namespace Sierra
         [[nodiscard]] Version GetBackendVersion() const noexcept override { return vulkanVersion; }
         [[nodiscard]] Version GetDriverVersion() const noexcept override { return driverVersion; }
         [[nodiscard]] DeviceLimits GetLimits() const noexcept override;
+        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const noexcept override;
 
         [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const noexcept override;
         [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const noexcept override;
         [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const noexcept override;
 
         [[nodiscard]] const VulkanDeviceFunctionTable& GetFunctionTable() const noexcept { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const noexcept { return std::find(loadedExtensions.begin(), loadedExtensions.end(), std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
+        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const noexcept { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
 
         [[nodiscard]] VkPhysicalDevice GetVulkanPhysicalDevice() const noexcept { return physicalDevice; }
         [[nodiscard]] VkDevice GetVulkanDevice() const noexcept { return device; }

@@ -4,5 +4,4 @@
 
 #pragma once
 
-#include <Sierra/Sierra.h>
-#include <SierraEngine/SierraEngine.h>
+#include <SierraEngine/src/srepch.h>

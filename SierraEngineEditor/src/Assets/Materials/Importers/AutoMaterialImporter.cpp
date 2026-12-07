@@ -6,28 +6,62 @@
 
 #include "YAMLMaterialImporter.h"
 
-#define TRY_IMPORTER(TYPE) if (signature.format == TYPE::FORMAT_SIGNATURE) return TYPE().Import(importInfo);
-
 namespace SierraEngine
 {
 
-    /* --- POLLING METHODS --- */
+    /* --- CONSTRUCTORS --- */
 
-    std::optional<ImportedMaterial> AutoMaterialImporter::Import(const MaterialImportInfo& importInfo) noexcept
+    AutoMaterialImporter::AutoMaterialImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
+        : blob(&blob)
     {
-        if (importInfo.serializedMaterial.blob.size() < sizeof(AssetSignature))
+        if (blob.GetSize() < sizeof(AssetSignature))
         {
-            APP_WARNING("Could not automatically import serialized material, as its blob is too small to contain an asset signature");
-            return std::nullopt;
+            APP_WARNING("Cannot automatically import serialized material, as its blob is too small to contain an asset signature");
+            return;
         }
 
-        const AssetSignature& signature = reinterpret_cast<const AssetSignature&>(*importInfo.serializedMaterial.blob.data());
-        if (signature.type != MaterialImporter::TYPE_SIGNATURE) return std::nullopt;
+        AssetHeader header = { };
+        blob.PeekAs(header);
 
-        TRY_IMPORTER(YAMLMaterialImporter);
+        if (header.signature.type != MaterialImporter::TYPE_SIGNATURE)
+        {
+            APP_WARNING("Cannot automatically import material, as provided asset is not in fact one");
+            return;
+        }
 
-        APP_WARNING("Failed to not automatically import serialized material, as its importer type could not be deduced");
-        return std::nullopt;
+        if (header.signature.format == YAMLMaterialImporter::FORMAT_SIGNATURE)
+        {
+            strategy = std::make_unique<YAMLMaterialImporter>(data);
+            return;
+        }
+
+        APP_WARNING("Cannot import serialized material, as its serialized format could not be deduced");
+    }
+
+    /* --- POLLING METHODS --- */
+
+    std::optional<MaterialID> AutoMaterialImporter::ImportID() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportID();
+    }
+
+    std::optional<AssetMetadata> AutoMaterialImporter::ImportMetadata() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->ImportMetadata();
+    }
+
+    std::optional<ImportedMaterial> AutoMaterialImporter::Import() const noexcept
+    {
+        if (strategy == nullptr)
+            return std::nullopt;
+
+        return strategy->Import(*blob);
     }
 
 }

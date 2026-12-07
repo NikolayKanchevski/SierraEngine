@@ -8,9 +8,9 @@
 #include "Components/Camera.h"
 #include "Components/Transform.h"
 #include "Components/PointLight.h"
-#import "Components/Relationship.h"
+#include "Components/Relationship.h"
 #include "Components/MeshRenderer.h"
-#import "Components/WorldTransform.h"
+#include "Components/WorldTransform.h"
 #include "Components/DirectionalLight.h"
 
 namespace SierraEngine

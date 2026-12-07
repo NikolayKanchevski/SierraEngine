@@ -28,7 +28,7 @@ namespace SierraEngine
             .name = std::string(addInfo.name),
             .format = addInfo.format,
             .scale = addInfo.scale,
-            .clearColor = addInfo.clearColor
+            .clearValue = addInfo.clearValue
         });
 
         return RenderGraphImage(static_cast<uint32>(images.size() - 1));
@@ -38,17 +38,16 @@ namespace SierraEngine
     {
         APP_THROW_IF(addInfo.name.empty(), Sierra::InvalidValueError("Cannot add render graph pass, as specified name must not be empty"));
         APP_THROW_IF(addInfo.RecordCallback == nullptr, Sierra::InvalidValueError(SR_FORMAT("Cannot add render graph pass [{0}], as specified record callback must not be null", addInfo.name)));
-        APP_THROW_IF(addInfo.writesDepth && !addInfo.depth.HasValue(), Sierra::InvalidValueError(SR_FORMAT("Cannot add render graph pass [{0}], as it cannot write depth without a specified depth image", addInfo.name)));
-
-        PassDeclaration pass = { .name = std::string(addInfo.name), .writesDepth = addInfo.writesDepth, .RecordCallback = addInfo.RecordCallback };
+        PassDeclaration pass = { .name = std::string(addInfo.name), .RecordCallback = addInfo.RecordCallback };
 
         // Validate depth image
-        if (addInfo.depth.HasValue())
+        if (addInfo.depth.has_value())
         {
-            const std::string& imageName = GetImageName(addInfo.depth, "use depth of");
-            APP_THROW_IF(!Sierra::IsImageFormatDepth(images[addInfo.depth.GetValue()].format), Sierra::InvalidValueError(SR_FORMAT("Cannot use depth of image [{0}] in render graph pass [{1}], as it is not of a depth format", imageName, pass.name)));
+            const std::string& imageName = GetImageName(addInfo.depth->image, "use depth of");
+            APP_THROW_IF(!Sierra::IsImageFormatDepth(images[addInfo.depth->image.GetValue()].format), Sierra::InvalidValueError(SR_FORMAT("Cannot use depth of image [{0}] in render graph pass [{1}], as it is not of a depth format", imageName, pass.name)));
 
-            pass.depth = addInfo.depth.GetValue();
+            pass.depth = addInfo.depth->image.GetValue();
+            pass.writesDepth = addInfo.depth->writes;
         }
 
         // Validate render targets
@@ -93,11 +92,23 @@ namespace SierraEngine
         output = image;
     }
 
+    void RenderGraphLayout::ExportImage(const RenderGraphImage image, const Sierra::ImageCommandUsage usage)
+    {
+        const std::string& imageName = GetImageName(image, "export");
+        APP_THROW_IF(usage != Sierra::ImageCommandUsage::MemoryRead && usage != Sierra::ImageCommandUsage::GraphicsRead, Sierra::InvalidValueError(SR_FORMAT("Cannot export render graph image [{0}], as specified usage must be either [ImageCommandUsage::MemoryRead] or [ImageCommandUsage::GraphicsRead]", imageName)));
+
+        // Image is left in a single usage once the graph executes, so everyone reading it must agree on it
+        ImageDeclaration& declaration = images[image.GetValue()];
+        APP_THROW_IF(declaration.exportUsage != Sierra::ImageCommandUsage::None && declaration.exportUsage != usage, Sierra::InvalidValueError(SR_FORMAT("Cannot export render graph image [{0}], as it is already exported with a different usage", imageName)));
+
+        declaration.exportUsage = usage;
+    }
+
     /* --- PRIVATE METHODS --- */
 
     const std::string& RenderGraphLayout::GetImageName(const RenderGraphImage image, const std::string_view usage) const
     {
-        APP_THROW_IF(!image.HasValue() || image.GetValue() >= images.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot {0} render graph image [{1}], as it does not exist", usage, image.GetValue())));
+        APP_THROW_IF(image.GetValue() >= images.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot {0} render graph image [{1}], as it does not exist", usage, image.GetValue())));
         return images[image.GetValue()].name;
     }
 

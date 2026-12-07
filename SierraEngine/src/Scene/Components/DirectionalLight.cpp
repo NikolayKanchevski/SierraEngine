@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void DirectionalLight::SetColor(const ColorRGB givenColor) noexcept
+    void DirectionalLight::SetColor(const ColorRGB<float32> givenColor) noexcept
     {
         color = givenColor;
     }

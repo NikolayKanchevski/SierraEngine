@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_WINDOWS
     #error "Including the Win32Window.h file is only allowed in Windows builds!"
 #endif

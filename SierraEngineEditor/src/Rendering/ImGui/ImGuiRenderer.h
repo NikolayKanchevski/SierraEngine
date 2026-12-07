@@ -7,6 +7,8 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <SierraEngine/src/Rendering/CommandFrame.h>
+
 #include "../../Core/ApplicationFrame.h"
 
 namespace SierraEngine
@@ -36,7 +38,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         void Update(const ApplicationFrame& applicationFrame, Vector2UInt framebufferSize, float32 scaling) const;
-        void Render(const DrawFrame& drawFrame, const Sierra::Framebuffer& framebuffer);
+        void Render(const CommandFrame& commandFrame, const Sierra::Framebuffer& framebuffer);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] ImFont* GetFont(const size index) const noexcept { return ImGui::GetIO().Fonts->Fonts[static_cast<int>(index)]; }
@@ -79,7 +81,7 @@ namespace SierraEngine
         std::unique_ptr<Sierra::Sampler> sampler = nullptr;
         std::vector<std::unique_ptr<Texture>> textures = { };
 
-        void UpdateTexture(const DrawFrame& drawFrame, ImTextureData& textureData);
+        void UpdateTexture(const CommandFrame& commandFrame, ImTextureData& textureData);
         void DestroyTexture(ImTextureData& textureData, Sierra::DestructionScheduler* destructionScheduler);
 
     };

@@ -4,6 +4,11 @@
 
 #include "YAMLSceneImporter.h"
 
+#include <SierraEngine/src/Scene/Components/Camera.h>
+#include <SierraEngine/src/Scene/Components/DirectionalLight.h>
+#include <SierraEngine/src/Scene/Components/MeshRenderer.h>
+#include <SierraEngine/src/Scene/Components/PointLight.h>
+
 #include "../../Formats/YAML.h"
 
 namespace SierraEngine
@@ -41,38 +46,25 @@ namespace SierraEngine
             camera.SetFieldOfView(YAML::ImportNumeric<float32>(node.find_child("fieldOfView")).value_or(camera.GetFieldOfView()));
         }
 
-        MeshView ImportMesh(const ryml::ConstNodeRef node)
-        {
-            if (node.invalid()) return { };
-
-            return
-            {
-                .vertexOffset = YAML::ImportNumeric<uint32>(node.find_child("vertexOffset")).value_or(0),
-                .vertexCount = YAML::ImportNumeric<uint32>(node.find_child("vertexCount")).value_or(0),
-                .indexOffset = YAML::ImportNumeric<uint32>(node.find_child("indexOffset")).value_or(0),
-                .indexCount = YAML::ImportNumeric<uint32>(node.find_child("indexCount")).value_or(0)
-            };
-        }
-
         void ImportMeshRenderer(const ryml::ConstNodeRef node, MeshRenderer& meshRenderer)
         {
             ImportEnabled(node, meshRenderer);
-            meshRenderer.SetAlbedoColor(YAML::ImportVector<ColorRGB>(node.find_child("albedoColor")).value_or(meshRenderer.GetAlbedoColor()));
-            meshRenderer.SetSpecularStrength(YAML::ImportNumeric<float32>(node.find_child("specularStrength")).value_or(meshRenderer.GetSpecularStrength()));
-            meshRenderer.SetShininess(YAML::ImportNumeric<float32>(node.find_child("shininess")).value_or(meshRenderer.GetShininess()));
+
+            const std::optional<AssetID> material = YAML::ImportNumeric<AssetID>(node.find_child("material"));
+            meshRenderer.SetMaterial(material.has_value() ? std::optional(MaterialID(*material)) : std::nullopt);
         }
 
         void ImportDirectionalLight(const ryml::ConstNodeRef node, DirectionalLight& directionalLight)
         {
             ImportEnabled(node, directionalLight);
-            directionalLight.SetColor(YAML::ImportVector<ColorRGB>(node.find_child("color")).value_or(directionalLight.GetColor()));
+            directionalLight.SetColor(YAML::ImportVector<ColorRGB<float32>>(node.find_child("color")).value_or(directionalLight.GetColor()));
             directionalLight.SetIntensity(YAML::ImportNumeric<float32>(node.find_child("intensity")).value_or(directionalLight.GetIntensity()));
         }
 
         void ImportPointLight(const ryml::ConstNodeRef node, PointLight& pointLight)
         {
             ImportEnabled(node, pointLight);
-            pointLight.SetColor(YAML::ImportVector<ColorRGB>(node.find_child("color")).value_or(pointLight.GetColor()));
+            pointLight.SetColor(YAML::ImportVector<ColorRGB<float32>>(node.find_child("color")).value_or(pointLight.GetColor()));
             pointLight.SetIntensity(YAML::ImportNumeric<float32>(node.find_child("intensity")).value_or(pointLight.GetIntensity()));
             pointLight.SetRadius(YAML::ImportNumeric<float32>(node.find_child("radius")).value_or(pointLight.GetRadius()));
         }
@@ -103,9 +95,15 @@ namespace SierraEngine
                     scene.SetEntityParent(entityID, EntityID(*parentID));
                 }
 
-                if (const ryml::ConstNodeRef node = entityNode.find_child("transform"); !node.invalid()) ImportTransform(node, *scene.GetEntityComponent<Transform>(entityID));
+                if (const ryml::ConstNodeRef node = entityNode.find_child("transform"); !node.invalid()) ImportTransform(node, *scene.GetComponent<Transform>(entityID));
                 if (const ryml::ConstNodeRef node = entityNode.find_child("camera"); !node.invalid()) ImportCamera(node, scene.AddEntityComponent<Camera>(entityID));
-                if (const ryml::ConstNodeRef node = entityNode.find_child("meshRenderer"); !node.invalid()) ImportMeshRenderer(node, scene.AddEntityComponent<MeshRenderer>(entityID, ImportMesh(node.find_child("mesh"))));
+                if (const ryml::ConstNodeRef node = entityNode.find_child("meshRenderer"); !node.invalid())
+                {
+                    // Mesh renderers without a mesh have nothing to draw, so they are left out
+                    const std::optional<AssetID> mesh = YAML::ImportNumeric<AssetID>(node.find_child("mesh"));
+                    if (mesh.has_value()) ImportMeshRenderer(node, scene.AddEntityComponent<MeshRenderer>(entityID, MeshID(*mesh)));
+                    else APP_WARNING("Skipped mesh renderer of entity [{0}] while importing scene [{1}], as it has no valid mesh", entityID.GetValue(), scene.GetName());
+                }
                 if (const ryml::ConstNodeRef node = entityNode.find_child("directionalLight"); !node.invalid()) ImportDirectionalLight(node, scene.AddEntityComponent<DirectionalLight>(entityID));
                 if (const ryml::ConstNodeRef node = entityNode.find_child("pointLight"); !node.invalid()) ImportPointLight(node, scene.AddEntityComponent<PointLight>(entityID));
             }
@@ -114,17 +112,41 @@ namespace SierraEngine
         }
     }
 
+    /* --- CONSTRUCTORS --- */
+
+    YAMLSceneImporter::YAMLSceneImporter(const SerializedAssetData& data) noexcept
+        : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
+    {
+
+    }
+
     /* --- POLLING METHODS --- */
 
-    std::optional<ImportedScene> YAMLSceneImporter::Import(const SceneImportInfo& importInfo) const
+    std::optional<SceneID> YAMLSceneImporter::ImportID() const
     {
-        Sierra::ReadStream blob(importInfo.serializedScene.blob);
+        const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
+        if (!ID.has_value()) return std::nullopt;
 
+        return *ID;
+    }
+
+    std::optional<AssetMetadata> YAMLSceneImporter::ImportMetadata() const
+    {
+        return YAMLImporter::ImportMetadata(rootNode);
+    }
+
+    std::optional<ImportedScene> YAMLSceneImporter::Import(Sierra::Stream& blob) const
+    {
         AssetHeader header = { };
-        blob.ReadAs<AssetHeader>(header);
+        if (blob.ReadAs<AssetHeader>(header) != Sierra::StreamResult::Success)
+        {
+            APP_WARNING("Cannot YAML import scene, as its header could not be read");
+            return std::nullopt;
+        }
 
         if (header.signature.type != TYPE_SIGNATURE)
         {
+            APP_WARNING("Cannot YAML import scene, as it is in fact not a texture");
             return std::nullopt;
         }
 
@@ -140,17 +162,14 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(importInfo.serializedScene.data.data()), importInfo.serializedScene.data.size())));
-        const ryml::ConstNodeRef rootNode = tree.rootref();
-
-        const std::optional<AssetID> ID = ImportID(rootNode);
+        const std::optional<SceneID> ID = ImportID();
         if (!ID.has_value())
         {
             APP_WARNING("Cannot YAML import scene, as its ID is corrupted");
             return std::nullopt;
         }
 
-        std::optional<AssetMetadata> metadata = ImportMetadata(rootNode);
+        std::optional<AssetMetadata> metadata = ImportMetadata();
         if (!metadata.has_value())
         {
             APP_WARNING("Cannot YAML import scene, as its metadata is corrupted");

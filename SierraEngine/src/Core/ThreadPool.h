@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <Sierra/src/Core/Base.h>
+
+#include "API.h"
+
 namespace SierraEngine
 {
 

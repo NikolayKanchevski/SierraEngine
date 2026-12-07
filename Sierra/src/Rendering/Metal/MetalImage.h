@@ -51,8 +51,8 @@ namespace Sierra
         [[nodiscard]] uint32 GetLayerCount() const noexcept override;
         [[nodiscard]] ImageSampling GetSampling() const noexcept override;
 
-        [[nodiscard]] SampledImageID GetSampledID() const noexcept override { return sampledImageID; }
-        [[nodiscard]] StorageImageID GetStorageID() const noexcept override { return storageImageID; }
+        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledImageID; }
+        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const noexcept override { return storageImageID; }
 
         [[nodiscard]] id<MTLTexture> GetMetalTexture() const noexcept { return texture; }
 
@@ -74,8 +74,8 @@ namespace Sierra
         id<MTLTexture> texture = nil;
         ImageFormat format = ImageFormat::Undefined;
 
-        SampledImageID sampledImageID = { };
-        StorageImageID storageImageID = { };
+        std::optional<SampledImageID> sampledImageID = std::nullopt;
+        std::optional<StorageImageID> storageImageID = std::nullopt;
 
     };
 

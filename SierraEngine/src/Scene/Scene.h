@@ -6,6 +6,7 @@
 
 #include "EntityID.h"
 #include "Component.h"
+#include "../Assets/AssetManager.h"
 
 namespace SierraEngine
 {
@@ -34,7 +35,9 @@ namespace SierraEngine
 
         [[nodiscard]] EntityID CreateEntity(std::string_view tag = "Entity");
         [[nodiscard]] bool CreateEntity(EntityID ID, std::string_view tag = "Entity");
-        bool DestroyEntity(EntityID entityID);
+        bool DestroyEntity(EntityID entity);
+
+        [[nodiscard]] std::optional<EntityID> SpawnModel(AssetManager& assetManager, ModelID modelID);
 
         template<ComponentType Component, typename... Args>
         Component& AddEntityComponent(const EntityID entityID, Args&&... args)
@@ -49,21 +52,9 @@ namespace SierraEngine
         }
 
         template<ComponentType... Components>
-        void ForEachComponent(const ComponentCallback<Components...>& Callback)
-        {
-            ForEachComponentInView(registry.view<Components...>(), Callback);
-        }
-
-        template<ComponentType... Components>
         void ForEachComponent(const ComponentCallback<const Components...>& Callback) const
         {
             ForEachComponentInView(registry.view<const Components...>(), Callback);
-        }
-
-        template<ComponentType... Components>
-        void ForEachEntityComponent(const EntityComponentCallback<Components...>& Callback)
-        {
-            ForEachEntityComponentInView(registry.view<const Components...>(), Callback);
         }
 
         template<ComponentType... Components>
@@ -92,20 +83,16 @@ namespace SierraEngine
         }
 
         template<ComponentType Component>
-        [[nodiscard]] Component* GetEntityComponent(const EntityID entityID) noexcept
+        [[nodiscard]] Component* GetComponent(const EntityID entityID) noexcept
         {
             return registry.try_get<Component>(static_cast<entt::entity>(entityID.GetValue()));
         }
 
         template<ComponentType Component>
-        [[nodiscard]] const Component* GetEntityComponent(const EntityID entityID) const noexcept
+        [[nodiscard]] const Component* GetComponent(const EntityID entityID) const noexcept
         {
             return registry.try_get<const Component>(static_cast<entt::entity>(entityID.GetValue()));
         }
-
-        [[nodiscard]] bool EntityHasParent(EntityID entityID) const noexcept;
-        [[nodiscard]] EntityID GetEntityParent(EntityID entityID) const noexcept;
-        [[nodiscard]] std::span<const EntityID> GetEntityChildren(EntityID entityID) const noexcept;
 
         [[nodiscard]] std::span<const EntityID> GetRootEntities() const noexcept { return rootEntities; }
 

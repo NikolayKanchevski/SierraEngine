@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "../../Core/Base.h"
+
 #if !SR_PLATFORM_LINUX
     #error "Including the LinuxContext.h file is only allowed in Linux builds!"
 #endif
@@ -36,6 +38,7 @@ namespace Sierra
         [[nodiscard]] const WindowManager& GetWindowManager() const noexcept override { return *windowManager; }
         [[nodiscard]] const FileManager& GetFileManager() const noexcept override { return fileManager; }
         [[nodiscard]] PlatformType GetType() const noexcept override { return PlatformType::Linux; }
+        [[nodiscard]] HostMemoryUsage GetMemoryUsage() const noexcept override;
 
         /* --- COPY SEMANTICS --- */
         LinuxContext(const LinuxContext&) = delete;

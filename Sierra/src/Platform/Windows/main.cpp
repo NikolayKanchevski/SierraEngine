@@ -8,6 +8,8 @@
 #include <Windows.h>
 #include <cstdio>
 
+#include "../EntryPoint.h"
+
 namespace
 {
     [[nodiscard]] bool IsStandardHandleValid(const DWORD standardHandle) noexcept

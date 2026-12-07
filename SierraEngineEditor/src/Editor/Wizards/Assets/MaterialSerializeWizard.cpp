@@ -24,7 +24,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool MaterialSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame)
+    bool MaterialSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         bool open = BeginWizard("Material Serialize Wizard");
         if (open)
@@ -56,20 +56,20 @@ namespace SierraEngine
     {
         if (ImGui::TreeNodeEx("Settings", MENU_TREE_FLAGS))
         {
-            if (ImGui::TreeNodeEx("Diffuse", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding ))
+            if (ImGui::TreeNodeEx("Albedo", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding ))
             {
                 if (ImGuiWidgets::BeginPropertyTable())
                 {
                     ImGuiWidgets::BeginProperty("Tint");
                     {
-                        ImGuiWidgets::ColorInput("##DiffuseColorInput", serializeInfo.settings.diffuse.tint);
+                        ImGuiWidgets::ColorInput("##AlbedoColorInput", serializeInfo.settings.albedo.tint);
                     }
                     ImGuiWidgets::EndProperty();
 
                     ImGuiWidgets::BeginProperty("Texture");
                     {
                         static uint64 ID;
-                        ImGuiWidgets::NumericInput("##DiffuseTextureInput", ID);
+                        ImGuiWidgets::NumericInput("##AlbedoTextureInput", ID);
                     }
                     ImGuiWidgets::EndProperty();
 

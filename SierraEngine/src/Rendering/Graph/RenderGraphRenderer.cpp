@@ -22,7 +22,7 @@ namespace SierraEngine
         // Output whichever display color the last task to produce one left
         const RenderGraphDisplayColor* displayColor = blackboard.Find<RenderGraphDisplayColor>();
         APP_THROW_IF(displayColor == nullptr, Sierra::InvalidValueError(SR_FORMAT("Cannot create graph renderer [{0}], as none of its tasks produce a display color", name)));
-        layout.SetOutput(displayColor->color);
+        layout.SetOutput(displayColor->image);
 
         graph.emplace(RenderGraphCreateInfo { .name = name, .device = createInfo.device, .layout = layout });
         for (const std::shared_ptr<GraphicsTask>& task : tasks) task->Build(createInfo.device, *graph);
@@ -30,7 +30,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool RenderGraphRenderer::CreateRenderTarget(const DrawFrame& drawFrame, const Sierra::Dimensions2D dimensions, RenderTargetID& outID)
+    bool RenderGraphRenderer::CreateRenderTarget(const CommandFrame& commandFrame, const Sierra::Dimensions2D dimensions, RenderTargetID& outID)
     {
         if (dimensions.width == 0 || dimensions.height == 0)
         {
@@ -38,20 +38,20 @@ namespace SierraEngine
             return false;
         }
 
-        static_cast<void>(renderTargets.AddItem(outID, graph->CreateTarget(drawFrame.device, dimensions)));
+        static_cast<void>(renderTargets.AddItem(outID, graph->CreateTarget(commandFrame.device, dimensions)));
         return true;
     }
 
-    bool RenderGraphRenderer::DestroyRenderTarget(const DrawFrame& drawFrame, const RenderTargetID ID)
+    bool RenderGraphRenderer::DestroyRenderTarget(const CommandFrame& commandFrame, const RenderTargetID ID)
     {
         RenderGraphTarget* renderTarget = renderTargets.GetItem(ID);
         if (renderTarget == nullptr) return false;
 
-        renderTarget->Destroy(drawFrame.destructionScheduler);
+        renderTarget->Destroy(commandFrame.destructionScheduler);
         return renderTargets.RemoveItem(ID);
     }
 
-    void RenderGraphRenderer::Render(const DrawFrame& drawFrame, const RenderTargetID ID)
+    void RenderGraphRenderer::Render(const CommandFrame& commandFrame, const RenderTargetID ID)
     {
         RenderGraphTarget* renderTarget = renderTargets.GetItem(ID);
         if (renderTarget == nullptr)
@@ -61,7 +61,7 @@ namespace SierraEngine
         }
 
         // Renderers, which do not override this, have nothing to hand their tasks
-        graph->Execute(drawFrame.commandBuffer, *renderTarget, RenderGraphExecutionBlackboard());
+        graph->Execute(commandFrame.commandBuffer, *renderTarget, RenderGraphExecutionBlackboard());
     }
 
     /* --- GETTER METHODS --- */

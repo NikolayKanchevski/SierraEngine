@@ -6,7 +6,7 @@
 
 #include "../Component.h"
 
-#include "../../Rendering/Primitives/MeshView.h"
+#include "../../Assets/AssetID.h"
 
 namespace SierraEngine
 {
@@ -15,19 +15,15 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MeshRenderer(const MeshView& mesh) noexcept;
+        explicit MeshRenderer(MeshID mesh) noexcept;
 
         /* --- SETTER METHODS --- */
-        void SetAlbedoColor(ColorRGB albedoColor) noexcept;
-        void SetSpecularStrength(float32 specularStrength) noexcept;
-        void SetShininess(float32 shininess) noexcept;
+        void SetMesh(MeshID mesh) noexcept;
+        void SetMaterial(std::optional<MaterialID> material) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const MeshView& GetMesh() const noexcept { return mesh; }
-
-        [[nodiscard]] ColorRGB GetAlbedoColor() const noexcept { return albedoColor; }
-        [[nodiscard]] float32 GetSpecularStrength() const noexcept { return specularStrength; }
-        [[nodiscard]] float32 GetShininess() const noexcept { return shininess; }
+        [[nodiscard]] MeshID GetMesh() const noexcept { return mesh; }
+        [[nodiscard]] std::optional<MaterialID> GetMaterial() const noexcept { return material; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Mesh Renderer"; }
@@ -44,11 +40,8 @@ namespace SierraEngine
         ~MeshRenderer() noexcept = default;
 
     private:
-        MeshView mesh = { };
-
-        ColorRGB albedoColor = { 1.0f, 1.0f, 1.0f };
-        float32 specularStrength = 0.5f;
-        float32 shininess = 32.0f;
+        MeshID mesh = { };
+        std::optional<MaterialID> material = std::nullopt;
 
     };
 

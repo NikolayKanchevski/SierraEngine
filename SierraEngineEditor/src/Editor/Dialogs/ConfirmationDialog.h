@@ -29,7 +29,7 @@ namespace SierraEngine
         explicit ConfirmationDialog(const ConfirmationDialogCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame) override;
+        [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- COPY SEMANTICS --- */
         ConfirmationDialog(const ConfirmationDialog&) = delete;

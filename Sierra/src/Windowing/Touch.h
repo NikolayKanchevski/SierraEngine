@@ -10,7 +10,7 @@
 namespace Sierra
 {
 
-    using TouchID = Handle<size>;
+    using TouchID = Handle<size, struct TouchIDTag>;
 
     enum class TouchType : bool
     {
@@ -20,7 +20,7 @@ namespace Sierra
 
     struct TouchCreateInfo
     {
-        TouchID ID = 0;
+        TouchID ID = TouchID(0);
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();
@@ -64,7 +64,7 @@ namespace Sierra
         ~Touch() noexcept = default;
 
     private:
-        TouchID ID = 0;
+        TouchID ID = TouchID(0);
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();

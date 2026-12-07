@@ -70,9 +70,30 @@ namespace SierraEngine
         }
     }
 
+    /* --- CONSTRUCTORS --- */
+
+    YAMLShaderImporter::YAMLShaderImporter(const SerializedAssetData& data) noexcept
+        : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
+    {
+
+    }
+
     /* --- POLLING METHODS --- */
 
-    std::optional<ImportedShader> YAMLShaderImporter::Import(const ShaderImportInfo& importInfo) const
+    std::optional<ShaderID> YAMLShaderImporter::ImportID() const
+    {
+        const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
+        if (!ID.has_value()) return std::nullopt;
+
+        return *ID;
+    }
+
+    std::optional<AssetMetadata> YAMLShaderImporter::ImportMetadata() const
+    {
+        return YAMLImporter::ImportMetadata(rootNode);
+    }
+
+    std::optional<ImportedShader> YAMLShaderImporter::Import(Sierra::Stream& blob, const ShaderImportInfo& importInfo) const
     {
         if (importInfo.backendType == Sierra::RenderingBackendType::Undefined)
         {
@@ -80,17 +101,16 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        Sierra::ReadStream blob(importInfo.serializedShader.blob);
-
         AssetHeader header = { };
         if (blob.ReadAs<AssetHeader>(header) != Sierra::StreamResult::Success)
         {
-            APP_WARNING("Cannot YAML import shader, as its blob is too small to contain an asset header");
+            APP_WARNING("Cannot YAML import shader, as its header could not be read");
             return std::nullopt;
         }
 
         if (header.signature.type != TYPE_SIGNATURE)
         {
+            APP_WARNING("Cannot YAML import shader, as it is in fact not a texture");
             return std::nullopt;
         }
 
@@ -106,17 +126,14 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const ryml::Tree tree = ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(importInfo.serializedShader.data.data()), importInfo.serializedShader.data.size())));
-        const ryml::ConstNodeRef rootNode = tree.rootref();
-
-        const std::optional<AssetID> ID = ImportID(rootNode);
+        const std::optional<ShaderID> ID = ImportID();
         if (!ID.has_value())
         {
             APP_WARNING("Cannot YAML import shader, as its ID is corrupted");
             return std::nullopt;
         }
 
-        std::optional<AssetMetadata> metadata = ImportMetadata(rootNode);
+        std::optional<AssetMetadata> metadata = ImportMetadata();
         if (!metadata.has_value())
         {
             APP_WARNING("Cannot YAML import shader, as its metadata is corrupted");
@@ -144,6 +161,7 @@ namespace SierraEngine
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .properties = std::move(properties),
+            .backendType = importInfo.backendType,
             .buffer = std::move(buffer.Release())
         };
 

@@ -22,6 +22,18 @@ namespace SierraEngine
                 .height = std::max(static_cast<uint32>(static_cast<float32>(dimensions.height) * scale), 1U)
             };
         }
+
+        [[nodiscard]] Sierra::ImageUsage GetExportImageUsage(const Sierra::ImageCommandUsage usage) noexcept
+        {
+            switch (usage)
+            {
+                case Sierra::ImageCommandUsage::MemoryRead:       return Sierra::ImageUsage::SourceMemory;
+                case Sierra::ImageCommandUsage::GraphicsRead:     return Sierra::ImageUsage::Sample;
+                default:                                          break;
+            }
+
+            return Sierra::ImageUsage::Undefined;
+        }
     }
 
     /* --- CONSTRUCTORS --- */
@@ -33,7 +45,7 @@ namespace SierraEngine
 
         APP_THROW_IF(name.empty(), Sierra::InvalidValueError("Cannot create render graph, as specified name must not be empty"));
         APP_THROW_IF(layout.passes.empty(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as it has no passes", name)));
-        APP_THROW_IF(!output.HasValue(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image has not been set", name)));
+        APP_THROW_IF(!output.has_value(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image has not been set", name)));
 
         // Merge consecutive passes, which then become subpasses of a shared render pass
         const std::vector<std::vector<uint32>> passGroups = GroupPasses(layout);
@@ -68,7 +80,9 @@ namespace SierraEngine
                     imageUsages[target] |= Sierra::ImageUsage::ColorAttachment;
             }
         }
-        imageUsages[output.GetValue()] |= Sierra::ImageUsage::Sample;
+        // Output is exported to whoever samples it once the graph executes
+        const RenderGraphLayout::ImageDeclaration& outputDeclaration = layout.images[output->GetValue()];
+        APP_THROW_IF(outputDeclaration.exportUsage != Sierra::ImageCommandUsage::None && outputDeclaration.exportUsage != Sierra::ImageCommandUsage::GraphicsRead, Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image [{1}] is exported with a usage other than [ImageCommandUsage::GraphicsRead], which outputs are sampled with", name, outputDeclaration.name)));
 
         // Metal encodes every subpass on its own, so its memoryless images cannot outlive a single pass
         const bool transientImagesSpanSubpasses = createInfo.device.GetBackendType() != Sierra::RenderingBackendType::Metal; // TODO: Change once Metal transient attachments are figured out, so it is platform-independent
@@ -79,8 +93,12 @@ namespace SierraEngine
             const RenderGraphLayout::ImageDeclaration& image = layout.images[i];
             APP_THROW_IF(imageUsages[i] == Sierra::ImageUsage::Undefined, Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as none of its passes use image [{1}]", name, image.name)));
 
-            // Images, which are never sampled and never leave a single render pass, need no memory outside of it
-            const bool transient = !(imageUsages[i] & Sierra::ImageUsage::Sample) && firstRenderPasses[i] == lastRenderPasses[i] && (transientImagesSpanSubpasses || passCounts[i] == 1);
+            // Exported images must allow whoever reads them to do so
+            const Sierra::ImageCommandUsage exportUsage = i == output->GetValue() ? Sierra::ImageCommandUsage::GraphicsRead : image.exportUsage;
+            if (exportUsage != Sierra::ImageCommandUsage::None) imageUsages[i] |= GetExportImageUsage(exportUsage);
+
+            // Images, which are never sampled, exported, nor leave a single render pass, need no memory outside of it
+            const bool transient = exportUsage == Sierra::ImageCommandUsage::None && !(imageUsages[i] & Sierra::ImageUsage::Sample) && firstRenderPasses[i] == lastRenderPasses[i] && (transientImagesSpanSubpasses || passCounts[i] == 1);
             if (transient)
             {
                 imageUsages[i] |= Sierra::ImageUsage::TransientAttachment;
@@ -95,7 +113,8 @@ namespace SierraEngine
                 .format = *format,
                 .usage = imageUsages[i],
                 .scale = image.scale,
-                .clearColor = image.clearColor
+                .clearValue = image.clearValue,
+                .exportUsage = exportUsage
             };
         }
 
@@ -107,7 +126,11 @@ namespace SierraEngine
             CompileRenderPass(createInfo.device, layout, passGroup, lastRenderPasses, writtenImages);
         }
 
-        APP_THROW_IF(!writtenImages[output.GetValue()], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as none of its passes write its output image [{1}]", name, images[output.GetValue()].name)));
+        // Exported images, output included, must be written for whoever reads them
+        for (size i = 0; i < images.size(); i++)
+        {
+            APP_THROW_IF(images[i].exportUsage != Sierra::ImageCommandUsage::None && !writtenImages[i], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as none of its passes write image [{1}], which it exports", name, images[i].name)));
+        }
     }
 
     /* --- POLLING METHODS --- */
@@ -127,7 +150,7 @@ namespace SierraEngine
                 .dimensions = { imageDimensions.width, imageDimensions.height },
                 .format = image.format,
                 .usage = image.usage,
-                .memoryLocation = Sierra::ImageMemoryLocation::VRAM
+                .memoryLocation = Sierra::ImageMemoryLocation::Device
             }));
         }
 
@@ -135,11 +158,12 @@ namespace SierraEngine
         target.framebuffers.reserve(renderPasses.size());
         for (const RenderPass& renderPass : renderPasses)
         {
-            std::vector<Sierra::FramebufferAttachment> attachments;
+            std::vector<Sierra::FramebufferAttachment> attachments = { };
             attachments.reserve(renderPass.attachments.size());
+
             for (const uint32 attachment : renderPass.attachments)
             {
-                attachments.push_back({ .image = *target.images[attachment], .clearColor = images[attachment].clearColor });
+                attachments.push_back({ .image = *target.images[attachment], .clearValue = images[attachment].clearValue });
             }
 
             target.framebuffers.push_back(device.CreateFramebuffer({
@@ -162,7 +186,10 @@ namespace SierraEngine
             const RenderPass& renderPass = renderPasses[i];
 
             // Move images to the usage the render pass expects them in
-            for (const ImageUse& imageUse : renderPass.imageUses) SynchronizeImage(commandBuffer, target, imageUse.image, imageUse.usage);
+            for (const ImageUse& imageUse : renderPass.imageUses)
+            {
+                SynchronizeImage(commandBuffer, target, imageUse.image, imageUse.usage);
+            }
 
             // Record passes, each within its subpass
             const Sierra::Framebuffer& framebuffer = *target.framebuffers[i];
@@ -179,21 +206,24 @@ namespace SierraEngine
             commandBuffer.EndRenderPass();
         }
 
-        // Leave output ready to be sampled
-        SynchronizeImage(commandBuffer, target, output.GetValue(), Sierra::ImageCommandUsage::GraphicsRead);
+        // Leave exported images, output included, in the usage they are read with
+        for (uint32 i = 0; i < images.size(); i++)
+        {
+            if (images[i].exportUsage != Sierra::ImageCommandUsage::None) SynchronizeImage(commandBuffer, target, i, images[i].exportUsage);
+        }
     }
 
     /* --- GETTER METHODS --- */
 
     uint32 RenderGraph::GetSubpass(const RenderGraphPass pass) const
     {
-        APP_THROW_IF(!pass.HasValue() || pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get subpass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
+        APP_THROW_IF(pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get subpass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
         return passes[pass.GetValue()].subpassIndex;
     }
 
     const Sierra::RenderPass& RenderGraph::GetRenderPass(const RenderGraphPass pass) const
     {
-        APP_THROW_IF(!pass.HasValue() || pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get render pass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
+        APP_THROW_IF(pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get render pass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
         return *renderPasses[passes[pass.GetValue()].renderPassIndex].renderPass;
     }
 
@@ -279,9 +309,9 @@ namespace SierraEngine
             const Image& graphImage = images[image];
             APP_THROW_IF(!written && !writtenImages[image], Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as pass [{1}] reads image [{2}] before any pass writes it", name, passName, graphImage.name)));
 
-            // Load contents only if an earlier render pass wrote them, and store them only if a later one (or whoever samples the output) reads them
+            // Load contents only if an earlier render pass wrote them, and store them only if a later one (or whoever the image is exported to) reads them
             const bool loaded = writtenImages[image];
-            const bool stored = image == output.GetValue() || lastRenderPasses[image] > renderPassIndex;
+            const bool stored = graphImage.exportUsage != Sierra::ImageCommandUsage::None || lastRenderPasses[image] > renderPassIndex;
 
             renderPass.attachments.push_back(image);
             attachmentsWritten.push_back(written);

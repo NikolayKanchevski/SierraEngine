@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Meshes/MeshOptimizer.h>
+
 namespace SierraEngine
 {
 

@@ -13,19 +13,18 @@ namespace SierraEngine
 
     struct TextureImportInfo
     {
-        const SerializedTexture& serializedTexture;
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
     };
 
-    using TextureFormat = Sierra::ImageFormat;
     struct TextureProperties
     {
+        TextureType type = TextureType::Unknown;
         Sierra::Dimensions2D dimensions = { };
 
         uint32 levelCount = 0;
         uint32 layerCount = 0;
 
-        TextureFormat format = TextureFormat::Undefined;
+        Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
         TextureCompression compression = TextureCompression::None;
     };
 
@@ -47,7 +46,10 @@ namespace SierraEngine
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'T', 'X' };
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<ImportedTexture> Import(const TextureImportInfo& importInfo) const = 0;
+        [[nodiscard]] virtual std::optional<TextureID> ImportID() const = 0;
+        [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
+        [[nodiscard]] virtual std::optional<TextureProperties> ImportProperties() const = 0;
+        [[nodiscard]] virtual std::optional<ImportedTexture> Import(Sierra::Stream& blob, const TextureImportInfo& importInfo) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }

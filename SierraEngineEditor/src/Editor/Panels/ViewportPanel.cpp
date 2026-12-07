@@ -18,12 +18,17 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool ViewportPanel::Draw(const ApplicationFrame& applicationFrame, const DrawFrame& drawFrame, const ViewportPanelDrawInfo& drawInfo)
+    bool ViewportPanel::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const ViewportPanelDrawInfo& drawInfo)
     {
         bool fullscreen = drawInfo.fullscreen;
+        clickPosition = std::nullopt;
 
         // A fullscreen viewport is drawn by a window of its own, covering the whole application window, so that the docked one keeps its place for when it is left
         ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_MenuBar;
+
+        // Keep window in place while gizmo is dragged, as clicking its handles would otherwise also move window
+        if (gizmo.IsHovered()) windowFlags |= ImGuiWindowFlags_NoMove;
+
         const std::string fullscreenTitle = SR_FORMAT("{0}##Fullscreen", drawInfo.title);
         if (fullscreen)
         {
@@ -71,9 +76,24 @@ namespace SierraEngine
                 viewport.Hide();
                 ReleaseCursor(applicationFrame);
             }
-            else if (viewport.Resize(drawFrame, { width, height }))
+            else if (viewport.Resize(commandFrame, { width, height }))
             {
-                ImGui::Image(ImTextureRef(viewport.GetImageID().GetValue()), { static_cast<float32>(width), static_cast<float32>(height) });
+                ImGui::Image(ImTextureRef(viewport.GetImageID()->GetValue()), { static_cast<float32>(width), static_cast<float32>(height) });
+                const ImVec2 imageMin = ImGui::GetItemRectMin();
+                const ImVec2 imageMax = ImGui::GetItemRectMax();
+
+                // Image is only clicked by a left click, which is not dragged, nor begun over gizmo or an item drawn over image (such as view cube)
+                const bool imageHovered = ImGui::IsItemHovered() && !ImGui::IsAnyItemHovered();
+                if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) clickBegun = imageHovered && !cursorCaptured && !gizmo.IsHovered();
+                if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+                {
+                    if (clickBegun && imageHovered && !ImGui::IsMouseDragPastThreshold(ImGuiMouseButton_Left))
+                    {
+                        const ImVec2 mousePosition = ImGui::GetMousePos();
+                        clickPosition = Vector2((mousePosition.x - imageMin.x) / (imageMax.x - imageMin.x), (mousePosition.y - imageMin.y) / (imageMax.y - imageMin.y));
+                    }
+                    clickBegun = false;
+                }
 
                 Sierra::CursorManager* cursorManager = applicationFrame.cursorManager;
                 const Sierra::InputManager* inputManager = applicationFrame.inputManager;
@@ -84,8 +104,6 @@ namespace SierraEngine
                     const Vector2Int cursorPosition = cursorManager->GetCursorPosition();
                     const ImVec2 cursor = { static_cast<float32>(cursorPosition.x) / io.DisplayFramebufferScale.x, io.DisplaySize.y - static_cast<float32>(cursorPosition.y) / io.DisplayFramebufferScale.y };
 
-                    const ImVec2 imageMin = ImGui::GetItemRectMin();
-                    const ImVec2 imageMax = ImGui::GetItemRectMax();
                     const bool hovered = cursor.x >= imageMin.x && cursor.x < imageMax.x && cursor.y >= imageMin.y && cursor.y < imageMax.y;
 
                     // A right drag begun over the viewport hides the cursor at its center, where it stays until released, however far the mouse is moved
@@ -108,6 +126,10 @@ namespace SierraEngine
                         else flyCameraController.Control(applicationFrame, viewport.GetEditorCamera());
                     }
                 }
+
+                imageWindow = ImGui::GetCurrentWindow();
+                imagePosition = imageMin;
+                imageDimensions = { width, height };
             }
         }
         else
@@ -121,6 +143,29 @@ namespace SierraEngine
         return fullscreen;
     }
 
+
+    void ViewportPanel::DrawGizmoOverlay(const ViewportPanelGizmoDrawInfo& drawInfo)
+    {
+        // Only overlay viewports whose image was drawn this frame
+        if (imageWindow == nullptr) return;
+
+        // Append to window image was drawn in, so gizmos are drawn over it and hovered along with it
+        ImGui::Begin(imageWindow->Name);
+        EditorCamera& editorCamera = viewport.GetEditorCamera();
+        gizmo.Draw({
+            .position = imagePosition,
+            .dimensions = imageDimensions,
+            .operation = drawInfo.operation,
+            .eye = editorCamera.eye,
+            .camera = editorCamera.camera,
+            .viewDistance = orbitCameraController.GetDistance(),
+            .transform = drawInfo.transform,
+            .worldTransform = drawInfo.worldTransform
+        });
+        ImGui::End();
+
+        imageWindow = nullptr;
+    }
 
     /* --- PRIVATE METHODS --- */
 

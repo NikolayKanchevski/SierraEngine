@@ -5,6 +5,8 @@
 #include <Cocoa/Cocoa.h>
 #include <QuartzCore/QuartzCore.h>
 
+#include "../EntryPoint.h"
+
 namespace
 {
     int _argc;

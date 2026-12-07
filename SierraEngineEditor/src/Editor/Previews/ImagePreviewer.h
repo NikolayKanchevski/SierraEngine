@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include <SierraEngine/src/Assets/Textures/ImageLoader.h>
+#include <SierraEngine/src/Rendering/CommandFrame.h>
+
 namespace SierraEngine
 {
 
@@ -19,7 +22,7 @@ namespace SierraEngine
 
     namespace ImagePreviewer
     {
-        [[nodiscard]] std::optional<ImagePreview> Preview(const DrawFrame& drawFrame, const ImagePreviewInfo& previewInfo);
+        [[nodiscard]] std::optional<ImagePreview> Preview(const CommandFrame& commandFrame, const ImagePreviewInfo& previewInfo);
     }
 
 }

@@ -9,51 +9,127 @@ namespace SierraEngine
 
     namespace
     {
-        constexpr float32 DRAG_MOUSE_THRESHOLD_FACTOR = 0.50f;
+        struct FrameInfo
+        {
+            ImGuiCol color = ImGuiCol_FrameBg;
+            ImGuiCol hoveredColor = ImGuiCol_FrameBgHovered;
+            ImGuiCol activeColor = ImGuiCol_FrameBgActive;
 
+            float32 width = 0.0f;
+            ImDrawFlags drawFlags = ImDrawFlags_RoundCornersAll;
+            float32 rounding = 0.0f;
+        };
+
+        // Draw item over a frame of its own, as frames ImGui draws can only have all of their corners rounded
+        bool FramedItem(const FrameInfo& frameInfo, const std::function<bool()>& Item)
+        {
+            const ImU32 color = ImGui::GetColorU32(frameInfo.color);
+            const ImU32 hoveredColor = ImGui::GetColorU32(frameInfo.hoveredColor);
+            const ImU32 activeColor = ImGui::GetColorU32(frameInfo.activeColor);
+            const ImU32 borderColor = ImGui::GetColorU32(ImGuiCol_Border);
+            const float32 borderSize = ImGui::GetStyle().FrameBorderSize;
+
+            // Frame depends on whether item is hovered or active, so it is drawn after item, into a channel beneath it
+            ImDrawList* drawList = ImGui::GetWindowDrawList();
+            drawList->ChannelsSplit(2);
+            drawList->ChannelsSetCurrent(1);
+
+            ImGui::PushStyleColor(frameInfo.color, IM_COL32_BLACK_TRANS);
+            ImGui::PushStyleColor(frameInfo.hoveredColor, IM_COL32_BLACK_TRANS);
+            ImGui::PushStyleColor(frameInfo.activeColor, IM_COL32_BLACK_TRANS);
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+            const bool result = Item();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor(3);
+
+            // Leave out label, drawn to the right of frame
+            const ImVec2 min = ImGui::GetItemRectMin();
+            const ImVec2 max = { ImMin(ImGui::GetItemRectMax().x, min.x + frameInfo.width), ImGui::GetItemRectMax().y };
+
+            drawList->ChannelsSetCurrent(0);
+            drawList->AddRectFilled(min, max, ImGui::IsItemActive() ? activeColor : ImGui::IsItemHovered() ? hoveredColor : color, frameInfo.rounding, frameInfo.drawFlags);
+            if (borderSize > 0.0f) drawList->AddRect(min, max, borderColor, frameInfo.rounding, frameInfo.drawFlags, borderSize);
+            drawList->ChannelsMerge();
+
+            return result;
+        }
+
+        [[nodiscard]] float32 DataTypeToFloat(const ImGuiDataType dataType, const void* value)
+        {
+            switch (dataType)
+            {
+                case ImGuiDataType_S8:      return static_cast<float32>(*static_cast<const int8*>(value));
+                case ImGuiDataType_U8:      return static_cast<float32>(*static_cast<const uint8*>(value));
+                case ImGuiDataType_S16:     return static_cast<float32>(*static_cast<const int16*>(value));
+                case ImGuiDataType_U16:     return static_cast<float32>(*static_cast<const uint16*>(value));
+                case ImGuiDataType_S32:     return static_cast<float32>(*static_cast<const int32*>(value));
+                case ImGuiDataType_U32:     return static_cast<float32>(*static_cast<const uint32*>(value));
+                case ImGuiDataType_S64:     return static_cast<float32>(*static_cast<const int64*>(value));
+                case ImGuiDataType_U64:     return static_cast<float32>(*static_cast<const uint64*>(value));
+                case ImGuiDataType_Float:   return *static_cast<const float32*>(value);
+                case ImGuiDataType_Double:  return static_cast<float32>(*static_cast<const float64*>(value));
+                default:                    break;
+            }
+
+            return 1.0f;
+        }
+
+        // Cut off start of text, rather than its end, so it keeps its ending (such as the name of a file at the end of a path)
+        [[nodiscard]] std::string TruncateTextStart(const std::string_view text, const float32 maxWidth)
+        {
+            if (ImGui::CalcTextSize(text.data(), text.data() + text.size()).x <= maxWidth)
+                return std::string(text);
+
+            constexpr std::string_view ELLIPSIS = "...";
+            const float32 ellipsisWidth = ImGui::CalcTextSize(ELLIPSIS.data(), ELLIPSIS.data() + ELLIPSIS.size()).x;
+
+            size start = 0;
+            while (start < text.size())
+            {
+                start++;
+
+                // Step forward to the start of a UTF-8 character
+                while (start < text.size() && (static_cast<uint8>(text[start]) & 0xC0) == 0x80) start++;
+
+                const float32 width = ImGui::CalcTextSize(text.data() + start, text.data() + text.size()).x + ellipsisWidth;
+                if (width <= maxWidth) return std::string(ELLIPSIS) + std::string(text.substr(start));
+            }
+
+            return std::string(ELLIPSIS);
+        }
+
+        // Draw path as read-only text, followed by a button to browse for another, returning whether button was pressed
         bool FilePathInput(const std::string_view label, const Sierra::Path& value, const float32 width)
         {
             const ImGuiStyle& style = ImGui::GetStyle();
+            ImGui::PushID(label.data(), label.data() + label.size());
 
             constexpr std::string_view BROWSE_BUTTON_LABEL = "Browse";
-            float32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2 * style.FramePadding.x;
+            float32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2.0f * style.FramePadding.x;
+            const float32 pathWidth = width - (buttonWidth + style.ItemSpacing.x);
 
-            const float32 filePathWidth = width - (buttonWidth + style.ItemSpacing.x);
-
-            constexpr float32 MAX_BUTTON_WIDTH_OVER_INPUT_FIELD = 0.70f;
-            if (buttonWidth > MAX_BUTTON_WIDTH_OVER_INPUT_FIELD * filePathWidth)
+            // Without room for path, button takes up the whole width
+            constexpr float32 MAX_BUTTON_WIDTH_OVER_PATH = 0.70f;
+            if (buttonWidth > MAX_BUTTON_WIDTH_OVER_PATH * pathWidth)
             {
-                buttonWidth += (filePathWidth + style.ItemSpacing.x);
+                buttonWidth = width;
             }
             else
             {
+                // Show end of path, as it names the file, and the whole of it on hover
+                const std::string path = value;
+                std::string shownPath = TruncateTextStart(path, pathWidth - 2.0f * style.FramePadding.x);
 
-                // TODO:
-                ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
+                ImGui::SetNextItemWidth(pathWidth);
+                ImGui::InputText("##Path", &shownPath, ImGuiInputTextFlags_ReadOnly);
+                if (shownPath.size() != path.size() && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", path.c_str());
 
-                std::string filePathString = value;
-                // ImGuiWidgets::TextInput(label, filePathString, { .width = filePathWidth });
-
-                const float childHeight = ImGui::GetTextLineHeight() + ImGui::GetStyle().WindowPadding.y * 2.0f + ImGui::GetStyle().ScrollbarSize / 2.0f;
-                ImGui::BeginChild("##FilePathInputScroll", ImVec2(filePathWidth, childHeight), false, ImGuiWindowFlags_HorizontalScrollbar);
-                ImGui::Text("%s", filePathString.c_str());
-                if (ImGui::IsWindowAppearing())
-                {
-                    ImGui::SetScrollHereX(1.0f);
-                }
-                ImGui::EndChild();
-
-                ImGui::PopItemFlag();
-                ImGui::SetNextItemWidth(filePathWidth);
                 ImGui::SameLine();
             }
 
-            if (ImGuiWidgets::Button("Browse", { .width = buttonWidth }))
-            {
-                return true;
-            }
-
-            return false;
+            const bool pressed = ImGuiWidgets::Button(BROWSE_BUTTON_LABEL, { .width = buttonWidth });
+            ImGui::PopID();
+            return pressed;
         }
     }
 
@@ -182,23 +258,23 @@ namespace SierraEngine
     bool ImGuiWidgets::FileSelectInput(const std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiFileSelectInputInfo& inputInfo)
     {
         if (!FilePathInput(label, value, inputInfo.width))
-        {
             return false;
-        }
 
-        const std::optional<Sierra::Path> filePath = platformContext.OpenPathSaveDialog({
+        std::vector<Sierra::Path> filePaths = platformContext.OpenPathSelectionDialog({
             .message = inputInfo.message,
-            .buttonText = inputInfo.buttonText,
+            .buttonText = !inputInfo.buttonText.empty() ? inputInfo.buttonText : "Open",
             .directoryPath = inputInfo.directoryPath,
+            .allowDirectories = inputInfo.allowDirectories,
+            .allowFiles = inputInfo.allowFiles,
             .allowedFileExtensions = inputInfo.allowedFileExtensions
         });
 
-        if (!filePath.has_value())
+        if (filePaths.empty())
         {
             return false;
         }
 
-        value = std::move(filePath.value());
+        value = std::move(filePaths.front());
         return true;
     }
 
@@ -228,111 +304,19 @@ namespace SierraEngine
 
     bool ImGuiWidgets::NumericInput(const std::string_view label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
     {
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-        if (window->SkipItems)
-            return false;
-
-        ImGuiContext& g = *GImGui;
-        const ImGuiStyle& style = g.Style;
-        const ImGuiID id = window->GetID(label.data());
-
-        const ImVec2 label_size = ImGui::CalcTextSize(label.data(), nullptr, true);
-        const ImRect frame_bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(inputInfo.width, label_size.y + style.FramePadding.y * 2.0f));
-        const ImRect total_bb(frame_bb.Min, frame_bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0.0f));
-
-        const bool temp_input_allowed = (inputInfo.flags & ImGuiSliderFlags_NoInput) == 0;
-        ImGui::ItemSize(total_bb, style.FramePadding.y);
-        if (!ImGui::ItemAdd(total_bb, id, &frame_bb, temp_input_allowed ? ImGuiItemFlags_Inputable : 0))
-            return false;
-
-        // Default format string when passing nullptr
+        const float32 speed = inputInfo.step != nullptr ? DataTypeToFloat(dataType, inputInfo.step) : 1.0f;
         const char* format = !inputInfo.format.empty() ? inputInfo.format.data() : nullptr;
-        if (format == nullptr) format = ImGui::DataTypeGetInfo(dataType)->PrintFmt;
 
-        const bool hovered = ImGui::ItemHoverable(frame_bb, id, g.LastItemData.ItemFlags);
-        bool temp_input_is_active = temp_input_allowed && ImGui::TempInputIsActive(id);
-        if (!temp_input_is_active)
+        return FramedItem({ .width = inputInfo.width, .drawFlags = inputInfo.drawFlags, .rounding = inputInfo.rounding }, [&]() -> bool
         {
-            // Tabbing or CTRL-clicking on Drag turns it into an InputText
-            const bool clicked = hovered && ImGui::IsMouseClicked(0, 0, id);
-            const bool double_clicked = (hovered && g.IO.MouseClickedCount[0] == 2 && ImGui::TestKeyOwner(ImGuiKey_MouseLeft, id));
-            const bool make_active = (clicked || double_clicked || g.NavActivateId == id);
-            if (make_active && (clicked || double_clicked))
-                ImGui::SetKeyOwner(ImGuiKey_MouseLeft, id);
-            if (make_active && temp_input_allowed)
-                if ((clicked && g.IO.KeyCtrl) || double_clicked || (g.NavActivateId == id && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput)))
-                    temp_input_is_active = true;
-
-            // (Optional) simple click (without moving) turns Drag into an InputText
-            if (g.IO.ConfigDragClickToInputText && temp_input_allowed && !temp_input_is_active)
-                if (g.ActiveId == id && hovered && g.IO.MouseReleased[0] && !ImGui::IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
-                {
-                    g.NavActivateId = id;
-                    g.NavActivateFlags = ImGuiActivateFlags_PreferInput;
-                    temp_input_is_active = true;
-                }
-
-            if (make_active && !temp_input_is_active)
-            {
-                ImGui::SetActiveID(id, window);
-                ImGui::SetFocusID(id, window);
-                ImGui::FocusWindow(window);
-                g.ActiveIdUsingNavDirMask = (1 << ImGuiDir_Left) | (1 << ImGuiDir_Right);
-            }
-        }
-
-        if (temp_input_is_active)
-        {
-            // Only clamp CTRL+Click input when ImGuiSliderFlags_AlwaysClamp is set
-            const bool is_clamp_input = (inputInfo.flags & ImGuiSliderFlags_AlwaysClamp) != 0 && (inputInfo.min == nullptr || inputInfo.max == nullptr || ImGui::DataTypeCompare(dataType, inputInfo.min, inputInfo.max) < 0);
-            return ImGui::TempInputScalar(frame_bb, id, label.data(), dataType, value, format, is_clamp_input ? inputInfo.min : nullptr, is_clamp_input ? inputInfo.max : nullptr);
-        }
-
-        // Draw frame
-        const ImU32 frame_col = ImGui::GetColorU32(g.ActiveId == id ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
-        ImGui::RenderNavHighlight(frame_bb, id);
-        ImGui::GetWindowDrawList()->AddRectFilled(frame_bb.Min, frame_bb.Max, frame_col, inputInfo.rounding, inputInfo.drawFlags);
-
-        float32 speed = 1.0f;
-        if (inputInfo.step != nullptr)
-        {
-            switch (dataType)
-            {
-                case ImGuiDataType_S8:      { speed = static_cast<float32>(*reinterpret_cast<const uint8*>(inputInfo.step));   break; }
-                case ImGuiDataType_U8:      { speed = static_cast<float32>(*reinterpret_cast<const int8*>(inputInfo.step));    break; }
-                case ImGuiDataType_S16:     { speed = static_cast<float32>(*reinterpret_cast<const uint16*>(inputInfo.step));  break; }
-                case ImGuiDataType_U16:     { speed = static_cast<float32>(*reinterpret_cast<const int16*>(inputInfo.step));   break; }
-                case ImGuiDataType_S32:     { speed = static_cast<float32>(*reinterpret_cast<const uint32*>(inputInfo.step));  break; }
-                case ImGuiDataType_U32:     { speed = static_cast<float32>(*reinterpret_cast<const int32*>(inputInfo.step));   break; }
-                case ImGuiDataType_S64:     { speed = static_cast<float32>(*reinterpret_cast<const uint64*>(inputInfo.step));  break; }
-                case ImGuiDataType_U64:     { speed = static_cast<float32>(*reinterpret_cast<const int64*>(inputInfo.step));   break; }
-                case ImGuiDataType_Float:   { speed = static_cast<float32>(*reinterpret_cast<const float32*>(inputInfo.step)); break; }
-                case ImGuiDataType_Double:  { speed = static_cast<float32>(*reinterpret_cast<const float64*>(inputInfo.step)); break; }
-                default:                    { break; }
-            }
-        }
-
-        // Drag behavior
-        const bool value_changed = ImGui::DragBehavior(id, dataType, value, speed, inputInfo.min, inputInfo.max, format, inputInfo.flags);
-        if (value_changed) ImGui::MarkItemEdited(id);
-
-        // Display value using user-provided display format so user can add prefix/suffix/decorations to the value.
-        char value_buf[64];
-        const char* value_buf_end = value_buf + ImGui::DataTypeFormatString(value_buf, IM_ARRAYSIZE(value_buf), dataType, value, format);
-        if (g.LogEnabled)
-            ImGui::LogSetNextTextDecoration("{", "}");
-        ImGui::RenderTextClipped(frame_bb.Min, frame_bb.Max, value_buf, value_buf_end, nullptr, ImVec2(0.5f, 0.5f));
-
-        if (label_size.x > 0.0f)
-            ImGui::RenderText(ImVec2(frame_bb.Max.x + style.ItemInnerSpacing.x, frame_bb.Min.y + style.FramePadding.y), label.data());
-
-        IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags | (temp_input_allowed ? ImGuiItemStatusFlags_Inputable : 0));
-        return value_changed;
+            ImGui::SetNextItemWidth(inputInfo.width);
+            return ImGui::DragScalar(label.data(), dataType, value, speed, inputInfo.min, inputInfo.max, format, inputInfo.dragFlags);
+        });
     }
 
     bool ImGuiWidgets::NumericEnterInput(const std::string_view label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
     {
-        const bool result = ImGui::InputScalar(label.data(), dataType, value, inputInfo.step, nullptr, inputInfo.format.data(), inputInfo.flags);
+        const bool result = ImGui::InputScalar(label.data(), dataType, value, inputInfo.step, nullptr, inputInfo.format.data(), inputInfo.enterFlags);
         ImGui::DataTypeClamp(dataType, value, inputInfo.min, inputInfo.max);
         return result;
     }
@@ -418,7 +402,7 @@ namespace SierraEngine
                 .min = inputInfo.min,
                 .max = inputInfo.max,
                 .format = format,
-                .flags = inputInfo.flags,
+                .dragFlags = inputInfo.flags,
                 .width = inputFieldWidth,
                 .drawFlags = inputFieldRounding,
             };
@@ -445,12 +429,12 @@ namespace SierraEngine
         return modified;
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGB& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGB<float32>& value, const ImGuiColorInputInfo& inputInfo)
     {
         return ImGui::ColorEdit3(label.data(), &value[0], inputInfo.flags);
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGBA& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGBA<float32>& value, const ImGuiColorInputInfo& inputInfo)
     {
         return ImGui::ColorEdit4(label.data(), &value[0], inputInfo.flags);
     }
@@ -519,150 +503,59 @@ namespace SierraEngine
 
     bool ImGuiWidgets::Button(const std::string_view label, const ImGuiButtonInfo& buttonInfo)
     {
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-        if (window->SkipItems)
-            return false;
-
-        ImGuiContext& g = *GImGui;
-        const ImGuiStyle& style = g.Style;
-        const ImGuiID id = window->GetID(label.data());
-        const ImVec2 label_size = ImGui::CalcTextSize(label.data(), nullptr, true);
-
-        ImVec2 position = window->DC.CursorPos;
-        if ((buttonInfo.flags & ImGuiButtonFlags_AlignTextBaseLine) && style.FramePadding.y < window->DC.CurrLineTextBaseOffset)
+        const FrameInfo frameInfo
         {
-            position.y += window->DC.CurrLineTextBaseOffset - style.FramePadding.y;
-        }
-        ImVec2 size = ImGui::CalcItemSize({ buttonInfo.width, ImGui::GetFrameHeight() }, label_size.x + style.FramePadding.x * 2.0f, label_size.y + style.FramePadding.y * 2.0f);
+            .color = ImGuiCol_Button,
+            .hoveredColor = ImGuiCol_ButtonHovered,
+            .activeColor = ImGuiCol_ButtonActive,
+            .width = buttonInfo.width,
+            .drawFlags = buttonInfo.drawFlags,
+            .rounding = buttonInfo.rounding
+        };
 
-        const ImRect bb(position, position + size);
-        ImGui::ItemSize(size, style.FramePadding.y);
-        if (!ImGui::ItemAdd(bb, id))
-            return false;
-
-        bool hovered, held;
-        bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held, buttonInfo.flags);
-
-        // Render
-        const ImU32 col = ImGui::GetColorU32((held && hovered) ? ImGuiCol_ButtonActive : hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
-        ImGui::RenderNavHighlight(bb, id);
-        ImGui::RenderFrame(bb.Min, bb.Max, col, true, style.FrameRounding);
-
-        if (g.LogEnabled) ImGui::LogSetNextTextDecoration("[", "]");
-        ImGui::GetWindowDrawList()->AddRectFilled(bb.Min, bb.Max, col, buttonInfo.rounding, buttonInfo.drawFlags);
-        ImGui::RenderTextClipped(bb.Min + style.FramePadding, bb.Max - style.FramePadding, label.data(), nullptr, &label_size, style.ButtonTextAlign, &bb);
-
-        IMGUI_TEST_ENGINE_ITEM_INFO(id, label, g.LastItemData.StatusFlags);
-        return pressed;
+        return FramedItem(frameInfo, [&]() -> bool { return ImGui::ButtonEx(label.data(), { buttonInfo.width, 0.0f }, buttonInfo.flags); });
     }
 
     bool ImGuiWidgets::Dropdown(const std::string_view label, uint32& value, const ImGuiDropdownInfo& dropdownInfo)
     {
-        ImGuiContext& g = *GImGui;
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-
-        ImGuiNextWindowDataFlags backup_next_window_data_flags = g.NextWindowData.WindowFlagsSet;
-        g.NextWindowData.ClearFlags(); // We behave like Begin() and need to consume those values
-        if (window->SkipItems)
-            return false;
-
-        const ImGuiStyle& style = g.Style;
-        const ImGuiID id = window->GetID(label.data());
-        IM_ASSERT((dropdownInfo.flags & (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)) != (ImGuiComboFlags_NoArrowButton | ImGuiComboFlags_NoPreview)); // Can't use both flags together
-        if (dropdownInfo.flags & ImGuiComboFlags_WidthFitPreview)
-            IM_ASSERT((dropdownInfo.flags & ImGuiComboFlags_NoPreview) == 0);
-
-        const char* preview_value = dropdownInfo.options[value].text.data();
-        const float arrow_size = (dropdownInfo.flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : ImGui::GetFrameHeight();
-        const ImVec2 label_size = ImGui::CalcTextSize(label.data(), nullptr, true);
-        const float preview_width = ((dropdownInfo.flags & ImGuiComboFlags_WidthFitPreview) && (preview_value != nullptr)) ? ImGui::CalcTextSize(preview_value, nullptr, true).x : 0.0f;
-        const float w = (dropdownInfo.flags & ImGuiComboFlags_NoPreview) ? arrow_size : ((dropdownInfo.flags & ImGuiComboFlags_WidthFitPreview) ? (arrow_size + preview_width + style.FramePadding.x * 2.0f) : dropdownInfo.width);
-        const ImRect bb(window->DC.CursorPos, window->DC.CursorPos + ImVec2(w, label_size.y + style.FramePadding.y * 2.0f));
-        const ImRect total_bb(bb.Min, bb.Max + ImVec2(label_size.x > 0.0f ? style.ItemInnerSpacing.x + label_size.x : 0.0f, 0.0f));
-        ImGui::ItemSize(total_bb, style.FramePadding.y);
-        if (!ImGui::ItemAdd(total_bb, id, &bb))
-            return false;
-
-        // Open on click
-        bool hovered, held;
-        bool pressed = ImGui::ButtonBehavior(bb, id, &hovered, &held);
-        const ImGuiID popup_id = ImHashStr("##ComboPopup", 0, id);
-        bool popup_open = ImGui::IsPopupOpen(popup_id, ImGuiPopupFlags_None);
-        if (pressed && !popup_open)
-        {
-            ImGui::OpenPopupEx(popup_id, ImGuiPopupFlags_None);
-            popup_open = true;
-        }
-
-        // Render shape
-        const ImU32 frame_col = ImGui::GetColorU32(hovered ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg);
-        const float value_x2 = ImMax(bb.Min.x, bb.Max.x - arrow_size);
-        ImGui::RenderNavHighlight(bb, id);
-        if (!(dropdownInfo.flags & ImGuiComboFlags_NoPreview))
-            window->DrawList->AddRectFilled(bb.Min, ImVec2(value_x2, bb.Max.y), frame_col, style.FrameRounding, (dropdownInfo.flags & ImGuiComboFlags_NoArrowButton) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersLeft);
-        if (!(dropdownInfo.flags & ImGuiComboFlags_NoArrowButton))
-        {
-            ImU32 bg_col = ImGui::GetColorU32((popup_open || hovered) ? ImGuiCol_ButtonHovered : ImGuiCol_Button);
-            ImU32 text_col = ImGui::GetColorU32(ImGuiCol_Text);
-            window->DrawList->AddRectFilled(ImVec2(value_x2, bb.Min.y), bb.Max, bg_col, style.FrameRounding, (w <= arrow_size) ? ImDrawFlags_RoundCornersAll : ImDrawFlags_RoundCornersRight);
-            if (value_x2 + arrow_size - style.FramePadding.x <= bb.Max.x)
-                ImGui::RenderArrow(window->DrawList, ImVec2(value_x2 + style.FramePadding.y, bb.Min.y + style.FramePadding.y), text_col, ImGuiDir_Down, 1.0f);
-        }
-        ImGui::RenderFrameBorder(bb.Min, bb.Max, style.FrameRounding);
-
-        // Custom preview
-        // if (dropdownInfo.flags & ImGuiComboFlags_CustomPreview)
-        // {
-        //     g.ComboPreviewData.PreviewRect = ImRect(bb.Min.x, bb.Min.y, value_x2, bb.Max.y);
-        //     IM_ASSERT(preview_value == nullptr || preview_value[0] == 0);
-        //     preview_value = nullptr;
-        // }
-
-        // Render preview and label
-        if (preview_value != nullptr && !(dropdownInfo.flags & ImGuiComboFlags_NoPreview))
-        {
-            if (g.LogEnabled)
-                ImGui::LogSetNextTextDecoration("{", "}");
-
-            ImGui::RenderTextClipped(bb.Min + style.FramePadding, ImVec2(value_x2, bb.Max.y), preview_value, nullptr, nullptr, { 0.5f + (arrow_size / ImGui::GetContentRegionAvail().x), 0.0f });
-        }
-
-        if (label_size.x > 0)
-            ImGui::RenderText(ImVec2(bb.Max.x + style.ItemInnerSpacing.x, bb.Min.y + style.FramePadding.y), label.data());
-
-        if (!popup_open)
-            return false;
-
-        g.NextWindowData.WindowFlagsSet = backup_next_window_data_flags;
-
         bool modified = false;
-        if (ImGui::BeginComboPopup(popup_id, bb, dropdownInfo.flags))
+
+        // Preview is left empty, so selected option can be drawn centered instead
+        ImGui::SetNextItemWidth(dropdownInfo.width);
+        if (ImGui::BeginCombo(label.data(), "", dropdownInfo.flags))
         {
-            for (size i = 0; i < dropdownInfo.options.size(); i++)
+            for (uint32 i = 0; i < dropdownInfo.options.size(); i++)
             {
                 const ImGuiDropdownOption& option = dropdownInfo.options[i];
-                bool selected = value == i;
+                const bool selected = value == i;
 
-                if (option.disabled)
-                {
-                    ImGui::PushItemFlag(ImGuiItemFlags_Disabled, true);
-                }
-
+                ImGui::BeginDisabled(option.disabled);
                 if (ImGui::Selectable(option.text.data(), selected) && !selected)
                 {
                     value = i;
                     modified = true;
                 }
                 if (selected) ImGui::SetItemDefaultFocus();
-
-                if (option.disabled)
-                {
-                    ImGui::PopItemFlag();
-                }
+                ImGui::EndDisabled();
             }
 
+            ImGui::EndCombo();
         }
-        ImGui::EndCombo();
+
+        // Center selected option left of the arrow, where preview is clipped to
+        if (value < dropdownInfo.options.size() && ImGui::BeginComboPreview())
+        {
+            const std::string_view text = dropdownInfo.options[value].text;
+            const float32 textWidth = ImGui::CalcTextSize(text.data(), text.data() + text.size()).x;
+
+            const float32 padding = ImGui::GetStyle().FramePadding.x;
+            const float32 previewWidth = dropdownInfo.width - ((dropdownInfo.flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : ImGui::GetFrameHeight());
+            const ImVec2 cursor = ImGui::GetCursorScreenPos();
+            ImGui::SetCursorScreenPos({ cursor.x - padding + ImMax(padding, (previewWidth - textWidth) * 0.5f), cursor.y });
+            ImGui::TextUnformatted(text.data(), text.data() + text.size());
+
+            ImGui::EndComboPreview();
+        }
 
         return modified;
     }

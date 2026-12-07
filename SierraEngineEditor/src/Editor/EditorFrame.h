@@ -3,6 +3,8 @@
 //
 
 #pragma once
+#include <SierraEngine/src/Scene/Scene.h>
+
 #include "ModalManager.h"
 
 namespace SierraEngine

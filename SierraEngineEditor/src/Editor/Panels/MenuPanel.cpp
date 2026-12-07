@@ -4,6 +4,8 @@
 
 #include "MenuPanel.h"
 
+#include <Sierra/src/Memory/ReadStream.h>
+
 #include "../Wizards/Assets/MaterialSerializeWizard.h"
 #include "../Wizards/Assets/TextureSerializeWizard.h"
 #include "../Wizards/Assets/ModelSerializeWizard.h"
@@ -122,7 +124,10 @@ namespace SierraEngine
                 return;
             }
 
-            std::optional<ImportedScene> importedScene = AutoSceneImporter::Import({ .serializedScene = serializedScene });
+            Sierra::ReadStream blob(serializedScene.blob);
+            const AutoSceneImporter importer = AutoSceneImporter(serializedScene.data, blob);
+
+            std::optional<ImportedScene> importedScene = importer.Import();
             if (!importedScene.has_value())
             {
                 APP_WARNING("Could not import scene [{0}]", sceneFilePath.GetString());
