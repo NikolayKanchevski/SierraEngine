@@ -16,20 +16,13 @@ namespace Sierra
     public:
         /* --- GETTER METHODS --- */
         #if defined(SR_LIBRARY_IMPLEMENTATION)
-            [[nodiscard]] static spdlog::logger& GetCoreLogger() noexcept;
+            [[nodiscard]] static spdlog::logger& GetCoreLogger();
         #endif
-        [[nodiscard]] static spdlog::logger& GetApplicationLogger() noexcept;
+        [[nodiscard]] static spdlog::logger& GetApplicationLogger();
 
         /* --- COPY SEMANTICS --- */
         Logger(const Logger&) = delete;
         Logger& operator=(const Logger&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Logger(Logger&&) = delete;
-        Logger& operator=(Logger&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Logger() noexcept = default;
 
     private:
         friend class Application;

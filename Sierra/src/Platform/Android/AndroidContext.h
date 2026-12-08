@@ -27,25 +27,14 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const FileManager& GetFileManager() const noexcept override { return *fileManager; }
+        [[nodiscard]] const FileManager& GetFileManager() const override { return *fileManager; }
 
-        [[nodiscard]] Screen& GetPrimaryScreen() noexcept override { return gameKitContext.GetScreen(); }
+        [[nodiscard]] Screen& GetPrimaryScreen() override { return gameKitContext.GetScreen(); }
         [[nodiscard]] Screen& GetWindowScreen(const Window& window) override { return gameKitContext.GetScreen(); }
         void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) override { Predicate(gameKitContext.GetScreen()); }
 
-        [[nodiscard]] PlatformType GetType() const noexcept override { return PlatformType::Android; }
+        [[nodiscard]] PlatformType GetType() const override { return PlatformType::Android; }
         [[nodiscard]] GameKitContext& GetGameKitContext() { return gameKitContext; }
-
-        /* --- COPY SEMANTICS --- */
-        AndroidContext(const AndroidContext&) = delete;
-        AndroidContext& operator=(const AndroidContext&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        AndroidContext(AndroidContext&&) = delete;
-        AndroidContext& operator=(AndroidContext&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~AndroidContext() noexcept override = default;
 
     private:
         GameKitContext gameKitContext;

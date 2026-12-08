@@ -30,12 +30,10 @@ namespace Sierra
     };
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] constexpr ClearValue ColorToClearValue(const f32 r, const f32 g = 0.0f, const f32 b = 0.0f, const f32 a = 1.0f) noexcept { return { .color = { .floatingPoint = { r, g, b, a } } }; }
-    [[nodiscard]] constexpr ClearValue ColorToClearValue(const u32 r, const u32 g = 0, const u32 b = 0, const u32 a = 0) noexcept { return { .color = { .unsignedInteger = { r, g, b, a } } }; }
-    [[nodiscard]] constexpr ClearValue ColorToClearValue(const i32 r, const i32 g = 0, const i32 b = 0, const i32 a = 0) noexcept { return { .color = { .signedInteger = { r, g, b, a } } }; }
-    [[nodiscard]] constexpr ClearValue DepthToClearValue(const f32 value) noexcept { return { .depth = { .value = value } }; }
-
-
+    [[nodiscard]] constexpr ClearValue ColorToClearValue(const f32 r, const f32 g = 0.0f, const f32 b = 0.0f, const f32 a = 1.0f) { return { .color = { .floatingPoint = { r, g, b, a } } }; }
+    [[nodiscard]] constexpr ClearValue ColorToClearValue(const u32 r, const u32 g = 0, const u32 b = 0, const u32 a = 0) { return { .color = { .unsignedInteger = { r, g, b, a } } }; }
+    [[nodiscard]] constexpr ClearValue ColorToClearValue(const i32 r, const i32 g = 0, const i32 b = 0, const i32 a = 0) { return { .color = { .signedInteger = { r, g, b, a } } }; }
+    [[nodiscard]] constexpr ClearValue DepthToClearValue(const f32 value) { return { .depth = { .value = value } }; }
 
     struct FramebufferAttachment
     {
@@ -57,24 +55,13 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual Dimensions2D GetDimensions() const noexcept = 0;
-        [[nodiscard]] u32 GetWidth() const noexcept;
-        [[nodiscard]] u32 GetHeight() const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        Framebuffer(const Framebuffer&) = delete;
-        Framebuffer& operator=(const Framebuffer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Framebuffer() noexcept override = default;
+        [[nodiscard]] virtual Dimensions2D GetDimensions() const = 0;
+        [[nodiscard]] u32 GetWidth() const;
+        [[nodiscard]] u32 GetHeight() const;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Framebuffer(const FramebufferCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        Framebuffer(Framebuffer&&) noexcept = default;
-        Framebuffer& operator=(Framebuffer&&) noexcept = default;
 
     };
 

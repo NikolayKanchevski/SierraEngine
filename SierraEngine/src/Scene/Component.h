@@ -16,25 +16,14 @@ namespace SierraEngine
     {
     public:
         /* --- SETTER METHODS --- */
-        void SetEnabled(bool enabled) noexcept;
+        void SetEnabled(bool enabled);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsEnabled() const noexcept { return enabled; }
-
-        /* --- COPY SEMANTICS --- */
-        Component(const Component&) = delete;
-        Component& operator=(const Component&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Component() noexcept = default;
+        [[nodiscard]] bool IsEnabled() const { return enabled; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        Component() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Component(Component&&) noexcept = default;
-        Component& operator=(Component&&) noexcept = default;
+        Component() = default;
 
     private:
         bool enabled = true;

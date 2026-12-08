@@ -13,23 +13,19 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual std::string_view GetName() const noexcept = 0;
-        [[nodiscard]] virtual RenderingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] virtual std::string_view GetName() const = 0;
+        [[nodiscard]] virtual RenderingBackendType GetBackendType() const = 0;
 
         /* --- COPY SEMANTICS --- */
         RenderingResource(const RenderingResource&) = delete;
         RenderingResource& operator=(const RenderingResource&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~RenderingResource() noexcept = default;
+        virtual ~RenderingResource() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        RenderingResource() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderingResource(RenderingResource&&) noexcept = default;
-        RenderingResource& operator=(RenderingResource&&) noexcept = default;
+        RenderingResource() = default;
 
     };
 

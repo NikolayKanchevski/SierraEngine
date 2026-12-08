@@ -13,12 +13,12 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkFilter SamplerSampleModeToVkFilter(SamplerFilter sampleMode) noexcept;
-    [[nodiscard]] SIERRA_API VkSamplerMipmapMode SamplerSampleModeToVkSamplerMipMapMode(SamplerFilter sampleMode) noexcept;
-    [[nodiscard]] SIERRA_API VkSamplerAddressMode SamplerExtendModeToVkSamplerAddressMode(SamplerAddressMode extendMode) noexcept;
-    [[nodiscard]] SIERRA_API f32 SamplerAnisotropyToFloat32(SamplerAnisotropy anisotropy) noexcept;
-    [[nodiscard]] SIERRA_API VkCompareOp SamplerCompareOperationToVkCompareOp(SamplerCompareOperation compareOperation) noexcept;
-    [[nodiscard]] SIERRA_API VkBorderColor SamplerBorderColorToVkBorderColor(SamplerBorderColor borderColor) noexcept;
+    [[nodiscard]] SIERRA_API VkFilter SamplerSampleModeToVkFilter(SamplerFilter sampleMode);
+    [[nodiscard]] SIERRA_API VkSamplerMipmapMode SamplerSampleModeToVkSamplerMipMapMode(SamplerFilter sampleMode);
+    [[nodiscard]] SIERRA_API VkSamplerAddressMode SamplerExtendModeToVkSamplerAddressMode(SamplerAddressMode extendMode);
+    [[nodiscard]] SIERRA_API f32 SamplerAnisotropyToFloat32(SamplerAnisotropy anisotropy);
+    [[nodiscard]] SIERRA_API VkCompareOp SamplerCompareOperationToVkCompareOp(SamplerCompareOperation compareOperation);
+    [[nodiscard]] SIERRA_API VkBorderColor SamplerBorderColorToVkBorderColor(SamplerBorderColor borderColor);
 
     class SIERRA_API VulkanSampler final : public Sampler, public VulkanResource
     {
@@ -26,20 +26,12 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         VulkanSampler(const VulkanDevice& device, const SamplerCreateInfo& createInfo);
 
-        /* --- GETTER METHODS --- */        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
+        /* --- GETTER METHODS --- */        [[nodiscard]] SamplerID GetID() const override { return samplerID; }
 
-        [[nodiscard]] VkSampler GetVulkanSampler() const noexcept { return sampler; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanSampler(const VulkanSampler&) = delete;
-        VulkanSampler& operator=(const VulkanSampler&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanSampler(VulkanSampler&&) noexcept = default;
-        VulkanSampler& operator=(VulkanSampler&&) noexcept = default;
+        [[nodiscard]] VkSampler GetVulkanSampler() const { return sampler; }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanSampler() noexcept override;
+        ~VulkanSampler() override;
 
     private:
         const VulkanDevice* device = nullptr;

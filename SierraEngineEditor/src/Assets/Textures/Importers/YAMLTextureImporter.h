@@ -15,7 +15,7 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit YAMLTextureImporter(const SerializedAssetData& data) noexcept;
+        explicit YAMLTextureImporter(const SerializedAssetData& data);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<TextureID> ImportID() const override;
@@ -24,18 +24,7 @@ namespace SierraEngine
         [[nodiscard]] std::optional<ImportedTexture> Import(Sierra::Stream& blob, const TextureImportInfo& importInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLTextureImporter(const YAMLTextureImporter&) = delete;
-        YAMLTextureImporter& operator=(const YAMLTextureImporter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        YAMLTextureImporter(YAMLTextureImporter&&) noexcept = default;
-        YAMLTextureImporter& operator=(YAMLTextureImporter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~YAMLTextureImporter() noexcept override = default;
+        [[nodiscard]] AssetVersion GetVersion() const override { return AssetVersion({ 1, 0, 0 }); }
 
     private:
         ryml::Tree tree;

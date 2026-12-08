@@ -37,24 +37,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        GizmoOverlay() noexcept = default;
+        GizmoOverlay() = default;
 
         /* --- POLLING METHODS --- */
         void Draw(const GizmoDrawInfo& drawInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsHovered() const noexcept { return hovered; }
-
-        /* --- COPY SEMANTICS --- */
-        GizmoOverlay(const GizmoOverlay&) = delete;
-        GizmoOverlay& operator=(const GizmoOverlay&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        GizmoOverlay(GizmoOverlay&&) noexcept = default;
-        GizmoOverlay& operator=(GizmoOverlay&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~GizmoOverlay() noexcept = default;
+        [[nodiscard]] bool IsHovered() const { return hovered; }
 
     private:
         bool hovered = false;

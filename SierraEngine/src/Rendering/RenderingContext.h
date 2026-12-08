@@ -26,19 +26,8 @@ namespace SierraEngine
         [[nodiscard]] CommandFrame Bind(Sierra::CommandBuffer& commandBuffer) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Sierra::Device& GetDevice() const noexcept { return *device; }
-        [[nodiscard]] Sierra::DestructionScheduler& GetDestructionScheduler() const noexcept { return *destructionScheduler; }
-
-        /* --- COPY SEMANTICS --- */
-        RenderingContext(const RenderingContext&) = delete;
-        RenderingContext& operator=(const RenderingContext&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderingContext(RenderingContext&&) noexcept = default;
-        RenderingContext& operator=(RenderingContext&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderingContext() noexcept = default;
+        [[nodiscard]] const Sierra::Device& GetDevice() const { return *device; }
+        [[nodiscard]] Sierra::DestructionScheduler& GetDestructionScheduler() const { return *destructionScheduler; }
 
     private:
         std::unique_ptr<Sierra::Device> device = nullptr;

@@ -51,29 +51,18 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<SerializedMesh> Serialize(const MeshSerializeInfo& serializeInfo, MeshID& outID) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        MeshSerializer(const MeshSerializer&) = delete;
-        MeshSerializer& operator=(const MeshSerializer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MeshSerializer() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        MeshSerializer() noexcept = default;
+        MeshSerializer() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<Mesh> OptimizeGeometry(const MeshSerializeInfo& serializeInfo) const;
         [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const u32> indices) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] size GetMeshMemorySize(std::span<const Vertex> vertices, std::span<const u32> indices) const noexcept;
-
-        /* --- MOVE SEMANTICS --- */
-        MeshSerializer(MeshSerializer&&) noexcept = default;
-        MeshSerializer& operator=(MeshSerializer&&) noexcept = default;
+        [[nodiscard]] size GetMeshMemorySize(std::span<const Vertex> vertices, std::span<const u32> indices) const;
 
     };
 

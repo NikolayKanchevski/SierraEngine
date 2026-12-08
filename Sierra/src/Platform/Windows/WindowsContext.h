@@ -26,27 +26,16 @@ namespace Sierra
         WindowsContext();
 
         /* --- POLLING METHODS --- */
-        bool OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const noexcept override;
-        [[nodiscard]] std::vector<Path> OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const noexcept override;
-        [[nodiscard]] std::optional<Path> OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const noexcept override;
-        bool OpenPath(const Path& path) const noexcept override;
+        bool OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const override;
+        [[nodiscard]] std::vector<Path> OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const override;
+        [[nodiscard]] std::optional<Path> OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const override;
+        bool OpenPath(const Path& path) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string GetUserName() const noexcept override;
-        [[nodiscard]] const WindowManager& GetWindowManager() const noexcept override { return windowManager; }
-        [[nodiscard]] const FileManager& GetFileManager() const noexcept override { return fileManager; }
-        [[nodiscard]] PlatformType GetType() const noexcept override { return PlatformType::Windows; }
-
-        /* --- COPY SEMANTICS --- */
-        WindowsContext(const WindowsContext&) = delete;
-        WindowsContext& operator=(const WindowsContext&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        WindowsContext(WindowsContext&&) = delete;
-        WindowsContext& operator=(WindowsContext&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~WindowsContext() noexcept override = default;
+        [[nodiscard]] std::string GetUserName() const override;
+        [[nodiscard]] const WindowManager& GetWindowManager() const override { return windowManager; }
+        [[nodiscard]] const FileManager& GetFileManager() const override { return fileManager; }
+        [[nodiscard]] PlatformType GetType() const override { return PlatformType::Windows; }
 
     private:
         Win32Context win32Context;

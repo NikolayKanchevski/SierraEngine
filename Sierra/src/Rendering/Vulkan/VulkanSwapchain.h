@@ -25,23 +25,15 @@ namespace Sierra
         void Present(CommandBuffer& commandBuffer) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] u32 GetCurrentImageIndex() const noexcept override { return currentImage; }
-        [[nodiscard]] u32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
+        [[nodiscard]] u32 GetCurrentFrameIndex() const override { return currentFrame; }
+        [[nodiscard]] u32 GetCurrentImageIndex() const override { return currentImage; }
+        [[nodiscard]] u32 GetConcurrentFrameCount() const override { return concurrentFrameCount; }
 
-        [[nodiscard]] f32 GetScaling() const noexcept override;
+        [[nodiscard]] f32 GetScaling() const override;
         [[nodiscard]] const Image& GetImage(u32 frameIndex) const override;
 
-        /* --- COPY SEMANTICS --- */
-        VulkanSwapchain(const VulkanSwapchain&) = delete;
-        VulkanSwapchain& operator=(const VulkanSwapchain&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanSwapchain(VulkanSwapchain&&) noexcept = default;
-        VulkanSwapchain& operator=(VulkanSwapchain&&) noexcept = default;
-
         /* --- DESTRUCTOR --- */
-        ~VulkanSwapchain() noexcept override;
+        ~VulkanSwapchain() override;
 
     private:
         const VulkanInstance* instance = nullptr;
@@ -56,7 +48,7 @@ namespace Sierra
         SwapchainImageMemoryType preferredImageMemoryType = SwapchainImageMemoryType::UNorm8;
 
         VkSwapchainKHR swapchain = VK_NULL_HANDLE;
-        std::vector<VulkanSwapchainImage> swapchainImages = { };
+        std::vector<std::unique_ptr<VulkanSwapchainImage>> swapchainImages = { };
 
         // One per frame, each converted into a point on the timeline of the presentation queue (which is only reused once that has been reached), as binary semaphores can only be waited for once
         std::vector<VkSemaphore> isImageAcquiredSemaphores = { };

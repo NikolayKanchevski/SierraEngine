@@ -13,7 +13,7 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkShaderStageFlags ShaderTypeToVkShaderStageFlags(ShaderType shaderType) noexcept;
+    [[nodiscard]] SIERRA_API VkShaderStageFlags ShaderTypeToVkShaderStageFlags(ShaderType shaderType);
 
     class SIERRA_API VulkanShader final : public Shader, public VulkanResource
     {
@@ -22,18 +22,10 @@ namespace Sierra
         VulkanShader(const VulkanDevice& device, const ShaderCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] VkShaderModule GetVulkanShaderModule() const noexcept { return shaderModule; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanShader(const VulkanShader&) = delete;
-        VulkanShader& operator=(const VulkanShader&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanShader(VulkanShader&&) noexcept = default;
-        VulkanShader& operator=(VulkanShader&&) noexcept = default;
+        [[nodiscard]] VkShaderModule GetVulkanShaderModule() const { return shaderModule; }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanShader() noexcept override;
+        ~VulkanShader() override;
 
     private:
         const VulkanDevice* device = nullptr;

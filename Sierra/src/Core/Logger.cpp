@@ -43,12 +43,12 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    spdlog::logger& Logger::GetCoreLogger() noexcept
+    spdlog::logger& Logger::GetCoreLogger()
     {
         return *coreLogger;
     }
 
-    spdlog::logger& Logger::GetApplicationLogger() noexcept
+    spdlog::logger& Logger::GetApplicationLogger()
     {
         return *applicationLogger;
     }

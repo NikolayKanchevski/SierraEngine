@@ -21,24 +21,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MaterialSerializeWizard(const MaterialSerializeWizardCreateInfo& createInfo) noexcept;
+        explicit MaterialSerializeWizard(const MaterialSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- CONSTANTS --- */
         constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".material";
-
-        /* --- COPY SEMANTICS --- */
-        MaterialSerializeWizard(const MaterialSerializeWizard&) = delete;
-        MaterialSerializeWizard& operator=(const MaterialSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MaterialSerializeWizard(MaterialSerializeWizard&&) = delete;
-        MaterialSerializeWizard& operator=(MaterialSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MaterialSerializeWizard() noexcept override = default;
 
     private:
         enum class MaterialSerializeFormat : u8
@@ -49,8 +38,8 @@ namespace SierraEngine
         u32 materialFormatIndex = 0;
         MaterialSerializeInfo serializeInfo = { };
 
-        void DrawSettingsMenu() noexcept;
-        bool Serialize(const ApplicationFrame& applicationFrame) noexcept;
+        void DrawSettingsMenu();
+        bool Serialize(const ApplicationFrame& applicationFrame);
 
     };
 

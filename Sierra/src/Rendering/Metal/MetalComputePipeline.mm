@@ -37,14 +37,14 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalComputePipeline::GetName() const noexcept
+    std::string_view MetalComputePipeline::GetName() const
     {
         return { computePipelineState.label.UTF8String, computePipelineState.label.length };
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalComputePipeline::~MetalComputePipeline() noexcept
+    MetalComputePipeline::~MetalComputePipeline()
     {
         [computePipelineState release];
     }

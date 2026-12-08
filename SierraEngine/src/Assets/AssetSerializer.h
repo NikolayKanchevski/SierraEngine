@@ -26,29 +26,25 @@ namespace SierraEngine
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual AssetSignature GetSignature() const noexcept;
-        [[nodiscard]] virtual AssetVersion GetVersion() const noexcept = 0;
+        [[nodiscard]] virtual AssetSignature GetSignature() const;
+        [[nodiscard]] virtual AssetVersion GetVersion() const = 0;
 
-        [[nodiscard]] virtual AssetFormatSignature GetFormatSignature() const noexcept = 0;
-        [[nodiscard]] virtual AssetTypeSignature GetTypeSignature() const noexcept = 0;
+        [[nodiscard]] virtual AssetFormatSignature GetFormatSignature() const = 0;
+        [[nodiscard]] virtual AssetTypeSignature GetTypeSignature() const = 0;
 
         /* --- COPY SEMANTICS --- */
         AssetSerializer(const AssetSerializer&) = delete;
         AssetSerializer& operator=(const AssetSerializer&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~AssetSerializer() noexcept = default;
+        virtual ~AssetSerializer() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        AssetSerializer() noexcept = default;
+        AssetSerializer() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] Sierra::StreamResult SerializeHeader(Sierra::Stream& stream) const;
-
-        /* --- MOVE SEMANTICS --- */
-        AssetSerializer(AssetSerializer&&) noexcept = default;
-        AssetSerializer& operator=(AssetSerializer&&) noexcept = default;
 
     };
 

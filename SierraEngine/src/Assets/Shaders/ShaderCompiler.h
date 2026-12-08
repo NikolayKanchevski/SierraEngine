@@ -58,15 +58,11 @@ namespace SierraEngine
         ShaderCompiler& operator=(const ShaderCompiler&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~ShaderCompiler() noexcept = default;
+        virtual ~ShaderCompiler() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ShaderCompiler() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ShaderCompiler(ShaderCompiler&&) noexcept = default;
-        ShaderCompiler& operator=(ShaderCompiler&&) noexcept = default;
+        ShaderCompiler() = default;
 
     };
 

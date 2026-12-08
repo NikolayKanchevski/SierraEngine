@@ -27,22 +27,18 @@ namespace SierraEngine
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual AssetType GetType() const noexcept = 0;
+        [[nodiscard]] virtual AssetType GetType() const = 0;
 
         /* --- COPY SEMANTICS --- */
         Asset(const Asset&) = delete;
         Asset& operator=(const Asset&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Asset() noexcept = default;
+        virtual ~Asset() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        Asset() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Asset(Asset&&) noexcept = default;
-        Asset& operator=(Asset&&) noexcept = default;
+        Asset() = default;
 
     };
 

@@ -24,7 +24,7 @@ namespace SierraEngine
         if (IsHidden())
             return false;
 
-        if (const Sierra::Image* outputImage = GetOutputImage(); outputImage != nullptr && outputImage->GetDimensions() == dimensions)
+        if (const Sierra::Image* outputImage = GetOutputImage(); outputImage != nullptr && static_cast<Sierra::Dimensions2D>(outputImage->GetDimensions()) == dimensions)
             return true;
 
         // Render targets cannot be resized, so one of the new size replaces the current one, which (along with the index it is drawn through) is only freed once frames in flight are done with it
@@ -43,7 +43,7 @@ namespace SierraEngine
         renderer->Render(commandFrame, *renderTarget, { .drawScene = drawScene, .camera = editorCamera.camera, .eye = editorCamera.eye });
     }
 
-    void Viewport::Hide() noexcept
+    void Viewport::Hide()
     {
         dimensions = { };
     }
@@ -67,7 +67,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    std::optional<Sierra::SampledImageID> Viewport::GetImageID() const noexcept
+    std::optional<Sierra::SampledImageID> Viewport::GetImageID() const
     {
         const Sierra::Image* outputImage = GetOutputImage();
         return outputImage != nullptr ? outputImage->GetSampledID() : std::nullopt;
@@ -75,7 +75,7 @@ namespace SierraEngine
 
     /* --- PRIVATE METHODS --- */
 
-    const Sierra::Image* Viewport::GetOutputImage() const noexcept
+    const Sierra::Image* Viewport::GetOutputImage() const
     {
         return renderTarget.has_value() ? renderer->GetRenderTargetOutput(*renderTarget) : nullptr;
     }

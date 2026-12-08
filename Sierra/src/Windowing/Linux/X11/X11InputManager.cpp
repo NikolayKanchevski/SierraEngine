@@ -19,52 +19,52 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool X11InputManager::IsKeyPressed(const Key key) const noexcept
+    bool X11InputManager::IsKeyPressed(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool X11InputManager::IsKeyHeld(const Key key) const noexcept
+    bool X11InputManager::IsKeyHeld(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool X11InputManager::IsKeyReleased(const Key key) const noexcept
+    bool X11InputManager::IsKeyReleased(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool X11InputManager::IsKeyResting(const Key key) const noexcept
+    bool X11InputManager::IsKeyResting(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool X11InputManager::IsMouseButtonPressed(const MouseButton mouseButton) const noexcept
+    bool X11InputManager::IsMouseButtonPressed(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool X11InputManager::IsMouseButtonHeld(const MouseButton mouseButton) const noexcept
+    bool X11InputManager::IsMouseButtonHeld(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool X11InputManager::IsMouseButtonReleased(const MouseButton mouseButton) const noexcept
+    bool X11InputManager::IsMouseButtonReleased(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    bool X11InputManager::IsMouseButtonResting(const MouseButton mouseButton) const noexcept
+    bool X11InputManager::IsMouseButtonResting(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    f32x2 X11InputManager::GetMouseScroll() const noexcept
+    f32x2 X11InputManager::GetMouseScroll() const
     {
         return mouseScroll;
     }
 
-    WindowingBackendType X11InputManager::GetBackendType() const noexcept
+    WindowingBackendType X11InputManager::GetBackendType() const
     {
         return WindowingBackendType::X11;
     }

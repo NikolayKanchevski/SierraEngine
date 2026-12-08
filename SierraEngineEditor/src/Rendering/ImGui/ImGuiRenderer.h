@@ -41,18 +41,14 @@ namespace SierraEngine
         void Render(const CommandFrame& commandFrame, const Sierra::Framebuffer& framebuffer);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] ImFont* GetFont(const size index) const noexcept { return ImGui::GetIO().Fonts->Fonts[static_cast<int>(index)]; }
+        [[nodiscard]] ImFont* GetFont(const size index) const { return ImGui::GetIO().Fonts->Fonts[static_cast<int>(index)]; }
 
         /* --- COPY SEMANTICS --- */
         ImGuiRenderer(const ImGuiRenderer&) = delete;
         ImGuiRenderer& operator=(const ImGuiRenderer&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        ImGuiRenderer(ImGuiRenderer&&) = delete;
-        ImGuiRenderer& operator=(ImGuiRenderer&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~ImGuiRenderer() noexcept;
+        ~ImGuiRenderer();
 
     private:
         struct Texture

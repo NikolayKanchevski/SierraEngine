@@ -61,7 +61,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    size TextureSerializer::GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const noexcept
+    size TextureSerializer::GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const
     {
         const LoadedImage& image = serializeInfo.levels[0].layers[0];
         const u8 pixelMemorySize = Sierra::ImageFormatToBlockMemorySize(image.format);

@@ -38,7 +38,7 @@ namespace Sierra
         explicit FoundationFileManager(const FoundationFileManagerCreateInfo &createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool PathExists(const Path& path) const noexcept override;
+        [[nodiscard]] bool PathExists(const Path& path) const override;
         [[nodiscard]] PathResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const override;
         [[nodiscard]] PathResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const override;
 
@@ -55,32 +55,21 @@ namespace Sierra
         [[nodiscard]] bool IsDirectory(const Path& path) const override;
         [[nodiscard]] PathResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const override;
 
-        [[nodiscard]] Path GetApplicationDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetExecutableDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetResourcesDirectoryPath() const noexcept override;
+        [[nodiscard]] Path GetApplicationDirectoryPath() const override;
+        [[nodiscard]] Path GetExecutableDirectoryPath() const override;
+        [[nodiscard]] Path GetResourcesDirectoryPath() const override;
 
-        [[nodiscard]] Path GetHomeDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetUserDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetTemporaryDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetCachesDirectoryPath() const noexcept override;
+        [[nodiscard]] Path GetHomeDirectoryPath() const override;
+        [[nodiscard]] Path GetUserDirectoryPath() const override;
+        [[nodiscard]] Path GetTemporaryDirectoryPath() const override;
+        [[nodiscard]] Path GetCachesDirectoryPath() const override;
 
-        [[nodiscard]] Path GetDesktopDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetDownloadsDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetDocumentsDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetPicturesDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetMusicDirectoryPath() const noexcept override;
-        [[nodiscard]] Path GetVideosDirectoryPath() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        FoundationFileManager(const FoundationFileManager&) = delete;
-        FoundationFileManager& operator=(const FoundationFileManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        FoundationFileManager(FoundationFileManager&&) = delete;
-        FoundationFileManager& operator=(FoundationFileManager&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~FoundationFileManager() noexcept override = default;
+        [[nodiscard]] Path GetDesktopDirectoryPath() const override;
+        [[nodiscard]] Path GetDownloadsDirectoryPath() const override;
+        [[nodiscard]] Path GetDocumentsDirectoryPath() const override;
+        [[nodiscard]] Path GetPicturesDirectoryPath() const override;
+        [[nodiscard]] Path GetMusicDirectoryPath() const override;
+        [[nodiscard]] Path GetVideosDirectoryPath() const override;
 
     private:
         const NSFileManager* fileManager = nil;

@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    VulkanDeviceFunctionTable LoadVulkanDeviceFunctionTable(const VkDevice device) noexcept
+    VulkanDeviceFunctionTable LoadVulkanDeviceFunctionTable(const VkDevice device)
     {
         VulkanDeviceFunctionTable functionTable = { };
 

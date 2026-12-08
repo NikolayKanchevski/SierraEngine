@@ -20,31 +20,19 @@ namespace SierraEngine
 
     class FileInputWizard : public virtual Modal
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        FileInputWizard(const FileInputWizard&) = delete;
-        FileInputWizard& operator=(const FileInputWizard&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~FileInputWizard() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit FileInputWizard(const FileInputWizardCreateInfo& createInfo) noexcept;
+        explicit FileInputWizard(const FileInputWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void DrawFileInputHeader(const Sierra::PlatformContext& platformContext) noexcept;
+        void DrawFileInputHeader(const Sierra::PlatformContext& platformContext);
 
         /* --- SETTER METHODS --- */
-        virtual void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept;
+        virtual void SetInputFilePath(const Sierra::Path& inputFilePath);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::span<const std::string_view> GetInputFileExtensions() const noexcept { return inputFileExtensions; }
-        [[nodiscard]] const Sierra::Path& GetInputFilePath() const noexcept { return inputFilePath; }
-
-        /* --- MOVE SEMANTICS --- */
-        FileInputWizard(FileInputWizard&&) noexcept = default;
-        FileInputWizard& operator=(FileInputWizard&&) noexcept = default;
+        [[nodiscard]] std::span<const std::string_view> GetInputFileExtensions() const { return inputFileExtensions; }
+        [[nodiscard]] const Sierra::Path& GetInputFilePath() const { return inputFilePath; }
 
     private:
         Sierra::Path inputFilePath = { };

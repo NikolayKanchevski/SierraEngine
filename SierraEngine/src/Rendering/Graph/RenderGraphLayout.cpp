@@ -9,7 +9,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value) noexcept
+        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value)
         {
             return std::ranges::find(values, value) != values.end();
         }

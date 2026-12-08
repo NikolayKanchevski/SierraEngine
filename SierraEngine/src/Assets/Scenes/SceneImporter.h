@@ -30,22 +30,11 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedScene> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        SceneImporter(const SceneImporter&) = delete;
-        SceneImporter& operator=(const SceneImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~SceneImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        SceneImporter() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        SceneImporter(SceneImporter&&) noexcept = default;
-        SceneImporter& operator=(SceneImporter&&) noexcept = default;
+        SceneImporter() = default;
 
     };
 

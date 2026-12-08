@@ -270,7 +270,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    DeviceMemoryUsage VulkanDevice::GetMemoryUsage() const noexcept
+    DeviceMemoryUsage VulkanDevice::GetMemoryUsage() const
     {
         // Without VK_EXT_memory_budget, allocator only knows of its own allocations, and estimates budget from heap sizes
         std::array<VmaBudget, VK_MAX_MEMORY_HEAPS> budgets = { };
@@ -293,7 +293,7 @@ namespace Sierra
         return memoryUsage;
     }
 
-    DeviceLimits VulkanDevice::GetLimits() const noexcept
+    DeviceLimits VulkanDevice::GetLimits() const
     {
         VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
         VkPhysicalDeviceProperties2 physicalDeviceProperties = GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
@@ -319,7 +319,7 @@ namespace Sierra
         };
     }
 
-    bool VulkanDevice::IsImageFormatSupported(const ImageFormat format, const ImageUsage usage) const noexcept
+    bool VulkanDevice::IsImageFormatSupported(const ImageFormat format, const ImageUsage usage) const
     {
         // Get format properties
         VkFormatProperties formatProperties = { };
@@ -337,13 +337,13 @@ namespace Sierra
         return true;
     }
 
-    bool VulkanDevice::IsImageSamplingSupported(const ImageSampling sampling) const noexcept
+    bool VulkanDevice::IsImageSamplingSupported(const ImageSampling sampling) const
     {
         const VkPhysicalDeviceProperties physicalDeviceProperties = GetPhysicalDeviceProperties();
         return physicalDeviceProperties.limits.framebufferDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling)) && physicalDeviceProperties.limits.sampledImageDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling));
     }
 
-    bool VulkanDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const noexcept
+    bool VulkanDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const
     {
         const VkPhysicalDeviceProperties physicalDeviceProperties = GetPhysicalDeviceProperties();
         if (!GetPhysicalDeviceFeatures().samplerAnisotropy) return anisotropy == SamplerAnisotropy::x1;
@@ -460,7 +460,7 @@ namespace Sierra
         return **iterator;
     }
 
-    VkQueueFamilyProperties VulkanDevice::GetQueueFamilyProperties(const u32 family) const noexcept
+    VkQueueFamilyProperties VulkanDevice::GetQueueFamilyProperties(const u32 family) const
     {
         u32 queueFamilyPropertiesCount = 0;
         instance->GetFunctionTable().vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, nullptr);
@@ -471,28 +471,28 @@ namespace Sierra
         return family < queueFamilyPropertiesCount ? queueFamilyProperties[family] : VkQueueFamilyProperties { };
     }
 
-    VkPhysicalDeviceProperties VulkanDevice::GetPhysicalDeviceProperties() const noexcept
+    VkPhysicalDeviceProperties VulkanDevice::GetPhysicalDeviceProperties() const
     {
         VkPhysicalDeviceProperties physicalDeviceProperties = { };
         instance->GetFunctionTable().vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
         return physicalDeviceProperties;
     }
 
-    VkPhysicalDeviceProperties2 VulkanDevice::GetPhysicalDeviceProperties2(void* pNext) const noexcept
+    VkPhysicalDeviceProperties2 VulkanDevice::GetPhysicalDeviceProperties2(void* pNext) const
     {
         VkPhysicalDeviceProperties2 physicalDeviceProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2_KHR, .pNext = pNext };
         instance->GetFunctionTable().vkGetPhysicalDeviceProperties2(physicalDevice, &physicalDeviceProperties);
         return physicalDeviceProperties;
     }
 
-    VkPhysicalDeviceFeatures VulkanDevice::GetPhysicalDeviceFeatures() const noexcept
+    VkPhysicalDeviceFeatures VulkanDevice::GetPhysicalDeviceFeatures() const
     {
         VkPhysicalDeviceFeatures physicalDeviceFeatures = { };
         instance->GetFunctionTable().vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
         return physicalDeviceFeatures;
     }
 
-    VkPhysicalDeviceFeatures2 VulkanDevice::GetPhysicalDeviceFeatures2(void* const pNext) const noexcept
+    VkPhysicalDeviceFeatures2 VulkanDevice::GetPhysicalDeviceFeatures2(void* const pNext) const
     {
         VkPhysicalDeviceFeatures2 physicalDeviceFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR, .pNext = pNext };
         instance->GetFunctionTable().vkGetPhysicalDeviceFeatures2(physicalDevice, &physicalDeviceFeatures);
@@ -501,12 +501,12 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void VulkanDevice::SetResourceName(VkHandle64 object, const VkObjectType type, const std::string_view resourceName) const noexcept
+    void VulkanDevice::SetResourceName(VkHandle64 object, const VkObjectType type, const std::string_view resourceName) const
     {
         SetResourceName(reinterpret_cast<VkHandle32>(object), type, resourceName);
     }
 
-    void VulkanDevice::SetResourceName(const VkHandle32 object, const VkObjectType type, const std::string_view resourceName) const noexcept
+    void VulkanDevice::SetResourceName(const VkHandle32 object, const VkObjectType type, const std::string_view resourceName) const
     {
         if (!instance->IsExtensionLoaded(VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) return;
 
@@ -525,7 +525,7 @@ namespace Sierra
 
     /* --- OPERATORS --- */
 
-    bool VulkanDevice::operator==(const VulkanDevice& other) const noexcept
+    bool VulkanDevice::operator==(const VulkanDevice& other) const
     {
         VkPhysicalDeviceProperties thisPhysicalDeviceProperties = { };
         instance->GetFunctionTable().vkGetPhysicalDeviceProperties(physicalDevice, &thisPhysicalDeviceProperties);
@@ -536,14 +536,14 @@ namespace Sierra
         return thisPhysicalDeviceProperties.deviceID == otherPhysicalDeviceProperties.deviceID;
     }
 
-    bool VulkanDevice::operator!=(const VulkanDevice& other) const noexcept
+    bool VulkanDevice::operator!=(const VulkanDevice& other) const
     {
         return !(*this == other);
     }
 
     /* --- DESTRUCTOR --- */
 
-    VulkanDevice::~VulkanDevice() noexcept
+    VulkanDevice::~VulkanDevice()
     {
         resourceTable.reset();
 

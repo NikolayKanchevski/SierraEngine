@@ -18,7 +18,7 @@ namespace SierraEngine
             return MeshCompression::None;
         }
 
-        [[nodiscard]] std::optional<MeshSettings> ImportSettings(const ryml::ConstNodeRef rootNode) noexcept
+        [[nodiscard]] std::optional<MeshSettings> ImportSettings(const ryml::ConstNodeRef rootNode)
         {
             const ryml::ConstNodeRef settingsNode = rootNode.find_child("settings");
             if (settingsNode.invalid()) return std::nullopt;
@@ -28,7 +28,7 @@ namespace SierraEngine
             return settings;
         }
 
-        [[nodiscard]] std::optional<MeshProperties> ImportProperties(const ryml::ConstNodeRef rootNode) noexcept
+        [[nodiscard]] std::optional<MeshProperties> ImportProperties(const ryml::ConstNodeRef rootNode)
         {
             const ryml::ConstNodeRef propertiesNode = rootNode.find_child("properties");
             if (propertiesNode.invalid()) return std::nullopt;
@@ -46,7 +46,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    YAMLMeshImporter::YAMLMeshImporter(const SerializedAssetData& data) noexcept
+    YAMLMeshImporter::YAMLMeshImporter(const SerializedAssetData& data)
         : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
     {
 

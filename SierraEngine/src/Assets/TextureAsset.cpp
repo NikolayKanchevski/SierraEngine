@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    TextureAsset::TextureAsset(const TextureAssetCreateInfo& createInfo) noexcept
+    TextureAsset::TextureAsset(const TextureAssetCreateInfo& createInfo)
         : settings(createInfo.settings)
     {
         image = createInfo.device.CreateImage({

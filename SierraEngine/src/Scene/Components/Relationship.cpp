@@ -9,12 +9,12 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void Relationship::SetParent(const EntityID givenParent) noexcept
+    void Relationship::SetParent(const EntityID givenParent)
     {
         parent = givenParent;
     }
 
-    bool Relationship::RemoveParent() noexcept
+    bool Relationship::RemoveParent()
     {
         const bool hadParent = parent.has_value();
 
@@ -22,12 +22,12 @@ namespace SierraEngine
         return hadParent;
     }
 
-    void Relationship::AddChild(const EntityID child) noexcept
+    void Relationship::AddChild(const EntityID child)
     {
         children.push_back(child);
     }
 
-    bool Relationship::RemoveChild(const EntityID child) noexcept
+    bool Relationship::RemoveChild(const EntityID child)
     {
         const auto iterator = std::ranges::find(children, child);
         if (iterator != children.end())

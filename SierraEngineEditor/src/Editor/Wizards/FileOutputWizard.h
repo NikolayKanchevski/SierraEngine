@@ -22,31 +22,19 @@ namespace SierraEngine
 
     class FileOutputWizard : public virtual Modal
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        FileOutputWizard(const FileOutputWizard&) = delete;
-        FileOutputWizard& operator=(const FileOutputWizard&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~FileOutputWizard() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit FileOutputWizard(const FileOutputWizardCreateInfo& createInfo) noexcept;
+        explicit FileOutputWizard(const FileOutputWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        bool DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, std::span<const ImGuiDropdownOption> formatOptions) noexcept;
+        bool DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, std::span<const ImGuiDropdownOption> formatOptions);
 
         /* --- SETTER METHODS --- */
-        virtual void SetOutputFilePath(const Sierra::Path& inputFilePath) noexcept;
+        virtual void SetOutputFilePath(const Sierra::Path& inputFilePath);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetOutputFileExtension() const noexcept { return outputFileExtension; }
-        [[nodiscard]] const Sierra::Path& GetOutputFilePath() const noexcept { return outputFilePath; }
-
-        /* --- MOVE SEMANTICS --- */
-        FileOutputWizard(FileOutputWizard&&) noexcept = default;
-        FileOutputWizard& operator=(FileOutputWizard&&) noexcept = default;
+        [[nodiscard]] std::string_view GetOutputFileExtension() const { return outputFileExtension; }
+        [[nodiscard]] const Sierra::Path& GetOutputFilePath() const { return outputFilePath; }
 
     private:
         Sierra::Path outputFilePath = { };

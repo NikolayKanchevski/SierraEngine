@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    DeviceError::DeviceError(const std::string_view message, const std::string_view error) noexcept
+    DeviceError::DeviceError(const std::string_view message, const std::string_view error)
         : std::runtime_error(SR_FORMAT("{0}! Error: {1}.", message, error))
     {
 
@@ -17,14 +17,14 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    UnknownDeviceError::UnknownDeviceError(const std::string_view message) noexcept
+    UnknownDeviceError::UnknownDeviceError(const std::string_view message)
         : DeviceError(message, SR_FORMAT("Unknown error"))
     {
 
     }
     /* --- CONSTRUCTORS --- */
 
-    DeviceOutOfMemory::DeviceOutOfMemory(const std::string_view message) noexcept
+    DeviceOutOfMemory::DeviceOutOfMemory(const std::string_view message)
         : DeviceError(message, SR_FORMAT("Insufficient memory"))
     {
 

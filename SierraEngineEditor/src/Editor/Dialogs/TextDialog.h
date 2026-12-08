@@ -35,17 +35,6 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
-        /* --- COPY SEMANTICS --- */
-        TextDialog(const TextDialog&) = delete;
-        TextDialog& operator=(const TextDialog&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        TextDialog(TextDialog&&) noexcept = default;
-        TextDialog& operator=(TextDialog&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~TextDialog() noexcept override = default;
-
     private:
         std::string title = { };
         std::string text = { };

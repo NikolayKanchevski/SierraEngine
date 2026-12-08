@@ -17,7 +17,7 @@ namespace SierraEngine
 
         constexpr ImGuiTableFlags ENTRY_POINT_TABLE_FLAGS = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner | ImGuiTableFlags_PadOuterX;
 
-        [[nodiscard]] std::string_view ShaderTypeToString(const Sierra::ShaderType type) noexcept
+        [[nodiscard]] std::string_view ShaderTypeToString(const Sierra::ShaderType type)
         {
             switch (type)
             {
@@ -114,7 +114,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void ShaderSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
+    void ShaderSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath)
     {
         pendingInputFilePath = givenInputFilePath;
     }
@@ -256,7 +256,7 @@ namespace SierraEngine
         return true;
     }
 
-    void ShaderSerializeWizard::UpdateStatus(std::string message, const Sierra::AlertSeverity severity) noexcept
+    void ShaderSerializeWizard::UpdateStatus(std::string message, const Sierra::AlertSeverity severity)
     {
         statusMessage = std::move(message);
         statusSeverity = severity;
@@ -312,7 +312,7 @@ namespace SierraEngine
         }
     }
 
-    void ShaderSerializeWizard::DrawStatus() const noexcept
+    void ShaderSerializeWizard::DrawStatus() const
     {
         if (statusMessage.empty())
             return;

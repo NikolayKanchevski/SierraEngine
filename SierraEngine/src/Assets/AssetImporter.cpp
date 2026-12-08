@@ -7,7 +7,7 @@
 namespace SierraEngine
 {
 
-    AssetSignature AssetImporter::GetSignature() const noexcept
+    AssetSignature AssetImporter::GetSignature() const
     {
         return { .format = GetFormatSignature(), .type = GetTypeSignature() };
     }

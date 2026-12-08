@@ -23,21 +23,10 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        FrameInfoPanel() noexcept = default;
+        FrameInfoPanel() = default;
 
         /* --- POLLING METHODS --- */
-        void Draw(const FrameInfoPanelDrawInfo& drawInfo) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        FrameInfoPanel(const FrameInfoPanel&) = delete;
-        FrameInfoPanel& operator=(const FrameInfoPanel&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        FrameInfoPanel(FrameInfoPanel&&) noexcept = default;
-        FrameInfoPanel& operator=(FrameInfoPanel&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~FrameInfoPanel() noexcept = default;
+        void Draw(const FrameInfoPanelDrawInfo& drawInfo);
 
     private:
         // Samples are taken at a fixed rate, so that graphs scroll at the same speed regardless of frame rate (here, covering the last ~2 seconds)

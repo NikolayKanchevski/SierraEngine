@@ -20,26 +20,15 @@ namespace SierraEngine
         constexpr static AssetFormatSignature FORMAT_SIGNATURE = { 'Y', 'A' };
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetFormatSignature GetFormatSignature() const noexcept override { return FORMAT_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLImporter(const YAMLImporter&) = delete;
-        YAMLImporter& operator=(const YAMLImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~YAMLImporter() noexcept override = default;
+        [[nodiscard]] AssetFormatSignature GetFormatSignature() const override { return FORMAT_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        YAMLImporter() noexcept = default;
+        YAMLImporter() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<AssetID> ImportID(ryml::ConstNodeRef rootNode) const noexcept;
-        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata(ryml::ConstNodeRef rootNode) const noexcept;
-
-        /* --- MOVE SEMANTICS --- */
-        YAMLImporter(YAMLImporter&&) noexcept = default;
-        YAMLImporter& operator=(YAMLImporter&&) noexcept = default;
+        [[nodiscard]] std::optional<AssetID> ImportID(ryml::ConstNodeRef rootNode) const;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata(ryml::ConstNodeRef rootNode) const;
 
     };
 

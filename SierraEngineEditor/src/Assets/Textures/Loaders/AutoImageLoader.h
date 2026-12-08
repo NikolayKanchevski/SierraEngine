@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace AutoImageLoader
     {
-        [[nodiscard]] std::optional<LoadedImage> Load(const ImageLoadInfo& loadInfo) noexcept;
+        [[nodiscard]] std::optional<LoadedImage> Load(const ImageLoadInfo& loadInfo);
     }
 
 }

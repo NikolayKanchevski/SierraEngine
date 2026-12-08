@@ -75,22 +75,18 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual size GetOffset() const = 0;
         [[nodiscard]] virtual size GetSize() const = 0;
-        [[nodiscard]] virtual StreamAccess GetAccess() const noexcept = 0;
+        [[nodiscard]] virtual StreamAccess GetAccess() const = 0;
 
         /* --- COPY SEMANTICS --- */
         Stream(const Stream&) = delete;
         Stream& operator=(const Stream&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Stream() noexcept = default;
+        virtual ~Stream() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
         Stream() = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Stream(Stream&&) noexcept = default;
-        Stream& operator=(Stream&&) noexcept = default;
 
     };
 

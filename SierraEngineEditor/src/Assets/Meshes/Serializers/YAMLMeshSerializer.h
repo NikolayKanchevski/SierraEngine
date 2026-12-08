@@ -15,25 +15,14 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        YAMLMeshSerializer() noexcept = default;
+        YAMLMeshSerializer() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<SerializedMesh> Serialize(const MeshSerializeInfo& serializeInfo, MeshID& outID) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { .format = { 'Y', 'A' }, .type = { 'M', 'S' } }; }
-        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLMeshSerializer(const YAMLMeshSerializer&) = delete;
-        YAMLMeshSerializer& operator=(const YAMLMeshSerializer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        YAMLMeshSerializer(YAMLMeshSerializer&&) noexcept = default;
-        YAMLMeshSerializer& operator=(YAMLMeshSerializer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~YAMLMeshSerializer() noexcept override = default;
+        [[nodiscard]] AssetSignature GetSignature() const override { return { .format = { 'Y', 'A' }, .type = { 'M', 'S' } }; }
+        [[nodiscard]] AssetVersion GetVersion() const override { return AssetVersion({ 1, 0, 0 }); }
 
     };
 

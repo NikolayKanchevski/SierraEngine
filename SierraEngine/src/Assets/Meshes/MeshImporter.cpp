@@ -9,7 +9,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult ImportRawBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) noexcept
+        [[nodiscard]] Sierra::StreamResult ImportRawBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices)
         {
             outVertices.resize(properties.vertexCount);
             if (const Sierra::StreamResult result = blob.Read({ reinterpret_cast<u8*>(outVertices.data()), outVertices.size() * sizeof(Vertex) }); result != Sierra::StreamResult::Success)
@@ -22,7 +22,7 @@ namespace SierraEngine
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream&, const MeshProperties&, std::vector<Vertex>&, std::vector<u32>&) noexcept
+        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream&, const MeshProperties&, std::vector<Vertex>&, std::vector<u32>&)
         {
             APP_ERROR("Unimplemented");
             return Sierra::StreamResult::Unknown;

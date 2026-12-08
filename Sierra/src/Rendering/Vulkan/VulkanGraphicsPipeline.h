@@ -13,9 +13,9 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkCullModeFlags CullModeToVkCullMode(CullMode cullMode) noexcept;
-    [[nodiscard]] SIERRA_API VkPolygonMode ShadeModeToVkPolygonMode(ShadeMode shadeMode) noexcept;
-    [[nodiscard]] SIERRA_API VkFrontFace FrontFaceModeToVkFrontFace(FrontFaceMode frontFaceMode) noexcept;
+    [[nodiscard]] SIERRA_API VkCullModeFlags CullModeToVkCullMode(CullMode cullMode);
+    [[nodiscard]] SIERRA_API VkPolygonMode ShadeModeToVkPolygonMode(ShadeMode shadeMode);
+    [[nodiscard]] SIERRA_API VkFrontFace FrontFaceModeToVkFrontFace(FrontFaceMode frontFaceMode);
 
     class SIERRA_API VulkanGraphicsPipeline final : public GraphicsPipeline, public VulkanResource
     {
@@ -24,21 +24,13 @@ namespace Sierra
         VulkanGraphicsPipeline(const VulkanDevice& device, const GraphicsPipelineCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] VkPipeline GetVulkanPipeline() const noexcept { return pipeline; }
-        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const noexcept { return inputPipelineLayout != VK_NULL_HANDLE ? inputPipelineLayout : device->GetPipelineLayout(pushConstantMemorySize); }
-        [[nodiscard]] bool ReadsSubpassInputs() const noexcept { return inputPipelineLayout != VK_NULL_HANDLE; }
-        [[nodiscard]] size GetVertexStride() const noexcept { return vertexStride; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanGraphicsPipeline(const VulkanGraphicsPipeline&) = delete;
-        VulkanGraphicsPipeline& operator=(const VulkanGraphicsPipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanGraphicsPipeline(VulkanGraphicsPipeline&&) noexcept = default;
-        VulkanGraphicsPipeline& operator=(VulkanGraphicsPipeline&&) noexcept = default;
+        [[nodiscard]] VkPipeline GetVulkanPipeline() const { return pipeline; }
+        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const { return inputPipelineLayout != VK_NULL_HANDLE ? inputPipelineLayout : device->GetPipelineLayout(pushConstantMemorySize); }
+        [[nodiscard]] bool ReadsSubpassInputs() const { return inputPipelineLayout != VK_NULL_HANDLE; }
+        [[nodiscard]] size GetVertexStride() const { return vertexStride; }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanGraphicsPipeline() noexcept override;
+        ~VulkanGraphicsPipeline() override;
 
     private:
         const VulkanDevice* device = nullptr;

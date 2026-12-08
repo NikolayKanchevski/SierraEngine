@@ -23,19 +23,19 @@ namespace SierraEngine
         using Task = std::function<void()>;
 
         /* --- CONSTRUCTORS --- */
-        explicit ThreadPool(const ThreadPoolCreateInfo& createInfo) noexcept;
+        explicit ThreadPool(const ThreadPoolCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetThreadCount() const noexcept { return static_cast<u32>(threads.size()); }
-        [[nodiscard]] bool IsPaused() const noexcept { return paused; }
+        [[nodiscard]] u32 GetThreadCount() const { return static_cast<u32>(threads.size()); }
+        [[nodiscard]] bool IsPaused() const { return paused; }
 
-        [[nodiscard]] u32 GetQueuedTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return static_cast<u32>(taskQueue.size()); }
-        [[nodiscard]] u32 GetRunningTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return totalTaskCount - static_cast<u32>(taskQueue.size()); }
-        [[nodiscard]] u32 GetTotalTaskCount() const noexcept { return totalTaskCount; }
+        [[nodiscard]] u32 GetQueuedTaskCount() const { const std::lock_guard taskLock(taskMutex); return static_cast<u32>(taskQueue.size()); }
+        [[nodiscard]] u32 GetRunningTaskCount() const { const std::lock_guard taskLock(taskMutex); return totalTaskCount - static_cast<u32>(taskQueue.size()); }
+        [[nodiscard]] u32 GetTotalTaskCount() const { return totalTaskCount; }
 
         /* --- POLLING METHODS --- */
-        void Pause() noexcept;
-        void Resume() noexcept;
+        void Pause();
+        void Resume();
         void WaitForTasks();
 
         template<typename T, typename... Args>
@@ -89,12 +89,8 @@ namespace SierraEngine
         ThreadPool(const ThreadPool&) = delete;
         ThreadPool& operator=(const ThreadPool&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        ThreadPool(ThreadPool&&) = delete;
-        ThreadPool& operator=(ThreadPool&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~ThreadPool() noexcept;
+        ~ThreadPool();
 
     private:
         std::vector<std::thread> threads = { };

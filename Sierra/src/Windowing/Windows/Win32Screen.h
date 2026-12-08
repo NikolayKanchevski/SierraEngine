@@ -46,34 +46,23 @@ namespace Sierra
         explicit Win32Screen(const Win32ScreenCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return size.x >= size.y ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
-        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
+        [[nodiscard]] std::string_view GetName() const override { return name; }
+        [[nodiscard]] ScreenOrientation GetOrientation() const override { return size.x >= size.y ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
+        [[nodiscard]] u16 GetRefreshRate() const override { return refreshRate; }
 
-        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] u32 GetWidth() const noexcept override { return size.x; }
-        [[nodiscard]] u32 GetHeight() const noexcept override { return size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const override { return origin; }
+        [[nodiscard]] u32 GetWidth() const override { return size.x; }
+        [[nodiscard]] u32 GetHeight() const override { return size.y; }
 
-        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
-        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
-        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const override { return workAreaOrigin; }
+        [[nodiscard]] u32 GetWorkAreaWidth() const override { return workAreaSize.x; }
+        [[nodiscard]] u32 GetWorkAreaHeight() const override { return workAreaSize.y; }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Win32; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Win32; }
 
-        [[nodiscard]] HMONITOR GetHMonitor() const noexcept { return hMonitor; }
-        [[nodiscard]] f32 GetScaling() const noexcept { return scaling; }
-        [[nodiscard]] bool IsPrimary() const noexcept { return primary; }
-
-        /* --- COPY SEMANTICS --- */
-        Win32Screen(const Win32Screen&) = delete;
-        Win32Screen& operator=(const Win32Screen&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Win32Screen(Win32Screen&&) noexcept = default;
-        Win32Screen& operator=(Win32Screen&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Win32Screen() noexcept override = default;
+        [[nodiscard]] HMONITOR GetHMonitor() const { return hMonitor; }
+        [[nodiscard]] f32 GetScaling() const { return scaling; }
+        [[nodiscard]] bool IsPrimary() const { return primary; }
 
     private:
         HMONITOR hMonitor = nullptr;

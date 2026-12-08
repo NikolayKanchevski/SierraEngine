@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AutoShaderImporter::AutoShaderImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+    AutoShaderImporter::AutoShaderImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob)
         : blob(&givenBlob)
     {
         if (givenBlob.GetSize() < sizeof(AssetSignature))
@@ -40,7 +40,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<ShaderID> AutoShaderImporter::ImportID() const noexcept
+    std::optional<ShaderID> AutoShaderImporter::ImportID() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -48,7 +48,7 @@ namespace SierraEngine
         return strategy->ImportID();
     }
 
-    std::optional<AssetMetadata> AutoShaderImporter::ImportMetadata() const noexcept
+    std::optional<AssetMetadata> AutoShaderImporter::ImportMetadata() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -56,7 +56,7 @@ namespace SierraEngine
         return strategy->ImportMetadata();
     }
 
-    std::optional<ImportedShader> AutoShaderImporter::Import(const ShaderImportInfo& importInfo) const noexcept
+    std::optional<ImportedShader> AutoShaderImporter::Import(const ShaderImportInfo& importInfo) const
     {
         if (strategy == nullptr)
             return std::nullopt;

@@ -131,7 +131,7 @@ namespace SierraEngine
             std::optional<Sierra::TimeStep> drawTime = std::nullopt;
             for (const Sierra::TimestampRegion& timestampRegion : commandFrame.commandBuffer.GetTimestampRegions())
             {
-                drawTime = drawTime.value_or(Sierra::TimeStep()) + timestampRegion.duration;
+                drawTime = drawTime.value_or(Sierra::TimeStep { }) + timestampRegion.duration;
             }
 
             ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
@@ -193,7 +193,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void Editor::SetScene(Scene* givenScene) noexcept
+    void Editor::SetScene(Scene* givenScene)
     {
         scene = givenScene;
     }

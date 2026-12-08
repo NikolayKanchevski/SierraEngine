@@ -101,7 +101,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void DeferredRenderTask::SetAmbientColor(const f32x3 givenAmbientColor) noexcept
+    void DeferredRenderTask::SetAmbientColor(const f32x3 givenAmbientColor)
     {
         ambientColor = givenAmbientColor;
     }

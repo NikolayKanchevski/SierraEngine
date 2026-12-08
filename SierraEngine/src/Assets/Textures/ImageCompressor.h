@@ -43,22 +43,18 @@ namespace SierraEngine
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<CompressedImage> Compress(const ImageCompressInfo& compressInfo) const noexcept = 0;
+        [[nodiscard]] virtual std::optional<CompressedImage> Compress(const ImageCompressInfo& compressInfo) const = 0;
 
         /* --- COPY SEMANTICS --- */
         ImageCompressor(const ImageCompressor&) = delete;
         ImageCompressor& operator=(const ImageCompressor&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~ImageCompressor() noexcept = default;
+        virtual ~ImageCompressor() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ImageCompressor() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ImageCompressor(ImageCompressor&&) noexcept = default;
-        ImageCompressor& operator=(ImageCompressor&&) noexcept = default;
+        ImageCompressor() = default;
 
     };
 

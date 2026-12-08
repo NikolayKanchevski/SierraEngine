@@ -12,7 +12,7 @@ namespace Sierra
         constexpr DWORD WINDOW_EX_STYLE = WS_EX_APPWINDOW;
         constexpr DWORD MINIMIZED_MESSAGE_WAIT_MILLISECONDS = 16;
 
-        [[nodiscard]] DWORD GetWindowStyle(const bool resizable) noexcept
+        [[nodiscard]] DWORD GetWindowStyle(const bool resizable)
         {
             DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
             if (resizable) style |= WS_THICKFRAME | WS_MAXIMIZEBOX;
@@ -233,34 +233,34 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string Win32Window::GetTitle() const noexcept
+    std::string Win32Window::GetTitle() const
     {
         return title;
     }
 
-    i32x2 Win32Window::GetPosition() const noexcept
+    i32x2 Win32Window::GetPosition() const
     {
         if (closed) return { 0, 0 };
         return ToLogicalPosition(QueryPosition());
     }
 
-    Dimensions2D Win32Window::GetDimensions() const noexcept
+    Dimensions2D Win32Window::GetDimensions() const
     {
         const u32x2 logicalSize = ToLogicalSize(size);
         return { logicalSize.x, logicalSize.y };
     }
 
-    Dimensions2D Win32Window::GetFramebufferDimensions() const noexcept
+    Dimensions2D Win32Window::GetFramebufferDimensions() const
     {
         return { size.x, size.y };
     }
 
-    f32 Win32Window::GetScaling() const noexcept
+    f32 Win32Window::GetScaling() const
     {
         return GetDPIScaling();
     }
 
-    f32 Win32Window::GetOpacity() const noexcept
+    f32 Win32Window::GetOpacity() const
     {
         if (closed) return 1.0f;
 
@@ -274,94 +274,94 @@ namespace Sierra
         return 1.0f;
     }
 
-    bool Win32Window::IsVisible() const noexcept
+    bool Win32Window::IsVisible() const
     {
         // Minimized windows are not visible, as on the other platforms (while Windows considers them to be so)
         return !closed && !minimized && IsWindowVisible(window) != FALSE;
     }
 
-    bool Win32Window::IsTransparent() const noexcept
+    bool Win32Window::IsTransparent() const
     {
         // Content of the window is always opaque (only the whole window can be made translucent, through its opacity)
         return false;
     }
 
-    bool Win32Window::IsMinimized() const noexcept
+    bool Win32Window::IsMinimized() const
     {
         return minimized;
     }
 
-    bool Win32Window::IsMaximized() const noexcept
+    bool Win32Window::IsMaximized() const
     {
         return maximized;
     }
 
-    bool Win32Window::IsFocused() const noexcept
+    bool Win32Window::IsFocused() const
     {
         return focused;
     }
 
-    bool Win32Window::IsClosed() const noexcept
+    bool Win32Window::IsClosed() const
     {
         return closed;
     }
 
     /* --- DESTRUCTOR --- */
 
-    Win32Window::~Win32Window() noexcept
+    Win32Window::~Win32Window()
     {
         if (!closed) Destroy();
     }
 
     /* --- PRIVATE METHODS --- */
 
-    DWORD Win32Window::GetStyle() const noexcept
+    DWORD Win32Window::GetStyle() const
     {
         return static_cast<DWORD>(GetWindowLongPtrW(window, GWL_STYLE));
     }
 
-    DWORD Win32Window::GetExStyle() const noexcept
+    DWORD Win32Window::GetExStyle() const
     {
         return static_cast<DWORD>(GetWindowLongPtrW(window, GWL_EXSTYLE));
     }
 
-    f32 Win32Window::GetDPIScaling() const noexcept
+    f32 Win32Window::GetDPIScaling() const
     {
         return static_cast<f32>(dpi) / static_cast<f32>(USER_DEFAULT_SCREEN_DPI);
     }
 
-    u32x2 Win32Window::ToPhysicalSize(const u32x2 logicalSize) const noexcept
+    u32x2 Win32Window::ToPhysicalSize(const u32x2 logicalSize) const
     {
         const f32 scaling = GetDPIScaling();
         return { static_cast<u32>(glm::round(static_cast<f32>(logicalSize.x) * scaling)), static_cast<u32>(glm::round(static_cast<f32>(logicalSize.y) * scaling)) };
     }
 
-    u32x2 Win32Window::ToLogicalSize(const u32x2 physicalSize) const noexcept
+    u32x2 Win32Window::ToLogicalSize(const u32x2 physicalSize) const
     {
         const f32 scaling = GetDPIScaling();
         return { static_cast<u32>(glm::round(static_cast<f32>(physicalSize.x) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(physicalSize.y) / scaling)) };
     }
 
-    i32x2 Win32Window::ToPhysicalPosition(const i32x2 logicalPosition) const noexcept
+    i32x2 Win32Window::ToPhysicalPosition(const i32x2 logicalPosition) const
     {
         const f32 scaling = GetDPIScaling();
         return { static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.x) * scaling)), static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.y) * scaling)) };
     }
 
-    i32x2 Win32Window::ToLogicalPosition(const i32x2 physicalPosition) const noexcept
+    i32x2 Win32Window::ToLogicalPosition(const i32x2 physicalPosition) const
     {
         const f32 scaling = GetDPIScaling();
         return { static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.y) / scaling)) };
     }
 
-    u32x2 Win32Window::GetFrameSize(const u32x2 physicalSize) const noexcept
+    u32x2 Win32Window::GetFrameSize(const u32x2 physicalSize) const
     {
         RECT rect = { 0, 0, static_cast<LONG>(physicalSize.x), static_cast<LONG>(physicalSize.y) };
         win32Context.AdjustWindowRectForDPI(rect, GetStyle(), GetExStyle(), dpi);
         return { static_cast<u32>(rect.right - rect.left), static_cast<u32>(rect.bottom - rect.top) };
     }
 
-    u32x2 Win32Window::GetConstrainedSize(u32x2 targetSize) const noexcept
+    u32x2 Win32Window::GetConstrainedSize(u32x2 targetSize) const
     {
         // Ratio is matched by shrinking whichever side is too long, the same way as on the other platforms
         if (aspectRatio.x != 0 && aspectRatio.y != 0 && targetSize.x != 0 && targetSize.y != 0)
@@ -382,21 +382,21 @@ namespace Sierra
         return glm::max(targetSize, u32x2(1, 1));
     }
 
-    i32x2 Win32Window::QueryPosition() const noexcept
+    i32x2 Win32Window::QueryPosition() const
     {
         RECT rect = { };
         GetWindowRect(window, &rect);
         return { rect.left, rect.top };
     }
 
-    u32x2 Win32Window::QuerySize() const noexcept
+    u32x2 Win32Window::QuerySize() const
     {
         RECT rect = { };
         GetClientRect(window, &rect);
         return { static_cast<u32>(glm::max(rect.right - rect.left, 0L)), static_cast<u32>(glm::max(rect.bottom - rect.top, 0L)) };
     }
 
-    void Win32Window::ApplyAspectRatio(const WPARAM edge, RECT& frameRect) const noexcept
+    void Win32Window::ApplyAspectRatio(const WPARAM edge, RECT& frameRect) const
     {
         // Ratio applies to the content, so the decorations around it are left out of it
         RECT decorations = { 0, 0, 0, 0 };
@@ -455,7 +455,7 @@ namespace Sierra
         }
     }
 
-    void Win32Window::Destroy() noexcept
+    void Win32Window::Destroy()
     {
         if (GetCapture() == window) ReleaseCapture();
 

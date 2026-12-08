@@ -82,69 +82,69 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view GameKitWindow::GetTitle() const noexcept
+    std::string_view GameKitWindow::GetTitle() const
     {
         return title;
     }
 
-    i32x2 GameKitWindow::GetPosition() const noexcept
+    i32x2 GameKitWindow::GetPosition() const
     {
         return { 0, 0 };
     }
     
-    u32 GameKitWindow::GetWidth() const noexcept
+    u32 GameKitWindow::GetWidth() const
     {
         return ANativeWindow_getWidth(window);
     }
 
-    u32 GameKitWindow::GetHeight() const noexcept
+    u32 GameKitWindow::GetHeight() const
     {
         return ANativeWindow_getHeight(window);
     }
 
-    u32 GameKitWindow::GetFramebufferWidth() const noexcept
+    u32 GameKitWindow::GetFramebufferWidth() const
     {
         return ANativeWindow_getWidth(window);
     }
 
-    u32 GameKitWindow::GetFramebufferHeight() const noexcept
+    u32 GameKitWindow::GetFramebufferHeight() const
     {
         return ANativeWindow_getHeight(window);
     }
 
-    f32 GameKitWindow::GetOpacity() const noexcept
+    f32 GameKitWindow::GetOpacity() const
     {
         return 1.0f;
     }
 
-    bool GameKitWindow::IsClosed() const noexcept
+    bool GameKitWindow::IsClosed() const
     {
         return closed;
     }
 
-    bool GameKitWindow::IsMinimized() const noexcept
+    bool GameKitWindow::IsMinimized() const
     {
         return minimized;
     }
 
-    bool GameKitWindow::IsMaximized() const noexcept
+    bool GameKitWindow::IsMaximized() const
     {
         return !minimized;
     }
 
-    bool GameKitWindow::IsFocused() const noexcept
+    bool GameKitWindow::IsFocused() const
     {
         return !minimized;
     }
 
-    bool GameKitWindow::IsHidden() const noexcept
+    bool GameKitWindow::IsHidden() const
     {
         return minimized;
     }
 
     /* --- DESTRUCTOR --- */
 
-    GameKitWindow::~GameKitWindow() noexcept
+    GameKitWindow::~GameKitWindow()
     {
         if (closed) return;
 

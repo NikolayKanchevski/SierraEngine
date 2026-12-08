@@ -48,18 +48,7 @@ namespace SierraEngine
         void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget, const SceneRendererRenderInfo& renderInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Sierra::Image* GetRenderTargetEntityIDs(RenderTargetID ID) const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        SceneRenderer(const SceneRenderer&) = delete;
-        SceneRenderer& operator=(const SceneRenderer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        SceneRenderer(SceneRenderer&&) noexcept = default;
-        SceneRenderer& operator=(SceneRenderer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~SceneRenderer() noexcept override = default;
+        [[nodiscard]] const Sierra::Image* GetRenderTargetEntityIDs(RenderTargetID ID) const;
 
     private:
         void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;

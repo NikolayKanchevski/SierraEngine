@@ -26,7 +26,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool TouchManager::TouchExists(const TouchID ID) const noexcept
+    bool TouchManager::TouchExists(const TouchID ID) const
     {
         const std::span<const Touch> touches = GetTouches();
         const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });

@@ -204,27 +204,27 @@ namespace Sierra
         return Add(samplers, device->GetLimits().samplerCapacity, BINDLESS_SAMPLER_BINDING, VK_DESCRIPTOR_TYPE_SAMPLER, &imageInfo, nullptr);
     }
 
-    void VulkanResourceTable::RemoveUniformBuffer(const UniformBufferID ID) noexcept
+    void VulkanResourceTable::RemoveUniformBuffer(const UniformBufferID ID)
     {
         Remove(uniformBuffers, ID);
     }
 
-    void VulkanResourceTable::RemoveStorageBuffer(const StorageBufferID ID) noexcept
+    void VulkanResourceTable::RemoveStorageBuffer(const StorageBufferID ID)
     {
         Remove(storageBuffers, ID);
     }
 
-    void VulkanResourceTable::RemoveSampledImage(const SampledImageID ID) noexcept
+    void VulkanResourceTable::RemoveSampledImage(const SampledImageID ID)
     {
         Remove(sampledImages, ID);
     }
 
-    void VulkanResourceTable::RemoveStorageImage(const StorageImageID ID) noexcept
+    void VulkanResourceTable::RemoveStorageImage(const StorageImageID ID)
     {
         Remove(storageImages, ID);
     }
 
-    void VulkanResourceTable::RemoveSampler(const SamplerID ID) noexcept
+    void VulkanResourceTable::RemoveSampler(const SamplerID ID)
     {
         Remove(samplers, ID);
     }
@@ -263,7 +263,7 @@ namespace Sierra
     }
 
     template<HandleType ID>
-    void VulkanResourceTable::Remove(HandleManager<ID>& IDs, const ID resourceID) noexcept
+    void VulkanResourceTable::Remove(HandleManager<ID>& IDs, const ID resourceID)
     {
         // NOTE: Resources are only destroyed once the GPU is done with them, so nothing can be reading the slot anymore, and its (now dangling) descriptor is left as is, which partially bound bindings allow
         const std::lock_guard lock(mutex);
@@ -272,7 +272,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanResourceTable::~VulkanResourceTable() noexcept
+    VulkanResourceTable::~VulkanResourceTable()
     {
         device->GetFunctionTable().vkDestroyDescriptorSetLayout(device->GetVulkanDevice(), descriptorSetLayout, nullptr);
         device->GetFunctionTable().vkDestroyDescriptorPool(device->GetVulkanDevice(), descriptorPool, nullptr);

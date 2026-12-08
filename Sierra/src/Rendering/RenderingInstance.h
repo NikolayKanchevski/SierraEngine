@@ -26,18 +26,7 @@ namespace Sierra
         [[nodiscard]] virtual std::unique_ptr<Device> CreateDevice(const DeviceCreateInfo& createInfo) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual Version GetBackendVersion() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        RenderingInstance(const RenderingInstance&) = delete;
-        RenderingInstance& operator=(const RenderingInstance&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderingInstance(RenderingInstance&&) noexcept = default;
-        RenderingInstance& operator=(RenderingInstance&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        virtual ~RenderingInstance() noexcept override = default;
+        [[nodiscard]] virtual Version GetBackendVersion() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */

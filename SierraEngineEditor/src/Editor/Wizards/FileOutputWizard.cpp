@@ -17,7 +17,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    FileOutputWizard::FileOutputWizard(const FileOutputWizardCreateInfo& createInfo) noexcept
+    FileOutputWizard::FileOutputWizard(const FileOutputWizardCreateInfo& createInfo)
         : outputFileExtension(createInfo.outputFileExtension)
     {
         if (createInfo.inputFilePath == nullptr) return;
@@ -32,7 +32,7 @@ namespace SierraEngine
         }
     }
 
-    bool FileOutputWizard::DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, const std::span<const ImGuiDropdownOption> formatOptions) noexcept
+    bool FileOutputWizard::DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, const std::span<const ImGuiDropdownOption> formatOptions)
     {
         const f32 buttonHeight = ImGui::GetFrameHeight() * 1.35f;
 
@@ -72,7 +72,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void FileOutputWizard::SetOutputFilePath(const Sierra::Path& givenOutputFilePath) noexcept
+    void FileOutputWizard::SetOutputFilePath(const Sierra::Path& givenOutputFilePath)
     {
         outputFilePath = givenOutputFilePath;
     }

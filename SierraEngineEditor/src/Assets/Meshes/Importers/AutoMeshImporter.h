@@ -13,23 +13,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit AutoMeshImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept;
+        explicit AutoMeshImporter(const SerializedAssetData& data, Sierra::Stream& blob);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<MeshID> ImportID() const noexcept;
-        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const noexcept;
-        [[nodiscard]] std::optional<ImportedMesh> Import() const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        AutoMeshImporter(const AutoMeshImporter&) = delete;
-        AutoMeshImporter& operator=(const AutoMeshImporter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        AutoMeshImporter(AutoMeshImporter&&) noexcept = default;
-        AutoMeshImporter& operator=(AutoMeshImporter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~AutoMeshImporter() noexcept = default;
+        [[nodiscard]] std::optional<MeshID> ImportID() const;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const;
+        [[nodiscard]] std::optional<ImportedMesh> Import() const;
 
     private:
         Sierra::Stream* blob;

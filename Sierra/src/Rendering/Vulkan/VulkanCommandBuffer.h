@@ -21,11 +21,11 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkAccessFlags BufferCommandUsageToVkAccessFlags(BufferCommandUsage bufferCommandUsage) noexcept;
-    [[nodiscard]] SIERRA_API VkPipelineStageFlags BufferCommandUsageToVkPipelineStageFlags(BufferCommandUsage bufferCommandUsage) noexcept;
-    [[nodiscard]] SIERRA_API VkImageLayout ImageCommandUsageToVkLayout(ImageCommandUsage imageCommandUsage) noexcept;
-    [[nodiscard]] SIERRA_API VkAccessFlags ImageCommandUsageToVkAccessFlags(ImageCommandUsage imageCommandUsage) noexcept;
-    [[nodiscard]] SIERRA_API VkPipelineStageFlags ImageCommandUsageToVkPipelineStageFlags(ImageCommandUsage imageCommandUsage) noexcept;
+    [[nodiscard]] SIERRA_API VkAccessFlags BufferCommandUsageToVkAccessFlags(BufferCommandUsage bufferCommandUsage);
+    [[nodiscard]] SIERRA_API VkPipelineStageFlags BufferCommandUsageToVkPipelineStageFlags(BufferCommandUsage bufferCommandUsage);
+    [[nodiscard]] SIERRA_API VkImageLayout ImageCommandUsageToVkLayout(ImageCommandUsage imageCommandUsage);
+    [[nodiscard]] SIERRA_API VkAccessFlags ImageCommandUsageToVkAccessFlags(ImageCommandUsage imageCommandUsage);
+    [[nodiscard]] SIERRA_API VkPipelineStageFlags ImageCommandUsageToVkPipelineStageFlags(ImageCommandUsage imageCommandUsage);
 
     class SIERRA_API VulkanCommandBuffer final : public CommandBuffer, public VulkanResource
     {
@@ -71,17 +71,17 @@ namespace Sierra
         CommandResult EndTimestampRegion() override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const noexcept override { return timestampRegions; }
+        [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const override { return timestampRegions; }
 
-        [[nodiscard]] VkCommandBuffer GetVulkanCommandBuffer() const noexcept { return commandBuffer; }
-        [[nodiscard]] u32 GetQueueFamily() const noexcept { return queue->GetFamily(); }
+        [[nodiscard]] VkCommandBuffer GetVulkanCommandBuffer() const { return commandBuffer; }
+        [[nodiscard]] u32 GetQueueFamily() const { return queue->GetFamily(); }
 
-        [[nodiscard]] QueueOperations GetOperations() const noexcept { return operations; }
-        [[nodiscard]] const VulkanSemaphoreValue& GetCompletionSemaphoreValue() const noexcept { return completionSemaphoreValue; } // Signalled once its last submission completes (none until first submitted)
-        [[nodiscard]] std::span<const VulkanSemaphoreValue> GetAcquisitionSemaphoreValues() const noexcept { return acquisitionSemaphoreValues; } // Of swapchain images used within it
+        [[nodiscard]] QueueOperations GetOperations() const { return operations; }
+        [[nodiscard]] const VulkanSemaphoreValue& GetCompletionSemaphoreValue() const { return completionSemaphoreValue; } // Signalled once its last submission completes (none until first submitted)
+        [[nodiscard]] std::span<const VulkanSemaphoreValue> GetAcquisitionSemaphoreValues() const { return acquisitionSemaphoreValues; } // Of swapchain images used within it
 
         /* --- DESTRUCTOR --- */
-        ~VulkanCommandBuffer() noexcept override;
+        ~VulkanCommandBuffer() override;
 
     private:
         const VulkanQueue* queue = nullptr;
@@ -119,17 +119,17 @@ namespace Sierra
         void ReadTimestampRegions();
         void WaitForImageAcquisition(const VulkanImage& image);
 
-        [[nodiscard]] bool IsRecording() const noexcept override { return recording; }
+        [[nodiscard]] bool IsRecording() const override { return recording; }
 
-        [[nodiscard]] const RenderPass* GetCurrentRenderPass() const noexcept override { return currentRenderPass; }
-        [[nodiscard]] u32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
-        [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept override { return std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline) : nullptr; }
-        [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const noexcept override { return std::holds_alternative<const VulkanComputePipeline*>(currentPipeline) ? std::get<const VulkanComputePipeline*>(currentPipeline) : nullptr; }
-        [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const noexcept override { return currentIndexBuffer; }
+        [[nodiscard]] const RenderPass* GetCurrentRenderPass() const override { return currentRenderPass; }
+        [[nodiscard]] u32 GetCurrentSubpass() const override { return currentSubpass; }
+        [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const override { return std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline) : nullptr; }
+        [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const override { return std::holds_alternative<const VulkanComputePipeline*>(currentPipeline) ? std::get<const VulkanComputePipeline*>(currentPipeline) : nullptr; }
+        [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const override { return currentIndexBuffer; }
 
-        [[nodiscard]] bool IsWithinDebugRegion() const noexcept override { return debugRegionBegan; }
-        [[nodiscard]] bool IsWithinTimestampRegion() const noexcept override { return timestampRegionBegan; }
-        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<u32>(timestampRegionNames.size()); }
+        [[nodiscard]] bool IsWithinDebugRegion() const override { return debugRegionBegan; }
+        [[nodiscard]] bool IsWithinTimestampRegion() const override { return timestampRegionBegan; }
+        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const override { return static_cast<u32>(timestampRegionNames.size()); }
 
     };
 

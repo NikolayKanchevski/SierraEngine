@@ -62,67 +62,62 @@ namespace Sierra
         virtual void SetOpacity(f32 opacity) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual std::string GetTitle() const noexcept = 0;
-        [[nodiscard]] virtual i32x2 GetPosition() const noexcept = 0;
-        [[nodiscard]] virtual f32 GetOpacity() const noexcept = 0;
-        [[nodiscard]] virtual f32 GetScaling() const noexcept = 0;
+        [[nodiscard]] virtual std::string GetTitle() const = 0;
+        [[nodiscard]] virtual i32x2 GetPosition() const = 0;
+        [[nodiscard]] virtual f32 GetOpacity() const = 0;
+        [[nodiscard]] virtual f32 GetScaling() const = 0;
 
-        [[nodiscard]] u32 GetWidth() const noexcept;
-        [[nodiscard]] u32 GetHeight() const noexcept;
-        [[nodiscard]] virtual Dimensions2D GetDimensions() const noexcept = 0;
+        [[nodiscard]] u32 GetWidth() const;
+        [[nodiscard]] u32 GetHeight() const;
+        [[nodiscard]] virtual Dimensions2D GetDimensions() const = 0;
 
-        [[nodiscard]] u32 GetFramebufferWidth() const noexcept;
-        [[nodiscard]] u32 GetFramebufferHeight() const noexcept;
-        [[nodiscard]] virtual Dimensions2D GetFramebufferDimensions() const noexcept = 0;
+        [[nodiscard]] u32 GetFramebufferWidth() const;
+        [[nodiscard]] u32 GetFramebufferHeight() const;
+        [[nodiscard]] virtual Dimensions2D GetFramebufferDimensions() const = 0;
 
-        [[nodiscard]] virtual bool IsVisible() const noexcept = 0;
-        [[nodiscard]] virtual bool IsTransparent() const noexcept = 0;
-        [[nodiscard]] virtual bool IsMinimized() const noexcept = 0;
-        [[nodiscard]] virtual bool IsMaximized() const noexcept = 0;
-        [[nodiscard]] virtual bool IsFocused() const noexcept = 0;
-        [[nodiscard]] virtual bool IsClosed() const noexcept = 0;
+        [[nodiscard]] virtual bool IsVisible() const = 0;
+        [[nodiscard]] virtual bool IsTransparent() const = 0;
+        [[nodiscard]] virtual bool IsMinimized() const = 0;
+        [[nodiscard]] virtual bool IsMaximized() const = 0;
+        [[nodiscard]] virtual bool IsFocused() const = 0;
+        [[nodiscard]] virtual bool IsClosed() const = 0;
 
-        [[nodiscard]] virtual InputManager* GetInputManager() noexcept = 0;
-        [[nodiscard]] virtual const InputManager* GetInputManager() const noexcept = 0;
+        [[nodiscard]] virtual InputManager* GetInputManager() = 0;
+        [[nodiscard]] virtual const InputManager* GetInputManager() const = 0;
 
-        [[nodiscard]] virtual CursorManager* GetCursorManager() noexcept = 0;
-        [[nodiscard]] virtual const CursorManager* GetCursorManager() const noexcept = 0;
+        [[nodiscard]] virtual CursorManager* GetCursorManager() = 0;
+        [[nodiscard]] virtual const CursorManager* GetCursorManager() const = 0;
 
-        [[nodiscard]] virtual TouchManager* GetTouchManager() noexcept = 0;
-        [[nodiscard]] virtual const TouchManager* GetTouchManager() const noexcept = 0;
+        [[nodiscard]] virtual TouchManager* GetTouchManager() = 0;
+        [[nodiscard]] virtual const TouchManager* GetTouchManager() const = 0;
 
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
-
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- EVENTS --- */
         template<WindowEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
 
         template<WindowEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
+        bool RemoveEventListener(EventSubscriptionID);
 
         /* --- COPY SEMANTICS --- */
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Window() noexcept = default;
+        virtual ~Window() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Window(const WindowCreateInfo& createInfo);
 
-        /* --- MOVE SEMANTICS --- */
-        Window(Window&&) noexcept = default;
-        Window& operator=(Window&&) noexcept = default;
-
         /* --- GETTER METHODS --- */
-        [[nodiscard]] EventDispatcher<WindowMoveEvent>& GetWindowMoveDispatcher() noexcept { return windowMoveDispatcher; }
-        [[nodiscard]] EventDispatcher<WindowResizeEvent>& GetWindowResizeDispatcher() noexcept { return windowResizeDispatcher; }
-        [[nodiscard]] EventDispatcher<WindowFocusEvent>& GetWindowFocusDispatcher() noexcept { return windowFocusDispatcher; }
-        [[nodiscard]] EventDispatcher<WindowMinimizeEvent>& GetWindowMinimizeDispatcher() noexcept { return windowMinimizeDispatcher; }
-        [[nodiscard]] EventDispatcher<WindowMaximizeEvent>& GetWindowMaximizeDispatcher() noexcept { return windowMaximizeDispatcher; }
-        [[nodiscard]] EventDispatcher<WindowCloseEvent>& GetWindowCloseDispatcher() noexcept { return windowCloseDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowMoveEvent>& GetWindowMoveDispatcher() { return windowMoveDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowResizeEvent>& GetWindowResizeDispatcher() { return windowResizeDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowFocusEvent>& GetWindowFocusDispatcher() { return windowFocusDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowMinimizeEvent>& GetWindowMinimizeDispatcher() { return windowMinimizeDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowMaximizeEvent>& GetWindowMaximizeDispatcher() { return windowMaximizeDispatcher; }
+        [[nodiscard]] EventDispatcher<WindowCloseEvent>& GetWindowCloseDispatcher() { return windowCloseDispatcher; }
 
     private:
         EventDispatcher<WindowMoveEvent> windowMoveDispatcher = { };
@@ -135,22 +130,21 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowMoveEvent>(const EventCallback<WindowMoveEvent>& Callback) { return windowMoveDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowMoveEvent>(const EventSubscriptionID ID) noexcept { return windowMoveDispatcher.Unsubscribe(ID); }
+    template<> inline bool Window::RemoveEventListener<WindowMoveEvent>(const EventSubscriptionID ID) { return windowMoveDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowResizeEvent>(const EventCallback<WindowResizeEvent>& Callback) { return windowResizeDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowResizeEvent>(const EventSubscriptionID ID) noexcept { return windowResizeDispatcher.Unsubscribe(ID); }
+    template<> inline bool Window::RemoveEventListener<WindowResizeEvent>(const EventSubscriptionID ID) { return windowResizeDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowFocusEvent>(const EventCallback<WindowFocusEvent>& Callback) { return windowFocusDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowFocusEvent>(const EventSubscriptionID ID) noexcept { return windowFocusDispatcher.Unsubscribe(ID); }
+    template<> inline bool Window::RemoveEventListener<WindowFocusEvent>(const EventSubscriptionID ID) { return windowFocusDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowMinimizeEvent>(const EventCallback<WindowMinimizeEvent>& Callback) { return windowMinimizeDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowMinimizeEvent>(const EventSubscriptionID ID) noexcept { return windowMinimizeDispatcher.Unsubscribe(ID); }
+    template<> inline bool Window::RemoveEventListener<WindowMinimizeEvent>(const EventSubscriptionID ID) { return windowMinimizeDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowMaximizeEvent>(const EventCallback<WindowMaximizeEvent>& Callback) { return windowMaximizeDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowMaximizeEvent>(const EventSubscriptionID ID) noexcept { return windowMaximizeDispatcher.Unsubscribe(ID); }
+    template<> inline bool Window::RemoveEventListener<WindowMaximizeEvent>(const EventSubscriptionID ID) { return windowMaximizeDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID Window::AddEventListener<WindowCloseEvent>(const EventCallback<WindowCloseEvent>& Callback) { return windowCloseDispatcher.Subscribe(Callback); }
-    template<> inline bool Window::RemoveEventListener<WindowCloseEvent>(const EventSubscriptionID ID) noexcept { return windowCloseDispatcher.Unsubscribe(ID); }
-
+    template<> inline bool Window::RemoveEventListener<WindowCloseEvent>(const EventSubscriptionID ID) { return windowCloseDispatcher.Unsubscribe(ID); }
 
 }

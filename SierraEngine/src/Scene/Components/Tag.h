@@ -13,28 +13,17 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        Tag() noexcept = default;
+        Tag() = default;
         explicit Tag(std::string_view tag);
 
         /* --- SETTER METHODS --- */
         void SetTag(std::string_view tag);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetTag() const noexcept { return tag; }
+        [[nodiscard]] std::string_view GetTag() const { return tag; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Tag"; }
-
-        /* --- COPY SEMANTICS --- */
-        Tag(const Tag&) = delete;
-        Tag& operator=(const Tag&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Tag(Tag&&) noexcept = default;
-        Tag& operator=(Tag&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Tag() noexcept = default;
 
     private:
         std::string tag = { };

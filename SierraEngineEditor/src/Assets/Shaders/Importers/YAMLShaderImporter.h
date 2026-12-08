@@ -15,7 +15,7 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit YAMLShaderImporter(const SerializedAssetData& data) noexcept;
+        explicit YAMLShaderImporter(const SerializedAssetData& data);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<ShaderID> ImportID() const override;
@@ -23,18 +23,7 @@ namespace SierraEngine
         [[nodiscard]] std::optional<ImportedShader> Import(Sierra::Stream& blob, const ShaderImportInfo& importInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLShaderImporter(const YAMLShaderImporter&) = delete;
-        YAMLShaderImporter& operator=(const YAMLShaderImporter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        YAMLShaderImporter(YAMLShaderImporter&&) noexcept = default;
-        YAMLShaderImporter& operator=(YAMLShaderImporter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~YAMLShaderImporter() noexcept override = default;
+        [[nodiscard]] AssetVersion GetVersion() const override { return AssetVersion({ 1, 0, 0 }); }
 
     private:
         ryml::Tree tree;

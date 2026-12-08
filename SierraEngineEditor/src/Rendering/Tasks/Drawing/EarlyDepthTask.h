@@ -24,17 +24,6 @@ namespace SierraEngine
         void Setup(RenderGraphLayout& layout, RenderGraphResourceBlackboard& blackboard) override;
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
-        /* --- COPY SEMANTICS --- */
-        EarlyDepthTask(const EarlyDepthTask&) = delete;
-        EarlyDepthTask& operator=(const EarlyDepthTask&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EarlyDepthTask(EarlyDepthTask&&) noexcept = default;
-        EarlyDepthTask& operator=(EarlyDepthTask&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~EarlyDepthTask() noexcept override = default;
-
     private:
         const Sierra::Shader* vertexShader = nullptr;
 

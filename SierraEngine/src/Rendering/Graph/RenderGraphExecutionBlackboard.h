@@ -40,7 +40,7 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         template<typename T>
-        [[nodiscard]] const T* Find() const noexcept
+        [[nodiscard]] const T* Find() const
         {
             const std::span<const Entry> setEntries = GetEntries();
 
@@ -56,17 +56,6 @@ namespace SierraEngine
             return *entry;
         }
 
-        /* --- COPY SEMANTICS --- */
-        RenderGraphExecutionBlackboard(const RenderGraphExecutionBlackboard&) = delete;
-        RenderGraphExecutionBlackboard& operator=(const RenderGraphExecutionBlackboard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderGraphExecutionBlackboard(RenderGraphExecutionBlackboard&&) noexcept = default;
-        RenderGraphExecutionBlackboard& operator=(RenderGraphExecutionBlackboard&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderGraphExecutionBlackboard() noexcept = default;
-
     private:
         struct Entry
         {
@@ -77,12 +66,12 @@ namespace SierraEngine
         std::array<Entry, MAX_ENTRY_COUNT> entries = { };
         u32 entryCount = 0;
 
-        [[nodiscard]] std::span<Entry> GetEntries() noexcept { return { entries.data(), entryCount }; }
-        [[nodiscard]] std::span<const Entry> GetEntries() const noexcept { return { entries.data(), entryCount }; }
+        [[nodiscard]] std::span<Entry> GetEntries() { return { entries.data(), entryCount }; }
+        [[nodiscard]] std::span<const Entry> GetEntries() const { return { entries.data(), entryCount }; }
 
         // Every type gets a static of its own, whose address identifies it without RTTI
         template<typename T>
-        [[nodiscard]] static const void* GetKey() noexcept
+        [[nodiscard]] static const void* GetKey()
         {
             static constexpr char key = 0;
             return &key;

@@ -20,7 +20,7 @@ namespace Sierra
         constexpr int ACCEPT_BUTTON_ID = 100;
         constexpr int REJECT_BUTTON_ID = 101;
 
-        [[nodiscard]] std::string_view StripExtensionDot(std::string_view extension) noexcept
+        [[nodiscard]] std::string_view StripExtensionDot(std::string_view extension)
         {
             if (extension.starts_with('.')) extension.remove_prefix(1);
             return extension;
@@ -53,7 +53,7 @@ namespace Sierra
             return directoryPath->GetNormalizedPath().GetStandardPath().native();
         }
 
-        [[nodiscard]] PCWSTR AlertSeverityToIcon(const AlertSeverity severity) noexcept
+        [[nodiscard]] PCWSTR AlertSeverityToIcon(const AlertSeverity severity)
         {
             switch (severity)
             {
@@ -63,7 +63,7 @@ namespace Sierra
                 case AlertSeverity::Error:      return TD_ERROR_ICON;
             }
 
-            return nullptr;
+            std::unreachable();
         }
     }
 
@@ -77,7 +77,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool WindowsContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const noexcept
+    bool WindowsContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const
     {
         const std::wstring title = Win32Context::UTF8ToWideString(openInfo.title);
         const std::wstring message = Win32Context::UTF8ToWideString(openInfo.message);
@@ -111,7 +111,7 @@ namespace Sierra
         return accepted;
     }
 
-    std::vector<Path> WindowsContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const noexcept
+    std::vector<Path> WindowsContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const
     {
         // NOTE: Only files can be picked (as on Linux), and buttonText is not applied, as the dialog's buttons cannot be relabeled
         const std::wstring filter = CreateDialogFilter(openInfo.allowedFileExtensions);
@@ -148,7 +148,7 @@ namespace Sierra
         return paths;
     }
 
-    std::optional<Path> WindowsContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const noexcept
+    std::optional<Path> WindowsContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const
     {
         // NOTE: buttonText is not applied, as the dialog's buttons cannot be relabeled, and neither is showExtension, as whether extensions are shown is a setting of the user (made in File Explorer)
         const std::wstring filter = CreateDialogFilter(openInfo.allowedFileExtensions);
@@ -179,7 +179,7 @@ namespace Sierra
         return Path(std::filesystem::path(pathBuffer.c_str()));
     }
 
-    bool WindowsContext::OpenPath(const Path& path) const noexcept
+    bool WindowsContext::OpenPath(const Path& path) const
     {
         // Path is opened with the application associated with it (or in File Explorer, if it is a directory). Results above 32 indicate success
         const HINSTANCE result = ShellExecuteW(nullptr, L"open", path.GetNormalizedPath().GetStandardPath().native().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -188,7 +188,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string WindowsContext::GetUserName() const noexcept
+    std::string WindowsContext::GetUserName() const
     {
         std::array<WCHAR, MAX_USER_NAME_LENGTH> userName = { };
         DWORD userNameLength = static_cast<DWORD>(userName.size());

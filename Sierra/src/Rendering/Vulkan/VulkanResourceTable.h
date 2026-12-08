@@ -28,16 +28,16 @@ namespace Sierra
         [[nodiscard]] StorageImageID AddStorageImage(VkImageView imageView);
         [[nodiscard]] SamplerID AddSampler(VkSampler sampler);
 
-        void RemoveUniformBuffer(UniformBufferID ID) noexcept;
-        void RemoveStorageBuffer(StorageBufferID ID) noexcept;
-        void RemoveSampledImage(SampledImageID ID) noexcept;
-        void RemoveStorageImage(StorageImageID ID) noexcept;
-        void RemoveSampler(SamplerID ID) noexcept;
+        void RemoveUniformBuffer(UniformBufferID ID);
+        void RemoveStorageBuffer(StorageBufferID ID);
+        void RemoveSampledImage(SampledImageID ID);
+        void RemoveStorageImage(StorageImageID ID);
+        void RemoveSampler(SamplerID ID);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] VkDescriptorPool GetDescriptorPool() const noexcept { return descriptorPool; }
-        [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout() const noexcept { return descriptorSetLayout; }
-        [[nodiscard]] VkDescriptorSet GetDescriptorSet() const noexcept { return descriptorSet; }
+        [[nodiscard]] VkDescriptorPool GetDescriptorPool() const { return descriptorPool; }
+        [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout() const { return descriptorSetLayout; }
+        [[nodiscard]] VkDescriptorSet GetDescriptorSet() const { return descriptorSet; }
 
         /* --- CONSTANTS --- */
         constexpr static u32 BINDLESS_UNIFORM_BUFFER_BINDING         = 0;
@@ -59,12 +59,8 @@ namespace Sierra
         VulkanResourceTable(const VulkanResourceTable&) = delete;
         VulkanResourceTable& operator=(const VulkanResourceTable&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        VulkanResourceTable(VulkanResourceTable&&) = delete;
-        VulkanResourceTable& operator=(VulkanResourceTable&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~VulkanResourceTable() noexcept;
+        ~VulkanResourceTable();
 
     private:
         const VulkanDevice* device = nullptr;
@@ -84,7 +80,7 @@ namespace Sierra
         [[nodiscard]] ID Add(HandleManager<ID>& IDs, u32 capacity, u32 binding, VkDescriptorType descriptorType, const VkDescriptorImageInfo* imageInfo, const VkDescriptorBufferInfo* bufferInfo);
 
         template<HandleType ID>
-        void Remove(HandleManager<ID>& IDs, ID resourceID) noexcept;
+        void Remove(HandleManager<ID>& IDs, ID resourceID);
 
     };
 

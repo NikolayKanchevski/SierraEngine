@@ -39,21 +39,10 @@ namespace Sierra
         void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
-        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        CocoaCursorManager(const CocoaCursorManager&) = delete;
-        CocoaCursorManager& operator=(const CocoaCursorManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CocoaCursorManager(CocoaCursorManager&&) noexcept = default;
-        CocoaCursorManager& operator=(CocoaCursorManager&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~CocoaCursorManager() noexcept override = default;
+        [[nodiscard]] bool IsCursorVisible() const override;
+        [[nodiscard]] i32x2 GetCursorPosition() const override;
+        [[nodiscard]] f32x2 GetCursorDelta() const override;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
     private:
         const NSWindow* window;

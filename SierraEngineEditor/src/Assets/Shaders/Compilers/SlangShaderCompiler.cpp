@@ -62,13 +62,13 @@ namespace SierraEngine
             std::string code = { };
         };
 
-        [[nodiscard]] std::string_view BlobToString(slang::IBlob* blob) noexcept
+        [[nodiscard]] std::string_view BlobToString(slang::IBlob* blob)
         {
             if (blob == nullptr) return { };
             return { static_cast<const char*>(blob->getBufferPointer()), blob->getBufferSize() };
         }
 
-        [[nodiscard]] Sierra::ShaderType SlangStageToShaderType(const SlangStage stage) noexcept
+        [[nodiscard]] Sierra::ShaderType SlangStageToShaderType(const SlangStage stage)
         {
             switch (stage)
             {
@@ -89,7 +89,7 @@ namespace SierraEngine
             }
         }
 
-        [[nodiscard]] spirv_cross::CompilerMSL::Options CreateMetalOptions(const MetalPlatform platform) noexcept
+        [[nodiscard]] spirv_cross::CompilerMSL::Options CreateMetalOptions(const MetalPlatform platform)
         {
             spirv_cross::CompilerMSL::Options options = { };
             options.platform = platform == MetalPlatform::macOS ? spirv_cross::CompilerMSL::Options::macOS : spirv_cross::CompilerMSL::Options::iOS;
@@ -398,7 +398,7 @@ namespace SierraEngine
 
     /* --- DESTRUCTOR --- */
 
-    SlangShaderCompiler::~SlangShaderCompiler() noexcept
+    SlangShaderCompiler::~SlangShaderCompiler()
     {
         if (globalSession != nullptr) globalSession->release();
     }

@@ -125,18 +125,6 @@ namespace Sierra
 
     class SIERRA_API GraphicsPipeline : public virtual RenderingResource
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        GraphicsPipeline(const GraphicsPipeline&) = delete;
-        GraphicsPipeline& operator=(const GraphicsPipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        GraphicsPipeline(GraphicsPipeline&&) noexcept = default;
-        GraphicsPipeline& operator=(GraphicsPipeline&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~GraphicsPipeline() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
         explicit GraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo);

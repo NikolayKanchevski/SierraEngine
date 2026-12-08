@@ -239,62 +239,62 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view UIKitWindow::GetTitle() const noexcept
+    std::string_view UIKitWindow::GetTitle() const
     {
         return title;
     }
 
-    i32x2 UIKitWindow::GetPosition() const noexcept
+    i32x2 UIKitWindow::GetPosition() const
     {
         return { 0, 0 };
     }
 
-    u32 UIKitWindow::GetWidth() const noexcept
+    u32 UIKitWindow::GetWidth() const
     {
         return uiKitContext->GetScreen().GetWidth();
     }
 
-    u32 UIKitWindow::GetHeight() const noexcept
+    u32 UIKitWindow::GetHeight() const
     {
         return uiKitContext->GetScreen().GetHeight();
     }
 
-    u32 UIKitWindow::GetFramebufferWidth() const noexcept
+    u32 UIKitWindow::GetFramebufferWidth() const
     {
         return GetWidth() * static_cast<u32>([window contentScaleFactor]);
     }
 
-    u32 UIKitWindow::GetFramebufferHeight() const noexcept
+    u32 UIKitWindow::GetFramebufferHeight() const
     {
         return GetHeight() * static_cast<u32>([window contentScaleFactor]);
     }
 
-    f32 UIKitWindow::GetOpacity() const noexcept
+    f32 UIKitWindow::GetOpacity() const
     {
         return 1.0f;
     }
 
-    bool UIKitWindow::IsClosed() const noexcept
+    bool UIKitWindow::IsClosed() const
     {
         return closed;
     }
 
-    bool UIKitWindow::IsMinimized() const noexcept
+    bool UIKitWindow::IsMinimized() const
     {
         return minimized;
     }
 
-    bool UIKitWindow::IsMaximized() const noexcept
+    bool UIKitWindow::IsMaximized() const
     {
         return !minimized;
     }
 
-    bool UIKitWindow::IsFocused() const noexcept
+    bool UIKitWindow::IsFocused() const
     {
         return !minimized;
     }
 
-    bool UIKitWindow::IsHidden() const noexcept
+    bool UIKitWindow::IsHidden() const
     {
         return minimized;
     }
@@ -323,7 +323,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    UIKitWindow::~UIKitWindow() noexcept
+    UIKitWindow::~UIKitWindow()
     {
         if (closed) return;
         closed = true;

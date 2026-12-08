@@ -30,25 +30,14 @@ namespace Sierra
         explicit Win32WindowManager(const Win32WindowManagerCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const noexcept override;
-        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept override;
+        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
+        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Screen& GetPrimaryScreen() const noexcept override { return win32Context.GetPrimaryScreen(); }
+        [[nodiscard]] const Screen& GetPrimaryScreen() const override { return win32Context.GetPrimaryScreen(); }
         [[nodiscard]] const Screen& GetWindowScreen(const Window& window) const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Win32; }
-
-        /* --- COPY SEMANTICS --- */
-        Win32WindowManager(const Win32WindowManager&) = delete;
-        Win32WindowManager& operator=(const Win32WindowManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Win32WindowManager(Win32WindowManager&&) noexcept = delete;
-        Win32WindowManager& operator=(Win32WindowManager&&) noexcept = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Win32WindowManager() noexcept override = default;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Win32; }
 
     private:
         Win32Context& win32Context;

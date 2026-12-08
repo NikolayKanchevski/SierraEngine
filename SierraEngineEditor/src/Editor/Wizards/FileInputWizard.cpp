@@ -19,14 +19,14 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    FileInputWizard::FileInputWizard(const FileInputWizardCreateInfo& createInfo) noexcept
+    FileInputWizard::FileInputWizard(const FileInputWizardCreateInfo& createInfo)
         : inputFileExtensions(createInfo.inputFileExtensions.begin(), createInfo.inputFileExtensions.end())
     {
         if (createInfo.inputFilePath == nullptr) return;
         inputFilePath = *createInfo.inputFilePath;
     }
 
-    void FileInputWizard::DrawFileInputHeader(const Sierra::PlatformContext& platformContext) noexcept
+    void FileInputWizard::DrawFileInputHeader(const Sierra::PlatformContext& platformContext)
     {
         if (ImGuiWidgets::BeginPropertyTable(PROPERTY_TABLE_INFO))
         {
@@ -49,7 +49,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void FileInputWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
+    void FileInputWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath)
     {
         inputFilePath = givenInputFilePath;
     }

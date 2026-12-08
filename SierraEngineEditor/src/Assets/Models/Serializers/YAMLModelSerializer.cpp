@@ -20,19 +20,19 @@ namespace SierraEngine
         constexpr size SETTINGS_NODE_COUNT = 1; // Node
         constexpr size SETTINGS_ARENA_SIZE = 0;
 
-        [[nodiscard]] size GetPropertiesNodeCount(const LoadedModel& model) noexcept
+        [[nodiscard]] size GetPropertiesNodeCount(const LoadedModel& model)
         {
             // Node + (estimated node count * members) + (meshes node + members) + (textures node + members) + (materials node + members)
             return 1 + (32 * 2) + (1 + model.meshes.size() * 3) + (1 + model.textures.size()) + (1 + model.materials.size());
         }
 
-        [[nodiscard]] size GetPropertiesArenaSize(const LoadedModel& model) noexcept
+        [[nodiscard]] size GetPropertiesArenaSize(const LoadedModel& model)
         {
             // (Estimated node count * cost) + (mesh count * (mesh + material)) + (texture count * cost) + (material count * cost)
             return (32 * 2) + (model.meshes.size() * (20 + 20)) + (model.textures.size() * 20) + (model.materials.size() * 20);
         }
 
-        void SerializeNode(ryml::NodeRef parent, const ModelNode& nodeInfo) noexcept
+        void SerializeNode(ryml::NodeRef parent, const ModelNode& nodeInfo)
         {
             ryml::NodeRef nodeNode = parent.append_child();
             nodeNode.set_map();
@@ -49,7 +49,7 @@ namespace SierraEngine
             }
         }
 
-        void SerializeNodes(ryml::NodeRef parent, const std::span<const ModelNode> nodes) noexcept
+        void SerializeNodes(ryml::NodeRef parent, const std::span<const ModelNode> nodes)
         {
             ryml::NodeRef nodesNode = parent["nodes"];
             nodesNode.set_seq();
@@ -83,7 +83,7 @@ namespace SierraEngine
             return types;
         }
 
-        void SerializeTextures(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies) noexcept
+        void SerializeTextures(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies)
         {
             ryml::NodeRef texturesNode = parent["textures"];
             texturesNode.set_seq();
@@ -142,7 +142,7 @@ namespace SierraEngine
             }
         }
 
-        void SerializeMaterials(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies) noexcept
+        void SerializeMaterials(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies)
         {
             ryml::NodeRef materialsNode = parent["materials"];
             materialsNode.set_seq();
@@ -243,7 +243,7 @@ namespace SierraEngine
             return names;
         }
 
-        void SerializeMeshes(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies) noexcept
+        void SerializeMeshes(ryml::NodeRef parent, const ModelSerializeInfo& serializeInfo, SerializedModelDependencies& outDependencies)
         {
             ryml::NodeRef meshesNode = parent["meshes"];
             meshesNode.set_seq();

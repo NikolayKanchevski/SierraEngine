@@ -143,13 +143,13 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key KeyCodeToKey(const u32 keyCode) noexcept
+    Key KeyCodeToKey(const u32 keyCode)
     {
         if (keyCode >= KEY_TABLE.size()) return Key::Unknown;
         return KEY_TABLE[keyCode];
     }
 
-    MouseButton ButtonNumberToMouseButton(const u32 buttonNumber) noexcept
+    MouseButton ButtonNumberToMouseButton(const u32 buttonNumber)
     {
         // Button numbers are zero-based, while MouseButton values start after Unknown, so buttons beyond Extra2 are not mapped
         if (buttonNumber + 1 > static_cast<u32>(MouseButton::Extra2)) return MouseButton::Unknown;
@@ -201,52 +201,52 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool CocoaInputManager::IsKeyPressed(const Key key) const noexcept
+    bool CocoaInputManager::IsKeyPressed(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool CocoaInputManager::IsKeyHeld(const Key key) const noexcept
+    bool CocoaInputManager::IsKeyHeld(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool CocoaInputManager::IsKeyReleased(const Key key) const noexcept
+    bool CocoaInputManager::IsKeyReleased(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool CocoaInputManager::IsKeyResting(const Key key) const noexcept
+    bool CocoaInputManager::IsKeyResting(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool CocoaInputManager::IsMouseButtonPressed(const MouseButton mouseButton) const noexcept
+    bool CocoaInputManager::IsMouseButtonPressed(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool CocoaInputManager::IsMouseButtonHeld(const MouseButton mouseButton) const noexcept
+    bool CocoaInputManager::IsMouseButtonHeld(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool CocoaInputManager::IsMouseButtonReleased(const MouseButton mouseButton) const noexcept
+    bool CocoaInputManager::IsMouseButtonReleased(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    bool CocoaInputManager::IsMouseButtonResting(const MouseButton mouseButton) const noexcept
+    bool CocoaInputManager::IsMouseButtonResting(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    f32x2 CocoaInputManager::GetMouseScroll() const noexcept
+    f32x2 CocoaInputManager::GetMouseScroll() const
     {
         return mouseScroll;
     }
 
-    WindowingBackendType CocoaInputManager::GetBackendType() const noexcept
+    WindowingBackendType CocoaInputManager::GetBackendType() const
     {
         return WindowingBackendType::Cocoa;
     }

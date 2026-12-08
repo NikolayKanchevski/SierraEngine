@@ -20,8 +20,8 @@ namespace Sierra
     };
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API std::string_view MouseButtonToString(MouseButton mouseButton) noexcept;
-    [[nodiscard]] SIERRA_API std::string MouseButtonCombinationToString(std::span<const MouseButton> mouseButtons) noexcept;
+    [[nodiscard]] SIERRA_API std::string_view MouseButtonToString(MouseButton mouseButton);
+    [[nodiscard]] SIERRA_API std::string MouseButtonCombinationToString(std::span<const MouseButton> mouseButtons);
 
     template<size Size>
     class MouseButtonCombination
@@ -29,14 +29,14 @@ namespace Sierra
     public:
         /* --- CONSTRUCTORS --- */
         template<typename... Args> requires (sizeof...(Args) + 1 == Size && (std::same_as<Args, MouseButton> && ...))
-        consteval MouseButtonCombination(const MouseButton first, const Args... rest) noexcept
+        consteval MouseButtonCombination(const MouseButton first, const Args... rest)
             : keys { first, rest... }
         {
 
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] consteval operator std::span<const MouseButton>() const noexcept { return keys; }
+        [[nodiscard]] consteval operator std::span<const MouseButton>() const { return keys; }
 
     private:
         std::array<MouseButton, Size> keys = { };

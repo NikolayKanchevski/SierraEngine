@@ -52,18 +52,18 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool Win32CursorManager::IsCursorVisible() const noexcept
+    bool Win32CursorManager::IsCursorVisible() const
     {
         return cursorShown;
     }
 
-    i32x2 Win32CursorManager::GetCursorPosition() const noexcept
+    i32x2 Win32CursorManager::GetCursorPosition() const
     {
         // NOTE: Windows reports positions in physical pixels (as the process is DPI-aware), which is what cursor positions are measured in on every platform
         return cursorPosition;
     }
 
-    f32x2 Win32CursorManager::GetCursorDelta() const noexcept
+    f32x2 Win32CursorManager::GetCursorDelta() const
     {
         f32x2 delta = { cursorPosition.x - lastCursorPosition.x, cursorPosition.y - lastCursorPosition.y };
 
@@ -72,7 +72,7 @@ namespace Sierra
         return delta;
     }
 
-    WindowingBackendType Win32CursorManager::GetBackendType() const noexcept
+    WindowingBackendType Win32CursorManager::GetBackendType() const
     {
         return WindowingBackendType::Win32;
     }

@@ -15,29 +15,18 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MeshRenderer(MeshID mesh) noexcept;
+        explicit MeshRenderer(MeshID mesh);
 
         /* --- SETTER METHODS --- */
-        void SetMesh(MeshID mesh) noexcept;
-        void SetMaterial(std::optional<MaterialID> material) noexcept;
+        void SetMesh(MeshID mesh);
+        void SetMaterial(std::optional<MaterialID> material);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] MeshID GetMesh() const noexcept { return mesh; }
-        [[nodiscard]] std::optional<MaterialID> GetMaterial() const noexcept { return material; }
+        [[nodiscard]] MeshID GetMesh() const { return mesh; }
+        [[nodiscard]] std::optional<MaterialID> GetMaterial() const { return material; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Mesh Renderer"; }
-
-        /* --- COPY SEMANTICS --- */
-        MeshRenderer(const MeshRenderer&) = delete;
-        MeshRenderer& operator=(const MeshRenderer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MeshRenderer(MeshRenderer&&) noexcept = default;
-        MeshRenderer& operator=(MeshRenderer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MeshRenderer() noexcept = default;
 
     private:
         MeshID mesh = { };

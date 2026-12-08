@@ -29,22 +29,11 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<SerializedScene> Serialize(const SceneSerializeInfo& serializeInfo, SceneID& outID) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        SceneSerializer(const SceneSerializer&) = delete;
-        SceneSerializer& operator=(const SceneSerializer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~SceneSerializer() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        SceneSerializer() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        SceneSerializer(SceneSerializer&&) noexcept = default;
-        SceneSerializer& operator=(SceneSerializer&&) noexcept = default;
+        SceneSerializer() = default;
 
     };
 

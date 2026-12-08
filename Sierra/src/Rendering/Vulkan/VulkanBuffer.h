@@ -14,8 +14,8 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkBufferUsageFlags BufferUsageToVkBufferUsageFlags(BufferUsage bufferType) noexcept;
-    [[nodiscard]] SIERRA_API VmaMemoryUsage BufferMemoryLocationToVmaMemoryUsage(BufferMemoryLocation memoryLocation) noexcept;
+    [[nodiscard]] SIERRA_API VkBufferUsageFlags BufferUsageToVkBufferUsageFlags(BufferUsage bufferType);
+    [[nodiscard]] SIERRA_API VmaMemoryUsage BufferMemoryLocationToVmaMemoryUsage(BufferMemoryLocation memoryLocation);
 
     class SIERRA_API VulkanBuffer final : public Buffer, public VulkanResource
     {
@@ -28,24 +28,16 @@ namespace Sierra
         bool Invalidate(u64 offset, u64 memorySize) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u64 GetMemorySize() const noexcept override { return memorySize; }
-        [[nodiscard]] void* GetMappedMemory() const noexcept override { return mappedMemory; }
+        [[nodiscard]] u64 GetMemorySize() const override { return memorySize; }
+        [[nodiscard]] void* GetMappedMemory() const override { return mappedMemory; }
 
-        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformID; }
-        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const noexcept override { return storageID; }
+        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const override { return uniformID; }
+        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const override { return storageID; }
 
-        [[nodiscard]] VkBuffer GetVulkanBuffer() const noexcept { return buffer; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanBuffer(const VulkanBuffer&) = delete;
-        VulkanBuffer& operator=(const VulkanBuffer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanBuffer(VulkanBuffer&&) noexcept = default;
-        VulkanBuffer& operator=(VulkanBuffer&&) noexcept = default;
+        [[nodiscard]] VkBuffer GetVulkanBuffer() const { return buffer; }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanBuffer() noexcept override;
+        ~VulkanBuffer() override;
 
     private:
         const VulkanDevice* device = nullptr;

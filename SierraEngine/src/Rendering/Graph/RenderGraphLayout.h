@@ -62,18 +62,7 @@ namespace SierraEngine
         void ExportImage(RenderGraphImage image, Sierra::ImageCommandUsage usage);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::optional<RenderGraphImage> GetOutput() const noexcept { return output; }
-
-        /* --- COPY SEMANTICS --- */
-        RenderGraphLayout(const RenderGraphLayout&) = delete;
-        RenderGraphLayout& operator=(const RenderGraphLayout&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderGraphLayout(RenderGraphLayout&&) noexcept = default;
-        RenderGraphLayout& operator=(RenderGraphLayout&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderGraphLayout() noexcept = default;
+        [[nodiscard]] std::optional<RenderGraphImage> GetOutput() const { return output; }
 
     private:
         friend class RenderGraph;

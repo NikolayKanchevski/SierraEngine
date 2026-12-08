@@ -61,20 +61,20 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         void Update();
-        void ReloadScreens() noexcept;
+        void ReloadScreens();
 
-        void AdjustWindowRectForDPI(RECT& rect, DWORD style, DWORD exStyle, UINT dpi) const noexcept;
+        void AdjustWindowRectForDPI(RECT& rect, DWORD style, DWORD exStyle, UINT dpi) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] HINSTANCE GetHInstance() const noexcept { return hInstance; }
-        [[nodiscard]] LPCWSTR GetWindowClassName() const noexcept;
+        [[nodiscard]] HINSTANCE GetHInstance() const { return hInstance; }
+        [[nodiscard]] LPCWSTR GetWindowClassName() const;
 
-        [[nodiscard]] UINT GetWindowDPI(HWND window) const noexcept;
-        [[nodiscard]] UINT GetMonitorDPI(HMONITOR monitor) const noexcept;
+        [[nodiscard]] UINT GetWindowDPI(HWND window) const;
+        [[nodiscard]] UINT GetMonitorDPI(HMONITOR monitor) const;
 
-        [[nodiscard]] const Win32Screen& GetPrimaryScreen() const noexcept { return screens[0]; } // NOTE: Screens are never empty, as the primary monitor is always treated as one, and it is moved to the front
-        [[nodiscard]] const Win32Screen& GetWindowScreen(HWND window) const noexcept;
-        [[nodiscard]] std::span<const Win32Screen> GetScreens() const noexcept { return screens; }
+        [[nodiscard]] const Win32Screen& GetPrimaryScreen() const { return screens[0]; } // NOTE: Screens are never empty, as the primary monitor is always treated as one, and it is moved to the front
+        [[nodiscard]] const Win32Screen& GetWindowScreen(HWND window) const;
+        [[nodiscard]] std::span<const Win32Screen> GetScreens() const { return screens; }
 
         /* --- CONVERSIONS --- */
         [[nodiscard]] static std::wstring UTF8ToWideString(std::string_view string);
@@ -84,12 +84,8 @@ namespace Sierra
         Win32Context(const Win32Context&) = delete;
         Win32Context& operator=(const Win32Context&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        Win32Context(Win32Context&&) = delete;
-        Win32Context& operator=(Win32Context&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~Win32Context() noexcept;
+        ~Win32Context();
 
     private:
         HINSTANCE hInstance = nullptr;
@@ -110,9 +106,9 @@ namespace Sierra
 
         std::vector<Win32Screen> screens = { };
 
-        void LoadIcons() noexcept;
-        void LoadDPIFunctions() noexcept;
-        void SetDPIAwareness() const noexcept;
+        void LoadIcons();
+        void LoadDPIFunctions();
+        void SetDPIAwareness() const;
 
         static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
         static LRESULT CALLBACK HelperWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);

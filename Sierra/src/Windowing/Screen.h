@@ -27,44 +27,44 @@ namespace Sierra
         virtual void RegisterScreenReorient(ScreenOrientation orientation);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual std::string_view GetName() const noexcept = 0;
-        [[nodiscard]] virtual ScreenOrientation GetOrientation() const noexcept = 0;
-        [[nodiscard]] virtual u16 GetRefreshRate() const noexcept = 0;
+        [[nodiscard]] virtual std::string_view GetName() const = 0;
+        [[nodiscard]] virtual ScreenOrientation GetOrientation() const = 0;
+        [[nodiscard]] virtual u16 GetRefreshRate() const = 0;
 
-        [[nodiscard]] virtual i32x2 GetOrigin() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetWidth() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetHeight() const noexcept = 0;
+        [[nodiscard]] virtual i32x2 GetOrigin() const = 0;
+        [[nodiscard]] virtual u32 GetWidth() const = 0;
+        [[nodiscard]] virtual u32 GetHeight() const = 0;
 
-        [[nodiscard]] virtual i32x2 GetWorkAreaOrigin() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetWorkAreaWidth() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetWorkAreaHeight() const noexcept = 0;
+        [[nodiscard]] virtual i32x2 GetWorkAreaOrigin() const = 0;
+        [[nodiscard]] virtual u32 GetWorkAreaWidth() const = 0;
+        [[nodiscard]] virtual u32 GetWorkAreaHeight() const = 0;
 
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- EVENTS --- */
         template<ScreenEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
 
         template<ScreenEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
+        bool RemoveEventListener(EventSubscriptionID);
 
         /* --- COPY SEMANTICS --- */
         Screen(const Screen&) = delete;
         Screen& operator=(const Screen&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Screen() noexcept = default;
+        virtual ~Screen() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        Screen() noexcept = default;
-
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] EventDispatcher<ScreenReorientEvent>& GetScreenReorientDispatcher() noexcept { return screenReorientDispatcher; }
+        Screen() = default;
 
         /* --- MOVE SEMANTICS --- */
-        Screen(Screen&&) noexcept = default;
-        Screen& operator=(Screen&&) noexcept = default;
+        Screen(Screen&&) = default;
+        Screen& operator=(Screen&&) = default;
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] EventDispatcher<ScreenReorientEvent>& GetScreenReorientDispatcher() { return screenReorientDispatcher; }
 
     private:
         EventDispatcher<ScreenReorientEvent> screenReorientDispatcher = { };
@@ -72,6 +72,6 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID Screen::AddEventListener<ScreenReorientEvent>(const EventCallback<ScreenReorientEvent>& Callback) { return screenReorientDispatcher.Subscribe(Callback); }
-    template<> inline bool Screen::RemoveEventListener<ScreenReorientEvent>(const EventSubscriptionID ID) noexcept { return screenReorientDispatcher.Unsubscribe(ID); }
+    template<> inline bool Screen::RemoveEventListener<ScreenReorientEvent>(const EventSubscriptionID ID) { return screenReorientDispatcher.Unsubscribe(ID); }
 
 }

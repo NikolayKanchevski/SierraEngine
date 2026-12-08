@@ -34,23 +34,12 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] RenderingBackendType GetBackendType() const noexcept override { return RenderingBackendType::Metal; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalResource(const MetalResource&) = delete;
-        MetalResource& operator=(const MetalResource&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MetalResource() noexcept override = default;
+        [[nodiscard]] std::string_view GetName() const override { return name; }
+        [[nodiscard]] RenderingBackendType GetBackendType() const override { return RenderingBackendType::Metal; }
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit MetalResource(std::string_view name);
-
-        /* --- MOVE SEMANTICS --- */
-        MetalResource(MetalResource&&) noexcept = default;
-        MetalResource& operator=(MetalResource&&) noexcept = default;
 
     private:
         std::string name = { };

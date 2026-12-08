@@ -97,7 +97,7 @@ namespace Sierra
     
     /* --- DESTRUCTOR --- */
 
-    UIKitScreen::~UIKitScreen() noexcept
+    UIKitScreen::~UIKitScreen()
     {
         [reinterpret_cast<UIKitScreenEventWrapper*>(eventWrapper) release];
     }

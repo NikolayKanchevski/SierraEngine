@@ -26,7 +26,7 @@ namespace Sierra
         thread_local std::exception_ptr pendingException = nullptr;
 
         template<typename T>
-        [[nodiscard]] T LoadFunction(HMODULE module, const char* name) noexcept
+        [[nodiscard]] T LoadFunction(HMODULE module, const char* name)
         {
             if (module == nullptr) return nullptr;
             return reinterpret_cast<T>(reinterpret_cast<void*>(GetProcAddress(module, name)));
@@ -101,7 +101,7 @@ namespace Sierra
         if (pendingException != nullptr) std::rethrow_exception(std::exchange(pendingException, nullptr));
     }
 
-    void Win32Context::ReloadScreens() noexcept
+    void Win32Context::ReloadScreens()
     {
         screens.clear();
         EnumDisplayMonitors(nullptr, nullptr, EnumDisplayMonitorsProc, reinterpret_cast<LPARAM>(this));
@@ -120,7 +120,7 @@ namespace Sierra
         }
     }
 
-    void Win32Context::AdjustWindowRectForDPI(RECT& rect, const DWORD style, const DWORD exStyle, const UINT dpi) const noexcept
+    void Win32Context::AdjustWindowRectForDPI(RECT& rect, const DWORD style, const DWORD exStyle, const UINT dpi) const
     {
         // Decorations are scaled by the DPI of the window's monitor, which only Windows 10 1607 and later can account for
         if (adjustWindowRectExForDpi != nullptr) adjustWindowRectExForDpi(&rect, style, FALSE, exStyle, dpi);
@@ -129,12 +129,12 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    LPCWSTR Win32Context::GetWindowClassName() const noexcept
+    LPCWSTR Win32Context::GetWindowClassName() const
     {
         return WINDOW_CLASS_NAME;
     }
 
-    UINT Win32Context::GetWindowDPI(HWND window) const noexcept
+    UINT Win32Context::GetWindowDPI(HWND window) const
     {
         if (getDpiForWindow != nullptr)
         {
@@ -144,7 +144,7 @@ namespace Sierra
         return GetMonitorDPI(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST));
     }
 
-    UINT Win32Context::GetMonitorDPI(HMONITOR monitor) const noexcept
+    UINT Win32Context::GetMonitorDPI(HMONITOR monitor) const
     {
         // Monitors only have DPIs of their own as of Windows 8.1, before which the whole desktop has the same one
         if (getDpiForMonitor != nullptr)
@@ -164,7 +164,7 @@ namespace Sierra
         return dpi;
     }
 
-    const Win32Screen& Win32Context::GetWindowScreen(HWND window) const noexcept
+    const Win32Screen& Win32Context::GetWindowScreen(HWND window) const
     {
         const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
         for (const Win32Screen& screen : screens)
@@ -206,7 +206,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    Win32Context::~Win32Context() noexcept
+    Win32Context::~Win32Context()
     {
         if (helperWindow != nullptr)
         {
@@ -223,14 +223,14 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
-    void Win32Context::LoadIcons() noexcept
+    void Win32Context::LoadIcons()
     {
         // Applications embed their icon into their executable, and windows without one are given the default icon by Windows
         // icon = static_cast<HICON>(LoadImageW(hInstance, APPLICATION_ICON_RESOURCE_NAME, IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR | LR_SHARED));
         // smallIcon = static_cast<HICON>(LoadImageW(hInstance, APPLICATION_ICON_RESOURCE_NAME, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR | LR_SHARED));
     }
 
-    void Win32Context::LoadDPIFunctions() noexcept
+    void Win32Context::LoadDPIFunctions()
     {
         // NOTE: User32 is always loaded into Windows processes, so it does not need to be loaded (and freed) manually
         user32 = GetModuleHandleW(L"user32.dll");
@@ -241,7 +241,7 @@ namespace Sierra
         getDpiForMonitor = LoadFunction<decltype(getDpiForMonitor)>(shcore, "GetDpiForMonitor");
     }
 
-    void Win32Context::SetDPIAwareness() const noexcept
+    void Win32Context::SetDPIAwareness() const
     {
         // Each window is scaled by the DPI of the monitor it is on (and rescaled when moved to another), which Windows 10 1703 and later fully support. Older versions only support parts of that, or a single DPI for the whole desktop
         // NOTE: Awareness may have already been declared (such as by the executable's manifest), in which case it cannot be changed, and these calls all fail

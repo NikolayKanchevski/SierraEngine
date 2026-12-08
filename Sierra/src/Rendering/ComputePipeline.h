@@ -21,18 +21,6 @@ namespace Sierra
 
     class SIERRA_API ComputePipeline : public virtual RenderingResource
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        ComputePipeline(const ComputePipeline&) = delete;
-        ComputePipeline& operator=(const ComputePipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ComputePipeline(ComputePipeline&&) noexcept = default;
-        ComputePipeline& operator=(ComputePipeline&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ComputePipeline() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
         explicit ComputePipeline(const ComputePipelineCreateInfo& createInfo);

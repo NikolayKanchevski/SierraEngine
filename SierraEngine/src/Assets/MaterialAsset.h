@@ -19,24 +19,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MaterialAsset(const MaterialAssetCreateInfo& createInfo) noexcept;
+        explicit MaterialAsset(const MaterialAssetCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] MaterialSettings& GetSettings() noexcept { return settings; }
-        [[nodiscard]] const MaterialSettings& GetSettings() const noexcept { return settings; }
+        [[nodiscard]] auto& GetSettings(this auto& self) { return self.settings; }
 
-        [[nodiscard]] AssetType GetType() const noexcept override { return AssetType::Material; }
-
-        /* --- COPY SEMANTICS --- */
-        MaterialAsset(const MaterialAsset&) = delete;
-        MaterialAsset& operator=(const MaterialAsset&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MaterialAsset(MaterialAsset&&) noexcept = default;
-        MaterialAsset& operator=(MaterialAsset&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MaterialAsset() noexcept override = default;
+        [[nodiscard]] AssetType GetType() const override { return AssetType::Material; }
 
     private:
         MaterialSettings settings = { };

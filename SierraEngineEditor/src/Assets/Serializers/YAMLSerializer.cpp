@@ -28,13 +28,13 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    size YAMLSerializer::GetMetadataNodeCount(const AssetMetadata& metadata) const noexcept
+    size YAMLSerializer::GetMetadataNodeCount(const AssetMetadata& metadata) const
     {
         // Node + members + tag count
         return 1 + 3 + metadata.tags.size();
     }
 
-    size YAMLSerializer::GetMetadataArenaSize(const AssetMetadata&) const noexcept
+    size YAMLSerializer::GetMetadataArenaSize(const AssetMetadata&) const
     {
         return 0;
     }

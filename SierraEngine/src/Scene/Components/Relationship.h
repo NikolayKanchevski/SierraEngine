@@ -15,34 +15,23 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        Relationship() noexcept = default;
+        Relationship() = default;
 
         /* --- SETTER METHODS --- */
-        void SetParent(EntityID parent) noexcept;
-        bool RemoveParent() noexcept;
+        void SetParent(EntityID parent);
+        bool RemoveParent();
 
-        void AddChild(EntityID child) noexcept;
-        bool RemoveChild(EntityID child) noexcept;
+        void AddChild(EntityID child);
+        bool RemoveChild(EntityID child);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool HasParent() const noexcept { return parent.has_value(); }
-        [[nodiscard]] std::optional<EntityID> GetParent() const noexcept { return parent; }
-        [[nodiscard]] std::span<const EntityID> GetChildren() const noexcept { return children; }
+        [[nodiscard]] bool HasParent() const { return parent.has_value(); }
+        [[nodiscard]] std::optional<EntityID> GetParent() const { return parent; }
+        [[nodiscard]] std::span<const EntityID> GetChildren() const { return children; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Relationship"; }
 
-        /* --- COPY SEMANTICS --- */
-        Relationship(const Relationship&) = delete;
-        Relationship& operator=(const Relationship&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Relationship(Relationship&&) noexcept = default;
-        Relationship& operator=(Relationship&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Relationship() noexcept = default;
-    
     private:
         std::optional<EntityID> parent = { };
         std::vector<EntityID> children = { };

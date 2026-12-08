@@ -204,7 +204,7 @@ namespace SierraEngine
 
     /* --- DESTRUCTOR --- */
 
-    EditorApplication::~EditorApplication() noexcept
+    EditorApplication::~EditorApplication()
     {
         for (const std::unique_ptr<Sierra::CommandBuffer>& commandBuffer : commandBuffers)
         {

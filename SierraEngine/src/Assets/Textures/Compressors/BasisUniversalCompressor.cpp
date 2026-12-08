@@ -60,7 +60,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<CompressedImage> BasisUniversalCompressor::Compress(const ImageCompressInfo& compressInfo) const noexcept
+    std::optional<CompressedImage> BasisUniversalCompressor::Compress(const ImageCompressInfo& compressInfo) const
     {
         if (compressInfo.levels.empty())
         {
@@ -227,7 +227,7 @@ namespace SierraEngine
 
     /* --- DESTRUCTOR --- */
 
-    BasisUniversalCompressor::~BasisUniversalCompressor() noexcept
+    BasisUniversalCompressor::~BasisUniversalCompressor()
     {
         compressorCount--;
         if (compressorCount == 0) basisu::basisu_encoder_deinit();

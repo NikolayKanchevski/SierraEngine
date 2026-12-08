@@ -13,7 +13,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<LoadedModel> AutoModelLoader::Load(const ModelLoadInfo& loadInfo) noexcept
+    std::optional<LoadedModel> AutoModelLoader::Load(const ModelLoadInfo& loadInfo)
     {
         TRY_LOADER(glTFModelLoader);
 

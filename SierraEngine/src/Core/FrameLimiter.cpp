@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    FrameLimiter::FrameLimiter(const FrameLimiterCreateInfo& createInfo) noexcept
+    FrameLimiter::FrameLimiter(const FrameLimiterCreateInfo& createInfo)
         : maxFrameRate(createInfo.maxFrameRate)
     {
 
@@ -17,22 +17,22 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    Sierra::TimeStep FrameLimiter::BeginFrame() noexcept
+    Sierra::TimeStep FrameLimiter::BeginFrame()
     {
         frameStartTime = Sierra::TimePoint::Now();
         return frameStartTime - lastFrameStartTime;
     }
 
-    void FrameLimiter::EndFrame() noexcept
+    void FrameLimiter::EndFrame()
     {
         // Enforce frame limit if set
         if (maxFrameRate != 0)
         {
             // If frame time has been less than limit, sleep until it is time for next frame
-            const Sierra::TimeStep expectedFrameTime = Sierra::TimeStep(1.0 / static_cast<f64>(maxFrameRate), Sierra::TimeStepUnit::Seconds);
+            const Sierra::TimeStep expectedFrameTime = { 1'000.0 / static_cast<f64>(maxFrameRate) };
             if (const Sierra::TimeStep frameTime = Sierra::TimePoint::Now() - frameStartTime; frameTime < expectedFrameTime)
             {
-                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<i64>((expectedFrameTime - frameTime).GetDuration(Sierra::TimeStepUnit::Milliseconds))));
+                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<i64>((expectedFrameTime - frameTime).milliseconds)));
             }
         }
 
@@ -41,7 +41,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void FrameLimiter::SetMaxFrameRate(const u32 frameRate) noexcept
+    void FrameLimiter::SetMaxFrameRate(const u32 frameRate)
     {
         maxFrameRate = frameRate;
     }

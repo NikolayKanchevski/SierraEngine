@@ -30,16 +30,8 @@ namespace SierraEngine
         /* --- CONSTRUCTORS --- */
         explicit EditorApplication(const EditorApplicationCreateInfo& createInfo);
 
-        /* --- COPY SEMANTICS --- */
-        EditorApplication(const EditorApplication&) = delete;
-        EditorApplication& operator=(const EditorApplication&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EditorApplication(EditorApplication&&) = delete;
-        EditorApplication& operator=(EditorApplication&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~EditorApplication() noexcept override;
+        ~EditorApplication() override;
 
     private:
         bool Update() override;

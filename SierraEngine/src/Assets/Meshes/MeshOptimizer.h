@@ -22,22 +22,18 @@ namespace SierraEngine
     public:
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::optional<Mesh> Optimize(const MeshOptimizeInfo& optimizeInfo) const noexcept = 0;
+        [[nodiscard]] virtual std::optional<Mesh> Optimize(const MeshOptimizeInfo& optimizeInfo) const = 0;
 
         /* --- COPY SEMANTICS --- */
         MeshOptimizer(const MeshOptimizer&) = delete;
         MeshOptimizer& operator=(const MeshOptimizer&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~MeshOptimizer() noexcept = default;
+        virtual ~MeshOptimizer() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        MeshOptimizer() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        MeshOptimizer(MeshOptimizer&&) noexcept = default;
-        MeshOptimizer& operator=(MeshOptimizer&&) noexcept = default;
+        MeshOptimizer() = default;
 
     };
 

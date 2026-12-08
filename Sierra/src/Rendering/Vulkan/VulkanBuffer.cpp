@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkBufferUsageFlags BufferUsageToVkBufferUsageFlags(const BufferUsage bufferType) noexcept
+    VkBufferUsageFlags BufferUsageToVkBufferUsageFlags(const BufferUsage bufferType)
     {
         VkBufferUsageFlags usageFlags = 0;
         if (bufferType & BufferUsage::SourceMemory)              usageFlags |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
@@ -23,7 +23,7 @@ namespace Sierra
         return usageFlags;
     }
 
-    VmaMemoryUsage BufferMemoryLocationToVmaMemoryUsage(const BufferMemoryLocation memoryLocation) noexcept
+    VmaMemoryUsage BufferMemoryLocationToVmaMemoryUsage(const BufferMemoryLocation memoryLocation)
     {
         switch (memoryLocation)
         {
@@ -101,7 +101,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanBuffer::~VulkanBuffer() noexcept
+    VulkanBuffer::~VulkanBuffer()
     {
         if (uniformID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformID);
         if (storageID.has_value()) device->GetResourceTable().RemoveStorageBuffer(*storageID);

@@ -13,15 +13,8 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] RenderingBackendType GetBackendType() const noexcept override { return RenderingBackendType::Vulkan; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanResource(const VulkanResource&) = delete;
-        VulkanResource& operator=(const VulkanResource&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~VulkanResource() noexcept override = default;
+        [[nodiscard]] std::string_view GetName() const override { return name; }
+        [[nodiscard]] RenderingBackendType GetBackendType() const override { return RenderingBackendType::Vulkan; }
 
     protected:
         /* --- TYPE DEFINITIONS --- */
@@ -32,11 +25,7 @@ namespace Sierra
         explicit VulkanResource(std::string_view name);
 
         /* --- POLLING METHODS --- */
-        void AddToPNextChain(void* mainStruct, void* newStruct) const noexcept;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanResource(VulkanResource&&) noexcept = default;
-        VulkanResource& operator=(VulkanResource&&) noexcept = default;
+        void AddToPNextChain(void* mainStruct, void* newStruct) const;
 
     private:
         std::string name = { };

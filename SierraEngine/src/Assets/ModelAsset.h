@@ -20,24 +20,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit ModelAsset(ModelAssetCreateInfo&& createInfo) noexcept;
+        explicit ModelAsset(ModelAssetCreateInfo&& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::span<const ModelNode> GetNodes() const noexcept { return nodes; }
-        [[nodiscard]] std::span<const ModelMeshReference> GetMeshes() const noexcept { return meshes; }
+        [[nodiscard]] std::span<const ModelNode> GetNodes() const { return nodes; }
+        [[nodiscard]] std::span<const ModelMeshReference> GetMeshes() const { return meshes; }
 
-        [[nodiscard]] AssetType GetType() const noexcept override { return AssetType::Model; }
-
-        /* --- COPY SEMANTICS --- */
-        ModelAsset(const ModelAsset&) = delete;
-        ModelAsset& operator=(const ModelAsset&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ModelAsset(ModelAsset&&) noexcept = default;
-        ModelAsset& operator=(ModelAsset&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ModelAsset() noexcept override = default;
+        [[nodiscard]] AssetType GetType() const override { return AssetType::Model; }
 
     private:
         std::vector<ModelNode> nodes = { };

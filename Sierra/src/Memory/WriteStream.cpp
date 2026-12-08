@@ -43,12 +43,12 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    void WriteStream::Resize(const size memorySize) noexcept
+    void WriteStream::Resize(const size memorySize)
     {
         buffer.resize(memorySize);
     }
 
-    std::vector<u8> WriteStream::Release() noexcept
+    std::vector<u8> WriteStream::Release()
     {
         std::vector<u8> result = std::move(buffer);
 

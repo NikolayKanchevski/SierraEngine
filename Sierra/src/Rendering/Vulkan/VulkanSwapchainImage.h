@@ -25,19 +25,8 @@ namespace Sierra
         VulkanSwapchainImage(const VulkanDevice& device, const VulkanSwapchainImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsSwapchainImage() const noexcept override { return true; }
-        [[nodiscard]] const VulkanSemaphoreValue& GetAcquisitionSemaphoreValue() const noexcept { return acquisitionSemaphoreValue; } // Of swapchain images, which any work using them must wait for
-
-        /* --- COPY SEMANTICS --- */
-        VulkanSwapchainImage(const VulkanSwapchainImage&) = delete;
-        VulkanSwapchainImage& operator=(const VulkanSwapchainImage&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanSwapchainImage(VulkanSwapchainImage&&) noexcept = default;
-        VulkanSwapchainImage& operator=(VulkanSwapchainImage&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~VulkanSwapchainImage() override = default;
+        [[nodiscard]] bool IsSwapchainImage() const override { return true; }
+        [[nodiscard]] const VulkanSemaphoreValue& GetAcquisitionSemaphoreValue() const { return acquisitionSemaphoreValue; } // Of swapchain images, which any work using them must wait for
 
     private:
         friend class VulkanSwapchain;

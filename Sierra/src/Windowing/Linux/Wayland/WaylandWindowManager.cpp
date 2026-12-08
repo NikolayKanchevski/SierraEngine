@@ -19,12 +19,12 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> WaylandWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const noexcept
+    std::unique_ptr<Window> WaylandWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
     {
         return std::make_unique<WaylandWindow>(waylandContext, createInfo);
     }
 
-    void WaylandWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept
+    void WaylandWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const std::unique_ptr<WaylandScreen>& screen : waylandContext.GetScreens())
         {

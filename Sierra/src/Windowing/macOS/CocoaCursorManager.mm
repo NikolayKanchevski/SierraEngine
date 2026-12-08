@@ -73,24 +73,24 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool CocoaCursorManager::IsCursorVisible() const noexcept
+    bool CocoaCursorManager::IsCursorVisible() const
     {
         return cursorShown;
     }
 
-    i32x2 CocoaCursorManager::GetCursorPosition() const noexcept
+    i32x2 CocoaCursorManager::GetCursorPosition() const
     {
         return cursorPosition;
     }
 
-    f32x2 CocoaCursorManager::GetCursorDelta() const noexcept
+    f32x2 CocoaCursorManager::GetCursorDelta() const
     {
         // A hidden cursor does not move, so movement of the mouse is used instead
         if (!cursorShown) return cursorMotion;
         return -f32x2(lastCursorPosition.x - cursorPosition.x, lastCursorPosition.y - cursorPosition.y);
     }
 
-    WindowingBackendType CocoaCursorManager::GetBackendType() const noexcept
+    WindowingBackendType CocoaCursorManager::GetBackendType() const
     {
         return WindowingBackendType::Cocoa;
     }

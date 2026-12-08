@@ -21,22 +21,18 @@ namespace SierraEngine
         virtual void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const noexcept = 0;
+        [[nodiscard]] virtual const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const = 0;
 
         /* --- COPY SEMANTICS --- */
         Renderer(const Renderer&) = delete;
         Renderer& operator=(const Renderer&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Renderer() noexcept = default;
+        virtual ~Renderer() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Renderer() = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Renderer(Renderer&&) noexcept = default;
-        Renderer& operator=(Renderer&&) noexcept = default;
 
     };
 

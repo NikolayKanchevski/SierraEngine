@@ -49,15 +49,11 @@ namespace SierraEngine
         ImageLoader& operator=(const ImageLoader&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~ImageLoader() noexcept = default;
+        virtual ~ImageLoader() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ImageLoader() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ImageLoader(ImageLoader&&) noexcept = default;
-        ImageLoader& operator=(ImageLoader&&) noexcept = default;
+        ImageLoader() = default;
 
     };
 

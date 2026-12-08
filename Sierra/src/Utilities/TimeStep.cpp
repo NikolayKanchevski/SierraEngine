@@ -23,7 +23,7 @@ namespace Sierra
             "y"
         };
 
-        f64 UnitToDuration(const TimeStepUnit unit) noexcept
+        f64 UnitToDuration(const TimeStepUnit unit)
         {
             switch (unit)
             {
@@ -39,28 +39,20 @@ namespace Sierra
                 case TimeStepUnit::Years:           return 31'556'952'000.0;
             }
 
-            return 1.0;
+            std::unreachable();
         }
-    }
-
-    /* --- CONSTRUCTORS --- */
-
-    TimeStep::TimeStep(const f64 givenDuration, const TimeStepUnit unit) noexcept
-        : duration(givenDuration * UnitToDuration(unit))
-    {
-
     }
 
     /* --- GETTER METHODS --- */
 
-    f64 TimeStep::GetDuration(const TimeStepUnit unit) const noexcept
+    f64 TimeStep::GetDuration(const TimeStepUnit unit) const
     {
-        return duration / UnitToDuration(unit);
+        return milliseconds / UnitToDuration(unit);
     }
 
     /* --- CONVERSIONS --- */
 
-    std::string TimeStepToString(const TimeStep timeStep) noexcept
+    std::string TimeStepToString(const TimeStep timeStep)
     {
         for (size i = SUFFIXES.size(); i-- > 0;)
         {

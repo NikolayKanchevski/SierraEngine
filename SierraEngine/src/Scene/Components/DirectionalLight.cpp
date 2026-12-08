@@ -9,12 +9,12 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void DirectionalLight::SetColor(const f32x3 givenColor) noexcept
+    void DirectionalLight::SetColor(const f32x3 givenColor)
     {
         color = givenColor;
     }
 
-    void DirectionalLight::SetIntensity(const f32 givenIntensity) noexcept
+    void DirectionalLight::SetIntensity(const f32 givenIntensity)
     {
         intensity = givenIntensity;
     }

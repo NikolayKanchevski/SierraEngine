@@ -18,7 +18,7 @@ namespace SierraEngine
         void SerializeString(ryml::NodeRef node, std::string_view string);
         void SerializeString(ryml::NodeRef node, std::string string);
 
-        [[nodiscard]] std::optional<std::string> ImportString(ryml::ConstNodeRef node) noexcept;
+        [[nodiscard]] std::optional<std::string> ImportString(ryml::ConstNodeRef node);
 
         template<NumericType Numeric>
         void SerializeNumeric(ryml::NodeRef node, const Numeric value)
@@ -28,7 +28,7 @@ namespace SierraEngine
         }
 
         template<NumericType Numeric>
-        [[nodiscard]] std::optional<Numeric> ImportNumeric(const ryml::ConstNodeRef node) noexcept
+        [[nodiscard]] std::optional<Numeric> ImportNumeric(const ryml::ConstNodeRef node)
         {
             if (node.invalid())
             {
@@ -59,7 +59,7 @@ namespace SierraEngine
         }
 
         template<VectorType Vector>
-        [[nodiscard]] std::optional<Vector> ImportVector(const ryml::ConstNodeRef node) noexcept
+        [[nodiscard]] std::optional<Vector> ImportVector(const ryml::ConstNodeRef node)
         {
             // Sequences of another length are rejected, as indexing past their end aborts
             if (node.invalid() || !node.is_seq() || node.num_children() != static_cast<size>(Vector::length()))
@@ -86,7 +86,7 @@ namespace SierraEngine
         }
 
         template<EnumType Enum>
-        [[nodiscard]] std::optional<Enum> ImportEnum(const ryml::ConstNodeRef node, Enum(*Converter)(std::string_view)) noexcept
+        [[nodiscard]] std::optional<Enum> ImportEnum(const ryml::ConstNodeRef node, Enum(*Converter)(std::string_view))
         {
             if (node.invalid())
                 return std::nullopt;
@@ -114,7 +114,7 @@ namespace SierraEngine
         }
 
         template<typename T>
-        [[nodiscard]] std::optional<std::vector<T>> ImportContainer(const ryml::ConstNodeRef node, std::optional<T>(*Importer)(ryml::ConstNodeRef) noexcept)
+        [[nodiscard]] std::optional<std::vector<T>> ImportContainer(const ryml::ConstNodeRef node, std::optional<T>(*Importer)(ryml::ConstNodeRef))
         {
             if (node.invalid())
             {

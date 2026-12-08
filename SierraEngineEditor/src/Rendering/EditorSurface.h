@@ -28,20 +28,13 @@ namespace SierraEngine
         void Present(const CommandFrame& commandFrame) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Sierra::Window& GetWindow() noexcept { return *window; }
-        [[nodiscard]] u32 GetCurrentFrameIndex() const noexcept { return swapchain->GetCurrentFrameIndex(); };
-        [[nodiscard]] u32 GetConcurrentFrameCount() const noexcept { return swapchain->GetConcurrentFrameCount(); };
+        [[nodiscard]] Sierra::Window& GetWindow() { return *window; }
+        [[nodiscard]] u32 GetCurrentFrameIndex() const { return swapchain->GetCurrentFrameIndex(); };
+        [[nodiscard]] u32 GetConcurrentFrameCount() const { return swapchain->GetConcurrentFrameCount(); };
 
         /* --- COPY SEMANTICS --- */
         EditorSurface(const EditorSurface&) = delete;
         EditorSurface& operator=(const EditorSurface&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EditorSurface(EditorSurface&&) = delete;
-        EditorSurface& operator=(EditorSurface&&) = delete;
-        
-        /* --- DESTRUCTOR --- */
-        ~EditorSurface() noexcept = default;
 
     private:
         std::unique_ptr<Sierra::Window> window = nullptr;

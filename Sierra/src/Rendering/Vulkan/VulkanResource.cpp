@@ -19,7 +19,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void VulkanResource::AddToPNextChain(void* mainStruct, void* newStruct) const noexcept
+    void VulkanResource::AddToPNextChain(void* mainStruct, void* newStruct) const
     {
         // We just cast them to any Vulkan structure, as they all have their pNext stored exactly 4 bytes within the struct
         VkBufferMemoryBarrier* mainStructAsVkStruct = reinterpret_cast<VkBufferMemoryBarrier*>(mainStruct);

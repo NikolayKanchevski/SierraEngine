@@ -18,22 +18,22 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    u32 Window::GetWidth() const noexcept
+    u32 Window::GetWidth() const
     {
         return GetDimensions().width;
     }
 
-    u32 Window::GetHeight() const noexcept
+    u32 Window::GetHeight() const
     {
         return GetDimensions().height;
     }
 
-    u32 Window::GetFramebufferWidth() const noexcept
+    u32 Window::GetFramebufferWidth() const
     {
         return GetFramebufferDimensions().width;
     }
 
-    u32 Window::GetFramebufferHeight() const noexcept
+    u32 Window::GetFramebufferHeight() const
     {
         return GetFramebufferDimensions().height;
     }

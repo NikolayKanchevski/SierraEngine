@@ -19,33 +19,23 @@ namespace SierraEngine
         constexpr static AssetFormatSignature FORMAT_SIGNATURE = { 'Y', 'A' };
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetFormatSignature GetFormatSignature() const noexcept override { return FORMAT_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLSerializer(const YAMLSerializer&) = delete;
-        YAMLSerializer& operator=(const YAMLSerializer&) = delete;
-        
-        /* --- DESTRUCTOR --- */
-        ~YAMLSerializer() noexcept override = default;
+        [[nodiscard]] AssetFormatSignature GetFormatSignature() const override { return FORMAT_SIGNATURE; }
 
     protected:
         /* --- CONSTANTS --- */
         constexpr static u32 MANDATORY_NODE_COUNT = 2; // Root + ID
 
         /* --- CONSTRUCTORS --- */
-        YAMLSerializer() noexcept = default;
+        YAMLSerializer() = default;
 
         /* --- POLLING METHODS --- */
         void SerializeID(ryml::NodeRef rootNode, AssetID ID) const;
         void SerializeMetadata(ryml::NodeRef rootNode, const AssetMetadata& metadata) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] size GetMetadataNodeCount(const AssetMetadata& metadata) const noexcept;
-        [[nodiscard]] size GetMetadataArenaSize(const AssetMetadata& metadata) const noexcept;
+        [[nodiscard]] size GetMetadataNodeCount(const AssetMetadata& metadata) const;
+        [[nodiscard]] size GetMetadataArenaSize(const AssetMetadata& metadata) const;
 
-        /* --- MOVE SEMANTICS --- */
-        YAMLSerializer(YAMLSerializer&&) noexcept = default;
-        YAMLSerializer& operator=(YAMLSerializer&&) noexcept = default;
     };
 
 }

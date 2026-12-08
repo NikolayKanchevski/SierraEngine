@@ -11,13 +11,13 @@ namespace Sierra
     {
         constexpr std::string_view FORBIDDEN_CHARACTERS = "/\\:*?\"<>|";
 
-        bool IsHiddenName(const std::filesystem::path::string_type& name) noexcept
+        bool IsHiddenName(const std::filesystem::path::string_type& name)
         {
             return name.size() > 1 && name[0] == '.' && !(name.size() == 2 && name[1] == '.');
         }
     }
 
-    bool IsPathNameValid(const std::string_view name) noexcept
+    bool IsPathNameValid(const std::string_view name)
     {
         return !std::ranges::any_of(FORBIDDEN_CHARACTERS, [name](const char character) -> bool { return name.find(character) != std::string_view::npos; });
     }
@@ -48,13 +48,13 @@ namespace Sierra
 
     }
 
-    Path::Path(std::filesystem::path&& givenPath) noexcept
+    Path::Path(std::filesystem::path&& givenPath)
         : path(std::move(givenPath))
     {
 
     }
 
-    void Path::Clear() noexcept
+    void Path::Clear()
     {
         path.clear();
     }
@@ -95,23 +95,23 @@ namespace Sierra
         return path.has_parent_path() && path != "/";
     }
 
-    bool Path::IsAncestor(const Path& descendantPath) const noexcept
+    bool Path::IsAncestor(const Path& descendantPath) const
     {
         const auto [a, d] = std::ranges::mismatch(path, descendantPath.path);
         return a == path.end() && d != descendantPath.path.end();
     }
 
-    bool Path::IsNeighbor(const Sierra::Path& neighborPath) const noexcept
+    bool Path::IsNeighbor(const Sierra::Path& neighborPath) const
     {
         return GetParentPath() == neighborPath.GetParentPath();
     }
 
-    bool Path::IsHidden() const noexcept
+    bool Path::IsHidden() const
     {
         return IsHiddenName(path.filename().native());
     }
 
-    bool Path::IsWithinHiddenPath() const noexcept
+    bool Path::IsWithinHiddenPath() const
     {
         return std::ranges::any_of(path.parent_path(), [](const std::filesystem::path& component) -> bool { return IsHiddenName(component.native()); });
     }

@@ -43,11 +43,11 @@ namespace Sierra
         [[nodiscard]] StorageImageID AddStorageImage(id<MTLTexture> texture);
         [[nodiscard]] SamplerID AddSampler(id<MTLSamplerState> samplerState);
 
-        void RemoveUniformBuffer(UniformBufferID ID) noexcept;
-        void RemoveStorageBuffer(StorageBufferID ID) noexcept;
-        void RemoveSampledImage(SampledImageID ID) noexcept;
-        void RemoveStorageImage(StorageImageID ID) noexcept;
-        void RemoveSampler(SamplerID ID) noexcept;
+        void RemoveUniformBuffer(UniformBufferID ID);
+        void RemoveStorageBuffer(StorageBufferID ID);
+        void RemoveSampledImage(SampledImageID ID);
+        void RemoveStorageImage(StorageImageID ID);
+        void RemoveSampler(SamplerID ID);
 
         // Binds the argument buffer, and makes every resource within it resident, for the duration of the encoder
         void BindToRenderEncoder(id<MTLRenderCommandEncoder> renderEncoder) const;
@@ -74,12 +74,8 @@ namespace Sierra
         MetalResourceTable(const MetalResourceTable&) = delete;
         MetalResourceTable& operator=(const MetalResourceTable&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        MetalResourceTable(MetalResourceTable&&) = delete;
-        MetalResourceTable& operator=(MetalResourceTable&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~MetalResourceTable() noexcept;
+        ~MetalResourceTable();
 
     private:
         constexpr static u32 UNIFORM_BUFFER_INDEX        = 0;

@@ -86,15 +86,11 @@ namespace SierraEngine
         ModelLoader& operator=(const ModelLoader&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~ModelLoader() noexcept = default;
+        virtual ~ModelLoader() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ModelLoader() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ModelLoader(ModelLoader&&) noexcept = default;
-        ModelLoader& operator=(ModelLoader&&) noexcept = default;
+        ModelLoader() = default;
 
     };
 

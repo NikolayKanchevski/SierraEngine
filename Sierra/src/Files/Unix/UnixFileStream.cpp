@@ -109,7 +109,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    UnixFileStream::~UnixFileStream() noexcept
+    UnixFileStream::~UnixFileStream()
     {
         close(fileDescriptor);
     }

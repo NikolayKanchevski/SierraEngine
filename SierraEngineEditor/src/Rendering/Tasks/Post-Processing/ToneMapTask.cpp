@@ -57,7 +57,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void ToneMapTask::SetExposure(const f32 givenExposure) noexcept
+    void ToneMapTask::SetExposure(const f32 givenExposure)
     {
         exposure = givenExposure;
     }

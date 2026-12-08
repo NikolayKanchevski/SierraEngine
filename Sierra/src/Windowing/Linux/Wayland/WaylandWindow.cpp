@@ -14,7 +14,7 @@ namespace Sierra
 
         constexpr std::chrono::milliseconds CONFIGURE_TIMEOUT = std::chrono::milliseconds(2000);
 
-        void CommitFrameState(libdecor_frame* frame, const u32x2 size, libdecor_configuration* configuration = nullptr) noexcept
+        void CommitFrameState(libdecor_frame* frame, const u32x2 size, libdecor_configuration* configuration = nullptr)
         {
             libdecor_state* const frameState = libdecor_state_new(static_cast<int>(size.x), static_cast<int>(size.y));
             libdecor_frame_commit(frame, frameState, configuration);
@@ -382,70 +382,70 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string WaylandWindow::GetTitle() const noexcept
+    std::string WaylandWindow::GetTitle() const
     {
         return title;
     }
 
-    i32x2 WaylandWindow::GetPosition() const noexcept
+    i32x2 WaylandWindow::GetPosition() const
     {
         // NOTE: Wayland deliberately never tells windows where they are placed, so there is no position to report
         return { 0, 0 };
     }
 
-    f32 WaylandWindow::GetOpacity() const noexcept
+    f32 WaylandWindow::GetOpacity() const
     {
         return 1.0f;
     }
 
-    Dimensions2D WaylandWindow::GetDimensions() const noexcept
+    Dimensions2D WaylandWindow::GetDimensions() const
     {
         return { size.x, size.y };
     }
 
-    Dimensions2D WaylandWindow::GetFramebufferDimensions() const noexcept
+    Dimensions2D WaylandWindow::GetFramebufferDimensions() const
     {
         return { framebufferSize.x, framebufferSize.y };
     }
 
-    f32 WaylandWindow::GetScaling() const noexcept
+    f32 WaylandWindow::GetScaling() const
     {
         if (fractionalScale != nullptr) return static_cast<f32>(fractionalScaleNumerator) / static_cast<f32>(FRACTIONAL_SCALE_DENOMINATOR);
         return static_cast<f32>(bufferScale);
     }
 
-    bool WaylandWindow::IsVisible() const noexcept
+    bool WaylandWindow::IsVisible() const
     {
         return configured;
     }
 
-    bool WaylandWindow::IsTransparent() const noexcept
+    bool WaylandWindow::IsTransparent() const
     {
         return false;
     }
 
-    bool WaylandWindow::IsMinimized() const noexcept
+    bool WaylandWindow::IsMinimized() const
     {
         // NOTE: Wayland never tells windows whether they are minimized
         return false;
     }
 
-    bool WaylandWindow::IsMaximized() const noexcept
+    bool WaylandWindow::IsMaximized() const
     {
         return maximized;
     }
 
-    bool WaylandWindow::IsFocused() const noexcept
+    bool WaylandWindow::IsFocused() const
     {
         return focused;
     }
 
-    bool WaylandWindow::IsClosed() const noexcept
+    bool WaylandWindow::IsClosed() const
     {
         return closed;
     }
 
-    const WaylandScreen* WaylandWindow::GetScreen() const noexcept
+    const WaylandScreen* WaylandWindow::GetScreen() const
     {
         // A window may span multiple screens, in which case the one it has entered last is preferred
         for (auto iterator = outputs.rbegin(); iterator != outputs.rend(); ++iterator)
@@ -458,7 +458,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    WaylandWindow::~WaylandWindow() noexcept
+    WaylandWindow::~WaylandWindow()
     {
         if (!closed)
         {
@@ -533,7 +533,7 @@ namespace Sierra
         SR_ERROR_IF(!configured, "Wayland: Compositor did not configure window [{0}] in time", title);
     }
 
-    void WaylandWindow::DestroyShellObjects() noexcept
+    void WaylandWindow::DestroyShellObjects()
     {
         if (activationToken != nullptr)
         {
@@ -609,7 +609,7 @@ namespace Sierra
         GetWindowFocusDispatcher().DispatchEvent(focused);
     }
 
-    void WaylandWindow::ApplySizeLimits() const noexcept
+    void WaylandWindow::ApplySizeLimits() const
     {
         u32x2 minimum = minimumSize;
         u32x2 maximum = maximumSize;
@@ -686,7 +686,7 @@ namespace Sierra
         UpdateOpaqueRegion();
     }
 
-    void WaylandWindow::UpdateOpaqueRegion() const noexcept
+    void WaylandWindow::UpdateOpaqueRegion() const
     {
         // Lets compositor skip drawing whatever is behind the window
         wl_region* const region = wl_compositor_create_region(waylandContext.GetCompositor());
@@ -697,14 +697,14 @@ namespace Sierra
         wl_region_destroy(region);
     }
 
-    i32x2 WaylandWindow::SurfaceToCursorPosition(const f32x2 surfacePosition) const noexcept
+    i32x2 WaylandWindow::SurfaceToCursorPosition(const f32x2 surfacePosition) const
     {
         // NOTE: Compositor reports positions in logical units, measured downwards from the top, while cursor positions are in physical pixels (those of the framebuffer), measured upwards from the bottom, as on the other platforms
         const f32x2 physicalPosition = surfacePosition * GetScaling();
         return { static_cast<i32>(physicalPosition.x), static_cast<i32>(framebufferSize.y) - static_cast<i32>(physicalPosition.y) };
     }
 
-    u32x2 WaylandWindow::GetAspectRatioFittedSize(u32x2 targetSize) const noexcept
+    u32x2 WaylandWindow::GetAspectRatioFittedSize(u32x2 targetSize) const
     {
         if (aspectRatioNumerator == 0 || aspectRatioDenominator == 0 || targetSize.x == 0 || targetSize.y == 0) return targetSize;
 

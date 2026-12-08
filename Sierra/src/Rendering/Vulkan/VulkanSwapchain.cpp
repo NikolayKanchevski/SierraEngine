@@ -91,7 +91,7 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for image [{1}] to be acquired failed", GetName(), currentImage));
 
         imageAcquisitionSemaphoreValues[currentFrame] = acquisitionSemaphoreValue;
-        swapchainImages[currentImage].acquisitionSemaphoreValue = acquisitionSemaphoreValue;
+        swapchainImages[currentImage]->acquisitionSemaphoreValue = acquisitionSemaphoreValue;
     }
 
     void VulkanSwapchain::Present(CommandBuffer& commandBuffer)
@@ -144,15 +144,15 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    f32 VulkanSwapchain::GetScaling() const noexcept
+    f32 VulkanSwapchain::GetScaling() const
     {
-        return glm::max(1.0f, static_cast<f32>(swapchainImages[currentImage].GetWidth()) / static_cast<f32>(window->GetWidth()));
+        return glm::max(1.0f, static_cast<f32>(swapchainImages[currentImage]->GetWidth()) / static_cast<f32>(window->GetWidth()));
     }
 
     const Image& VulkanSwapchain::GetImage(const u32 frameIndex) const
     {
         SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, static_cast<u32>(0), GetConcurrentFrameCount() - 1));
-        return swapchainImages[frameIndex];
+        return *swapchainImages[frameIndex];
     }
 
     /* --- POLLING METHODS --- */
@@ -303,13 +303,13 @@ namespace Sierra
         // Create image implementations
         for (size i = 0; i < concurrentFrameCount; i++)
         {
-            swapchainImages.emplace_back(*device, VulkanSwapchainImageCreateInfo
+            swapchainImages.push_back(std::make_unique<VulkanSwapchainImage>(*device, VulkanSwapchainImageCreateInfo
             {
                 .name = SR_FORMAT("Image [{0}] of Swapchain [{1}]", i, GetName()),
                 .image = vulkanSwapchainImages[i],
                 .dimensions = { swapchainCreateInfo.imageExtent.width, swapchainCreateInfo.imageExtent.height },
                 .format = swapchainCreateInfo.imageFormat
-            });
+            }));
         }
     }
 
@@ -371,12 +371,12 @@ namespace Sierra
         CreateSynchronization();
         currentFrame = 0;
 
-        const u32 width = swapchainImages[0].GetWidth();
-        const u32 height = swapchainImages[0].GetHeight();
+        const u32 width = swapchainImages[0]->GetWidth();
+        const u32 height = swapchainImages[0]->GetHeight();
         GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { width, height }, GetScaling());
     }
 
-    VulkanSwapchain::~VulkanSwapchain() noexcept
+    VulkanSwapchain::~VulkanSwapchain()
     {
         // Presentations, and conversions of semaphores, are not part of any command buffer, so they are not covered by waiting for those
         device->WaitForQueuesIdle();

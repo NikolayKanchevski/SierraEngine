@@ -13,7 +13,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLLoadAction AttachmentLoadOperationToLoadAction(const RenderPassAttachmentLoadOperation loadOperation) noexcept
+    MTLLoadAction AttachmentLoadOperationToLoadAction(const RenderPassAttachmentLoadOperation loadOperation)
     {
         switch (loadOperation)
         {
@@ -21,10 +21,10 @@ namespace Sierra
             case RenderPassAttachmentLoadOperation::Load:         return MTLLoadActionLoad;
         }
 
-        return MTLLoadActionDontCare;
+        std::unreachable();
     }
 
-    MTLStoreAction AttachmentStoreOperationToStoreAction(const RenderPassAttachmentStoreOperation storeOperation) noexcept
+    MTLStoreAction AttachmentStoreOperationToStoreAction(const RenderPassAttachmentStoreOperation storeOperation)
     {
         switch (storeOperation)
         {
@@ -32,7 +32,7 @@ namespace Sierra
             case RenderPassAttachmentStoreOperation::Discard:     return MTLStoreActionDontCare;
         }
 
-        return MTLStoreActionDontCare;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -187,7 +187,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    MetalRenderPass::~MetalRenderPass() noexcept
+    MetalRenderPass::~MetalRenderPass()
     {
         for (const MetalSubpass& subpass : subpasses)
         {

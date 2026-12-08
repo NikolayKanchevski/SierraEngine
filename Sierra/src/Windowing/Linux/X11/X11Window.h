@@ -45,45 +45,37 @@ namespace Sierra
         void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] i32x2 GetPosition() const noexcept override;
-        [[nodiscard]] f32 GetOpacity() const noexcept override;
+        [[nodiscard]] std::string GetTitle() const override;
+        [[nodiscard]] i32x2 GetPosition() const override;
+        [[nodiscard]] f32 GetOpacity() const override;
 
-        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
-        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] f32 GetScaling() const noexcept override;
+        [[nodiscard]] Dimensions2D GetDimensions() const override;
+        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const override;
+        [[nodiscard]] f32 GetScaling() const override;
 
-        [[nodiscard]] bool IsVisible() const noexcept override;
-        [[nodiscard]] bool IsTransparent() const noexcept override;
-        [[nodiscard]] bool IsMinimized() const noexcept override;
-        [[nodiscard]] bool IsMaximized() const noexcept override;
-        [[nodiscard]] bool IsFocused() const noexcept override;
-        [[nodiscard]] bool IsClosed() const noexcept override;
+        [[nodiscard]] bool IsVisible() const override;
+        [[nodiscard]] bool IsTransparent() const override;
+        [[nodiscard]] bool IsMinimized() const override;
+        [[nodiscard]] bool IsMaximized() const override;
+        [[nodiscard]] bool IsFocused() const override;
+        [[nodiscard]] bool IsClosed() const override;
 
-        [[nodiscard]] InputManager* GetInputManager() noexcept override { return &inputManager; }
-        [[nodiscard]] const InputManager* GetInputManager() const noexcept override { return &inputManager; }
+        [[nodiscard]] InputManager* GetInputManager() override { return &inputManager; }
+        [[nodiscard]] const InputManager* GetInputManager() const override { return &inputManager; }
 
-        [[nodiscard]] CursorManager* GetCursorManager() noexcept override { return &cursorManager; }
-        [[nodiscard]] const CursorManager* GetCursorManager() const noexcept override { return &cursorManager; }
+        [[nodiscard]] CursorManager* GetCursorManager() override { return &cursorManager; }
+        [[nodiscard]] const CursorManager* GetCursorManager() const override { return &cursorManager; }
 
-        [[nodiscard]] TouchManager* GetTouchManager() noexcept override { return nullptr;  }
-        [[nodiscard]] const TouchManager* GetTouchManager() const noexcept override { return nullptr;  }
+        [[nodiscard]] TouchManager* GetTouchManager() override { return nullptr;  }
+        [[nodiscard]] const TouchManager* GetTouchManager() const override { return nullptr;  }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::X11; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::X11; }
 
-        [[nodiscard]] XID GetX11Window() const noexcept { return window; }
-        [[nodiscard]] Display* GetDisplay() const noexcept { return x11Context.GetDisplay(); }
-
-        /* --- MOVE SEMANTICS --- */
-        X11Window(X11Window&&) = delete;
-        X11Window& operator=(X11Window&&) = delete;
-
-        /* --- COPY SEMANTICS --- */
-        X11Window(const X11Window&) = delete;
-        X11Window& operator=(const X11Window&) = delete;
+        [[nodiscard]] XID GetX11Window() const { return window; }
+        [[nodiscard]] Display* GetDisplay() const { return x11Context.GetDisplay(); }
 
         /* --- DESTRUCTOR --- */
-        ~X11Window() noexcept override;
+        ~X11Window() override;
 
     private:
         X11Context& x11Context;
@@ -119,16 +111,16 @@ namespace Sierra
         bool maximized = false;
         bool attentionRequested = false;
 
-        void SetSizeHints(u32x2 fixedSize) const noexcept;
-        void SetUrgencyHint(bool urgent) const noexcept;
-        void ApplyTitle() const noexcept;
-        void ReadFrameExtents() noexcept;
-        [[nodiscard]] bool ReadMinimized() const noexcept;
-        [[nodiscard]] bool ReadMaximized() const noexcept;
-        [[nodiscard]] bool IsWindowStateSupported() const noexcept;
-        [[nodiscard]] i32x2 QueryPosition() const noexcept;
-        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const noexcept;
-        void Destroy() noexcept;
+        void SetSizeHints(u32x2 fixedSize) const;
+        void SetUrgencyHint(bool urgent) const;
+        void ApplyTitle() const;
+        void ReadFrameExtents();
+        [[nodiscard]] bool ReadMinimized() const;
+        [[nodiscard]] bool ReadMaximized() const;
+        [[nodiscard]] bool IsWindowStateSupported() const;
+        [[nodiscard]] i32x2 QueryPosition() const;
+        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const;
+        void Destroy();
 
         // Events are read by the context, which routes them to the windows they concern
         friend class X11Context;

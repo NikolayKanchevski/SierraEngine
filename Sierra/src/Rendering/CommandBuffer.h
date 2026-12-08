@@ -171,14 +171,7 @@ namespace Sierra
         virtual CommandResult EndTimestampRegion();
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual std::span<const TimestampRegion> GetTimestampRegions() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        CommandBuffer(const CommandBuffer&) = delete;
-        CommandBuffer& operator=(const CommandBuffer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~CommandBuffer() noexcept override = default;
+        [[nodiscard]] virtual std::span<const TimestampRegion> GetTimestampRegions() const = 0;
 
     protected:
         /* --- CONSTANTS --- */
@@ -188,23 +181,19 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         explicit CommandBuffer(const CommandBufferCreateInfo& createInfo);
 
-        /* --- MOVE SEMANTICS --- */
-        CommandBuffer(CommandBuffer&&) noexcept = default;
-        CommandBuffer& operator=(CommandBuffer&&) noexcept = default;
-
     private:
-        [[nodiscard]] virtual bool IsRecording() const noexcept = 0;
+        [[nodiscard]] virtual bool IsRecording() const = 0;
 
-        [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetCurrentSubpass() const noexcept = 0;
-        [[nodiscard]] virtual const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept = 0;
-        [[nodiscard]] virtual const ComputePipeline* GetCurrentComputePipeline() const noexcept = 0;
-        [[nodiscard]] virtual const Buffer* GetCurrentIndexBuffer() const noexcept = 0;
+        [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const = 0;
+        [[nodiscard]] virtual u32 GetCurrentSubpass() const = 0;
+        [[nodiscard]] virtual const GraphicsPipeline* GetCurrentGraphicsPipeline() const = 0;
+        [[nodiscard]] virtual const ComputePipeline* GetCurrentComputePipeline() const = 0;
+        [[nodiscard]] virtual const Buffer* GetCurrentIndexBuffer() const = 0;
 
-        [[nodiscard]] virtual bool IsWithinDebugRegion() const noexcept = 0;
-        [[nodiscard]] virtual bool IsWithinTimestampRegion() const noexcept = 0;
+        [[nodiscard]] virtual bool IsWithinDebugRegion() const = 0;
+        [[nodiscard]] virtual bool IsWithinTimestampRegion() const = 0;
 
-        [[nodiscard]] virtual u32 GetRecordedTimestampRegionCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetRecordedTimestampRegionCount() const = 0;
 
     };
 

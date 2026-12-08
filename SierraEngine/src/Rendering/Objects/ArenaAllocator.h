@@ -31,22 +31,11 @@ namespace SierraEngine
         [[nodiscard]] MeshView CreateMesh(std::span<const Vertex> vertices, std::span<const u32> indices);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetVertexCount() const noexcept { return uploadedVertexCount + static_cast<u32>(pendingVertices.size()); }
-        [[nodiscard]] const Sierra::Buffer& GetVertexBuffer() const noexcept { return *vertexBuffer; }
+        [[nodiscard]] u32 GetVertexCount() const { return uploadedVertexCount + static_cast<u32>(pendingVertices.size()); }
+        [[nodiscard]] const Sierra::Buffer& GetVertexBuffer() const { return *vertexBuffer; }
 
-        [[nodiscard]] u32 GetIndexCount() const noexcept { return uploadedIndexCount + static_cast<u32>(pendingIndices.size()); }
-        [[nodiscard]] const Sierra::Buffer& GetIndexBuffer() const noexcept { return *indexBuffer; }
-
-        /* --- COPY SEMANTICS --- */
-        ArenaAllocator(const ArenaAllocator&) = delete;
-        ArenaAllocator& operator=(const ArenaAllocator&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ArenaAllocator(ArenaAllocator&&) noexcept = default;
-        ArenaAllocator& operator=(ArenaAllocator&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ArenaAllocator() noexcept = default;
+        [[nodiscard]] u32 GetIndexCount() const { return uploadedIndexCount + static_cast<u32>(pendingIndices.size()); }
+        [[nodiscard]] const Sierra::Buffer& GetIndexBuffer() const { return *indexBuffer; }
 
     private:
         u32 uploadedVertexCount = 0;

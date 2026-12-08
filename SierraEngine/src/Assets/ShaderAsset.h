@@ -27,23 +27,12 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit ShaderAsset(const ShaderAssetCreateInfo& createInfo) noexcept;
+        explicit ShaderAsset(const ShaderAssetCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Sierra::Shader* GetShader(Sierra::ShaderType type) const noexcept;
+        [[nodiscard]] const Sierra::Shader* GetShader(Sierra::ShaderType type) const;
 
-        [[nodiscard]] AssetType GetType() const noexcept override { return AssetType::Shader; }
-
-        /* --- COPY SEMANTICS --- */
-        ShaderAsset(const ShaderAsset&) = delete;
-        ShaderAsset& operator=(const ShaderAsset&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ShaderAsset(ShaderAsset&&) noexcept = default;
-        ShaderAsset& operator=(ShaderAsset&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ShaderAsset() noexcept override = default;
+        [[nodiscard]] AssetType GetType() const override { return AssetType::Shader; }
 
     private:
         struct ShaderPair

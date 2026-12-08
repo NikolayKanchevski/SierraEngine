@@ -23,25 +23,14 @@ namespace Sierra
         explicit CocoaWindowManager(const CocoaWindowManagerCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const noexcept override;
-        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept override;
+        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
+        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Screen& GetPrimaryScreen() const noexcept override { return cocoaContext.GetScreens()[0]; } // NOTE: Cocoa has no notion of a primary screen, so the first one reported is used
+        [[nodiscard]] const Screen& GetPrimaryScreen() const override { return cocoaContext.GetScreens()[0]; } // NOTE: Cocoa has no notion of a primary screen, so the first one reported is used
         [[nodiscard]] const Screen& GetWindowScreen(const Window& window) const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Cocoa; }
-
-        /* --- COPY SEMANTICS --- */
-        CocoaWindowManager(const CocoaWindowManager&) = delete;
-        CocoaWindowManager& operator=(const CocoaWindowManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CocoaWindowManager(CocoaWindowManager&&) noexcept = delete;
-        CocoaWindowManager& operator=(CocoaWindowManager&&) noexcept = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~CocoaWindowManager() noexcept override = default;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Cocoa; }
 
     private:
         CocoaContext cocoaContext;

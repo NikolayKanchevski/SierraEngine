@@ -23,22 +23,11 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MeshAsset(const MeshAssetCreateInfo& createInfo) noexcept;
+        explicit MeshAsset(const MeshAssetCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const MeshView& GetView() const noexcept { return view; }
-        [[nodiscard]] AssetType GetType() const noexcept override { return AssetType::Mesh; }
-
-        /* --- COPY SEMANTICS --- */
-        MeshAsset(const MeshAsset&) = delete;
-        MeshAsset& operator=(const MeshAsset&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MeshAsset(MeshAsset&&) noexcept = default;
-        MeshAsset& operator=(MeshAsset&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MeshAsset() noexcept override = default;
+        [[nodiscard]] const MeshView& GetView() const { return view; }
+        [[nodiscard]] AssetType GetType() const override { return AssetType::Mesh; }
 
     private:
         MeshView view = { };

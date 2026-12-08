@@ -69,31 +69,19 @@ namespace SierraEngine
         [[nodiscard]] bool ImportShader(ImportedShader&& shader);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const AssetMetadata* GetMetadata(AssetID ID) const noexcept override;
-        [[nodiscard]] const TextureAsset* GetTexture(TextureID ID) const noexcept override;
-        [[nodiscard]] const MaterialAsset* GetMaterial(MaterialID ID) const noexcept override;
-        [[nodiscard]] const MeshAsset* GetMesh(MeshID ID) const noexcept override;
-        [[nodiscard]] const ModelAsset* GetModel(ModelID ID) const noexcept override;
-        [[nodiscard]] const ShaderAsset* GetShader(ShaderID ID) const noexcept override;
-
+        [[nodiscard]] const AssetMetadata* GetMetadata(AssetID ID) const override;
+        [[nodiscard]] const TextureAsset* GetTexture(TextureID ID) const override;
+        [[nodiscard]] const MaterialAsset* GetMaterial(MaterialID ID) const override;
+        [[nodiscard]] const MeshAsset* GetMesh(MeshID ID) const override;
+        [[nodiscard]] const ModelAsset* GetModel(ModelID ID) const override;
+        [[nodiscard]] const ShaderAsset* GetShader(ShaderID ID) const override;
 
         [[nodiscard]] Scene* GetScene(SceneID ID);
-        [[nodiscard]] const std::unordered_map<AssetID, AssetFile>& GetAssetFiles() const noexcept { return assetFiles; }
+        [[nodiscard]] const std::unordered_map<AssetID, AssetFile>& GetAssetFiles() const { return assetFiles; }
 
-        [[nodiscard]] ArenaAllocator& GetArenaAllocator() noexcept { return arenaAllocator; }
-        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const noexcept override { return arenaAllocator; }
-        [[nodiscard]] Sierra::SamplerID GetSampler(TextureID textureID) const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        EditorAssetManager(const EditorAssetManager &) = delete;
-        EditorAssetManager& operator=(const EditorAssetManager &) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EditorAssetManager(EditorAssetManager &&) noexcept = default;
-        EditorAssetManager& operator=(EditorAssetManager &&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~EditorAssetManager() noexcept override = default;
+        [[nodiscard]] ArenaAllocator& GetArenaAllocator() { return arenaAllocator; }
+        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const override { return arenaAllocator; }
+        [[nodiscard]] Sierra::SamplerID GetSampler(TextureID textureID) const override;
 
     private:
         const Sierra::Device* device = nullptr;

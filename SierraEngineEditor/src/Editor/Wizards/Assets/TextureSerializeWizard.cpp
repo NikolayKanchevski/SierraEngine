@@ -24,7 +24,7 @@ namespace SierraEngine
             ImGuiDropdownOption { .text = "Highest" }
         };
 
-        std::optional<LoadedImage> LoadImage(const Sierra::FileManager& fileManager, const Sierra::Path& filePath) noexcept
+        std::optional<LoadedImage> LoadImage(const Sierra::FileManager& fileManager, const Sierra::Path& filePath)
         {
             std::vector<u8> memory = { };
             static_cast<void>(fileManager.ReadFile(filePath, memory));
@@ -49,12 +49,12 @@ namespace SierraEngine
             return image;
         }
 
-        bool HasImage(const LoadedImage& image) noexcept
+        bool HasImage(const LoadedImage& image)
         {
             return !image.buffer.empty();
         }
 
-        void FreePreview(const CommandFrame& commandFrame, std::optional<ImagePreview>& preview) noexcept
+        void FreePreview(const CommandFrame& commandFrame, std::optional<ImagePreview>& preview)
         {
             if (!preview.has_value())
                 return;
@@ -138,7 +138,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void TextureSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
+    void TextureSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath)
     {
         // Loading needs the current frame (for the file manager and to create previews), so it is deferred to the start of the next draw
         pendingInputFilePath = givenInputFilePath;
@@ -146,7 +146,7 @@ namespace SierraEngine
 
     /* --- PRIVATE METHODS --- */
 
-    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& givenInputFilePath) noexcept
+    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& givenInputFilePath)
     {
         LoadedImage& rootImage = levels.front().images.front();
         ImageLayerData& rootLayer = levels.front().layers.front();
@@ -196,7 +196,7 @@ namespace SierraEngine
         FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(givenInputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
     }
 
-    void TextureSerializeWizard::LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex, const u32 layerIndex, const Sierra::Path& filePath) noexcept
+    void TextureSerializeWizard::LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex, const u32 layerIndex, const Sierra::Path& filePath)
     {
         std::optional<LoadedImage> image = LoadImage(applicationFrame.platformContext.GetFileManager(), filePath);
         if (!image.has_value())
@@ -216,7 +216,7 @@ namespace SierraEngine
         layer.previewOutdated = true;
     }
 
-    u32 TextureSerializeWizard::GetLevelCount() const noexcept
+    u32 TextureSerializeWizard::GetLevelCount() const
     {
         const LoadedImage& rootImage = GetRootImage();
         if (levelOptions == LevelOptions::None || !HasImage(rootImage))
@@ -226,13 +226,13 @@ namespace SierraEngine
         return glm::log2(glm::max(rootImage.dimensions.width, rootImage.dimensions.height)) + 1;
     }
 
-    u32x2 TextureSerializeWizard::GetLevelDimensions(const u32 levelIndex) const noexcept
+    u32x2 TextureSerializeWizard::GetLevelDimensions(const u32 levelIndex) const
     {
         const LoadedImage& rootImage = GetRootImage();
         return { glm::max(1U, rootImage.dimensions.width >> levelIndex), glm::max(1U, rootImage.dimensions.height >> levelIndex) };
     }
 
-    bool TextureSerializeWizard::FitsLevel(const LoadedImage& image, const u32 levelIndex) const noexcept
+    bool TextureSerializeWizard::FitsLevel(const LoadedImage& image, const u32 levelIndex) const
     {
         // Without a source image there is nothing to compare against yet; once one is loaded, layers that do not fit are dropped
         const LoadedImage& rootImage = GetRootImage();
@@ -242,7 +242,7 @@ namespace SierraEngine
         return u32x2(image.dimensions.width, image.dimensions.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
     }
 
-    void TextureSerializeWizard::ResizeLevels(const CommandFrame& commandFrame) noexcept
+    void TextureSerializeWizard::ResizeLevels(const CommandFrame& commandFrame)
     {
         const u32 levelCount = GetLevelCount();
         for (u32 levelIndex = levelCount; levelIndex < levels.size(); levelIndex++)
@@ -266,7 +266,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::UpdatePreviews(const CommandFrame& commandFrame) noexcept
+    void TextureSerializeWizard::UpdatePreviews(const CommandFrame& commandFrame)
     {
         for (ImageLevelData& level : levels)
         {
@@ -290,7 +290,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::FreePreviews(const CommandFrame& commandFrame) noexcept
+    void TextureSerializeWizard::FreePreviews(const CommandFrame& commandFrame)
     {
         for (ImageLevelData& level : levels)
         {
@@ -301,7 +301,7 @@ namespace SierraEngine
         }
     }
 
-    bool TextureSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) const noexcept
+    bool TextureSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) const
     {
         const Sierra::Path& textureOutputFilePath = GetOutputFilePath();
         if (textureOutputFilePath.IsEmpty())
@@ -354,7 +354,7 @@ namespace SierraEngine
         return true;
     }
 
-    void TextureSerializeWizard::DrawSettingsMenu() noexcept
+    void TextureSerializeWizard::DrawSettingsMenu()
     {
         if (ImGui::TreeNodeEx("Settings", MENU_TREE_FLAGS))
         {
@@ -399,7 +399,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::DrawSerializeInfoMenu() noexcept
+    void TextureSerializeWizard::DrawSerializeInfoMenu()
     {
         if (ImGui::TreeNodeEx("Serialize Info", MENU_TREE_FLAGS))
         {
@@ -449,7 +449,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) noexcept
+    void TextureSerializeWizard::DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
         if (ImGui::TreeNodeEx("Extras", MENU_TREE_FLAGS))
         {
@@ -506,7 +506,7 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex) noexcept
+    void TextureSerializeWizard::DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex)
     {
         const u32 columnCount = glm::min(2U, layerCount);
         const f32 availableWidth = ImGui::GetContentRegionAvail().x;

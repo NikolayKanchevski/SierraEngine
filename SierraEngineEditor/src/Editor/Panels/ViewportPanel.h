@@ -37,21 +37,9 @@ namespace SierraEngine
         void DrawGizmoOverlay(const ViewportPanelGizmoDrawInfo& drawInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Viewport& GetViewport() noexcept { return viewport; }
-        [[nodiscard]] const Viewport& GetViewport() const noexcept { return viewport; }
+        [[nodiscard]] auto& GetViewport(this auto& self) { return self.viewport; }
 
-        [[nodiscard]] std::optional<f32x2> GetClickPosition() const noexcept { return clickPosition; }
-
-        /* --- COPY SEMANTICS --- */
-        ViewportPanel(const ViewportPanel&) = delete;
-        ViewportPanel& operator=(const ViewportPanel&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ViewportPanel(ViewportPanel&&) noexcept = default;
-        ViewportPanel& operator=(ViewportPanel&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ViewportPanel() noexcept = default;
+        [[nodiscard]] std::optional<f32x2> GetClickPosition() const { return clickPosition; }
 
     private:
         Viewport viewport;

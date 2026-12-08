@@ -23,7 +23,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> X11WindowManager::CreateWindow(const WindowCreateInfo& createInfo) const noexcept
+    std::unique_ptr<Window> X11WindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
     {
         // NOTE: Windows are managed by the window manager (no override redirect), which is what provides decorations, focus handling, and the ability to move, resize, maximize and minimize them
         XSetWindowAttributes setAttributes = { 0 };
@@ -79,7 +79,7 @@ namespace Sierra
         return std::make_unique<X11Window>(x11Context, window, createInfo);
     }
 
-    void X11WindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept
+    void X11WindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const X11Screen& screen : x11Context.GetScreens())
         {

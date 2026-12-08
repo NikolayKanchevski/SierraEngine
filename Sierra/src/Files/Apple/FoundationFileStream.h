@@ -38,23 +38,15 @@ namespace Sierra
         [[nodiscard]] StreamResult SetOffset(size offset) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Path& GetFilePath() const noexcept override { return filePath; }
+        [[nodiscard]] const Path& GetFilePath() const override { return filePath; }
         [[nodiscard]] size GetOffset() const override;
         [[nodiscard]] size GetSize() const override;
-        [[nodiscard]] StreamAccess GetAccess() const noexcept override { return access; }
+        [[nodiscard]] StreamAccess GetAccess() const override { return access; }
 
-        [[nodiscard]] const NSFileHandle* GetNSFileHandle() const noexcept { return fileHandle; }
-
-        /* --- COPY SEMANTICS --- */
-        FoundationFileStream(const FoundationFileStream&) = delete;
-        FoundationFileStream& operator=(const FoundationFileStream&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        FoundationFileStream(FoundationFileStream&&) noexcept = default;
-        FoundationFileStream& operator=(FoundationFileStream&&) noexcept = default;
+        [[nodiscard]] const NSFileHandle* GetNSFileHandle() const { return fileHandle; }
 
         /* --- DESTRUCTOR --- */
-        ~FoundationFileStream() noexcept override;
+        ~FoundationFileStream() override;
 
     private:
         NSFileHandle* fileHandle = nil;

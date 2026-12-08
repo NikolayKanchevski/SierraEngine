@@ -29,36 +29,32 @@ namespace Sierra
         virtual void RegisterTouchRelease(TouchID ID);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool TouchExists(TouchID ID) const noexcept;
-        [[nodiscard]] virtual std::span<const Touch> GetTouches() const noexcept = 0;
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] bool TouchExists(TouchID ID) const;
+        [[nodiscard]] virtual std::span<const Touch> GetTouches() const = 0;
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- EVENTS --- */
         template<TouchEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
 
         template<TouchEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
+        bool RemoveEventListener(EventSubscriptionID);
 
         /* --- COPY SEMANTICS --- */
         TouchManager(const TouchManager&) = delete;
         TouchManager& operator=(const TouchManager&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~TouchManager() noexcept = default;
+        virtual ~TouchManager() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        TouchManager() noexcept = default;
+        TouchManager() = default;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] EventDispatcher<TouchPressEvent>& GetTouchPressDispatcher() noexcept { return touchPressDispatcher; }
-        [[nodiscard]] EventDispatcher<TouchMoveEvent>& GetTouchMoveDispatcher() noexcept { return touchMoveDispatcher; }
-        [[nodiscard]] EventDispatcher<TouchReleaseEvent>& GetTouchReleaseDispatcher() noexcept { return touchReleaseDispatcher; }
-
-        /* --- MOVE SEMANTICS --- */
-        TouchManager(TouchManager&&) noexcept = default;
-        TouchManager& operator=(TouchManager&&) noexcept = default;
+        [[nodiscard]] EventDispatcher<TouchPressEvent>& GetTouchPressDispatcher() { return touchPressDispatcher; }
+        [[nodiscard]] EventDispatcher<TouchMoveEvent>& GetTouchMoveDispatcher() { return touchMoveDispatcher; }
+        [[nodiscard]] EventDispatcher<TouchReleaseEvent>& GetTouchReleaseDispatcher() { return touchReleaseDispatcher; }
 
     private:
         EventDispatcher<TouchPressEvent> touchPressDispatcher = { };
@@ -68,12 +64,12 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID TouchManager::AddEventListener<TouchPressEvent>(const EventCallback<TouchPressEvent>& Callback) { return touchPressDispatcher.Subscribe(Callback); }
-    template<> inline bool TouchManager::RemoveEventListener<TouchPressEvent>(const EventSubscriptionID ID) noexcept { return touchPressDispatcher.Unsubscribe(ID); }
+    template<> inline bool TouchManager::RemoveEventListener<TouchPressEvent>(const EventSubscriptionID ID) { return touchPressDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID TouchManager::AddEventListener<TouchMoveEvent>(const EventCallback<TouchMoveEvent>& Callback) { return touchMoveDispatcher.Subscribe(Callback); }
-    template<> inline bool TouchManager::RemoveEventListener<TouchMoveEvent>(const EventSubscriptionID ID) noexcept { return touchMoveDispatcher.Unsubscribe(ID); }
+    template<> inline bool TouchManager::RemoveEventListener<TouchMoveEvent>(const EventSubscriptionID ID) { return touchMoveDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID TouchManager::AddEventListener<TouchReleaseEvent>(const EventCallback<TouchReleaseEvent>& Callback) { return touchReleaseDispatcher.Subscribe(Callback); }
-    template<> inline bool TouchManager::RemoveEventListener<TouchReleaseEvent>(const EventSubscriptionID ID) noexcept { return touchReleaseDispatcher.Unsubscribe(ID); }
+    template<> inline bool TouchManager::RemoveEventListener<TouchReleaseEvent>(const EventSubscriptionID ID) { return touchReleaseDispatcher.Unsubscribe(ID); }
 
 }

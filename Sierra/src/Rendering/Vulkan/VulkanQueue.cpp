@@ -55,7 +55,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<CommandBuffer> VulkanQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const noexcept
+    std::unique_ptr<CommandBuffer> VulkanQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const
     {
         return std::make_unique<VulkanCommandBuffer>(*this, createInfo);
     }

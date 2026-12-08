@@ -121,7 +121,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    Win32FileStream::~Win32FileStream() noexcept
+    Win32FileStream::~Win32FileStream()
     {
         CloseHandle(fileHandle);
     }

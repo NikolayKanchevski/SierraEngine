@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkImageType ImageTypeToVkImageType(const ImageType type) noexcept
+    VkImageType ImageTypeToVkImageType(const ImageType type)
     {
         switch (type)
         {
@@ -21,10 +21,10 @@ namespace Sierra
             case ImageType::Volume:         return VK_IMAGE_TYPE_3D;
         }
 
-        return VK_IMAGE_TYPE_2D;
+        std::unreachable();
     }
 
-    VkImageViewType ImageTypeToVkImageViewType(const ImageType type, const u32 layerCount) noexcept
+    VkImageViewType ImageTypeToVkImageViewType(const ImageType type, const u32 layerCount)
     {
         switch (type)
         {
@@ -37,113 +37,115 @@ namespace Sierra
         return VK_IMAGE_VIEW_TYPE_2D;
     }
 
-    VkFormat ImageFormatToVkFormat(const ImageFormat format) noexcept
+    VkFormat ImageFormatToVkFormat(const ImageFormat format)
     {
+        using enum ImageFormat;
+
         switch (format)
         {
-            case ImageFormat::Undefined:                return VK_FORMAT_UNDEFINED;
+            case Undefined:                             return VK_FORMAT_UNDEFINED;
 
-            case ImageFormat::R8_Int:                   return VK_FORMAT_R8_SINT;
-            case ImageFormat::R8_UInt:                  return VK_FORMAT_R8_UINT;
-            case ImageFormat::R8_Norm:                  return VK_FORMAT_R8_SNORM;
-            case ImageFormat::R8_UNorm:                 return VK_FORMAT_R8_UNORM;
-            case ImageFormat::R8_SRGB:                  return VK_FORMAT_R8_SRGB;
-            case ImageFormat::R8G8_Int:                 return VK_FORMAT_R8G8_SINT;
-            case ImageFormat::R8G8_UInt:                return VK_FORMAT_R8G8_UINT;
-            case ImageFormat::R8G8_Norm:                return VK_FORMAT_R8G8_SNORM;
-            case ImageFormat::R8G8_UNorm:               return VK_FORMAT_R8G8_UNORM;
-            case ImageFormat::R8G8_SRGB:                return VK_FORMAT_R8G8_SRGB;
-            case ImageFormat::R8G8B8_Int:               return VK_FORMAT_R8G8B8_SINT;
-            case ImageFormat::R8G8B8_UInt:              return VK_FORMAT_R8G8B8_UINT;
-            case ImageFormat::R8G8B8_Norm:              return VK_FORMAT_R8G8B8_SNORM;
-            case ImageFormat::R8G8B8_UNorm:             return VK_FORMAT_R8G8B8_UNORM;
-            case ImageFormat::R8G8B8_SRGB:              return VK_FORMAT_R8G8B8_SRGB;
-            case ImageFormat::R8G8B8A8_Int:             return VK_FORMAT_R8G8B8A8_SINT;
-            case ImageFormat::R8G8B8A8_UInt:            return VK_FORMAT_R8G8B8A8_UINT;
-            case ImageFormat::R8G8B8A8_Norm:            return VK_FORMAT_R8G8B8A8_SNORM;
-            case ImageFormat::R8G8B8A8_UNorm:           return VK_FORMAT_R8G8B8A8_UNORM;
-            case ImageFormat::R8G8B8A8_SRGB:            return VK_FORMAT_R8G8B8A8_SRGB;
+            case R8_Int:                                return VK_FORMAT_R8_SINT;
+            case R8_UInt:                               return VK_FORMAT_R8_UINT;
+            case R8_Norm:                               return VK_FORMAT_R8_SNORM;
+            case R8_UNorm:                              return VK_FORMAT_R8_UNORM;
+            case R8_SRGB:                               return VK_FORMAT_R8_SRGB;
+            case R8G8_Int:                              return VK_FORMAT_R8G8_SINT;
+            case R8G8_UInt:                             return VK_FORMAT_R8G8_UINT;
+            case R8G8_Norm:                             return VK_FORMAT_R8G8_SNORM;
+            case R8G8_UNorm:                            return VK_FORMAT_R8G8_UNORM;
+            case R8G8_SRGB:                             return VK_FORMAT_R8G8_SRGB;
+            case R8G8B8_Int:                            return VK_FORMAT_R8G8B8_SINT;
+            case R8G8B8_UInt:                           return VK_FORMAT_R8G8B8_UINT;
+            case R8G8B8_Norm:                           return VK_FORMAT_R8G8B8_SNORM;
+            case R8G8B8_UNorm:                          return VK_FORMAT_R8G8B8_UNORM;
+            case R8G8B8_SRGB:                           return VK_FORMAT_R8G8B8_SRGB;
+            case R8G8B8A8_Int:                          return VK_FORMAT_R8G8B8A8_SINT;
+            case R8G8B8A8_UInt:                         return VK_FORMAT_R8G8B8A8_UINT;
+            case R8G8B8A8_Norm:                         return VK_FORMAT_R8G8B8A8_SNORM;
+            case R8G8B8A8_UNorm:                        return VK_FORMAT_R8G8B8A8_UNORM;
+            case R8G8B8A8_SRGB:                         return VK_FORMAT_R8G8B8A8_SRGB;
 
-            case ImageFormat::R16_Int:                  return VK_FORMAT_R16_SINT;
-            case ImageFormat::R16_UInt:                 return VK_FORMAT_R16_UINT;
-            case ImageFormat::R16_Norm:                 return VK_FORMAT_R16_SNORM;
-            case ImageFormat::R16_UNorm:                return VK_FORMAT_R16_UNORM;
-            case ImageFormat::R16_Float:                return VK_FORMAT_R16_SFLOAT;
-            case ImageFormat::R16G16_Int:               return VK_FORMAT_R16G16_SINT;
-            case ImageFormat::R16G16_UInt:              return VK_FORMAT_R16G16_UINT;
-            case ImageFormat::R16G16_Norm:              return VK_FORMAT_R16G16_SNORM;
-            case ImageFormat::R16G16_UNorm:             return VK_FORMAT_R16G16_UNORM;
-            case ImageFormat::R16G16_Float:             return VK_FORMAT_R16G16_SFLOAT;
-            case ImageFormat::R16G16B16_Int:            return VK_FORMAT_R16G16B16_SINT;
-            case ImageFormat::R16G16B16_UInt:           return VK_FORMAT_R16G16B16_UINT;
-            case ImageFormat::R16G16B16_Norm:           return VK_FORMAT_R16G16B16_SNORM;
-            case ImageFormat::R16G16B16_UNorm:          return VK_FORMAT_R16G16B16_UNORM;
-            case ImageFormat::R16G16B16_Float:          return VK_FORMAT_R16G16B16_SFLOAT;
-            case ImageFormat::R16G16B16A16_Int:         return VK_FORMAT_R16G16B16A16_SINT;
-            case ImageFormat::R16G16B16A16_UInt:        return VK_FORMAT_R16G16B16A16_UINT;
-            case ImageFormat::R16G16B16A16_Norm:        return VK_FORMAT_R16G16B16A16_SNORM;
-            case ImageFormat::R16G16B16A16_UNorm:       return VK_FORMAT_R16G16B16A16_UNORM;
-            case ImageFormat::R16G16B16A16_Float:       return VK_FORMAT_R16G16B16A16_SFLOAT;
+            case R16_Int:                               return VK_FORMAT_R16_SINT;
+            case R16_UInt:                              return VK_FORMAT_R16_UINT;
+            case R16_Norm:                              return VK_FORMAT_R16_SNORM;
+            case R16_UNorm:                             return VK_FORMAT_R16_UNORM;
+            case R16_Float:                             return VK_FORMAT_R16_SFLOAT;
+            case R16G16_Int:                            return VK_FORMAT_R16G16_SINT;
+            case R16G16_UInt:                           return VK_FORMAT_R16G16_UINT;
+            case R16G16_Norm:                           return VK_FORMAT_R16G16_SNORM;
+            case R16G16_UNorm:                          return VK_FORMAT_R16G16_UNORM;
+            case R16G16_Float:                          return VK_FORMAT_R16G16_SFLOAT;
+            case R16G16B16_Int:                         return VK_FORMAT_R16G16B16_SINT;
+            case R16G16B16_UInt:                        return VK_FORMAT_R16G16B16_UINT;
+            case R16G16B16_Norm:                        return VK_FORMAT_R16G16B16_SNORM;
+            case R16G16B16_UNorm:                       return VK_FORMAT_R16G16B16_UNORM;
+            case R16G16B16_Float:                       return VK_FORMAT_R16G16B16_SFLOAT;
+            case R16G16B16A16_Int:                      return VK_FORMAT_R16G16B16A16_SINT;
+            case R16G16B16A16_UInt:                     return VK_FORMAT_R16G16B16A16_UINT;
+            case R16G16B16A16_Norm:                     return VK_FORMAT_R16G16B16A16_SNORM;
+            case R16G16B16A16_UNorm:                    return VK_FORMAT_R16G16B16A16_UNORM;
+            case R16G16B16A16_Float:                    return VK_FORMAT_R16G16B16A16_SFLOAT;
 
-            case ImageFormat::R32_Int:                  return VK_FORMAT_R32_SINT;
-            case ImageFormat::R32_UInt:                 return VK_FORMAT_R32_UINT;
-            case ImageFormat::R32_Float:                return VK_FORMAT_R32_SFLOAT;
-            case ImageFormat::R32G32_Int:               return VK_FORMAT_R32G32_SINT;
-            case ImageFormat::R32G32_UInt:              return VK_FORMAT_R32G32_UINT;
-            case ImageFormat::R32G32_Float:             return VK_FORMAT_R32G32_SFLOAT;
-            case ImageFormat::R32G32B32_Int:            return VK_FORMAT_R32G32B32_SINT;
-            case ImageFormat::R32G32B32_UInt:           return VK_FORMAT_R32G32B32_UINT;
-            case ImageFormat::R32G32B32_Float:          return VK_FORMAT_R32G32B32_SFLOAT;
-            case ImageFormat::R32G32B32A32_Int:         return VK_FORMAT_R32G32B32A32_SINT;
-            case ImageFormat::R32G32B32A32_UInt:        return VK_FORMAT_R32G32B32A32_UINT;
-            case ImageFormat::R32G32B32A32_Float:       return VK_FORMAT_R32G32B32A32_SFLOAT;
+            case R32_Int:                               return VK_FORMAT_R32_SINT;
+            case R32_UInt:                              return VK_FORMAT_R32_UINT;
+            case R32_Float:                             return VK_FORMAT_R32_SFLOAT;
+            case R32G32_Int:                            return VK_FORMAT_R32G32_SINT;
+            case R32G32_UInt:                           return VK_FORMAT_R32G32_UINT;
+            case R32G32_Float:                          return VK_FORMAT_R32G32_SFLOAT;
+            case R32G32B32_Int:                         return VK_FORMAT_R32G32B32_SINT;
+            case R32G32B32_UInt:                        return VK_FORMAT_R32G32B32_UINT;
+            case R32G32B32_Float:                       return VK_FORMAT_R32G32B32_SFLOAT;
+            case R32G32B32A32_Int:                      return VK_FORMAT_R32G32B32A32_SINT;
+            case R32G32B32A32_UInt:                     return VK_FORMAT_R32G32B32A32_UINT;
+            case R32G32B32A32_Float:                    return VK_FORMAT_R32G32B32A32_SFLOAT;
 
-            case ImageFormat::R64_Int:                  return VK_FORMAT_R64_SINT;
-            case ImageFormat::R64_UInt:                 return VK_FORMAT_R64_UINT;
-            case ImageFormat::R64_Float:                return VK_FORMAT_R64_SFLOAT;
-            case ImageFormat::R64G64_Int:               return VK_FORMAT_R64G64_SINT;
-            case ImageFormat::R64G64_UInt:              return VK_FORMAT_R64G64_UINT;
-            case ImageFormat::R64G64_Float:             return VK_FORMAT_R64G64_SFLOAT;
-            case ImageFormat::R64G64B64_Int:            return VK_FORMAT_R64G64B64_SINT;
-            case ImageFormat::R64G64B64_UInt:           return VK_FORMAT_R64G64B64_UINT;
-            case ImageFormat::R64G64B64_Float:          return VK_FORMAT_R64G64B64_SFLOAT;
-            case ImageFormat::R64G64B64A64_Int:         return VK_FORMAT_R64G64B64A64_SINT;
-            case ImageFormat::R64G64B64A64_UInt:        return VK_FORMAT_R64G64B64A64_UINT;
-            case ImageFormat::R64G64B64A64_Float:       return VK_FORMAT_R64G64B64A64_SFLOAT;
+            case R64_Int:                               return VK_FORMAT_R64_SINT;
+            case R64_UInt:                              return VK_FORMAT_R64_UINT;
+            case R64_Float:                             return VK_FORMAT_R64_SFLOAT;
+            case R64G64_Int:                            return VK_FORMAT_R64G64_SINT;
+            case R64G64_UInt:                           return VK_FORMAT_R64G64_UINT;
+            case R64G64_Float:                          return VK_FORMAT_R64G64_SFLOAT;
+            case R64G64B64_Int:                         return VK_FORMAT_R64G64B64_SINT;
+            case R64G64B64_UInt:                        return VK_FORMAT_R64G64B64_UINT;
+            case R64G64B64_Float:                       return VK_FORMAT_R64G64B64_SFLOAT;
+            case R64G64B64A64_Int:                      return VK_FORMAT_R64G64B64A64_SINT;
+            case R64G64B64A64_UInt:                     return VK_FORMAT_R64G64B64A64_UINT;
+            case R64G64B64A64_Float:                    return VK_FORMAT_R64G64B64A64_SFLOAT;
 
-            case ImageFormat::D16_UNorm:                return VK_FORMAT_D16_UNORM;
-            case ImageFormat::D32_Float:                return VK_FORMAT_D32_SFLOAT;
+            case D16_UNorm:                             return VK_FORMAT_D16_UNORM;
+            case D32_Float:                             return VK_FORMAT_D32_SFLOAT;
 
-            case ImageFormat::B8G8R8A8_UNorm:           return VK_FORMAT_B8G8R8A8_UNORM;
-            case ImageFormat::B8G8R8A8_SRGB:            return VK_FORMAT_B8G8R8A8_SRGB;
+            case B8G8R8A8_UNorm:                        return VK_FORMAT_B8G8R8A8_UNORM;
+            case B8G8R8A8_SRGB:                         return VK_FORMAT_B8G8R8A8_SRGB;
 
-            case ImageFormat::BC1_RGB_UNorm:            return VK_FORMAT_BC1_RGB_UNORM_BLOCK;
-            case ImageFormat::BC1_RGB_SRGB:             return VK_FORMAT_BC1_RGB_SRGB_BLOCK;
-            case ImageFormat::BC1_RGBA_UNorm:           return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
-            case ImageFormat::BC1_RGBA_SRGB:            return VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
-            case ImageFormat::BC3_RGBA_UNorm:           return VK_FORMAT_BC3_UNORM_BLOCK;
-            case ImageFormat::BC3_RGBA_SRGB:            return VK_FORMAT_BC3_SRGB_BLOCK;
-            case ImageFormat::BC4_R_Norm:               return VK_FORMAT_BC4_SNORM_BLOCK;
-            case ImageFormat::BC4_R_UNorm:              return VK_FORMAT_BC4_UNORM_BLOCK;
-            case ImageFormat::BC5_RG_Norm:              return VK_FORMAT_BC5_SNORM_BLOCK;
-            case ImageFormat::BC5_RG_UNorm:             return VK_FORMAT_BC5_UNORM_BLOCK;
-            case ImageFormat::BC6_HDR_RGB_Float:        return VK_FORMAT_BC6H_SFLOAT_BLOCK;
-            case ImageFormat::BC6_HDR_RGB_UFloat:       return VK_FORMAT_BC6H_UFLOAT_BLOCK;
-            case ImageFormat::BC7_RGB_UNorm:
-            case ImageFormat::BC7_RGBA_UNorm:           return VK_FORMAT_BC7_UNORM_BLOCK;
-            case ImageFormat::BC7_RGB_SRGB:
-            case ImageFormat::BC7_RGBA_SRGB:            return VK_FORMAT_BC7_SRGB_BLOCK;
+            case BC1_RGB_UNorm:                         return VK_FORMAT_BC1_RGB_UNORM_BLOCK;
+            case BC1_RGB_SRGB:                          return VK_FORMAT_BC1_RGB_SRGB_BLOCK;
+            case BC1_RGBA_UNorm:                        return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
+            case BC1_RGBA_SRGB:                         return VK_FORMAT_BC1_RGBA_SRGB_BLOCK;
+            case BC3_RGBA_UNorm:                        return VK_FORMAT_BC3_UNORM_BLOCK;
+            case BC3_RGBA_SRGB:                         return VK_FORMAT_BC3_SRGB_BLOCK;
+            case BC4_R_Norm:                            return VK_FORMAT_BC4_SNORM_BLOCK;
+            case BC4_R_UNorm:                           return VK_FORMAT_BC4_UNORM_BLOCK;
+            case BC5_RG_Norm:                           return VK_FORMAT_BC5_SNORM_BLOCK;
+            case BC5_RG_UNorm:                          return VK_FORMAT_BC5_UNORM_BLOCK;
+            case BC6_HDR_RGB_Float:                     return VK_FORMAT_BC6H_SFLOAT_BLOCK;
+            case BC6_HDR_RGB_UFloat:                    return VK_FORMAT_BC6H_UFLOAT_BLOCK;
+            case BC7_RGB_UNorm:             
+            case BC7_RGBA_UNorm:                        return VK_FORMAT_BC7_UNORM_BLOCK;
+            case BC7_RGB_SRGB:             
+            case BC7_RGBA_SRGB:                         return VK_FORMAT_BC7_SRGB_BLOCK;
 
-            case ImageFormat::ASTC_4x4_UNorm:           return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
-            case ImageFormat::ASTC_4x4_SRGB:            return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
-            case ImageFormat::ASTC_8x8_UNorm:           return VK_FORMAT_ASTC_8x8_UNORM_BLOCK;
-            case ImageFormat::ASTC_8x8_SRGB:            return VK_FORMAT_ASTC_8x8_SRGB_BLOCK;
+            case ASTC_4x4_UNorm:                        return VK_FORMAT_ASTC_4x4_UNORM_BLOCK;
+            case ASTC_4x4_SRGB:                         return VK_FORMAT_ASTC_4x4_SRGB_BLOCK;
+            case ASTC_8x8_UNorm:                        return VK_FORMAT_ASTC_8x8_UNORM_BLOCK;
+            case ASTC_8x8_SRGB:                         return VK_FORMAT_ASTC_8x8_SRGB_BLOCK;
         }
 
-        return VK_FORMAT_UNDEFINED;
+        std::unreachable();
     }
 
-    VkImageUsageFlags ImageUsageToVkImageUsageFlags(const ImageUsage usage) noexcept
+    VkImageUsageFlags ImageUsageToVkImageUsageFlags(const ImageUsage usage)
     {
         VkImageUsageFlags usageFlags = 0;
         if (usage & ImageUsage::SourceMemory)               usageFlags |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
@@ -158,7 +160,7 @@ namespace Sierra
         return usageFlags;
     }
 
-    VkSampleCountFlagBits ImageSamplingToVkSampleCountFlags(const ImageSampling sampling) noexcept
+    VkSampleCountFlagBits ImageSamplingToVkSampleCountFlags(const ImageSampling sampling)
     {
         switch (sampling)
         {
@@ -171,10 +173,10 @@ namespace Sierra
             case ImageSampling::x64:        return VK_SAMPLE_COUNT_64_BIT;
         }
 
-        return VK_SAMPLE_COUNT_1_BIT;
+        std::unreachable();
     }
 
-    VkComponentSwizzle ImageComponentSwizzleToVkComponentSwizzle(const ImageChannelSwizzling componentSwizzle) noexcept
+    VkComponentSwizzle ImageComponentSwizzleToVkComponentSwizzle(const ImageChannelSwizzling componentSwizzle)
     {
         switch (componentSwizzle)
         {
@@ -187,10 +189,10 @@ namespace Sierra
             case ImageChannelSwizzling::Alpha:          return VK_COMPONENT_SWIZZLE_A;
         }
 
-        return VK_COMPONENT_SWIZZLE_IDENTITY;
+        std::unreachable();
     }
 
-    VmaMemoryUsage ImageMemoryLocationToVmaMemoryUsage(const ImageMemoryLocation memoryLocation) noexcept
+    VmaMemoryUsage ImageMemoryLocationToVmaMemoryUsage(const ImageMemoryLocation memoryLocation)
     {
         switch (memoryLocation)
         {
@@ -198,7 +200,7 @@ namespace Sierra
             case ImageMemoryLocation::Device:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         }
 
-        return VMA_MEMORY_USAGE_AUTO;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -328,7 +330,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanImage::~VulkanImage() noexcept
+    VulkanImage::~VulkanImage()
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
         if (sampledID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledID);

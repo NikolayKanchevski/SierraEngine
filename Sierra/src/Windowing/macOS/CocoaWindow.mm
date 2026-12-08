@@ -498,67 +498,67 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string CocoaWindow::GetTitle() const noexcept
+    std::string CocoaWindow::GetTitle() const
     {
         return std::string(window.title.UTF8String, window.title.length);
     }
 
-    i32x2 CocoaWindow::GetPosition() const noexcept
+    i32x2 CocoaWindow::GetPosition() const
     {
         const NSRect contentRect = [window frame];
         return { static_cast<i32>(contentRect.origin.x), static_cast<i32>(contentRect.origin.y + contentRect.size.height) };
     }
 
-    f32 CocoaWindow::GetOpacity() const noexcept
+    f32 CocoaWindow::GetOpacity() const
     {
         return static_cast<f32>([window alphaValue]);
     }
 
-    Dimensions2D CocoaWindow::GetDimensions() const noexcept
+    Dimensions2D CocoaWindow::GetDimensions() const
     {
         const NSSize size = window.frame.size;
         return { static_cast<u32>(size.width), static_cast<u32>(size.height) };
     }
 
-    Dimensions2D CocoaWindow::GetFramebufferDimensions() const noexcept
+    Dimensions2D CocoaWindow::GetFramebufferDimensions() const
     {
         const NSSize size = [view convertRectToBacking: [view bounds]].size;
         return { static_cast<u32>(size.width), static_cast<u32>(size.height) };
     }
 
-    f32 CocoaWindow::GetScaling() const noexcept
+    f32 CocoaWindow::GetScaling() const
     {
         const NSRect points = [window frame];
         const NSRect pixels = [window convertRectToBacking: points];
         return static_cast<f32>(pixels.size.width / points.size.width);
     }
 
-    bool CocoaWindow::IsVisible() const noexcept
+    bool CocoaWindow::IsVisible() const
     {
         return [window isVisible];
     }
 
-    bool CocoaWindow::IsTransparent() const noexcept
+    bool CocoaWindow::IsTransparent() const
     {
         return ![window isOpaque];
     }
 
-    bool CocoaWindow::IsMinimized() const noexcept
+    bool CocoaWindow::IsMinimized() const
     {
         return [window isMiniaturized];
     }
 
-    bool CocoaWindow::IsMaximized() const noexcept
+    bool CocoaWindow::IsMaximized() const
     {
         return [window isZoomed];
     }
 
-    bool CocoaWindow::IsFocused() const noexcept
+    bool CocoaWindow::IsFocused() const
     {
         return [window isKeyWindow];
     }
 
-    bool CocoaWindow::IsClosed() const noexcept
+    bool CocoaWindow::IsClosed() const
     {
         return closed;
     }
@@ -628,7 +628,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    CocoaWindow::~CocoaWindow() noexcept
+    CocoaWindow::~CocoaWindow()
     {
         [window setDelegate: nil];
         [window close];

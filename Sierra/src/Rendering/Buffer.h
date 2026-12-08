@@ -63,8 +63,8 @@ namespace Sierra
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual u64 GetMemorySize() const noexcept = 0;
-        [[nodiscard]] virtual void* GetMappedMemory() const noexcept = 0;
+        [[nodiscard]] virtual u64 GetMemorySize() const = 0;
+        [[nodiscard]] virtual void* GetMappedMemory() const = 0;
 
         template<typename T>
         [[nodiscard]] T* GetMappedMemoryAs() const
@@ -75,19 +75,8 @@ namespace Sierra
             return static_cast<T*>(GetMappedMemory());
         }
 
-        [[nodiscard]] virtual std::optional<UniformBufferID> GetUniformID() const noexcept = 0;
-        [[nodiscard]] virtual std::optional<StorageBufferID> GetStorageID() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        Buffer(const Buffer&) = delete;
-        Buffer& operator=(const Buffer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Buffer(Buffer&&) noexcept = default;
-        Buffer& operator=(Buffer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Buffer() noexcept override = default;
+        [[nodiscard]] virtual std::optional<UniformBufferID> GetUniformID() const = 0;
+        [[nodiscard]] virtual std::optional<StorageBufferID> GetStorageID() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */

@@ -26,19 +26,11 @@ namespace Sierra
         MetalShader(const MetalDevice& device, const ShaderCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
-        [[nodiscard]] id<MTLFunction> GetEntryFunction() const noexcept { return entryFunction; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalShader(const MetalShader&) = delete;
-        MetalShader& operator=(const MetalShader&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalShader(MetalShader&&) noexcept = default;
-        MetalShader& operator=(MetalShader&&) noexcept = default;
+        [[nodiscard]] std::string_view GetName() const override;
+        [[nodiscard]] id<MTLFunction> GetEntryFunction() const { return entryFunction; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalShader() noexcept override;
+        ~MetalShader() override;
 
     private:
         id<MTLFunction> entryFunction = nil;

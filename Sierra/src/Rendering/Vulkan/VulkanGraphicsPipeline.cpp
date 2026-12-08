@@ -14,7 +14,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkCullModeFlags CullModeToVkCullMode(const CullMode cullMode) noexcept
+    VkCullModeFlags CullModeToVkCullMode(const CullMode cullMode)
     {
         switch (cullMode)
         {
@@ -26,7 +26,7 @@ namespace Sierra
         return VK_CULL_MODE_NONE;
     }
 
-    VkPolygonMode ShadeModeToVkPolygonMode(const ShadeMode shadeMode) noexcept
+    VkPolygonMode ShadeModeToVkPolygonMode(const ShadeMode shadeMode)
     {
         switch (shadeMode)
         {
@@ -37,7 +37,7 @@ namespace Sierra
         return VK_POLYGON_MODE_FILL;
     }
 
-    VkFrontFace FrontFaceModeToVkFrontFace(const FrontFaceMode frontFaceMode) noexcept
+    VkFrontFace FrontFaceModeToVkFrontFace(const FrontFaceMode frontFaceMode)
     {
         switch (frontFaceMode)
         {
@@ -315,7 +315,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanGraphicsPipeline::~VulkanGraphicsPipeline() noexcept
+    VulkanGraphicsPipeline::~VulkanGraphicsPipeline()
     {
         device->GetFunctionTable().vkDestroyPipeline(device->GetVulkanDevice(), pipeline, nullptr);
         if (inputPipelineLayout != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyPipelineLayout(device->GetVulkanDevice(), inputPipelineLayout, nullptr);

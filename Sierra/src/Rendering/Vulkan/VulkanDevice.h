@@ -59,25 +59,25 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetHardwareName() const noexcept override { return hardwareName; }
+        [[nodiscard]] std::string_view GetHardwareName() const override { return hardwareName; }
 
-        [[nodiscard]] Version GetBackendVersion() const noexcept override { return vulkanVersion; }
-        [[nodiscard]] Version GetDriverVersion() const noexcept override { return driverVersion; }
-        [[nodiscard]] DeviceLimits GetLimits() const noexcept override;
-        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const noexcept override;
+        [[nodiscard]] Version GetBackendVersion() const override { return vulkanVersion; }
+        [[nodiscard]] Version GetDriverVersion() const override { return driverVersion; }
+        [[nodiscard]] DeviceLimits GetLimits() const override;
+        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const override;
 
-        [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const noexcept override;
-        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const noexcept override;
-        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const noexcept override;
+        [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const override;
+        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const override;
+        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const override;
 
-        [[nodiscard]] const VulkanDeviceFunctionTable& GetFunctionTable() const noexcept { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const noexcept { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
+        [[nodiscard]] const VulkanDeviceFunctionTable& GetFunctionTable() const { return functionTable; }
+        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
 
-        [[nodiscard]] VkPhysicalDevice GetVulkanPhysicalDevice() const noexcept { return physicalDevice; }
-        [[nodiscard]] VkDevice GetVulkanDevice() const noexcept { return device; }
+        [[nodiscard]] VkPhysicalDevice GetVulkanPhysicalDevice() const { return physicalDevice; }
+        [[nodiscard]] VkDevice GetVulkanDevice() const { return device; }
 
-        [[nodiscard]] VmaAllocator GetVulkanMemoryAllocator() const noexcept { return vmaAllocator; }
-        [[nodiscard]] std::span<const std::shared_ptr<VulkanQueueDescription>> GetQueueDescriptions() const noexcept { return queueDescriptions; }
+        [[nodiscard]] VmaAllocator GetVulkanMemoryAllocator() const { return vmaAllocator; }
+        [[nodiscard]] std::span<const std::shared_ptr<VulkanQueueDescription>> GetQueueDescriptions() const { return queueDescriptions; }
 
         // NOTE: Every queue of a family is the first VkQueue of it, so all submissions (and presentations) to it go through here, where they are externally synchronized (as Vulkan
         // requires), and where each signals the timeline semaphore of the family with a value greater than any before it (output here, as what to wait for to know it has completed)
@@ -88,35 +88,27 @@ namespace Sierra
         [[nodiscard]] VkQueue GetQueue(u32 family) const;
         [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every family, as of the last submission to it
 
-        [[nodiscard]] VulkanResourceTable& GetResourceTable() const noexcept { return *resourceTable; }
+        [[nodiscard]] VulkanResourceTable& GetResourceTable() const { return *resourceTable; }
         [[nodiscard]] VkPipelineLayout GetPipelineLayout(const u16 pushConstantMemorySize) const { return pipelineLayouts[pushConstantMemorySize / 4]; }
 
-        [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const noexcept;
-        VkPhysicalDeviceProperties2 GetPhysicalDeviceProperties2(void* pNext = nullptr) const noexcept;
+        [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const;
+        VkPhysicalDeviceProperties2 GetPhysicalDeviceProperties2(void* pNext = nullptr) const;
 
-        [[nodiscard]] VkPhysicalDeviceFeatures GetPhysicalDeviceFeatures() const noexcept;
-        VkPhysicalDeviceFeatures2 GetPhysicalDeviceFeatures2(void* pNext = nullptr) const noexcept;
+        [[nodiscard]] VkPhysicalDeviceFeatures GetPhysicalDeviceFeatures() const;
+        VkPhysicalDeviceFeatures2 GetPhysicalDeviceFeatures2(void* pNext = nullptr) const;
 
-        [[nodiscard]] VkQueueFamilyProperties GetQueueFamilyProperties(u32 family) const noexcept;
+        [[nodiscard]] VkQueueFamilyProperties GetQueueFamilyProperties(u32 family) const;
 
         /* --- SETTER METHODS --- */
-        void SetResourceName(VkHandle64 object, VkObjectType type, std::string_view name) const noexcept;
-        void SetResourceName(VkHandle32 object, VkObjectType type, std::string_view name) const noexcept;
+        void SetResourceName(VkHandle64 object, VkObjectType type, std::string_view name) const;
+        void SetResourceName(VkHandle32 object, VkObjectType type, std::string_view name) const;
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const VulkanDevice& other) const noexcept;
-        [[nodiscard]] bool operator!=(const VulkanDevice& other) const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        VulkanDevice(const VulkanDevice&) = delete;
-        VulkanDevice& operator=(const VulkanDevice&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanDevice(VulkanDevice&&) = delete;
-        VulkanDevice& operator=(VulkanDevice&&) = delete;
+        [[nodiscard]] bool operator==(const VulkanDevice& other) const;
+        [[nodiscard]] bool operator!=(const VulkanDevice& other) const;
 
         /* --- DESTRUCTOR --- */
-        ~VulkanDevice() noexcept override;
+        ~VulkanDevice() override;
 
     private:
         const VulkanInstance* instance = nullptr;
@@ -145,7 +137,6 @@ namespace Sierra
         };
         std::vector<std::unique_ptr<QueueTimeline>> queueTimelines = { };
         [[nodiscard]] QueueTimeline& GetQueueTimeline(u32 family) const;
-
 
         constexpr static u32 PUSH_CONSTANT_ALIGNMENT = 16;
         std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };

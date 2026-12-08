@@ -26,18 +26,7 @@ namespace SierraEngine
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
         /* --- SETTER METHODS --- */
-        void SetExposure(f32 exposure) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        ToneMapTask(const ToneMapTask&) = delete;
-        ToneMapTask& operator=(const ToneMapTask&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ToneMapTask(ToneMapTask&&) noexcept = default;
-        ToneMapTask& operator=(ToneMapTask&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ToneMapTask() noexcept override = default;
+        void SetExposure(f32 exposure);
 
     private:
         const Sierra::Shader* vertexShader = nullptr;

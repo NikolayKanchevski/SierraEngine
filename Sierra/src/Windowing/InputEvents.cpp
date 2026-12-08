@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    KeyEvent::KeyEvent(const Key givenKey) noexcept
+    KeyEvent::KeyEvent(const Key givenKey)
         : key(givenKey)
     {
 
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    KeyPressEvent::KeyPressEvent(const Key givenKey) noexcept
+    KeyPressEvent::KeyPressEvent(const Key givenKey)
         : KeyEvent(givenKey)
     {
 
@@ -25,7 +25,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    KeyReleaseEvent::KeyReleaseEvent(const Key givenKey) noexcept
+    KeyReleaseEvent::KeyReleaseEvent(const Key givenKey)
         : KeyEvent(givenKey)
     {
 
@@ -33,7 +33,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonEvent::MouseButtonEvent(const MouseButton givenMouseButton) noexcept
+    MouseButtonEvent::MouseButtonEvent(const MouseButton givenMouseButton)
         : mouseButton(givenMouseButton)
     {
 
@@ -41,7 +41,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonPressEvent::MouseButtonPressEvent(const MouseButton givenMouseButton) noexcept
+    MouseButtonPressEvent::MouseButtonPressEvent(const MouseButton givenMouseButton)
         : MouseButtonEvent(givenMouseButton)
     {
 
@@ -49,7 +49,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonReleaseEvent::MouseButtonReleaseEvent(const MouseButton givenMouseButton) noexcept
+    MouseButtonReleaseEvent::MouseButtonReleaseEvent(const MouseButton givenMouseButton)
         : MouseButtonEvent(givenMouseButton)
     {
 
@@ -57,7 +57,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MouseScrollEvent::MouseScrollEvent(const f32x2 givenScroll) noexcept
+    MouseScrollEvent::MouseScrollEvent(const f32x2 givenScroll)
         : scroll(givenScroll)
     {
 

@@ -32,7 +32,7 @@ namespace Sierra
         int argc = 1;
         char* argv[] = { applicationName, nullptr };
 
-        [[nodiscard]] QMessageBox::Icon AlertSeverityToIcon(const AlertSeverity severity) noexcept
+        [[nodiscard]] QMessageBox::Icon AlertSeverityToIcon(const AlertSeverity severity)
         {
             switch (severity)
             {
@@ -99,7 +99,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool LinuxContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const noexcept
+    bool LinuxContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const
     {
         QMessageBox messageBox;
         messageBox.setIcon(AlertSeverityToIcon(openInfo.severity));
@@ -120,7 +120,7 @@ namespace Sierra
         return messageBox.clickedButton() == acceptButton;
     }
 
-    std::vector<Path> LinuxContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const noexcept
+    std::vector<Path> LinuxContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const
     {
         QFileDialog dialog;
         dialog.setAcceptMode(QFileDialog::AcceptOpen);
@@ -150,7 +150,7 @@ namespace Sierra
         return filePaths;
     }
 
-    std::optional<Path> LinuxContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const noexcept
+    std::optional<Path> LinuxContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const
     {
         QFileDialog dialog;
         dialog.setAcceptMode(QFileDialog::AcceptSave);
@@ -176,7 +176,7 @@ namespace Sierra
         return Path(selectedFiles.first().toStdU16String());
     }
 
-    bool LinuxContext::OpenPath(const Path& path) const noexcept
+    bool LinuxContext::OpenPath(const Path& path) const
     {
         const std::string pathString = path;
         GFile* file = g_file_new_for_path(pathString.c_str());
@@ -193,7 +193,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string LinuxContext::GetUserName() const noexcept
+    std::string LinuxContext::GetUserName() const
     {
         const uid_t uid = geteuid();
         if (const passwd* pw = getpwuid(uid); pw != nullptr)
@@ -204,7 +204,7 @@ namespace Sierra
         return { };
     }
 
-    HostMemoryUsage LinuxContext::GetMemoryUsage() const noexcept
+    HostMemoryUsage LinuxContext::GetMemoryUsage() const
     {
         HostMemoryUsage memoryUsage = { };
 

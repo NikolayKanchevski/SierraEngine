@@ -26,21 +26,9 @@ namespace Sierra
 
     class SIERRA_API Shader : public virtual RenderingResource
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        Shader(const Shader&) = delete;
-        Shader& operator=(const Shader&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Shader() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Shader(const ShaderCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        Shader(Shader&&) noexcept = default;
-        Shader& operator=(Shader&&) noexcept = default;
 
     };
 

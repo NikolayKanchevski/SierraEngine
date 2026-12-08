@@ -9,7 +9,7 @@ namespace Sierra
 
     namespace
     {
-        tm ToLocalTime(const std::chrono::system_clock::time_point timePoint) noexcept
+        tm ToLocalTime(const std::chrono::system_clock::time_point timePoint)
         {
             const time_t rawTime = std::chrono::system_clock::to_time_t(timePoint);
 
@@ -23,88 +23,81 @@ namespace Sierra
             return localTime;
         }
 
-        std::chrono::system_clock::duration ToClockDuration(const TimeStep step) noexcept
+        std::chrono::system_clock::duration ToClockDuration(const TimeStep step)
         {
-            return std::chrono::round<std::chrono::system_clock::duration>(std::chrono::duration<f64, std::milli>(step.GetDuration(TimeStepUnit::Milliseconds)));
+            return std::chrono::round<std::chrono::system_clock::duration>(std::chrono::duration<f64, std::milli>(step.milliseconds));
         }
     }
 
     /* --- CONSTRUCTORS --- */
-
-    TimePoint::TimePoint(const std::chrono::system_clock::time_point givenTimePoint) noexcept
-        : timePoint(givenTimePoint)
+    TimePoint TimePoint::Now()
     {
-
-    }
-
-    TimePoint TimePoint::Now() noexcept
-    {
-        return TimePoint(std::chrono::system_clock::now());
+        return { std::chrono::system_clock::now() };
     }
 
     /* --- GETTER METHODS --- */
 
-    u8 TimePoint::GetSecond() const noexcept
+    u8 TimePoint::GetSecond() const
     {
-        return static_cast<u8>(ToLocalTime(timePoint).tm_sec);
+        return static_cast<u8>(ToLocalTime(time).tm_sec);
     }
 
-    u8 TimePoint::GetMinute() const noexcept
+    u8 TimePoint::GetMinute() const
     {
-        return static_cast<u8>(ToLocalTime(timePoint).tm_min);
+        return static_cast<u8>(ToLocalTime(time).tm_min);
     }
 
-    u8 TimePoint::GetHour() const noexcept
+    u8 TimePoint::GetHour() const
     {
-        return static_cast<u8>(ToLocalTime(timePoint).tm_hour);
+        return static_cast<u8>(ToLocalTime(time).tm_hour);
     }
 
-    Month TimePoint::GetMonth() const noexcept
+    Month TimePoint::GetMonth() const
     {
-        return static_cast<Month>(ToLocalTime(timePoint).tm_mon);
+        return static_cast<Month>(ToLocalTime(time).tm_mon);
     }
 
-    u8 TimePoint::GetDay() const noexcept
+    u8 TimePoint::GetDay() const
     {
-        return static_cast<u8>(ToLocalTime(timePoint).tm_mday);
+        return static_cast<u8>(ToLocalTime(time).tm_mday);
     }
 
-    u16 TimePoint::GetYear() const noexcept
+    u16 TimePoint::GetYear() const
     {
-        return static_cast<u16>(ToLocalTime(timePoint).tm_year + 1900);
+        return static_cast<u16>(ToLocalTime(time).tm_year + 1900);
     }
 
-    Day TimePoint::GetWeekDay() const noexcept
+    Day TimePoint::GetWeekDay() const
     {
-        const i32 weekDay = ToLocalTime(timePoint).tm_wday;
+        const i32 weekDay = ToLocalTime(time).tm_wday;
         return weekDay == 0 ? Day::Sunday : static_cast<Day>(weekDay - 1);
     }
 
-    u16 TimePoint::GetYearDay() const noexcept
+    u16 TimePoint::GetYearDay() const
     {
-        return static_cast<u16>(ToLocalTime(timePoint).tm_yday + 1);
+        return static_cast<u16>(ToLocalTime(time).tm_yday + 1);
     }
 
     /* --- OPERATORS --- */
 
-    TimePoint TimePoint::operator+(const TimeStep step) const noexcept
+    TimePoint TimePoint::operator+(const TimeStep step) const
     {
-        return TimePoint(timePoint + ToClockDuration(step));
+        return { time + ToClockDuration(step) };
     }
 
-    TimePoint TimePoint::operator-(const TimeStep step) const noexcept
+    TimePoint TimePoint::operator-(const TimeStep step) const
     {
-        return TimePoint(timePoint - ToClockDuration(step));
+        return { time - ToClockDuration(step) };
     }
 
-    TimeStep TimePoint::operator-(const TimePoint other) const noexcept
+    TimeStep TimePoint::operator-(const TimePoint other) const
     {
-        return TimeStep(std::chrono::duration<f64, std::milli>(timePoint - other.timePoint).count(), TimeStepUnit::Milliseconds);
+        return { std::chrono::duration<f64, std::milli>(time - other.time).count() };
     }
 
     /* --- CONVERSIONS --- */
 
-    std::string TimePointToString(const TimePoint timePoint) noexcept
+    std::string TimePointToString(const TimePoint timePoint)
     {
         return SR_FORMAT(
             "{0:02}/{1:02}/{2:04} {3:02}:{4:02}:{5:02}",

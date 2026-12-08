@@ -30,25 +30,14 @@ namespace Sierra
         explicit X11WindowManager(const X11WindowManagerCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const noexcept override;
-        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept override;
+        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
+        void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Screen& GetPrimaryScreen() const noexcept override { return x11Context.GetScreens()[0]; } // NOTE: Screens are never empty, as the display is always treated as at least one screen
+        [[nodiscard]] const Screen& GetPrimaryScreen() const override { return x11Context.GetScreens()[0]; } // NOTE: Screens are never empty, as the display is always treated as at least one screen
         [[nodiscard]] const Screen& GetWindowScreen(const Window& window) const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::X11; }
-
-        /* --- COPY SEMANTICS --- */
-        X11WindowManager(const X11WindowManager&) = delete;
-        X11WindowManager& operator=(const X11WindowManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        X11WindowManager(X11WindowManager&&) noexcept = delete;
-        X11WindowManager& operator=(X11WindowManager&&) noexcept = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~X11WindowManager() noexcept override = default;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::X11; }
 
     private:
         X11Context& x11Context;

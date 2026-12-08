@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] std::optional<ModelSettings> ImportSettings(const ryml::ConstNodeRef rootNode) noexcept
+        [[nodiscard]] std::optional<ModelSettings> ImportSettings(const ryml::ConstNodeRef rootNode)
         {
             const ryml::ConstNodeRef settingsNode = rootNode.find_child("settings");
             if (settingsNode.invalid()) return std::nullopt;
@@ -21,7 +21,7 @@ namespace SierraEngine
             return settings;
         }
 
-        [[nodiscard]] std::optional<ModelNode> ImportNode(const ryml::ConstNodeRef nodeNode) noexcept
+        [[nodiscard]] std::optional<ModelNode> ImportNode(const ryml::ConstNodeRef nodeNode)
         {
             if (nodeNode.invalid()) return std::nullopt;
 
@@ -44,7 +44,7 @@ namespace SierraEngine
             return node;
         }
 
-        [[nodiscard]] std::vector<ModelNode> ImportNodes(const ryml::ConstNodeRef propertiesNode) noexcept
+        [[nodiscard]] std::vector<ModelNode> ImportNodes(const ryml::ConstNodeRef propertiesNode)
         {
             const ryml::ConstNodeRef nodesNode = propertiesNode.find_child("nodes");
             if (nodesNode.invalid()) return { };
@@ -63,7 +63,7 @@ namespace SierraEngine
             return nodes;
         }
 
-        [[nodiscard]] std::vector<ModelMeshReference> ImportMeshes(const ryml::ConstNodeRef propertiesNode) noexcept
+        [[nodiscard]] std::vector<ModelMeshReference> ImportMeshes(const ryml::ConstNodeRef propertiesNode)
         {
             const ryml::ConstNodeRef meshesNode = propertiesNode.find_child("meshes");
             if (meshesNode.invalid()) return { };
@@ -84,7 +84,7 @@ namespace SierraEngine
             return meshes;
         }
 
-        [[nodiscard]] std::vector<TextureID> ImportTextures(const ryml::ConstNodeRef propertiesNode) noexcept
+        [[nodiscard]] std::vector<TextureID> ImportTextures(const ryml::ConstNodeRef propertiesNode)
         {
             const ryml::ConstNodeRef texturesNode = propertiesNode.find_child("textures");
             if (texturesNode.invalid()) return { };
@@ -104,7 +104,7 @@ namespace SierraEngine
             return textures;
         }
 
-        [[nodiscard]] std::vector<MaterialID> ImportMaterials(const ryml::ConstNodeRef propertiesNode) noexcept
+        [[nodiscard]] std::vector<MaterialID> ImportMaterials(const ryml::ConstNodeRef propertiesNode)
         {
             const ryml::ConstNodeRef materialsNode = propertiesNode.find_child("materials");
             if (materialsNode.invalid()) return { };
@@ -143,7 +143,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    YAMLModelImporter::YAMLModelImporter(const SerializedAssetData& data) noexcept
+    YAMLModelImporter::YAMLModelImporter(const SerializedAssetData& data)
         : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
     {
 

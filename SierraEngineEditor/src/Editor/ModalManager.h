@@ -14,25 +14,14 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        ModalManager() noexcept = default;
+        ModalManager() = default;
 
         /* --- POLLING METHODS --- */
         Modal& PushModal(std::unique_ptr<Modal>&& modal);
         void Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsEmpty() const noexcept { return queue.empty(); }
-
-        /* --- COPY SEMANTICS --- */
-        ModalManager(const ModalManager&) = delete;
-        ModalManager& operator=(const ModalManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ModalManager(ModalManager&&) noexcept = default;
-        ModalManager& operator=(ModalManager&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ModalManager() noexcept = default;
+        [[nodiscard]] bool IsEmpty() const { return queue.empty(); }
 
     private:
         std::queue<std::unique_ptr<Modal>> queue = { };

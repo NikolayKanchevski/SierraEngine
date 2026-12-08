@@ -25,18 +25,7 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetOffset() const override { return offset; }
         [[nodiscard]] size GetSize() const override { return buffer.size(); }
-        [[nodiscard]] StreamAccess GetAccess() const noexcept override { return StreamAccess::ReadOnly; }
-
-        /* --- COPY SEMANTICS --- */
-        ReadStream(const ReadStream&) = delete;
-        ReadStream& operator=(const ReadStream&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ReadStream(ReadStream&&) noexcept = default;
-        ReadStream& operator=(ReadStream&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ReadStream() noexcept override = default;
+        [[nodiscard]] StreamAccess GetAccess() const override { return StreamAccess::ReadOnly; }
 
     private:
         size offset = 0;

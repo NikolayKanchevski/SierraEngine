@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowResizeEvent::WindowResizeEvent(const Dimensions2D givenDimensions) noexcept
+    WindowResizeEvent::WindowResizeEvent(const Dimensions2D givenDimensions)
         : dimensions(givenDimensions)
     {
 
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowMoveEvent::WindowMoveEvent(const i32x2 givenPosition) noexcept
+    WindowMoveEvent::WindowMoveEvent(const i32x2 givenPosition)
         : position(givenPosition)
     {
 
@@ -25,7 +25,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowFocusEvent::WindowFocusEvent(const bool givenFocused) noexcept
+    WindowFocusEvent::WindowFocusEvent(const bool givenFocused)
         : focused(givenFocused)
     {
 

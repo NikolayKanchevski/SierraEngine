@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<LoadedImage> STBImageLoader::Load(const ImageLoadInfo& loadInfo) const noexcept
+    std::optional<LoadedImage> STBImageLoader::Load(const ImageLoadInfo& loadInfo) const
     {
         int width, height, channelCount;
         if (stbi_info_from_memory(loadInfo.buffer.data(), static_cast<int>(loadInfo.buffer.size_bytes()), &width, &height, &channelCount) != 1)

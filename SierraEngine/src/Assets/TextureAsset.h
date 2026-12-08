@@ -33,27 +33,15 @@ namespace SierraEngine
         constexpr static Sierra::ImageUsage IMAGE_USAGE = Sierra::ImageUsage::DestinationMemory | Sierra::ImageUsage::Sample | Sierra::ImageUsage::Filter;
 
         /* --- CONSTRUCTORS --- */
-        explicit TextureAsset(const TextureAssetCreateInfo& createInfo) noexcept;
+        explicit TextureAsset(const TextureAssetCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] TextureSettings& GetSettings() noexcept { return settings; }
-        [[nodiscard]] const TextureSettings& GetSettings() const noexcept { return settings; }
+        [[nodiscard]] auto& GetSettings(this auto& self) { return self.settings; }
 
-        [[nodiscard]] const Sierra::Image& GetImage() const noexcept { return *image; };
-        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const noexcept { return image->GetSampledID(); }
+        [[nodiscard]] const Sierra::Image& GetImage() const { return *image; };
+        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const { return image->GetSampledID(); }
 
-        [[nodiscard]] AssetType GetType() const noexcept override { return AssetType::Texture; }
-
-        /* --- COPY SEMANTICS --- */
-        TextureAsset(const TextureAsset&) = delete;
-        TextureAsset& operator=(const TextureAsset&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        TextureAsset(TextureAsset&&) noexcept = default;
-        TextureAsset& operator=(TextureAsset&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~TextureAsset() noexcept override = default;
+        [[nodiscard]] AssetType GetType() const override { return AssetType::Texture; }
 
     private:
         TextureSettings settings = { };

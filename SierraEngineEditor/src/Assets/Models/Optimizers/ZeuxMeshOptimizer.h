@@ -13,21 +13,10 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        ZeuxMeshOptimizer() noexcept = default;
+        ZeuxMeshOptimizer() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<Mesh> Optimize(const MeshOptimizeInfo& optimizeInfo) const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        ZeuxMeshOptimizer(const ZeuxMeshOptimizer&) = delete;
-        ZeuxMeshOptimizer& operator=(const ZeuxMeshOptimizer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ZeuxMeshOptimizer(ZeuxMeshOptimizer&&) noexcept = default;
-        ZeuxMeshOptimizer& operator=(ZeuxMeshOptimizer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ZeuxMeshOptimizer() noexcept override = default;
+        [[nodiscard]] std::optional<Mesh> Optimize(const MeshOptimizeInfo& optimizeInfo) const override;
 
     };
 

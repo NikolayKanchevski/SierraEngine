@@ -23,7 +23,7 @@ namespace Sierra
         };
 
         // Covers the stages and accesses of every ImageCommandUsage mapping to the layout, so barriers recorded around render passes chain with their external dependencies
-        [[nodiscard]] AttachmentUse GetExternalUse(const VkImageLayout layout) noexcept
+        [[nodiscard]] AttachmentUse GetExternalUse(const VkImageLayout layout)
         {
             switch (layout)
             {
@@ -56,7 +56,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkAttachmentLoadOp AttachmentLoadOperationToVkAttachmentLoadOp(const RenderPassAttachmentLoadOperation loadOperation) noexcept
+    VkAttachmentLoadOp AttachmentLoadOperationToVkAttachmentLoadOp(const RenderPassAttachmentLoadOperation loadOperation)
     {
         switch (loadOperation)
         {
@@ -64,10 +64,10 @@ namespace Sierra
             case RenderPassAttachmentLoadOperation::Load:         return VK_ATTACHMENT_LOAD_OP_LOAD;
         }
 
-        return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+        std::unreachable();
     }
 
-    VkAttachmentStoreOp AttachmentStoreOperationToVkAttachmentStoreOp(const RenderPassAttachmentStoreOperation storeOperation) noexcept
+    VkAttachmentStoreOp AttachmentStoreOperationToVkAttachmentStoreOp(const RenderPassAttachmentStoreOperation storeOperation)
     {
         switch (storeOperation)
         {
@@ -75,7 +75,7 @@ namespace Sierra
             case RenderPassAttachmentStoreOperation::Discard:     return VK_ATTACHMENT_STORE_OP_DONT_CARE;
         }
 
-        return VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -335,7 +335,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanRenderPass::~VulkanRenderPass() noexcept
+    VulkanRenderPass::~VulkanRenderPass()
     {
         for (const Subpass& subpass : subpasses)
         {

@@ -23,23 +23,15 @@ namespace Sierra
         [[nodiscard]] StreamResult SetOffset(size offset) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Path& GetFilePath() const noexcept override { return filePath; }
+        [[nodiscard]] const Path& GetFilePath() const override { return filePath; }
         [[nodiscard]] size GetOffset() const override;
         [[nodiscard]] size GetSize() const override;
-        [[nodiscard]] StreamAccess GetAccess() const noexcept override { return access; }
+        [[nodiscard]] StreamAccess GetAccess() const override { return access; }
 
-        [[nodiscard]] int GetFileDescriptor() const noexcept { return fileDescriptor; }
-
-        /* --- COPY SEMANTICS --- */
-        UnixFileStream(const UnixFileStream&) = delete;
-        UnixFileStream& operator=(const UnixFileStream&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        UnixFileStream(UnixFileStream&&) noexcept = default;
-        UnixFileStream& operator=(UnixFileStream&&) noexcept = default;
+        [[nodiscard]] int GetFileDescriptor() const { return fileDescriptor; }
 
         /* --- DESTRUCTOR --- */
-        ~UnixFileStream() noexcept override;
+        ~UnixFileStream() override;
 
     private:
         int fileDescriptor = 0;

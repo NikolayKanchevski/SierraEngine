@@ -66,20 +66,9 @@ namespace SierraEngine
         bool OpenDeleteDialog(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsSelected(const Sierra::Path& relativePath) const noexcept;
-        [[nodiscard]] bool IsSelectionEmpty() const noexcept { return selectedEntryIndices.empty(); }
-        [[nodiscard]] const AssetBrowserEntry* GetSelectedEntry() const noexcept { return !selectedEntryIndices.empty() ? &entries[selectedEntryIndices.front()] : nullptr; }
-
-        /* --- COPY SEMANTICS --- */
-        AssetBrowserPanel(const AssetBrowserPanel&) = delete;
-        AssetBrowserPanel& operator=(const AssetBrowserPanel&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        AssetBrowserPanel(AssetBrowserPanel&&) noexcept = default;
-        AssetBrowserPanel& operator=(AssetBrowserPanel&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~AssetBrowserPanel() noexcept = default;
+        [[nodiscard]] bool IsSelected(const Sierra::Path& relativePath) const;
+        [[nodiscard]] bool IsSelectionEmpty() const { return selectedEntryIndices.empty(); }
+        [[nodiscard]] const AssetBrowserEntry* GetSelectedEntry() const { return !selectedEntryIndices.empty() ? &entries[selectedEntryIndices.front()] : nullptr; }
 
     private:
         void HandleShortcuts(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame);
@@ -140,7 +129,7 @@ namespace SierraEngine
         void ValidateHistory(const ApplicationFrame& applicationFrame);
         void RemapHistory(const Sierra::Path& oldRelativeDirectoryPath, const Sierra::Path& newRelativeDirectoryPath);
 
-        [[nodiscard]] AssetBrowserEntry* GetSelectedEntry() noexcept { return !selectedEntryIndices.empty() ? &entries[selectedEntryIndices.front()] : nullptr; }
+        [[nodiscard]] AssetBrowserEntry* GetSelectedEntry() { return !selectedEntryIndices.empty() ? &entries[selectedEntryIndices.front()] : nullptr; }
     };
 
 }

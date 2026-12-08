@@ -23,32 +23,21 @@ namespace Sierra
         using ValueType = T;
 
         /* --- CONSTRUCTORS --- */
-        constexpr Handle() noexcept = default;
+        constexpr Handle() = default;
 
         // Raw values only turn into handles when asked to
-        constexpr explicit Handle(const T givenValue) noexcept
+        constexpr explicit Handle(const T givenValue)
             : value(givenValue)
         {
 
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] constexpr T GetValue() const noexcept { return value; }
+        [[nodiscard]] constexpr T GetValue() const { return value; }
 
         /* --- OPERATORS --- */
-        [[nodiscard]] constexpr bool operator==(const Handle&) const noexcept = default;
-        [[nodiscard]] constexpr auto operator<=>(const Handle&) const noexcept = default;
-
-        /* --- COPY SEMANTICS --- */
-        constexpr Handle(const Handle&) noexcept = default;
-        constexpr Handle& operator=(const Handle&) noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        constexpr Handle(Handle&&) noexcept = default;
-        constexpr Handle& operator=(Handle&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        constexpr ~Handle() noexcept = default;
+        [[nodiscard]] constexpr bool operator==(const Handle&) const = default;
+        [[nodiscard]] constexpr auto operator<=>(const Handle&) const = default;
 
     private:
         T value;
@@ -71,7 +60,7 @@ namespace Sierra
 template<Sierra::HandleValueType T, typename Tag>
 struct std::hash<Sierra::Handle<T, Tag>>
 {
-    [[nodiscard]] std::size_t operator()(const Sierra::Handle<T, Tag> handle) const noexcept
+    [[nodiscard]] std::size_t operator()(const Sierra::Handle<T, Tag> handle) const
     {
         return std::hash<T>()(handle.GetValue());
     }

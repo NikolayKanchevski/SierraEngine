@@ -187,7 +187,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    CocoaContext::~CocoaContext() noexcept
+    CocoaContext::~CocoaContext()
     {
         [[application delegate] release];
         [application setDelegate: nil];

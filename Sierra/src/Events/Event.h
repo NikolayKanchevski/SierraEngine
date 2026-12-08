@@ -17,15 +17,11 @@ namespace Sierra
         Event& operator=(const Event&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Event() noexcept = default;
+        virtual ~Event() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        Event() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Event(Event&&) = default;
-        Event& operator=(Event&&) = default;
+        Event() = default;
 
     };
 

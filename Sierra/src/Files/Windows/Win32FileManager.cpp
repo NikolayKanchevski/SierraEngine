@@ -28,7 +28,7 @@ namespace Sierra
 
     namespace
     {
-        [[nodiscard]] PathResult Win32ErrorToPathResult(const DWORD errorCode) noexcept
+        [[nodiscard]] PathResult Win32ErrorToPathResult(const DWORD errorCode)
         {
             switch (errorCode)
             {
@@ -59,7 +59,7 @@ namespace Sierra
         }
 
         // Errors of the standard library are reported as Win32 errors by some implementations, and as errno values by others
-        [[nodiscard]] PathResult ErrorCodeToPathResult(const std::error_code& errorCode) noexcept
+        [[nodiscard]] PathResult ErrorCodeToPathResult(const std::error_code& errorCode)
         {
             if (!errorCode) return PathResult::Success;
             if (errorCode.category() == std::system_category()) return Win32ErrorToPathResult(static_cast<DWORD>(errorCode.value()));
@@ -75,28 +75,28 @@ namespace Sierra
             return PathResult::Unknown;
         }
 
-        [[nodiscard]] TimePoint FileTimeToTimePoint(const FILETIME fileTime) noexcept
+        [[nodiscard]] TimePoint FileTimeToTimePoint(const FILETIME fileTime)
         {
             // File times count intervals of 100 nanoseconds since 1601, while the system clock counts from 1970
             constexpr i64 UNIX_EPOCH_OFFSET = 116'444'736'000'000'000;
             const i64 intervals = static_cast<i64>((static_cast<u64>(fileTime.dwHighDateTime) << 32) | fileTime.dwLowDateTime);
 
             using FileTimeDuration = std::chrono::duration<i64, std::ratio<1, 10'000'000>>;
-            return TimePoint(std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(FileTimeDuration(intervals - UNIX_EPOCH_OFFSET))));
+            return { std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(FileTimeDuration(intervals - UNIX_EPOCH_OFFSET))) };
         }
 
         // Paths are passed to Windows as UTF-16, which is what they are natively stored as
-        [[nodiscard]] const wchar_t* GetNativePath(const Path& path) noexcept
+        [[nodiscard]] const wchar_t* GetNativePath(const Path& path)
         {
             return path.GetStandardPath().c_str();
         }
 
-        [[nodiscard]] DWORD GetPathAttributes(const Path& path) noexcept
+        [[nodiscard]] DWORD GetPathAttributes(const Path& path)
         {
             return GetFileAttributesW(GetNativePath(path));
         }
 
-        [[nodiscard]] Path GetKnownFolderPath(const KNOWNFOLDERID& folderID) noexcept
+        [[nodiscard]] Path GetKnownFolderPath(const KNOWNFOLDERID& folderID)
         {
             PWSTR folderPath = nullptr;
             const HRESULT result = SHGetKnownFolderPath(folderID, KF_FLAG_DEFAULT, nullptr, &folderPath);
@@ -126,7 +126,7 @@ namespace Sierra
             return ErrorCodeToPathResult(errorCode);
         }
 
-        [[nodiscard]] DWORD StreamAccessToDesiredAccess(const StreamAccess access) noexcept
+        [[nodiscard]] DWORD StreamAccessToDesiredAccess(const StreamAccess access)
         {
             switch (access)
             {
@@ -135,10 +135,10 @@ namespace Sierra
                 case StreamAccess::ReadWrite:     return GENERIC_READ | GENERIC_WRITE;
             }
 
-            return 0;
+            std::unreachable();
         }
 
-        [[nodiscard]] DWORD FileStreamBufferingToFlags(const FileStreamBuffering buffering) noexcept
+        [[nodiscard]] DWORD FileStreamBufferingToFlags(const FileStreamBuffering buffering)
         {
             // NOTE: FILE_FLAG_NO_BUFFERING is not used, as it only allows transfers of whole sectors to and from aligned memory, which streams cannot guarantee. Writes still go straight to the disk, as they do on the other platforms
             return buffering == FileStreamBuffering::Unbuffered ? FILE_FLAG_WRITE_THROUGH : 0;
@@ -147,7 +147,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool Win32FileManager::PathExists(const Path& path) const noexcept
+    bool Win32FileManager::PathExists(const Path& path) const
     {
         return GetPathAttributes(path) != INVALID_FILE_ATTRIBUTES;
     }
@@ -344,12 +344,12 @@ namespace Sierra
         return PathResult::Success;
     }
 
-    Path Win32FileManager::GetApplicationDirectoryPath() const noexcept
+    Path Win32FileManager::GetApplicationDirectoryPath() const
     {
         return GetExecutableDirectoryPath();
     }
 
-    Path Win32FileManager::GetExecutableDirectoryPath() const noexcept
+    Path Win32FileManager::GetExecutableDirectoryPath() const
     {
         // Path of the executable may exceed MAX_PATH characters, in which case it gets truncated, and the buffer is grown until it fits
         std::wstring executablePath(MAX_PATH, L'\0');
@@ -370,12 +370,12 @@ namespace Sierra
         return std::filesystem::path(executablePath).parent_path();
     }
 
-    Path Win32FileManager::GetResourcesDirectoryPath() const noexcept
+    Path Win32FileManager::GetResourcesDirectoryPath() const
     {
         return GetExecutableDirectoryPath() / "Resources";
     }
 
-    Path Win32FileManager::GetHomeDirectoryPath() const noexcept
+    Path Win32FileManager::GetHomeDirectoryPath() const
     {
         // Directory, which contains the directories of all users (usually C:\Users)
         if (Path path = GetKnownFolderPath(FOLDERID_UserProfiles); !path.IsEmpty())
@@ -384,7 +384,7 @@ namespace Sierra
         return GetUserDirectoryPath().GetParentPath();
     }
 
-    Path Win32FileManager::GetUserDirectoryPath() const noexcept
+    Path Win32FileManager::GetUserDirectoryPath() const
     {
         if (Path path = GetKnownFolderPath(FOLDERID_Profile); !path.IsEmpty())
             return path;
@@ -398,13 +398,13 @@ namespace Sierra
         return std::filesystem::path(userProfile);
     }
 
-    Path Win32FileManager::GetTemporaryDirectoryPath() const noexcept
+    Path Win32FileManager::GetTemporaryDirectoryPath() const
     {
         std::error_code errorCode = { };
         return std::filesystem::temp_directory_path(errorCode);
     }
 
-    Path Win32FileManager::GetCachesDirectoryPath() const noexcept
+    Path Win32FileManager::GetCachesDirectoryPath() const
     {
         // Local application data (usually C:\Users\<User>\AppData\Local) is what holds caches of applications on Windows
         if (Path path = GetKnownFolderPath(FOLDERID_LocalAppData); !path.IsEmpty())
@@ -413,32 +413,32 @@ namespace Sierra
         return GetTemporaryDirectoryPath();
     }
 
-    Path Win32FileManager::GetDesktopDirectoryPath() const noexcept
+    Path Win32FileManager::GetDesktopDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Desktop);
     }
 
-    Path Win32FileManager::GetDownloadsDirectoryPath() const noexcept
+    Path Win32FileManager::GetDownloadsDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Downloads);
     }
 
-    Path Win32FileManager::GetDocumentsDirectoryPath() const noexcept
+    Path Win32FileManager::GetDocumentsDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Documents);
     }
 
-    Path Win32FileManager::GetPicturesDirectoryPath() const noexcept
+    Path Win32FileManager::GetPicturesDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Pictures);
     }
 
-    Path Win32FileManager::GetMusicDirectoryPath() const noexcept
+    Path Win32FileManager::GetMusicDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Music);
     }
 
-    Path Win32FileManager::GetVideosDirectoryPath() const noexcept
+    Path Win32FileManager::GetVideosDirectoryPath() const
     {
         return GetKnownFolderPath(FOLDERID_Videos);
     }

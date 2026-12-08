@@ -21,12 +21,12 @@ namespace Sierra
             return utf8String;
         }
 
-        [[nodiscard]] i32x2 ToLogicalPosition(const LONG x, const LONG y, const f32 scaling) noexcept
+        [[nodiscard]] i32x2 ToLogicalPosition(const LONG x, const LONG y, const f32 scaling)
         {
             return { static_cast<i32>(glm::round(static_cast<f32>(x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(y) / scaling)) };
         }
 
-        [[nodiscard]] u32x2 ToLogicalSize(const LONG width, const LONG height, const f32 scaling) noexcept
+        [[nodiscard]] u32x2 ToLogicalSize(const LONG width, const LONG height, const f32 scaling)
         {
             return { static_cast<u32>(glm::round(static_cast<f32>(glm::max(width, 0L)) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(glm::max(height, 0L)) / scaling)) };
         }

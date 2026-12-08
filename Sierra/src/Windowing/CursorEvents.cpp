@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    CursorMoveEvent::CursorMoveEvent(const i32x2 givenPosition) noexcept
+    CursorMoveEvent::CursorMoveEvent(const i32x2 givenPosition)
         : position(givenPosition)
     {
 

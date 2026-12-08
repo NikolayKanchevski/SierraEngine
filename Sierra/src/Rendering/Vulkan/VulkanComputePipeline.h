@@ -19,19 +19,11 @@ namespace Sierra
         VulkanComputePipeline(const VulkanDevice& device, const ComputePipelineCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] VkPipeline GetVulkanPipeline() const noexcept { return pipeline; }
-        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const noexcept { return device->GetPipelineLayout(pushConstantMemorySize); }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanComputePipeline(const VulkanComputePipeline&) = delete;
-        VulkanComputePipeline& operator=(const VulkanComputePipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanComputePipeline(VulkanComputePipeline&&) noexcept = default;
-        VulkanComputePipeline& operator=(VulkanComputePipeline&&) noexcept = default;
+        [[nodiscard]] VkPipeline GetVulkanPipeline() const { return pipeline; }
+        [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const { return device->GetPipelineLayout(pushConstantMemorySize); }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanComputePipeline() noexcept override;
+        ~VulkanComputePipeline() override;
 
     private:
         const VulkanDevice* device = nullptr;

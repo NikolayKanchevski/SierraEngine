@@ -39,19 +39,7 @@ namespace Sierra
         [[nodiscard]] const android_app* GetApp() const { return app; }
         [[nodiscard]] const android_input_buffer* GetCurrentInputBuffer() const { return currentInputBuffer; }
 
-        [[nodiscard]] GameKitScreen& GetScreen() { return screen; }
-        [[nodiscard]] const GameKitScreen& GetScreen() const { return screen; }
-
-        /* --- COPY SEMANTICS --- */
-        GameKitContext(const GameKitContext&) = delete;
-        GameKitContext& operator=(const GameKitContext&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        GameKitContext(GameKitContext&&) noexcept = default;
-        GameKitContext& operator=(GameKitContext&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~GameKitContext() noexcept = default;
+        [[nodiscard]] auto& GetScreen(this auto& self) { return self.screen; }
 
     private:
         android_app* app = nullptr;

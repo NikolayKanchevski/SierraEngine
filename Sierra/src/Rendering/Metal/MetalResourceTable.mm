@@ -150,31 +150,31 @@ namespace Sierra
 
     // NOTE: Resources are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be cleared, and reused, right away
 
-    void MetalResourceTable::RemoveUniformBuffer(const UniformBufferID ID) noexcept
+    void MetalResourceTable::RemoveUniformBuffer(const UniformBufferID ID)
     {
         const std::lock_guard lock(mutex);
         if (uniformBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
     }
 
-    void MetalResourceTable::RemoveStorageBuffer(const StorageBufferID ID) noexcept
+    void MetalResourceTable::RemoveStorageBuffer(const StorageBufferID ID)
     {
         const std::lock_guard lock(mutex);
         if (storageBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
     }
 
-    void MetalResourceTable::RemoveSampledImage(const SampledImageID ID) noexcept
+    void MetalResourceTable::RemoveSampledImage(const SampledImageID ID)
     {
         const std::lock_guard lock(mutex);
         if (sampledImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
     }
 
-    void MetalResourceTable::RemoveStorageImage(const StorageImageID ID) noexcept
+    void MetalResourceTable::RemoveStorageImage(const StorageImageID ID)
     {
         const std::lock_guard lock(mutex);
         if (storageImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
     }
 
-    void MetalResourceTable::RemoveSampler(const SamplerID ID) noexcept
+    void MetalResourceTable::RemoveSampler(const SamplerID ID)
     {
         const std::lock_guard lock(mutex);
         if (samplers.RemoveItem(ID)) [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + ID.GetValue()];
@@ -207,7 +207,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    MetalResourceTable::~MetalResourceTable() noexcept
+    MetalResourceTable::~MetalResourceTable()
     {
         [argumentEncoder release];
         [argumentBuffer release];

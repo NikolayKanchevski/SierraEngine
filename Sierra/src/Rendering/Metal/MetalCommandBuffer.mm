@@ -15,7 +15,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLRenderStages BufferCommandUsageToRenderStages(const BufferCommandUsage bufferCommandUsage) noexcept
+    MTLRenderStages BufferCommandUsageToRenderStages(const BufferCommandUsage bufferCommandUsage)
     {
         switch (bufferCommandUsage)
         {
@@ -36,7 +36,7 @@ namespace Sierra
         return 0;
     }
 
-    MTLRenderStages ImageCommandUsageToRenderStages(const ImageCommandUsage imageCommandUsage) noexcept
+    MTLRenderStages ImageCommandUsageToRenderStages(const ImageCommandUsage imageCommandUsage)
     {
         switch (imageCommandUsage)
         {
@@ -806,7 +806,7 @@ namespace Sierra
             }
             if (endTimestamp < startTimestamp) continue;
 
-            timestampRegions.push_back({ .name = std::move(timestampRegion.name), .duration = TimeStep(static_cast<f64>(endTimestamp - startTimestamp) * nanosecondsPerTick, TimeStepUnit::Nanoseconds) });
+            timestampRegions.push_back({ .name = std::move(timestampRegion.name), .duration = { static_cast<f64>(endTimestamp - startTimestamp) * nanosecondsPerTick / 1'000'000.0 } });
         }
 
         recordedTimestampRegions.clear();
@@ -814,7 +814,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    MetalCommandBuffer::~MetalCommandBuffer() noexcept
+    MetalCommandBuffer::~MetalCommandBuffer()
     {
         [timestampSampleBuffer release];
     }

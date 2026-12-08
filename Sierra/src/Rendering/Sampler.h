@@ -71,22 +71,11 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual SamplerID GetID() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        Sampler(const Sampler&) = delete;
-        Sampler& operator=(const Sampler&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Sampler() noexcept override = default;
+        [[nodiscard]] virtual SamplerID GetID() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Sampler(const SamplerCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        Sampler(Sampler&&) noexcept = default;
-        Sampler& operator=(Sampler&&) noexcept = default;
 
     };
 

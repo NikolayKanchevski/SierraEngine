@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    SceneSerializeWizard::SceneSerializeWizard(const SceneSerializeWizardCreateInfo& createInfo) noexcept
+    SceneSerializeWizard::SceneSerializeWizard(const SceneSerializeWizardCreateInfo& createInfo)
         : AssetSerializeWizard({
             .outputFileExtension = OUTPUT_FILE_EXTENSION,
             .outputDirectoryPath = createInfo.outputDirectoryPath
@@ -50,7 +50,7 @@ namespace SierraEngine
         return open;
     }
 
-    bool SceneSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) noexcept
+    bool SceneSerializeWizard::Serialize(const ApplicationFrame& applicationFrame)
     {
         const SceneSerializeFormat format = static_cast<SceneSerializeFormat>(sceneFormatIndex);
 

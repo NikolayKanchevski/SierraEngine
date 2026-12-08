@@ -45,45 +45,37 @@ namespace Sierra
         void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] i32x2 GetPosition() const noexcept override;
-        [[nodiscard]] f32 GetOpacity() const noexcept override;
+        [[nodiscard]] std::string GetTitle() const override;
+        [[nodiscard]] i32x2 GetPosition() const override;
+        [[nodiscard]] f32 GetOpacity() const override;
 
-        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
-        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] f32 GetScaling() const noexcept override;
+        [[nodiscard]] Dimensions2D GetDimensions() const override;
+        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const override;
+        [[nodiscard]] f32 GetScaling() const override;
 
-        [[nodiscard]] bool IsVisible() const noexcept override;
-        [[nodiscard]] bool IsTransparent() const noexcept override;
-        [[nodiscard]] bool IsMinimized() const noexcept override;
-        [[nodiscard]] bool IsMaximized() const noexcept override;
-        [[nodiscard]] bool IsFocused() const noexcept override;
-        [[nodiscard]] bool IsClosed() const noexcept override;
+        [[nodiscard]] bool IsVisible() const override;
+        [[nodiscard]] bool IsTransparent() const override;
+        [[nodiscard]] bool IsMinimized() const override;
+        [[nodiscard]] bool IsMaximized() const override;
+        [[nodiscard]] bool IsFocused() const override;
+        [[nodiscard]] bool IsClosed() const override;
 
-        [[nodiscard]] InputManager* GetInputManager() noexcept override { return &inputManager; }
-        [[nodiscard]] const InputManager* GetInputManager() const noexcept override { return &inputManager; }
+        [[nodiscard]] InputManager* GetInputManager() override { return &inputManager; }
+        [[nodiscard]] const InputManager* GetInputManager() const override { return &inputManager; }
 
-        [[nodiscard]] CursorManager* GetCursorManager() noexcept override { return &cursorManager; }
-        [[nodiscard]] const CursorManager* GetCursorManager() const noexcept override { return &cursorManager; }
+        [[nodiscard]] CursorManager* GetCursorManager() override { return &cursorManager; }
+        [[nodiscard]] const CursorManager* GetCursorManager() const override { return &cursorManager; }
 
-        [[nodiscard]] TouchManager* GetTouchManager() noexcept override { return nullptr;  }
-        [[nodiscard]] const TouchManager* GetTouchManager() const noexcept override { return nullptr;  }
+        [[nodiscard]] TouchManager* GetTouchManager() override { return nullptr;  }
+        [[nodiscard]] const TouchManager* GetTouchManager() const override { return nullptr;  }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Win32; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Win32; }
 
-        [[nodiscard]] HWND GetHwnd() const noexcept { return window; }
-        [[nodiscard]] HINSTANCE GetHInstance() const noexcept { return win32Context.GetHInstance(); }
-
-        /* --- MOVE SEMANTICS --- */
-        Win32Window(Win32Window&&) = delete;
-        Win32Window& operator=(Win32Window&&) = delete;
-
-        /* --- COPY SEMANTICS --- */
-        Win32Window(const Win32Window&) = delete;
-        Win32Window& operator=(const Win32Window&) = delete;
+        [[nodiscard]] HWND GetHwnd() const { return window; }
+        [[nodiscard]] HINSTANCE GetHInstance() const { return win32Context.GetHInstance(); }
 
         /* --- DESTRUCTOR --- */
-        ~Win32Window() noexcept override;
+        ~Win32Window() override;
 
     private:
         Win32Context& win32Context;
@@ -110,23 +102,23 @@ namespace Sierra
         bool minimized = false;
         bool maximized = false;
 
-        [[nodiscard]] DWORD GetStyle() const noexcept;
-        [[nodiscard]] DWORD GetExStyle() const noexcept;
-        [[nodiscard]] f32 GetDPIScaling() const noexcept;
+        [[nodiscard]] DWORD GetStyle() const;
+        [[nodiscard]] DWORD GetExStyle() const;
+        [[nodiscard]] f32 GetDPIScaling() const;
 
-        [[nodiscard]] u32x2 ToPhysicalSize(u32x2 logicalSize) const noexcept;
-        [[nodiscard]] u32x2 ToLogicalSize(u32x2 physicalSize) const noexcept;
-        [[nodiscard]] i32x2 ToPhysicalPosition(i32x2 logicalPosition) const noexcept;
-        [[nodiscard]] i32x2 ToLogicalPosition(i32x2 physicalPosition) const noexcept;
+        [[nodiscard]] u32x2 ToPhysicalSize(u32x2 logicalSize) const;
+        [[nodiscard]] u32x2 ToLogicalSize(u32x2 physicalSize) const;
+        [[nodiscard]] i32x2 ToPhysicalPosition(i32x2 logicalPosition) const;
+        [[nodiscard]] i32x2 ToLogicalPosition(i32x2 physicalPosition) const;
 
-        [[nodiscard]] u32x2 GetFrameSize(u32x2 physicalSize) const noexcept;
-        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const noexcept;
-        [[nodiscard]] i32x2 QueryPosition() const noexcept;
-        [[nodiscard]] u32x2 QuerySize() const noexcept;
+        [[nodiscard]] u32x2 GetFrameSize(u32x2 physicalSize) const;
+        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const;
+        [[nodiscard]] i32x2 QueryPosition() const;
+        [[nodiscard]] u32x2 QuerySize() const;
 
-        void ApplyAspectRatio(WPARAM edge, RECT& frameRect) const noexcept;
+        void ApplyAspectRatio(WPARAM edge, RECT& frameRect) const;
         void ReleaseStuckKeys();
-        void Destroy() noexcept;
+        void Destroy();
 
         friend class Win32Context;
         [[nodiscard]] LRESULT HandleWin32Message(UINT message, WPARAM wParam, LPARAM lParam);

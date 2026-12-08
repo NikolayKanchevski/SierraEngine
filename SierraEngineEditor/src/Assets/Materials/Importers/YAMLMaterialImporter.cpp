@@ -69,7 +69,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    YAMLMaterialImporter::YAMLMaterialImporter(const SerializedAssetData& data) noexcept
+    YAMLMaterialImporter::YAMLMaterialImporter(const SerializedAssetData& data)
         : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
     {
 

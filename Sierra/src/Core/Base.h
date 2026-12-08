@@ -63,18 +63,18 @@
     #endif
 
     #define SR_FORMAT(...) ::fmt::format(__VA_ARGS__)
-    #define SR_DEFINE_ENUM_FLAG_OPERATORS(T)                                                                                                                                                         \
-        inline constexpr std::underlying_type_t<T> operator&(const T left, const T right) { return static_cast<std::underlying_type_t<T>>(left) & static_cast<std::underlying_type_t<T>>(right); }   \
-        inline constexpr bool operator<(const T left, const T right) { return static_cast<std::underlying_type_t<T>>(left) < static_cast<std::underlying_type_t<T>>(right); }   \
-        inline constexpr bool operator>(const T left, const T right) { return static_cast<std::underlying_type_t<T>>(left) > static_cast<std::underlying_type_t<T>>(right); }   \
-        inline constexpr bool operator>=(const T left, const T right) { return static_cast<std::underlying_type_t<T>>(left) >= static_cast<std::underlying_type_t<T>>(right); } \
-        inline constexpr bool operator<=(const T left, const T right) { return static_cast<std::underlying_type_t<T>>(left) <= static_cast<std::underlying_type_t<T>>(right); } \
-        inline constexpr T operator~(const T self) { return static_cast<T>(~static_cast<std::underlying_type_t<T>>(self)); }                                                                         \
-        inline constexpr T operator^(const T left, const T right) { return static_cast<T>(static_cast<std::underlying_type_t<T>>(left) ^ static_cast<std::underlying_type_t<T>>(right)); }           \
-        inline constexpr T operator|(const T left, const T right) { return static_cast<T>(static_cast<std::underlying_type_t<T>>(left) | static_cast<std::underlying_type_t<T>>(right)); }           \
-        inline T& operator|=(T& left, const T right) { return reinterpret_cast<T&>(reinterpret_cast<std::underlying_type_t<T>&>(left) |= static_cast<std::underlying_type_t<T>>(right)); }           \
-        inline T& operator&=(T& left, const T right) { return reinterpret_cast<T&>(reinterpret_cast<std::underlying_type_t<T>&>(left) &= static_cast<std::underlying_type_t<T>>(right)); }           \
-        inline T& operator^=(T& left, const T right) { return reinterpret_cast<T&>(reinterpret_cast<std::underlying_type_t<T>&>(left) ^= static_cast<std::underlying_type_t<T>>(right)); }
+    #define SR_DEFINE_ENUM_FLAG_OPERATORS(T)                                                                                                                  \
+        inline constexpr std::underlying_type_t<T> operator&(const T left, const T right) { return std::to_underlying(left) & std::to_underlying(right); }    \
+        inline constexpr bool operator<(const T left, const T right) { return std::to_underlying(left) < std::to_underlying(right); }                         \
+        inline constexpr bool operator>(const T left, const T right) { return std::to_underlying(left) > std::to_underlying(right); }                         \
+        inline constexpr bool operator>=(const T left, const T right) { return std::to_underlying(left) >= std::to_underlying(right); }                       \
+        inline constexpr bool operator<=(const T left, const T right) { return std::to_underlying(left) <= std::to_underlying(right); }                       \
+        inline constexpr T operator~(const T self) { return static_cast<T>(~std::to_underlying(self)); }                                                      \
+        inline constexpr T operator^(const T left, const T right) { return static_cast<T>(std::to_underlying(left) ^ std::to_underlying(right)); }            \
+        inline constexpr T operator|(const T left, const T right) { return static_cast<T>(std::to_underlying(left) | std::to_underlying(right)); }            \
+        inline constexpr T& operator|=(T& left, const T right) { return left = left | right; }                                                                \
+        inline constexpr T& operator&=(T& left, const T right) { return left = static_cast<T>(left & right); }                                                \
+        inline constexpr T& operator^=(T& left, const T right) { return left = left ^ right; }
 
     #if SR_ENABLE_LOGGING
         #if defined(SR_LIBRARY_IMPLEMENTATION)
@@ -103,27 +103,9 @@
             #define APP_THROW_IF(EXPRESSION, EXCEPTION) if (EXPRESSION) APP_THROW(EXCEPTION)
         #endif
 
-        #if defined(__GNUC__) || (defined(__MWERKS__) && (__MWERKS__ >= 0x3000)) || (defined(__ICC) && (__ICC >= 600)) || defined(__ghs__)
-            #define SR_FUNCTION_SIGNATURE __PRETTY_FUNCTION__
-        #elif defined(__DMC__) && (__DMC__ >= 0x810)
-        #define SR_FUNCTION_SIGNATURE __PRETTY_FUNCTION__
-        #elif (defined(__FUNCSIG__) || (_MSC_VER))
-            #define SR_FUNCTION_SIGNATURE __FUNCSIG__
-        #elif (defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 600)) || (defined(__IBMCPP__) && (__IBMCPP__ >= 500))
-            #define SR_FUNCTION_SIGNATURE __FUNCTION__
-        #elif defined(__BORLANDC__) && (__BORLANDC__ >= 0x550)
-            #define SR_FUNCTION_SIGNATURE __FUNC__
-        #elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901)
-            #define SR_FUNCTION_SIGNATURE __func__
-        #elif defined(__cplusplus) && (__cplusplus >= 201103)
-            #define SR_FUNCTION_SIGNATURE __func__
-        #else
-            #define SR_FUNCTION_SIGNATURE "Unknown function signature!"
-        #endif
-
         #define _CONCAT_(x, y) x##y
         #define _CONCAT(x, y) _CONCAT_(x, y)
-        #define SR_PROFILE_SCOPE() const ::Sierra::ScopeProfiler _CONCAT(_CONCAT(__PROFILER_LINE_, __LINE__), __)(SR_FUNCTION_SIGNATURE)
+        #define SR_PROFILE_SCOPE() const ::Sierra::ScopeProfiler _CONCAT(_CONCAT(__PROFILER_LINE_, __LINE__), __)
     #else
         #if defined(SR_LIBRARY_IMPLEMENTATION)
             #define SR_INFO(...)

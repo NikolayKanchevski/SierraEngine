@@ -98,7 +98,7 @@ namespace SierraEngine
             std::array<PointLightData, MAX_POINT_LIGHT_COUNT> pointLights = { };
         };
 
-        [[nodiscard]] u32 GetMaterialImageID(const AssetManager& assetManager, const std::optional<TextureID> textureID) noexcept
+        [[nodiscard]] u32 GetMaterialImageID(const AssetManager& assetManager, const std::optional<TextureID> textureID)
         {
             // Textures which are not imported or uploaded yet are left out, and get picked up by a later update
             if (!textureID.has_value()) return NO_MATERIAL_IMAGE_ID;
@@ -109,7 +109,7 @@ namespace SierraEngine
             return imageID.has_value() ? imageID->GetValue() : NO_MATERIAL_IMAGE_ID;
         }
 
-        [[nodiscard]] MaterialData GetMaterialData(const AssetManager& assetManager, const MaterialSettings& settings, const Sierra::Sampler& sampler) noexcept
+        [[nodiscard]] MaterialData GetMaterialData(const AssetManager& assetManager, const MaterialSettings& settings, const Sierra::Sampler& sampler)
         {
             return
             {
@@ -320,7 +320,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void DrawScene::SetSkyboxImage(const std::optional<Sierra::SampledImageID> imageID) noexcept
+    void DrawScene::SetSkyboxImage(const std::optional<Sierra::SampledImageID> imageID)
     {
         skyboxImageID = imageID;
     }

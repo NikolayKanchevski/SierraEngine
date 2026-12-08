@@ -45,7 +45,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanComputePipeline::~VulkanComputePipeline() noexcept
+    VulkanComputePipeline::~VulkanComputePipeline()
     {
         device->GetFunctionTable().vkDestroyPipeline(device->GetVulkanDevice(), pipeline, nullptr);
     }

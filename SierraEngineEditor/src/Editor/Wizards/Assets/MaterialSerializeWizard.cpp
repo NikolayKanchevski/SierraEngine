@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MaterialSerializeWizard::MaterialSerializeWizard(const MaterialSerializeWizardCreateInfo& createInfo) noexcept
+    MaterialSerializeWizard::MaterialSerializeWizard(const MaterialSerializeWizardCreateInfo& createInfo)
         : AssetSerializeWizard({
             .outputFileExtension = OUTPUT_FILE_EXTENSION,
             .outputDirectoryPath = createInfo.outputDirectoryPath
@@ -52,7 +52,7 @@ namespace SierraEngine
         return open;
     }
 
-    void MaterialSerializeWizard::DrawSettingsMenu() noexcept
+    void MaterialSerializeWizard::DrawSettingsMenu()
     {
         if (ImGui::TreeNodeEx("Settings", MENU_TREE_FLAGS))
         {
@@ -140,7 +140,7 @@ namespace SierraEngine
         }
     }
 
-    bool MaterialSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) noexcept
+    bool MaterialSerializeWizard::Serialize(const ApplicationFrame& applicationFrame)
     {
         const MaterialSerializeFormat format = static_cast<MaterialSerializeFormat>(materialFormatIndex);
         std::unique_ptr<MaterialSerializer> serializer = nullptr;

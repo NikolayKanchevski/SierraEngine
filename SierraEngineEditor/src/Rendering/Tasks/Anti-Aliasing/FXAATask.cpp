@@ -80,7 +80,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void FXAATask::SetQuality(const FXAAQuality givenQuality) noexcept
+    void FXAATask::SetQuality(const FXAAQuality givenQuality)
     {
         quality = givenQuality;
     }

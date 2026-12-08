@@ -17,10 +17,10 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit RNG(u64 seed = static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count())) noexcept;
+        explicit RNG(u64 seed = static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()));
 
         /* --- SETTER METHODS --- */
-        void SetSeed(u64 seed) noexcept;
+        void SetSeed(u64 seed);
 
         /* --- GETTER METHODS --- */
         template<RNGType Type>
@@ -51,17 +51,6 @@ namespace Sierra
 
             return { };
         }
-
-        /* --- COPY SEMANTICS --- */
-        RNG(const RNG&) noexcept = default;
-        RNG& operator=(const RNG&) noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        RNG(RNG&&) noexcept = default;
-        RNG& operator=(RNG&&) noexcept = default;
-        
-        /* --- DESTRUCTOR --- */
-        ~RNG() noexcept = default;
 
     private:
         std::mt19937_64 generator;

@@ -32,39 +32,39 @@ namespace Sierra
         virtual void RegisterMouseScroll(f32x2 scroll) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual bool IsKeyPressed(Key key) const noexcept = 0;
-        [[nodiscard]] virtual bool IsKeyHeld(Key key) const noexcept = 0;
-        [[nodiscard]] virtual bool IsKeyReleased(Key key) const noexcept = 0;
-        [[nodiscard]] virtual bool IsKeyResting(Key key) const noexcept = 0;
+        [[nodiscard]] virtual bool IsKeyPressed(Key key) const = 0;
+        [[nodiscard]] virtual bool IsKeyHeld(Key key) const = 0;
+        [[nodiscard]] virtual bool IsKeyReleased(Key key) const = 0;
+        [[nodiscard]] virtual bool IsKeyResting(Key key) const = 0;
 
         [[nodiscard]] bool IsKeyCombinationPressed(std::span<const Key> keys) const;
         [[nodiscard]] bool IsKeyCombinationHeld(std::span<const Key> keys) const;
 
-        [[nodiscard]] virtual bool IsMouseButtonPressed(MouseButton mouseButton) const noexcept = 0;
-        [[nodiscard]] virtual bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept = 0;
-        [[nodiscard]] virtual bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept = 0;
-        [[nodiscard]] virtual bool IsMouseButtonResting(MouseButton mouseButton) const noexcept = 0;
-        [[nodiscard]] virtual f32x2 GetMouseScroll() const noexcept = 0;
+        [[nodiscard]] virtual bool IsMouseButtonPressed(MouseButton mouseButton) const = 0;
+        [[nodiscard]] virtual bool IsMouseButtonHeld(MouseButton mouseButton) const = 0;
+        [[nodiscard]] virtual bool IsMouseButtonReleased(MouseButton mouseButton) const = 0;
+        [[nodiscard]] virtual bool IsMouseButtonResting(MouseButton mouseButton) const = 0;
+        [[nodiscard]] virtual f32x2 GetMouseScroll() const = 0;
 
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- EVENTS --- */
         template<InputEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
 
         template<InputEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
+        bool RemoveEventListener(EventSubscriptionID);
 
         /* --- COPY SEMANTICS --- */
         InputManager(const InputManager&) = delete;
         InputManager& operator=(const InputManager&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~InputManager() noexcept = default;
+        virtual ~InputManager() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        InputManager() noexcept = default;
+        InputManager() = default;
 
         /* --- TYPES --- */
         enum class InputAction : bool
@@ -81,16 +81,12 @@ namespace Sierra
         [[nodiscard]] constexpr static u32 GetKeyIndex(const Key key) { return static_cast<u32>(key); }
         [[nodiscard]] constexpr static u32 GetMouseButtonIndex(const MouseButton mouseButton) { return static_cast<u32>(mouseButton); }
 
-        [[nodiscard]] EventDispatcher<KeyPressEvent>& GetKeyPressDispatcher() noexcept { return keyPressDispatcher; }
-        [[nodiscard]] EventDispatcher<KeyReleaseEvent>& GetKeyReleaseDispatcher() noexcept { return keyReleaseDispatcher; }
+        [[nodiscard]] EventDispatcher<KeyPressEvent>& GetKeyPressDispatcher() { return keyPressDispatcher; }
+        [[nodiscard]] EventDispatcher<KeyReleaseEvent>& GetKeyReleaseDispatcher() { return keyReleaseDispatcher; }
 
-        [[nodiscard]] EventDispatcher<MouseButtonPressEvent>& GetMouseButtonPressDispatcher() noexcept { return mouseButtonPressDispatcher; }
-        [[nodiscard]] EventDispatcher<MouseButtonReleaseEvent>& GetMouseButtonReleaseDispatcher() noexcept { return mouseButtonReleaseDispatcher; }
-        [[nodiscard]] EventDispatcher<MouseScrollEvent>& GetMouseScrollDispatcher() noexcept { return mouseScrollDispatcher; }
-
-        /* --- MOVE SEMANTICS --- */
-        InputManager(InputManager&&) noexcept = default;
-        InputManager& operator=(InputManager&&) noexcept = default;
+        [[nodiscard]] EventDispatcher<MouseButtonPressEvent>& GetMouseButtonPressDispatcher() { return mouseButtonPressDispatcher; }
+        [[nodiscard]] EventDispatcher<MouseButtonReleaseEvent>& GetMouseButtonReleaseDispatcher() { return mouseButtonReleaseDispatcher; }
+        [[nodiscard]] EventDispatcher<MouseScrollEvent>& GetMouseScrollDispatcher() { return mouseScrollDispatcher; }
 
     private:
         EventDispatcher<KeyPressEvent> keyPressDispatcher = { };
@@ -106,18 +102,18 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID InputManager::AddEventListener<KeyPressEvent>(const EventCallback<KeyPressEvent>& Callback) { return keyPressDispatcher.Subscribe(Callback); }
-    template<> inline bool InputManager::RemoveEventListener<KeyPressEvent>(const EventSubscriptionID ID) noexcept { return keyPressDispatcher.Unsubscribe(ID); }
+    template<> inline bool InputManager::RemoveEventListener<KeyPressEvent>(const EventSubscriptionID ID) { return keyPressDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID InputManager::AddEventListener<KeyReleaseEvent>(const EventCallback<KeyReleaseEvent>& Callback) { return keyReleaseDispatcher.Subscribe(Callback); }
-    template<> inline bool InputManager::RemoveEventListener<KeyReleaseEvent>(const EventSubscriptionID ID) noexcept { return keyReleaseDispatcher.Unsubscribe(ID); }
+    template<> inline bool InputManager::RemoveEventListener<KeyReleaseEvent>(const EventSubscriptionID ID) { return keyReleaseDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID InputManager::AddEventListener<MouseButtonPressEvent>(const EventCallback<MouseButtonPressEvent>& Callback) { return mouseButtonPressDispatcher.Subscribe(Callback); }
-    template<> inline bool InputManager::RemoveEventListener<MouseButtonPressEvent>(const EventSubscriptionID ID) noexcept { return mouseButtonPressDispatcher.Unsubscribe(ID); }
+    template<> inline bool InputManager::RemoveEventListener<MouseButtonPressEvent>(const EventSubscriptionID ID) { return mouseButtonPressDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID InputManager::AddEventListener<MouseButtonReleaseEvent>(const EventCallback<MouseButtonReleaseEvent>& Callback) { return mouseButtonReleaseDispatcher.Subscribe(Callback); }
-    template<> inline bool InputManager::RemoveEventListener<MouseButtonReleaseEvent>(const EventSubscriptionID ID) noexcept { return mouseButtonReleaseDispatcher.Unsubscribe(ID); }
+    template<> inline bool InputManager::RemoveEventListener<MouseButtonReleaseEvent>(const EventSubscriptionID ID) { return mouseButtonReleaseDispatcher.Unsubscribe(ID); }
 
     template<> inline EventSubscriptionID InputManager::AddEventListener<MouseScrollEvent>(const EventCallback<MouseScrollEvent>& Callback) { return mouseScrollDispatcher.Subscribe(Callback); }
-    template<> inline bool InputManager::RemoveEventListener<MouseScrollEvent>(const EventSubscriptionID ID) noexcept { return mouseScrollDispatcher.Unsubscribe(ID); }
+    template<> inline bool InputManager::RemoveEventListener<MouseScrollEvent>(const EventSubscriptionID ID) { return mouseScrollDispatcher.Unsubscribe(ID); }
 
 }

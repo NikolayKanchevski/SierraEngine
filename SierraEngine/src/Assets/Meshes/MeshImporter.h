@@ -42,25 +42,14 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedMesh> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        MeshImporter(const MeshImporter&) = delete;
-        MeshImporter& operator=(const MeshImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MeshImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        MeshImporter() noexcept = default;
+        MeshImporter() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) const;
-
-        /* --- MOVE SEMANTICS --- */
-        MeshImporter(MeshImporter&&) noexcept = default;
-        MeshImporter& operator=(MeshImporter&&) noexcept = default;
 
     };
 

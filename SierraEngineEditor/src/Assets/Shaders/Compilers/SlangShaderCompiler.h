@@ -27,16 +27,8 @@ namespace SierraEngine
         /* --- CONSTANTS --- */
         constexpr static std::string_view SOURCE_FILE_EXTENSION = ".slang";
 
-        /* --- COPY SEMANTICS --- */
-        SlangShaderCompiler(const SlangShaderCompiler&) = delete;
-        SlangShaderCompiler& operator=(const SlangShaderCompiler&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        SlangShaderCompiler(SlangShaderCompiler&&) = delete;
-        SlangShaderCompiler& operator=(SlangShaderCompiler&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~SlangShaderCompiler() noexcept override;
+        ~SlangShaderCompiler() override;
 
     private:
         // NOTE: Creating it is slow, so a single one is kept, while every compilation gets a session of its own, so that edited imports are never served from a cache

@@ -26,23 +26,15 @@ namespace Sierra
 
         /* -- GETTER METHODS --- */
 
-        [[nodiscard]] u32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] u32 GetCurrentImageIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] u32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
+        [[nodiscard]] u32 GetCurrentFrameIndex() const override { return currentFrame; }
+        [[nodiscard]] u32 GetCurrentImageIndex() const override { return currentFrame; }
+        [[nodiscard]] u32 GetConcurrentFrameCount() const override { return concurrentFrameCount; }
 
-        [[nodiscard]] f32 GetScaling() const noexcept override { return static_cast<f32>(window->GetFramebufferWidth()) / static_cast<f32>(window->GetWidth()); }
+        [[nodiscard]] f32 GetScaling() const override { return static_cast<f32>(window->GetFramebufferWidth()) / static_cast<f32>(window->GetWidth()); }
         [[nodiscard]] const Image& GetImage(const u32 frameIndex) const override { SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, u32(0), GetConcurrentFrameCount() - 1)); return *swapchainImage; }
 
-        /* --- COPY SEMANTICS --- */
-        MetalSwapchain(const MetalSwapchain&) = delete;
-        MetalSwapchain& operator=(const MetalSwapchain&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalSwapchain(MetalSwapchain&&) noexcept = default;
-        MetalSwapchain& operator=(MetalSwapchain&&) noexcept = default;
-
         /* --- DESTRUCTOR --- */
-        ~MetalSwapchain() noexcept override;
+        ~MetalSwapchain() override;
 
     private:
         const MetalDevice* device = nullptr;

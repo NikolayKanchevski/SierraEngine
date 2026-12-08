@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TouchEvent::TouchEvent(const Touch& givenTouch) noexcept
+    TouchEvent::TouchEvent(const Touch& givenTouch)
         : touch(givenTouch)
     {
 
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TouchPressEvent::TouchPressEvent(const Touch& givenTouch) noexcept
+    TouchPressEvent::TouchPressEvent(const Touch& givenTouch)
         : TouchEvent(givenTouch)
     {
 
@@ -25,7 +25,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TouchMoveEvent::TouchMoveEvent(const Touch& givenTouch) noexcept
+    TouchMoveEvent::TouchMoveEvent(const Touch& givenTouch)
         : TouchEvent(givenTouch)
     {
 
@@ -33,7 +33,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TouchReleaseEvent::TouchReleaseEvent(const Touch& givenTouch) noexcept
+    TouchReleaseEvent::TouchReleaseEvent(const Touch& givenTouch)
         : TouchEvent(givenTouch)
     {
 

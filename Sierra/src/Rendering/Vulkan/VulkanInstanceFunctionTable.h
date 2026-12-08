@@ -16,6 +16,6 @@ namespace Sierra
         #undef SR_VULKAN_FUNCTION
     };
 
-    [[nodiscard]] VulkanInstanceFunctionTable SIERRA_API LoadVulkanInstanceFunctionTable(VkInstance instance) noexcept;
+    [[nodiscard]] VulkanInstanceFunctionTable SIERRA_API LoadVulkanInstanceFunctionTable(VkInstance instance);
 
 }

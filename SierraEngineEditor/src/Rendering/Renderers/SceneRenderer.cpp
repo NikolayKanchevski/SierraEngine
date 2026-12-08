@@ -65,7 +65,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    const Sierra::Image* SceneRenderer::GetRenderTargetEntityIDs(const RenderTargetID ID) const noexcept
+    const Sierra::Image* SceneRenderer::GetRenderTargetEntityIDs(const RenderTargetID ID) const
     {
         const RenderGraphTarget* target = GetRenderTarget(ID);
         const RenderGraphEntityIDs* entityIDs = GetBlackboard().Find<RenderGraphEntityIDs>();

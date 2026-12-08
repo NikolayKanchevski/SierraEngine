@@ -130,7 +130,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    MetalSwapchain::~MetalSwapchain() noexcept
+    MetalSwapchain::~MetalSwapchain()
     {
         window->RemoveEventListener<WindowResizeEvent>(windowResizeEventListenerID);
 

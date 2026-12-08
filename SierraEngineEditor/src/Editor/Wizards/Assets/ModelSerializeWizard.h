@@ -34,20 +34,9 @@ namespace SierraEngine
         // Meshes are only serialized as dependencies of models
         constexpr static std::string_view MESH_OUTPUT_FILE_EXTENSION = ".mesh";
 
-        /* --- COPY SEMANTICS --- */
-        ModelSerializeWizard(const ModelSerializeWizard&) = delete;
-        ModelSerializeWizard& operator=(const ModelSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ModelSerializeWizard(ModelSerializeWizard&&) = delete;
-        ModelSerializeWizard& operator=(ModelSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~ModelSerializeWizard() noexcept override = default;
-
     protected:
         /* --- SETTER METHODS --- */
-        void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
+        void SetInputFilePath(const Sierra::Path& inputFilePath) override;
 
     private:
         enum class ModelSerializeFormat : u8
@@ -72,10 +61,10 @@ namespace SierraEngine
         MeshOptimization meshOptimization = MeshOptimization::Zeux;
 
         std::optional<Sierra::Path> pendingInputFilePath = std::nullopt;
-        void LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& inputFilePath) noexcept;
+        void LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& inputFilePath);
 
-        bool Serialize(const ApplicationFrame& applicationFrame) noexcept;
-        void DrawSerializeInfoMenu() noexcept;
+        bool Serialize(const ApplicationFrame& applicationFrame);
+        void DrawSerializeInfoMenu();
 
     };
 

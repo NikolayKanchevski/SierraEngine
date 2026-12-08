@@ -63,7 +63,7 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         // Reads all events, that the server has sent, and dispatches them to their windows. Never blocks
-        void Update() noexcept;
+        void Update();
 
         [[nodiscard]] XEvent PeekNextEvent() const;
 
@@ -74,42 +74,38 @@ namespace Sierra
         void ReplyToRootEvent(const XEvent& event) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Display* GetDisplay() const noexcept { return display; }
-        [[nodiscard]] XContext GetContext() const noexcept { return context; }
+        [[nodiscard]] Display* GetDisplay() const { return display; }
+        [[nodiscard]] XContext GetContext() const { return context; }
 
-        [[nodiscard]] int GetScreen() const noexcept { return screen; }
-        [[nodiscard]] XID GetRootWindow() const noexcept { return rootWindow; }
+        [[nodiscard]] int GetScreen() const { return screen; }
+        [[nodiscard]] XID GetRootWindow() const { return rootWindow; }
 
-        [[nodiscard]] XID GetInvisibleCursor() const noexcept { return invisibleCursor; }
+        [[nodiscard]] XID GetInvisibleCursor() const { return invisibleCursor; }
 
         // Returns the number of items of the property, and sets the data of the property, which must be released using XFree() if it is not null
-        [[nodiscard]] u32 GetWindowProperty(XID window, Atom property, Atom type, u8** outValues) const noexcept;
-        [[nodiscard]] Atom GetAtom(AtomType atomType) const noexcept;
+        [[nodiscard]] u32 GetWindowProperty(XID window, Atom property, Atom type, u8** outValues) const;
+        [[nodiscard]] Atom GetAtom(AtomType atomType) const;
 
-        [[nodiscard]] const X11Screen& GetWindowScreen(XID window) const noexcept;
-        [[nodiscard]] std::span<const X11Screen> GetScreens() const noexcept { return screens; }
+        [[nodiscard]] const X11Screen& GetWindowScreen(XID window) const;
+        [[nodiscard]] std::span<const X11Screen> GetScreens() const { return screens; }
 
-        [[nodiscard]] const XkbExtension& GetXkbExtension() const noexcept { return xkbExtension; }
-        [[nodiscard]] const XrandrExtension& GetXrandrExtension() const noexcept { return xrandrExtension; }
-        [[nodiscard]] const XfixesExtension& GetXfixesExtension() const noexcept { return xfixesExtension; }
+        [[nodiscard]] const XkbExtension& GetXkbExtension() const { return xkbExtension; }
+        [[nodiscard]] const XrandrExtension& GetXrandrExtension() const { return xrandrExtension; }
+        [[nodiscard]] const XfixesExtension& GetXfixesExtension() const { return xfixesExtension; }
 
         // Scale of the desktop, which windows are laid out in logical units of. Physical units are those of the framebuffer and of the server
-        [[nodiscard]] f32 GetScaling() const noexcept { return scaling; }
-        [[nodiscard]] u32x2 GetPhysicalSize(const u32x2 logicalSize) const noexcept { return { static_cast<u32>(glm::round(static_cast<f32>(logicalSize.x) * scaling)), static_cast<u32>(glm::round(static_cast<f32>(logicalSize.y) * scaling)) }; }
-        [[nodiscard]] u32x2 GetLogicalSize(const u32x2 physicalSize) const noexcept { return { static_cast<u32>(glm::round(static_cast<f32>(physicalSize.x) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(physicalSize.y) / scaling)) }; }
-        [[nodiscard]] i32x2 GetPhysicalPosition(const i32x2 logicalPosition) const noexcept { return { static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.x) * scaling)), static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.y) * scaling)) }; }
-        [[nodiscard]] i32x2 GetLogicalPosition(const i32x2 physicalPosition) const noexcept { return { static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.y) / scaling)) }; }
+        [[nodiscard]] f32 GetScaling() const { return scaling; }
+        [[nodiscard]] u32x2 GetPhysicalSize(const u32x2 logicalSize) const { return { static_cast<u32>(glm::round(static_cast<f32>(logicalSize.x) * scaling)), static_cast<u32>(glm::round(static_cast<f32>(logicalSize.y) * scaling)) }; }
+        [[nodiscard]] u32x2 GetLogicalSize(const u32x2 physicalSize) const { return { static_cast<u32>(glm::round(static_cast<f32>(physicalSize.x) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(physicalSize.y) / scaling)) }; }
+        [[nodiscard]] i32x2 GetPhysicalPosition(const i32x2 logicalPosition) const { return { static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.x) * scaling)), static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.y) * scaling)) }; }
+        [[nodiscard]] i32x2 GetLogicalPosition(const i32x2 physicalPosition) const { return { static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.y) / scaling)) }; }
 
         /* --- COPY SEMANTICS --- */
         X11Context(const X11Context&) = delete;
         X11Context& operator=(const X11Context&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        X11Context(X11Context&&) noexcept = default;
-        X11Context& operator=(X11Context&&) noexcept = default;
-
         /* --- DESTRUCTOR --- */
-        ~X11Context() noexcept;
+        ~X11Context();
 
     private:
         Display* display = nullptr;
@@ -127,7 +123,7 @@ namespace Sierra
         XfixesExtension xfixesExtension;
 
         std::vector<X11Screen> screens = {  };
-        void ReloadScreens() noexcept;
+        void ReloadScreens();
 
     };
 

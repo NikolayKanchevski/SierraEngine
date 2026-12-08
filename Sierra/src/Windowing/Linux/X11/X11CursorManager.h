@@ -31,21 +31,10 @@ namespace Sierra
         void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
-        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        X11CursorManager(const X11CursorManager&) = delete;
-        X11CursorManager& operator=(const X11CursorManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        X11CursorManager(X11CursorManager&&) = delete;
-        X11CursorManager& operator=(X11CursorManager&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~X11CursorManager() noexcept override = default;
+        [[nodiscard]] bool IsCursorVisible() const override;
+        [[nodiscard]] i32x2 GetCursorPosition() const override;
+        [[nodiscard]] f32x2 GetCursorDelta() const override;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
     private:
         const X11Context& x11Context;
@@ -77,8 +66,8 @@ namespace Sierra
         void Release();
         void Grab();
 
-        [[nodiscard]] i32x2 GetServerCenter() const noexcept;
-        [[nodiscard]] i32x2 ToServerPosition(i32x2 position) const noexcept;
+        [[nodiscard]] i32x2 GetServerCenter() const;
+        [[nodiscard]] i32x2 ToServerPosition(i32x2 position) const;
 
     };
 

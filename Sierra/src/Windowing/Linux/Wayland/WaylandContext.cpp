@@ -47,12 +47,12 @@ namespace Sierra
         constexpr std::array<i32, 8> DEFAULT_ICON_SIZES = { 16, 22, 24, 32, 48, 64, 128, 256 };
 
         template<typename T>
-        [[nodiscard]] T* BindGlobal(wl_registry* registry, const u32 name, const wl_interface& interface, const u32 version) noexcept
+        [[nodiscard]] T* BindGlobal(wl_registry* registry, const u32 name, const wl_interface& interface, const u32 version)
         {
             return static_cast<T*>(wl_registry_bind(registry, name, &interface, version));
         }
 
-        [[nodiscard]] std::string_view LibdecorErrorToString(const libdecor_error error) noexcept
+        [[nodiscard]] std::string_view LibdecorErrorToString(const libdecor_error error)
         {
             switch (error)
             {
@@ -672,7 +672,7 @@ namespace Sierra
         }
     }
 
-    bool WaylandContext::Flush() const noexcept
+    bool WaylandContext::Flush() const
     {
         while (wl_display_flush(display) == -1)
         {
@@ -694,7 +694,7 @@ namespace Sierra
         windows.emplace_back(&window);
     }
 
-    void WaylandContext::UnregisterWindow(WaylandWindow& window) noexcept
+    void WaylandContext::UnregisterWindow(WaylandWindow& window)
     {
         if (pointerFocus == &window) pointerFocus = nullptr;
         if (keyboardFocus == &window)
@@ -708,7 +708,7 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void WaylandContext::SetCursor(const bool visible, const u32 scale) const noexcept
+    void WaylandContext::SetCursor(const bool visible, const u32 scale) const
     {
         if (pointer == nullptr) return;
 
@@ -746,7 +746,7 @@ namespace Sierra
         wl_surface_commit(cursorSurface);
     }
 
-    void WaylandContext::SetToplevelIcon(xdg_toplevel* toplevel) const noexcept
+    void WaylandContext::SetToplevelIcon(xdg_toplevel* toplevel) const
     {
         if (toplevelIconManager == nullptr || iconBuffers.empty() || toplevel == nullptr) return;
 
@@ -763,19 +763,19 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    const char* const* WaylandContext::GetTag() const noexcept
+    const char* const* WaylandContext::GetTag() const
     {
         return &TAG;
     }
 
-    const char* WaylandContext::GetApplicationID() const noexcept
+    const char* WaylandContext::GetApplicationID() const
     {
         return APPLICATION_ID;
     }
 
     /* --- DESTRUCTOR --- */
 
-    WaylandContext::~WaylandContext() noexcept
+    WaylandContext::~WaylandContext()
     {
         if (libdecorReadyCallback != nullptr)   wl_callback_destroy(libdecorReadyCallback);
         if (libdecorContext != nullptr)         libdecor_unref(libdecorContext);
@@ -832,7 +832,7 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
-    WaylandWindow* WaylandContext::FindWindow(wl_surface* surface) const noexcept
+    WaylandWindow* WaylandContext::FindWindow(wl_surface* surface) const
     {
         if (surface == nullptr || wl_proxy_get_tag(reinterpret_cast<wl_proxy*>(surface)) != &TAG) return nullptr;
 
@@ -841,7 +841,7 @@ namespace Sierra
         return window != nullptr && !window->closed ? window : nullptr;
     }
 
-    WaylandScreen* WaylandContext::FindScreen(const wl_output* output) const noexcept
+    WaylandScreen* WaylandContext::FindScreen(const wl_output* output) const
     {
         for (const std::unique_ptr<WaylandScreen>& screen : screens)
         {
@@ -980,7 +980,7 @@ namespace Sierra
         close(file);
     }
 
-    void WaylandContext::StopKeyRepeat() const noexcept
+    void WaylandContext::StopKeyRepeat() const
     {
         if (keyRepeatTimer == -1) return;
 

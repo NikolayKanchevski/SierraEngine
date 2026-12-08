@@ -20,14 +20,14 @@ namespace SierraEngine
         constexpr size PROPERTIES_NODE_COUNT = 1 + 3; // Node + vertex count + index count + compression
         constexpr size PROPERTIES_ARENA_SIZE = 10 + 10 + 4; // Vertex count + index count + compression
 
-        [[nodiscard]] std::string_view MeshCompressionToString(const MeshCompression compression) noexcept
+        [[nodiscard]] std::string_view MeshCompressionToString(const MeshCompression compression)
         {
             switch (compression)
             {
                 case MeshCompression::None:     return "None";
             }
 
-            return "Unknown";
+            std::unreachable();
         }
 
         void SerializeSettings(ryml::NodeRef rootNode, const MeshSettings&)

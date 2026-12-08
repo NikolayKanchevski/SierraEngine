@@ -31,21 +31,10 @@ namespace Sierra
         void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
-        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        Win32CursorManager(const Win32CursorManager&) = delete;
-        Win32CursorManager& operator=(const Win32CursorManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Win32CursorManager(Win32CursorManager&&) = delete;
-        Win32CursorManager& operator=(Win32CursorManager&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Win32CursorManager() noexcept override = default;
+        [[nodiscard]] bool IsCursorVisible() const override;
+        [[nodiscard]] i32x2 GetCursorPosition() const override;
+        [[nodiscard]] f32x2 GetCursorDelta() const override;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
     private:
         HWND window = nullptr;

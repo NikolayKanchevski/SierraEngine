@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    VulkanInstanceFunctionTable LoadVulkanInstanceFunctionTable(const VkInstance instance) noexcept
+    VulkanInstanceFunctionTable LoadVulkanInstanceFunctionTable(const VkInstance instance)
     {
         VulkanInstanceFunctionTable functionTable = { };
 

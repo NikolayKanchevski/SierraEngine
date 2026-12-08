@@ -21,18 +21,18 @@ namespace SierraEngine
         EditorCameraController& operator=(const EditorCameraController&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~EditorCameraController() noexcept = default;
+        virtual ~EditorCameraController() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        EditorCameraController() noexcept = default;
+        EditorCameraController() = default;
+
+        /* --- MOVE SEMANTICS --- */
+        EditorCameraController(EditorCameraController&&) = default;
+        EditorCameraController& operator=(EditorCameraController&&) = default;
 
         /* --- POLLING METHODS --- */
         static void Rotate(Transform& eye, f32x2 rotation);
-
-        /* --- MOVE SEMANTICS --- */
-        EditorCameraController(EditorCameraController&&) noexcept = default;
-        EditorCameraController& operator=(EditorCameraController&&) noexcept = default;
 
     };
 

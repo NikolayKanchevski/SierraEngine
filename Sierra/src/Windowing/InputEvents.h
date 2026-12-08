@@ -14,21 +14,9 @@ namespace Sierra
 
     class SIERRA_API InputEvent : public Event
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        InputEvent(const InputEvent&) = delete;
-        InputEvent& operator=(const InputEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        InputEvent(InputEvent&&) = delete;
-        InputEvent& operator=(InputEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~InputEvent() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
-        InputEvent() noexcept = default;
+        InputEvent() = default;
 
     };
 
@@ -36,22 +24,11 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Key GetKey() const noexcept { return key; }
-
-        /* --- COPY SEMANTICS --- */
-        KeyEvent(const KeyEvent&) = delete;
-        KeyEvent& operator=(const KeyEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        KeyEvent(InputEvent&&) = delete;
-        KeyEvent& operator=(KeyEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~KeyEvent() noexcept override = default;
+        [[nodiscard]] Key GetKey() const { return key; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit KeyEvent(Key key) noexcept;
+        explicit KeyEvent(Key key);
 
     private:
         const Key key;
@@ -62,58 +39,27 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit KeyPressEvent(Key key) noexcept;
+        explicit KeyPressEvent(Key key);
 
-        /* --- COPY SEMANTICS --- */
-        KeyPressEvent(const KeyPressEvent&) = delete;
-        KeyPressEvent& operator=(const KeyPressEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        KeyPressEvent(InputEvent&&) = delete;
-        KeyPressEvent& operator=(KeyPressEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~KeyPressEvent() noexcept override = default;
     };
 
     class SIERRA_API KeyReleaseEvent final : public KeyEvent
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit KeyReleaseEvent(Key key) noexcept;
+        explicit KeyReleaseEvent(Key key);
 
-        /* --- COPY SEMANTICS --- */
-        KeyReleaseEvent(const KeyReleaseEvent&) = delete;
-        KeyReleaseEvent& operator=(const KeyReleaseEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        KeyReleaseEvent(InputEvent&&) = delete;
-        KeyReleaseEvent& operator=(KeyReleaseEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~KeyReleaseEvent() noexcept override = default;
     };
 
     class SIERRA_API MouseButtonEvent : public InputEvent
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] MouseButton GetMouseButton() const noexcept { return mouseButton; }
-
-        /* --- COPY SEMANTICS --- */
-        MouseButtonEvent(const MouseButtonEvent&) = delete;
-        MouseButtonEvent& operator=(const MouseButtonEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MouseButtonEvent(InputEvent&&) = delete;
-        MouseButtonEvent& operator=(MouseButtonEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MouseButtonEvent() noexcept override = default;
+        [[nodiscard]] MouseButton GetMouseButton() const { return mouseButton; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit MouseButtonEvent(MouseButton mouseButton) noexcept;
+        explicit MouseButtonEvent(MouseButton mouseButton);
 
     private:
         const MouseButton mouseButton;
@@ -124,18 +70,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MouseButtonPressEvent(MouseButton mouseButton) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        MouseButtonPressEvent(const MouseButtonPressEvent&) = delete;
-        MouseButtonPressEvent& operator=(const MouseButtonPressEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MouseButtonPressEvent(InputEvent&&) = delete;
-        MouseButtonPressEvent& operator=(MouseButtonPressEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MouseButtonPressEvent() noexcept override = default;
+        explicit MouseButtonPressEvent(MouseButton mouseButton);
 
     };
 
@@ -143,18 +78,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MouseButtonReleaseEvent(MouseButton mouseButton) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        MouseButtonReleaseEvent(const MouseButtonReleaseEvent&) = delete;
-        MouseButtonReleaseEvent& operator=(const MouseButtonReleaseEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MouseButtonReleaseEvent(InputEvent&&) = delete;
-        MouseButtonReleaseEvent& operator=(MouseButtonReleaseEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MouseButtonReleaseEvent() noexcept override = default;
+        explicit MouseButtonReleaseEvent(MouseButton mouseButton);
 
     };
 
@@ -162,22 +86,11 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MouseScrollEvent(f32x2 scroll) noexcept;
+        explicit MouseScrollEvent(f32x2 scroll);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] f32 GetHorizontalScroll() const noexcept { return scroll.x; }
-        [[nodiscard]] f32 GetVerticalScroll() const noexcept { return scroll.y; }
-
-        /* --- COPY SEMANTICS --- */
-        MouseScrollEvent(const MouseScrollEvent&) = delete;
-        MouseScrollEvent& operator=(const MouseScrollEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MouseScrollEvent(InputEvent&&) = delete;
-        MouseScrollEvent& operator=(MouseScrollEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MouseScrollEvent() noexcept override = default;
+        [[nodiscard]] f32 GetHorizontalScroll() const { return scroll.x; }
+        [[nodiscard]] f32 GetVerticalScroll() const { return scroll.y; }
 
     private:
         const f32x2 scroll;

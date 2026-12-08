@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AutoMeshImporter::AutoMeshImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+    AutoMeshImporter::AutoMeshImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob)
         : blob(&givenBlob)
     {
         if (givenBlob.GetSize() < sizeof(AssetSignature))
@@ -40,7 +40,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<MeshID> AutoMeshImporter::ImportID() const noexcept
+    std::optional<MeshID> AutoMeshImporter::ImportID() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -48,7 +48,7 @@ namespace SierraEngine
         return strategy->ImportID();
     }
 
-    std::optional<AssetMetadata> AutoMeshImporter::ImportMetadata() const noexcept
+    std::optional<AssetMetadata> AutoMeshImporter::ImportMetadata() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -56,7 +56,7 @@ namespace SierraEngine
         return strategy->ImportMetadata();
     }
 
-    std::optional<ImportedMesh> AutoMeshImporter::Import() const noexcept
+    std::optional<ImportedMesh> AutoMeshImporter::Import() const
     {
         if (strategy == nullptr)
             return std::nullopt;

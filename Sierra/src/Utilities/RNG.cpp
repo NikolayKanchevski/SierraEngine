@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    RNG::RNG(const u64 seed) noexcept
+    RNG::RNG(const u64 seed)
         : generator(seed)
     {
 
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void RNG::SetSeed(const u64 seed) noexcept
+    void RNG::SetSeed(const u64 seed)
     {
         generator.seed(seed);
     }

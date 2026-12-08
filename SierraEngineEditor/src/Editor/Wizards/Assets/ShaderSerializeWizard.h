@@ -32,20 +32,9 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
-        /* --- COPY SEMANTICS --- */
-        ShaderSerializeWizard(const ShaderSerializeWizard&) = delete;
-        ShaderSerializeWizard& operator=(const ShaderSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ShaderSerializeWizard(ShaderSerializeWizard&&) = delete;
-        ShaderSerializeWizard& operator=(ShaderSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~ShaderSerializeWizard() noexcept override = default;
-
     protected:
         /* --- SETTER METHODS --- */
-        void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
+        void SetInputFilePath(const Sierra::Path& inputFilePath) override;
 
     private:
         enum class ShaderSerializeFormat : u8
@@ -74,10 +63,10 @@ namespace SierraEngine
 
         bool Compile(const Sierra::FileManager& fileManager);
         [[nodiscard]] bool Serialize(const ApplicationFrame& applicationFrame);
-        void UpdateStatus(std::string message, Sierra::AlertSeverity severity) noexcept;
+        void UpdateStatus(std::string message, Sierra::AlertSeverity severity);
 
         void DrawEntryPointsMenu(const Sierra::FileManager& fileManager);
-        void DrawStatus() const noexcept;
+        void DrawStatus() const;
 
     };
 

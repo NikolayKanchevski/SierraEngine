@@ -40,30 +40,22 @@ namespace Sierra
         void RegisterScreenReorient(ScreenOrientation orientation) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
-        [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return orientation; }
+        [[nodiscard]] std::string_view GetName() const override { return name; }
+        [[nodiscard]] u16 GetRefreshRate() const override { return refreshRate; }
+        [[nodiscard]] ScreenOrientation GetOrientation() const override { return orientation; }
 
-        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] u32 GetWidth() const noexcept override { return size.x; }
-        [[nodiscard]] u32 GetHeight() const noexcept override { return size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const override { return origin; }
+        [[nodiscard]] u32 GetWidth() const override { return size.x; }
+        [[nodiscard]] u32 GetHeight() const override { return size.y; }
 
-        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
-        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
-        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const override { return workAreaOrigin; }
+        [[nodiscard]] u32 GetWorkAreaWidth() const override { return workAreaSize.x; }
+        [[nodiscard]] u32 GetWorkAreaHeight() const override { return workAreaSize.y; }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::UIKit; }
-
-        /* --- COPY SEMANTICS --- */
-        UIKitScreen(const UIKitScreen&) = delete;
-        UIKitScreen& operator=(const UIKitScreen&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        UIKitScreen(UIKitScreen&&) noexcept = default;
-        UIKitScreen& operator=(UIKitScreen&&) noexcept = default;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::UIKit; }
 
         /* --- DESTRUCTOR --- */
-        ~UIKitScreen() noexcept override;
+        ~UIKitScreen() override;
 
     private:
         const void* /* UIKitScreenEventWrapper* */ eventWrapper = nullptr;

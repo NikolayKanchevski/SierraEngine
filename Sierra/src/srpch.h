@@ -12,6 +12,7 @@
         #define _LIBCPP_HAS_NO_LOCALIZATION // For some reason <chrono> imports <format>, which is only supported as of iOS 16.3, so we use fmt instead
             #include <chrono>
         #undef _LIBCPP_HAS_NO_LOCALIZATION
+        #include <compare>
         #include <concepts>
         #include <deque>
         #include <exception>
@@ -29,12 +30,14 @@
         #include <queue>
         #include <random>
         #include <regex>
+        #include <source_location>
         #include <span>
         #include <string>
         #include <string_view>
         #include <thread>
         #include <type_traits>
         #include <unordered_map>
+        #include <utility>
         #include <vector>
         #include <variant>
     #pragma endregion

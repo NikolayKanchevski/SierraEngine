@@ -16,7 +16,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    OrbitCameraController::OrbitCameraController(const OrbitCameraControllerCreateInfo& createInfo) noexcept
+    OrbitCameraController::OrbitCameraController(const OrbitCameraControllerCreateInfo& createInfo)
         : distance(glm::max(createInfo.distance, MIN_DISTANCE))
     {
         // TODO: Dynamic distance using depth map

@@ -15,31 +15,20 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        PointLight() noexcept = default;
+        PointLight() = default;
 
         /* --- SETTER METHODS --- */
-        void SetColor(f32x3 color) noexcept;
-        void SetIntensity(f32 intensity) noexcept;
-        void SetRadius(f32 radius) noexcept;
+        void SetColor(f32x3 color);
+        void SetIntensity(f32 intensity);
+        void SetRadius(f32 radius);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] f32x3 GetColor() const noexcept { return color; }
-        [[nodiscard]] f32 GetIntensity() const noexcept { return intensity; }
-        [[nodiscard]] f32 GetRadius() const noexcept { return radius; }
+        [[nodiscard]] f32x3 GetColor() const { return color; }
+        [[nodiscard]] f32 GetIntensity() const { return intensity; }
+        [[nodiscard]] f32 GetRadius() const { return radius; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Point Light"; }
-
-        /* --- COPY SEMANTICS --- */
-        PointLight(const PointLight&) = delete;
-        PointLight& operator=(const PointLight&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        PointLight(PointLight&&) noexcept = default;
-        PointLight& operator=(PointLight&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~PointLight() noexcept = default;
 
     private:
         f32x3 color = { 1.0f, 1.0f, 1.0f };

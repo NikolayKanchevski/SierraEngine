@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key VirtualKeyCodeToKey(const u32 virtualKeyCode) noexcept
+    Key VirtualKeyCodeToKey(const u32 virtualKeyCode)
     {
         /* === Reference: https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes === */
         if (virtualKeyCode >= 'A' && virtualKeyCode <= 'Z') return static_cast<Key>(static_cast<u32>(Key::A) + (virtualKeyCode - 'A'));
@@ -122,52 +122,52 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool Win32InputManager::IsKeyPressed(const Key key) const noexcept
+    bool Win32InputManager::IsKeyPressed(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool Win32InputManager::IsKeyHeld(const Key key) const noexcept
+    bool Win32InputManager::IsKeyHeld(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool Win32InputManager::IsKeyReleased(const Key key) const noexcept
+    bool Win32InputManager::IsKeyReleased(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool Win32InputManager::IsKeyResting(const Key key) const noexcept
+    bool Win32InputManager::IsKeyResting(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool Win32InputManager::IsMouseButtonPressed(const MouseButton mouseButton) const noexcept
+    bool Win32InputManager::IsMouseButtonPressed(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool Win32InputManager::IsMouseButtonHeld(const MouseButton mouseButton) const noexcept
+    bool Win32InputManager::IsMouseButtonHeld(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool Win32InputManager::IsMouseButtonReleased(const MouseButton mouseButton) const noexcept
+    bool Win32InputManager::IsMouseButtonReleased(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    bool Win32InputManager::IsMouseButtonResting(const MouseButton mouseButton) const noexcept
+    bool Win32InputManager::IsMouseButtonResting(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    f32x2 Win32InputManager::GetMouseScroll() const noexcept
+    f32x2 Win32InputManager::GetMouseScroll() const
     {
         return mouseScroll;
     }
 
-    WindowingBackendType Win32InputManager::GetBackendType() const noexcept
+    WindowingBackendType Win32InputManager::GetBackendType() const
     {
         return WindowingBackendType::Win32;
     }
@@ -197,12 +197,12 @@ namespace Sierra
         }
     }
 
-    bool Win32InputManager::IsKeyDown(const Key key) const noexcept
+    bool Win32InputManager::IsKeyDown(const Key key) const
     {
         return keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool Win32InputManager::IsAnyMouseButtonDown() const noexcept
+    bool Win32InputManager::IsAnyMouseButtonDown() const
     {
         return std::ranges::any_of(mouseButtonStates, [](const InputAction action) -> bool { return action == InputAction::Press; });
     }

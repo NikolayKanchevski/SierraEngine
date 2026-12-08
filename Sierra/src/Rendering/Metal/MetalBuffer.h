@@ -21,7 +21,7 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLResourceOptions BufferMemoryLocationToResourceOptions(BufferMemoryLocation memoryLocation) noexcept;
+    [[nodiscard]] SIERRA_API MTLResourceOptions BufferMemoryLocationToResourceOptions(BufferMemoryLocation memoryLocation);
 
     class SIERRA_API MetalBuffer final : public Buffer, public MetalResource
     {
@@ -33,26 +33,18 @@ namespace Sierra
         bool Flush(u64 offset, u64 memorySize) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
+        [[nodiscard]] std::string_view GetName() const override;
 
-        [[nodiscard]] u64 GetMemorySize() const noexcept override;
-        [[nodiscard]] void* GetMappedMemory() const noexcept override;
+        [[nodiscard]] u64 GetMemorySize() const override;
+        [[nodiscard]] void* GetMappedMemory() const override;
 
-        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformBufferID; }
-        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const noexcept override { return storageBufferID; }
+        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const override { return uniformBufferID; }
+        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const override { return storageBufferID; }
 
-        [[nodiscard]] id<MTLBuffer> GetMetalBuffer() const noexcept { return buffer; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalBuffer(const MetalBuffer&) = delete;
-        MetalBuffer& operator=(const MetalBuffer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalBuffer(MetalBuffer&&) noexcept = default;
-        MetalBuffer& operator=(MetalBuffer&&) noexcept = default;
+        [[nodiscard]] id<MTLBuffer> GetMetalBuffer() const { return buffer; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalBuffer() noexcept override;
+        ~MetalBuffer() override;
 
     private:
         const MetalDevice* device = nullptr;

@@ -26,7 +26,7 @@ namespace Sierra
         using EventCallback = std::function<bool(const EventType&)>;
 
         /* --- CONSTRUCTORS --- */
-        EventDispatcher() noexcept = default;
+        EventDispatcher() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] EventSubscriptionID Subscribe(const EventCallback& Callback)
@@ -53,17 +53,6 @@ namespace Sierra
                 }
             });
         }
-
-        /* --- COPY SEMANTICS --- */
-        EventDispatcher(const EventDispatcher&) = delete;
-        EventDispatcher& operator=(const EventDispatcher&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EventDispatcher(EventDispatcher&&) noexcept = default;
-        EventDispatcher& operator=(EventDispatcher&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~EventDispatcher() noexcept = default;
 
     private:
         HandleManager<EventSubscriptionID, EventCallback> callbacks = { };

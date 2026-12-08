@@ -8,7 +8,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MaterialAsset::MaterialAsset(const MaterialAssetCreateInfo& createInfo) noexcept
+    MaterialAsset::MaterialAsset(const MaterialAssetCreateInfo& createInfo)
         : settings(createInfo.settings)
     {
 

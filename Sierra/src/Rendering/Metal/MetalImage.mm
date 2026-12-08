@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLTextureType ImageSettingsToTextureType(const ImageType type, const u32 layerCount, const ImageSampling sampling) noexcept
+    MTLTextureType ImageSettingsToTextureType(const ImageType type, const u32 layerCount, const ImageSampling sampling)
     {
         switch (type)
         {
@@ -24,113 +24,115 @@ namespace Sierra
         return MTLTextureType2D;
     }
 
-    MTLPixelFormat ImageFormatToPixelFormat(const ImageFormat format) noexcept
+    MTLPixelFormat ImageFormatToPixelFormat(const ImageFormat format)
     {
+        using enum ImageFormat;
+
         switch (format)
         {
-            case ImageFormat::Undefined:                return MTLPixelFormatInvalid;
+            case Undefined:                             return MTLPixelFormatInvalid;
 
-            case ImageFormat::R8_Int:                   return MTLPixelFormatR8Sint;
-            case ImageFormat::R8_UInt:                  return MTLPixelFormatR8Uint;
-            case ImageFormat::R8_Norm:                  return MTLPixelFormatR8Snorm;
-            case ImageFormat::R8_UNorm:                 return MTLPixelFormatR8Unorm;
-            case ImageFormat::R8_SRGB:                  return MTLPixelFormatR8Unorm_sRGB;
-            case ImageFormat::R8G8_Int:                 return MTLPixelFormatRG8Sint;
-            case ImageFormat::R8G8_UInt:                return MTLPixelFormatRG8Uint;
-            case ImageFormat::R8G8_Norm:                return MTLPixelFormatRG8Snorm;
-            case ImageFormat::R8G8_UNorm:               return MTLPixelFormatRG8Unorm;
-            case ImageFormat::R8G8_SRGB:                return MTLPixelFormatRG8Unorm_sRGB;
-            case ImageFormat::R8G8B8A8_Int:             return MTLPixelFormatRGBA8Sint;
-            case ImageFormat::R8G8B8A8_UInt:            return MTLPixelFormatRGBA8Uint;
-            case ImageFormat::R8G8B8A8_Norm:            return MTLPixelFormatRGBA8Snorm;
-            case ImageFormat::R8G8B8A8_UNorm:           return MTLPixelFormatRGBA8Unorm;
-            case ImageFormat::R8G8B8A8_SRGB:            return MTLPixelFormatRGBA8Unorm_sRGB;
+            case R8_Int:                                return MTLPixelFormatR8Sint;
+            case R8_UInt:                               return MTLPixelFormatR8Uint;
+            case R8_Norm:                               return MTLPixelFormatR8Snorm;
+            case R8_UNorm:                              return MTLPixelFormatR8Unorm;
+            case R8_SRGB:                               return MTLPixelFormatR8Unorm_sRGB;
+            case R8G8_Int:                              return MTLPixelFormatRG8Sint;
+            case R8G8_UInt:                             return MTLPixelFormatRG8Uint;
+            case R8G8_Norm:                             return MTLPixelFormatRG8Snorm;
+            case R8G8_UNorm:                            return MTLPixelFormatRG8Unorm;
+            case R8G8_SRGB:                             return MTLPixelFormatRG8Unorm_sRGB;
+            case R8G8B8A8_Int:                          return MTLPixelFormatRGBA8Sint;
+            case R8G8B8A8_UInt:                         return MTLPixelFormatRGBA8Uint;
+            case R8G8B8A8_Norm:                         return MTLPixelFormatRGBA8Snorm;
+            case R8G8B8A8_UNorm:                        return MTLPixelFormatRGBA8Unorm;
+            case R8G8B8A8_SRGB:                         return MTLPixelFormatRGBA8Unorm_sRGB;
 
-            case ImageFormat::R16_Int:                  return MTLPixelFormatR16Sint;
-            case ImageFormat::R16_UInt:                 return MTLPixelFormatR16Uint;
-            case ImageFormat::R16_Norm:                 return MTLPixelFormatR16Snorm;
-            case ImageFormat::R16_UNorm:                return MTLPixelFormatR16Unorm;
-            case ImageFormat::R16_Float:                return MTLPixelFormatR16Float;
-            case ImageFormat::R16G16_Int:               return MTLPixelFormatRG16Sint;
-            case ImageFormat::R16G16_UInt:              return MTLPixelFormatRG16Uint;
-            case ImageFormat::R16G16_Norm:              return MTLPixelFormatRG16Snorm;
-            case ImageFormat::R16G16_UNorm:             return MTLPixelFormatRG16Unorm;
-            case ImageFormat::R16G16_Float:             return MTLPixelFormatRG16Float;
-            case ImageFormat::R16G16B16A16_Int:         return MTLPixelFormatRGBA16Sint;
-            case ImageFormat::R16G16B16A16_UInt:        return MTLPixelFormatRGBA16Uint;
-            case ImageFormat::R16G16B16A16_Norm:        return MTLPixelFormatRGBA16Snorm;
-            case ImageFormat::R16G16B16A16_UNorm:       return MTLPixelFormatRGBA16Unorm;
-            case ImageFormat::R16G16B16A16_Float:       return MTLPixelFormatRGBA16Float;
+            case R16_Int:                               return MTLPixelFormatR16Sint;
+            case R16_UInt:                              return MTLPixelFormatR16Uint;
+            case R16_Norm:                              return MTLPixelFormatR16Snorm;
+            case R16_UNorm:                             return MTLPixelFormatR16Unorm;
+            case R16_Float:                             return MTLPixelFormatR16Float;
+            case R16G16_Int:                            return MTLPixelFormatRG16Sint;
+            case R16G16_UInt:                           return MTLPixelFormatRG16Uint;
+            case R16G16_Norm:                           return MTLPixelFormatRG16Snorm;
+            case R16G16_UNorm:                          return MTLPixelFormatRG16Unorm;
+            case R16G16_Float:                          return MTLPixelFormatRG16Float;
+            case R16G16B16A16_Int:                      return MTLPixelFormatRGBA16Sint;
+            case R16G16B16A16_UInt:                     return MTLPixelFormatRGBA16Uint;
+            case R16G16B16A16_Norm:                     return MTLPixelFormatRGBA16Snorm;
+            case R16G16B16A16_UNorm:                    return MTLPixelFormatRGBA16Unorm;
+            case R16G16B16A16_Float:                    return MTLPixelFormatRGBA16Float;
 
-            case ImageFormat::R32_Int:                  return MTLPixelFormatR32Sint;
-            case ImageFormat::R32_UInt:                 return MTLPixelFormatR32Uint;
-            case ImageFormat::R32_Float:                return MTLPixelFormatR32Float;
-            case ImageFormat::R32G32_Int:               return MTLPixelFormatRG32Sint;
-            case ImageFormat::R32G32_UInt:              return MTLPixelFormatRG32Uint;
-            case ImageFormat::R32G32_Float:             return MTLPixelFormatRG32Float;
-            case ImageFormat::R32G32B32A32_Int:         return MTLPixelFormatRGBA32Sint;
-            case ImageFormat::R32G32B32A32_UInt:        return MTLPixelFormatRGBA32Uint;
-            case ImageFormat::R32G32B32A32_Float:       return MTLPixelFormatRGBA32Float;
+            case R32_Int:                               return MTLPixelFormatR32Sint;
+            case R32_UInt:                              return MTLPixelFormatR32Uint;
+            case R32_Float:                             return MTLPixelFormatR32Float;
+            case R32G32_Int:                            return MTLPixelFormatRG32Sint;
+            case R32G32_UInt:                           return MTLPixelFormatRG32Uint;
+            case R32G32_Float:                          return MTLPixelFormatRG32Float;
+            case R32G32B32A32_Int:                      return MTLPixelFormatRGBA32Sint;
+            case R32G32B32A32_UInt:                     return MTLPixelFormatRGBA32Uint;
+            case R32G32B32A32_Float:                    return MTLPixelFormatRGBA32Float;
 
-            case ImageFormat::D16_UNorm:                return MTLPixelFormatDepth16Unorm;
-            case ImageFormat::D32_Float:                return MTLPixelFormatDepth32Float;
+            case D16_UNorm:                             return MTLPixelFormatDepth16Unorm;
+            case D32_Float:                             return MTLPixelFormatDepth32Float;
 
-            case ImageFormat::B8G8R8A8_UNorm:           return MTLPixelFormatBGRA8Unorm;
-            case ImageFormat::B8G8R8A8_SRGB:            return MTLPixelFormatBGRA8Unorm_sRGB;
+            case B8G8R8A8_UNorm:                        return MTLPixelFormatBGRA8Unorm;
+            case B8G8R8A8_SRGB:                         return MTLPixelFormatBGRA8Unorm_sRGB;
 
-            case ImageFormat::BC1_RGB_UNorm:
-            case ImageFormat::BC1_RGBA_UNorm:           return MTLPixelFormatBC1_RGBA;
-            case ImageFormat::BC1_RGB_SRGB:
-            case ImageFormat::BC1_RGBA_SRGB:            return MTLPixelFormatBC1_RGBA_sRGB;
-            case ImageFormat::BC3_RGBA_UNorm:           return MTLPixelFormatBC3_RGBA;
-            case ImageFormat::BC3_RGBA_SRGB:            return MTLPixelFormatBC3_RGBA_sRGB;
-            case ImageFormat::BC4_R_Norm:               return MTLPixelFormatBC4_RSnorm;
-            case ImageFormat::BC4_R_UNorm:              return MTLPixelFormatBC4_RUnorm;
-            case ImageFormat::BC5_RG_Norm:              return MTLPixelFormatBC5_RGSnorm;
-            case ImageFormat::BC5_RG_UNorm:             return MTLPixelFormatBC5_RGUnorm;
-            case ImageFormat::BC6_HDR_RGB_Float:        return MTLPixelFormatBC6H_RGBFloat;
-            case ImageFormat::BC6_HDR_RGB_UFloat:       return MTLPixelFormatBC6H_RGBUfloat;
-            case ImageFormat::BC7_RGB_UNorm:
-            case ImageFormat::BC7_RGBA_UNorm:           return MTLPixelFormatBC7_RGBAUnorm;
-            case ImageFormat::BC7_RGB_SRGB:
-            case ImageFormat::BC7_RGBA_SRGB:            return MTLPixelFormatBC7_RGBAUnorm_sRGB;
+            case BC1_RGB_UNorm:             
+            case BC1_RGBA_UNorm:                        return MTLPixelFormatBC1_RGBA;
+            case BC1_RGB_SRGB:             
+            case BC1_RGBA_SRGB:                         return MTLPixelFormatBC1_RGBA_sRGB;
+            case BC3_RGBA_UNorm:                        return MTLPixelFormatBC3_RGBA;
+            case BC3_RGBA_SRGB:                         return MTLPixelFormatBC3_RGBA_sRGB;
+            case BC4_R_Norm:                            return MTLPixelFormatBC4_RSnorm;
+            case BC4_R_UNorm:                           return MTLPixelFormatBC4_RUnorm;
+            case BC5_RG_Norm:                           return MTLPixelFormatBC5_RGSnorm;
+            case BC5_RG_UNorm:                          return MTLPixelFormatBC5_RGUnorm;
+            case BC6_HDR_RGB_Float:                     return MTLPixelFormatBC6H_RGBFloat;
+            case BC6_HDR_RGB_UFloat:                    return MTLPixelFormatBC6H_RGBUfloat;
+            case BC7_RGB_UNorm:             
+            case BC7_RGBA_UNorm:                        return MTLPixelFormatBC7_RGBAUnorm;
+            case BC7_RGB_SRGB:             
+            case BC7_RGBA_SRGB:                         return MTLPixelFormatBC7_RGBAUnorm_sRGB;
 
-            case ImageFormat::ASTC_4x4_UNorm:           return MTLPixelFormatASTC_4x4_LDR;
-            case ImageFormat::ASTC_4x4_SRGB:            return MTLPixelFormatASTC_4x4_sRGB;
-            case ImageFormat::ASTC_8x8_UNorm:           return MTLPixelFormatASTC_8x8_LDR;
-            case ImageFormat::ASTC_8x8_SRGB:            return MTLPixelFormatASTC_8x8_sRGB;
+            case ASTC_4x4_UNorm:                        return MTLPixelFormatASTC_4x4_LDR;
+            case ASTC_4x4_SRGB:                         return MTLPixelFormatASTC_4x4_sRGB;
+            case ASTC_8x8_UNorm:                        return MTLPixelFormatASTC_8x8_LDR;
+            case ASTC_8x8_SRGB:                         return MTLPixelFormatASTC_8x8_sRGB;
 
-            case ImageFormat::R8G8B8_Int:
-            case ImageFormat::R8G8B8_UInt:
-            case ImageFormat::R8G8B8_Norm:
-            case ImageFormat::R8G8B8_UNorm:
-            case ImageFormat::R8G8B8_SRGB:
-            case ImageFormat::R16G16B16_Int:
-            case ImageFormat::R16G16B16_UInt:
-            case ImageFormat::R16G16B16_Norm:
-            case ImageFormat::R16G16B16_UNorm:
-            case ImageFormat::R16G16B16_Float:
-            case ImageFormat::R32G32B32_Int:
-            case ImageFormat::R32G32B32_UInt:
-            case ImageFormat::R32G32B32_Float:
-            case ImageFormat::R64_Int:
-            case ImageFormat::R64_UInt:
-            case ImageFormat::R64_Float:
-            case ImageFormat::R64G64_Int:
-            case ImageFormat::R64G64_UInt:
-            case ImageFormat::R64G64_Float:
-            case ImageFormat::R64G64B64_Int:
-            case ImageFormat::R64G64B64_UInt:
-            case ImageFormat::R64G64B64_Float:
-            case ImageFormat::R64G64B64A64_Int:
-            case ImageFormat::R64G64B64A64_UInt:
-            case ImageFormat::R64G64B64A64_Float:       return MTLPixelFormatInvalid;
+            case R8G8B8_Int:             
+            case R8G8B8_UInt:             
+            case R8G8B8_Norm:             
+            case R8G8B8_UNorm:             
+            case R8G8B8_SRGB:             
+            case R16G16B16_Int:             
+            case R16G16B16_UInt:             
+            case R16G16B16_Norm:             
+            case R16G16B16_UNorm:             
+            case R16G16B16_Float:             
+            case R32G32B32_Int:             
+            case R32G32B32_UInt:             
+            case R32G32B32_Float:             
+            case R64_Int:             
+            case R64_UInt:             
+            case R64_Float:             
+            case R64G64_Int:             
+            case R64G64_UInt:             
+            case R64G64_Float:             
+            case R64G64B64_Int:             
+            case R64G64B64_UInt:             
+            case R64G64B64_Float:             
+            case R64G64B64A64_Int:             
+            case R64G64B64A64_UInt:             
+            case R64G64B64A64_Float:                    return MTLPixelFormatInvalid;
         }
 
-        return MTLPixelFormatInvalid;
+        std::unreachable();
     }
 
-    MTLTextureUsage ImageUsageToTextureUsage(const ImageUsage usage) noexcept
+    MTLTextureUsage ImageUsageToTextureUsage(const ImageUsage usage)
     {
         MTLTextureUsage usageFlags = MTLTextureUsageUnknown;
         if (usage & ImageUsage::SourceMemory)           usageFlags |= MTLTextureUsageUnknown;
@@ -145,7 +147,7 @@ namespace Sierra
         return usageFlags;
     }
 
-    NSUInteger ImageSamplingToUInteger(const ImageSampling sampling) noexcept
+    NSUInteger ImageSamplingToUInteger(const ImageSampling sampling)
     {
         switch (sampling)
         {
@@ -158,10 +160,10 @@ namespace Sierra
             case ImageSampling::x64:        return 64;
         }
 
-        return 1;
+        std::unreachable();
     }
 
-    MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(const ImageSwizzling swizzling) noexcept
+    MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(const ImageSwizzling swizzling)
     {
         constexpr auto NonIdentityImageComponentSwizzleToTextureSwizzle = [](const ImageChannelSwizzling componentSwizzle) -> MTLTextureSwizzle
         {
@@ -187,7 +189,7 @@ namespace Sierra
         );
     }
 
-    MTLStorageMode ImageMemoryLocationToStorageMode(const ImageMemoryLocation memoryLocation) noexcept
+    MTLStorageMode ImageMemoryLocationToStorageMode(const ImageMemoryLocation memoryLocation)
     {
         switch (memoryLocation)
         {
@@ -195,10 +197,10 @@ namespace Sierra
             case ImageMemoryLocation::VRAM:      return MTLStorageModePrivate;
         }
 
-        return MTLStorageModeShared;
+        std::unreachable();
     }
 
-    MTLCPUCacheMode ImageMemoryLocationToCPUCacheMode(const ImageMemoryLocation memoryLocation) noexcept
+    MTLCPUCacheMode ImageMemoryLocationToCPUCacheMode(const ImageMemoryLocation memoryLocation)
     {
         switch (memoryLocation)
         {
@@ -206,7 +208,7 @@ namespace Sierra
             case ImageMemoryLocation::VRAM:      return MTLCPUCacheModeWriteCombined;
         }
 
-        return MTLCPUCacheModeDefaultCache;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -270,41 +272,41 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalImage::GetName() const noexcept
+    std::string_view MetalImage::GetName() const
     {
         return { texture.label.UTF8String, texture.label.length };
     }
 
-    Dimensions3D MetalImage::GetDimensions() const noexcept
+    Dimensions3D MetalImage::GetDimensions() const
     {
         return { static_cast<u32>(texture.width), static_cast<u32>(texture.height), static_cast<u32>(texture.depth) };
     }
 
-    ImageFormat MetalImage::GetFormat() const noexcept
+    ImageFormat MetalImage::GetFormat() const
     {
         return format;
     }
 
-    u32 MetalImage::GetLevelCount() const noexcept
+    u32 MetalImage::GetLevelCount() const
     {
         return static_cast<u32>(texture.mipmapLevelCount);
     }
 
-    u32 MetalImage::GetLayerCount() const noexcept
+    u32 MetalImage::GetLayerCount() const
     {
         // Cube textures count each of their six faces as a single array element
         const bool cube = texture.textureType == MTLTextureTypeCube || texture.textureType == MTLTextureTypeCubeArray;
         return static_cast<u32>(texture.arrayLength) * (cube ? 6 : 1);
     }
 
-    ImageSampling MetalImage::GetSampling() const noexcept
+    ImageSampling MetalImage::GetSampling() const
     {
         return static_cast<ImageSampling>(glm::log2(texture.sampleCount));
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalImage::~MetalImage() noexcept
+    MetalImage::~MetalImage()
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
         if (sampledImageID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledImageID);

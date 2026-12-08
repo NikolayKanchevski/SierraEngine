@@ -28,28 +28,17 @@ namespace Sierra
         LinuxContext();
 
         /* --- POLLING METHODS --- */
-        bool OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const noexcept override;
-        [[nodiscard]] std::vector<Path> OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const noexcept override;
-        [[nodiscard]] std::optional<Path> OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const noexcept override;
-        bool OpenPath(const Path& path) const noexcept override;
+        bool OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const override;
+        [[nodiscard]] std::vector<Path> OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const override;
+        [[nodiscard]] std::optional<Path> OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const override;
+        bool OpenPath(const Path& path) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string GetUserName() const noexcept override;
-        [[nodiscard]] const WindowManager& GetWindowManager() const noexcept override { return *windowManager; }
-        [[nodiscard]] const FileManager& GetFileManager() const noexcept override { return fileManager; }
-        [[nodiscard]] PlatformType GetType() const noexcept override { return PlatformType::Linux; }
-        [[nodiscard]] HostMemoryUsage GetMemoryUsage() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        LinuxContext(const LinuxContext&) = delete;
-        LinuxContext& operator=(const LinuxContext&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        LinuxContext(LinuxContext&&) = delete;
-        LinuxContext& operator=(LinuxContext&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~LinuxContext() noexcept override = default;
+        [[nodiscard]] std::string GetUserName() const override;
+        [[nodiscard]] const WindowManager& GetWindowManager() const override { return *windowManager; }
+        [[nodiscard]] const FileManager& GetFileManager() const override { return fileManager; }
+        [[nodiscard]] PlatformType GetType() const override { return PlatformType::Linux; }
+        [[nodiscard]] HostMemoryUsage GetMemoryUsage() const override;
 
     private:
         QApplication application;

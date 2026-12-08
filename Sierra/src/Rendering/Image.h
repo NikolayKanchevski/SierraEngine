@@ -204,36 +204,25 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual Dimensions3D GetDimensions() const noexcept = 0;
+        [[nodiscard]] virtual Dimensions3D GetDimensions() const = 0;
 
-        [[nodiscard]] u32 GetWidth() const noexcept;
-        [[nodiscard]] u32 GetHeight() const noexcept;
-        [[nodiscard]] u32 GetDepth() const noexcept;
+        [[nodiscard]] u32 GetWidth() const;
+        [[nodiscard]] u32 GetHeight() const;
+        [[nodiscard]] u32 GetDepth() const;
 
-        [[nodiscard]] virtual ImageFormat GetFormat() const noexcept = 0;
-        [[nodiscard]] u64 GetMemorySize() const noexcept;
+        [[nodiscard]] virtual ImageFormat GetFormat() const = 0;
+        [[nodiscard]] u64 GetMemorySize() const;
 
-        [[nodiscard]] virtual u32 GetLevelCount() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetLayerCount() const noexcept = 0;
-        [[nodiscard]] virtual ImageSampling GetSampling() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetLevelCount() const = 0;
+        [[nodiscard]] virtual u32 GetLayerCount() const = 0;
+        [[nodiscard]] virtual ImageSampling GetSampling() const = 0;
 
-        [[nodiscard]] virtual std::optional<SampledImageID> GetSampledID() const noexcept = 0;
-        [[nodiscard]] virtual std::optional<StorageImageID> GetStorageID() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        Image(const Image&) = delete;
-        Image& operator=(const Image&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Image() noexcept override = default;
+        [[nodiscard]] virtual std::optional<SampledImageID> GetSampledID() const = 0;
+        [[nodiscard]] virtual std::optional<StorageImageID> GetStorageID() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Image(const ImageCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        Image(Image&&) noexcept = default;
-        Image& operator=(Image&&) noexcept = default;
 
     };
 

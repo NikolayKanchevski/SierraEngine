@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace AutoModelLoader
     {
-        [[nodiscard]] std::optional<LoadedModel> Load(const ModelLoadInfo& loadInfo) noexcept;
+        [[nodiscard]] std::optional<LoadedModel> Load(const ModelLoadInfo& loadInfo);
     }
 
 }

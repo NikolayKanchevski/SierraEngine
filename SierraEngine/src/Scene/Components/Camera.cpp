@@ -31,12 +31,12 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    f32x4x4 Camera::GetViewMatrix(const Transform& eye) const noexcept
+    f32x4x4 Camera::GetViewMatrix(const Transform& eye) const
     {
         return glm::lookAt(eye.GetPosition(), eye.GetPosition() + eye.GetForwardDirection(), Transform::UP_DIRECTION);
     }
 
-    f32x4x4 Camera::GetProjectionMatrix(const f32 width, const f32 height) const noexcept
+    f32x4x4 Camera::GetProjectionMatrix(const f32 width, const f32 height) const
     {
         const f32 aspect = width / height;
         switch (projectionType)
@@ -55,7 +55,7 @@ namespace SierraEngine
             }
         }
 
-        return f32x4x4(1.0f);
+        std::unreachable();
     }
 
 }

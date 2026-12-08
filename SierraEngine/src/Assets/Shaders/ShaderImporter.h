@@ -55,25 +55,14 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedShader> Import(Sierra::Stream& blob, const ShaderImportInfo& importInfo) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        ShaderImporter(const ShaderImporter&) = delete;
-        ShaderImporter& operator=(const ShaderImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~ShaderImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ShaderImporter() noexcept = default;
+        ShaderImporter() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] Sierra::StreamResult ImportBlobAndProperties(Sierra::Stream& blob, std::span<const ShaderEntryPoint> entryPoints, Sierra::RenderingBackendType backendType, ShaderProperties& outProperties, Sierra::WriteStream& outBuffer) const;
-
-        /* --- MOVE SEMANTICS --- */
-        ShaderImporter(ShaderImporter&&) noexcept = default;
-        ShaderImporter& operator=(ShaderImporter&&) noexcept = default;
 
     };
 

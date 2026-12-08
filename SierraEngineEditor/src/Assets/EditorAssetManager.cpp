@@ -24,7 +24,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] AssetType ExtensionToAssetType(const std::string_view extension) noexcept
+        [[nodiscard]] AssetType ExtensionToAssetType(const std::string_view extension)
         {
             if (extension == TextureSerializeWizard::OUTPUT_FILE_EXTENSION)   return AssetType::Texture;
             if (extension == MaterialSerializeWizard::OUTPUT_FILE_EXTENSION)  return AssetType::Material;
@@ -36,7 +36,7 @@ namespace SierraEngine
             return AssetType::Unknown;
         }
 
-        [[nodiscard]] std::string_view AssetTypeToString(const AssetType type) noexcept
+        [[nodiscard]] std::string_view AssetTypeToString(const AssetType type)
         {
             switch (type)
             {
@@ -79,7 +79,7 @@ namespace SierraEngine
         }
 
         // Keep HDR textures in a floating-point format, compressed to BC6H if device can sample it
-        [[nodiscard]] Sierra::ImageFormat GetTextureImportFormat(const Sierra::Device& device, const TextureProperties& properties) noexcept
+        [[nodiscard]] Sierra::ImageFormat GetTextureImportFormat(const Sierra::Device& device, const TextureProperties& properties)
         {
             // Albedo textures hold sRGB-encoded colors, which sampling decodes to linear ones, as lighting expects, while other types hold plain data
             if (!Sierra::IsImageFormatFloatingPoint(properties.format)) return properties.type == TextureType::Albedo ? Sierra::ImageFormat::R8G8B8A8_SRGB : Sierra::ImageFormat::R8G8B8A8_UNorm;
@@ -446,43 +446,43 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    const AssetMetadata* EditorAssetManager::GetMetadata(const AssetID ID) const noexcept
+    const AssetMetadata* EditorAssetManager::GetMetadata(const AssetID ID) const
     {
         const auto iterator = assetFiles.find(ID);
         return iterator != assetFiles.end() ? &iterator->second.metadata : nullptr;
     }
 
-    const TextureAsset* EditorAssetManager::GetTexture(const TextureID ID) const noexcept
+    const TextureAsset* EditorAssetManager::GetTexture(const TextureID ID) const
     {
         const auto iterator = textures.find(ID);
         return iterator != textures.end() ? &iterator->second : nullptr;
     }
 
-    const MaterialAsset* EditorAssetManager::GetMaterial(const MaterialID ID) const noexcept
+    const MaterialAsset* EditorAssetManager::GetMaterial(const MaterialID ID) const
     {
         const auto iterator = materials.find(ID);
         return iterator != materials.end() ? &iterator->second : nullptr;
     }
 
-    const MeshAsset* EditorAssetManager::GetMesh(const MeshID ID) const noexcept
+    const MeshAsset* EditorAssetManager::GetMesh(const MeshID ID) const
     {
         const auto iterator = meshes.find(ID);
         return iterator != meshes.end() ? &iterator->second : nullptr;
     }
 
-    const ModelAsset* EditorAssetManager::GetModel(const ModelID ID) const noexcept
+    const ModelAsset* EditorAssetManager::GetModel(const ModelID ID) const
     {
         const auto iterator = models.find(ID);
         return iterator != models.end() ? &iterator->second : nullptr;
     }
 
-    const ShaderAsset* EditorAssetManager::GetShader(const ShaderID ID) const noexcept
+    const ShaderAsset* EditorAssetManager::GetShader(const ShaderID ID) const
     {
         const auto iterator = shaders.find(ID);
         return iterator != shaders.end() ? &iterator->second : nullptr;
     }
 
-    Sierra::SamplerID EditorAssetManager::GetSampler(const TextureID textureID) const noexcept
+    Sierra::SamplerID EditorAssetManager::GetSampler(const TextureID textureID) const
     {
         const TextureAsset* texture = GetTexture(textureID);
         if (texture == nullptr) return samplers[0]->GetID();

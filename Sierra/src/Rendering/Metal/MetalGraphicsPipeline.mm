@@ -15,7 +15,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLCullMode CullModeToCullMode(const CullMode cullMode) noexcept
+    MTLCullMode CullModeToCullMode(const CullMode cullMode)
     {
         switch (cullMode)
         {
@@ -24,10 +24,10 @@ namespace Sierra
             case CullMode::Back:        return MTLCullModeBack;
         }
 
-        return MTLCullModeNone;
+        std::unreachable();
     }
 
-    MTLTriangleFillMode ShadeModeToTriangleFillMode(const ShadeMode shadeMode) noexcept
+    MTLTriangleFillMode ShadeModeToTriangleFillMode(const ShadeMode shadeMode)
     {
         switch (shadeMode)
         {
@@ -35,10 +35,10 @@ namespace Sierra
             case ShadeMode::Wireframe:      return MTLTriangleFillModeLines;
         }
 
-        return MTLTriangleFillModeFill;
+        std::unreachable();
     }
 
-    MTLWinding FrontFaceModeToWinding(const FrontFaceMode frontFaceMode) noexcept
+    MTLWinding FrontFaceModeToWinding(const FrontFaceMode frontFaceMode)
     {
         switch (frontFaceMode)
         {
@@ -46,7 +46,7 @@ namespace Sierra
             case FrontFaceMode::CounterClockwise:       return MTLWindingCounterClockwise;
         }
 
-        return MTLWindingClockwise;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -191,14 +191,14 @@ namespace Sierra
     
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalGraphicsPipeline::GetName() const noexcept
+    std::string_view MetalGraphicsPipeline::GetName() const
     {
         return { [renderPipelineState.label UTF8String], [renderPipelineState.label length] };
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalGraphicsPipeline::~MetalGraphicsPipeline() noexcept
+    MetalGraphicsPipeline::~MetalGraphicsPipeline()
     {
         [renderPipelineState release];
         if (depthStencilState != nil) [depthStencilState release];

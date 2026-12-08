@@ -32,33 +32,22 @@ namespace Sierra
         void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyHeld(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyReleased(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyResting(Key key) const noexcept override;
+        [[nodiscard]] bool IsKeyPressed(Key key) const override;
+        [[nodiscard]] bool IsKeyHeld(Key key) const override;
+        [[nodiscard]] bool IsKeyReleased(Key key) const override;
+        [[nodiscard]] bool IsKeyResting(Key key) const override;
 
-        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const override;
+        [[nodiscard]] f32x2 GetMouseScroll() const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
         /* --- CONVERSIONS --- */
         [[nodiscard]] Key XKeyCodeToKey(u32 keyCode) const;
         [[nodiscard]] MouseButton XButtonToMouseButton(u32 button) const;
-
-        /* --- COPY SEMANTICS --- */
-        X11InputManager(const X11InputManager&) = delete;
-        X11InputManager& operator=(const X11InputManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        X11InputManager(X11InputManager&&) = delete;
-        X11InputManager& operator=(X11InputManager&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~X11InputManager() noexcept override = default;
 
     private:
         const XkbExtension& xkbExtension;

@@ -13,13 +13,13 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API VkImageType ImageTypeToVkImageType(ImageType type) noexcept;
-    [[nodiscard]] SIERRA_API VkImageViewType ImageTypeToVkImageViewType(ImageType type, u32 layerCount) noexcept;
-    [[nodiscard]] SIERRA_API VkFormat ImageFormatToVkFormat(ImageFormat format) noexcept;
-    [[nodiscard]] SIERRA_API VkImageUsageFlags ImageUsageToVkImageUsageFlags(ImageUsage usage) noexcept;
-    [[nodiscard]] SIERRA_API VkSampleCountFlagBits ImageSamplingToVkSampleCountFlags(ImageSampling sampling) noexcept;
-    [[nodiscard]] SIERRA_API VkComponentSwizzle ImageComponentSwizzleToVkComponentSwizzle(ImageChannelSwizzling componentSwizzle) noexcept;
-    [[nodiscard]] SIERRA_API VmaMemoryUsage ImageMemoryLocationToVmaMemoryUsage(ImageMemoryLocation memoryLocation) noexcept;
+    [[nodiscard]] SIERRA_API VkImageType ImageTypeToVkImageType(ImageType type);
+    [[nodiscard]] SIERRA_API VkImageViewType ImageTypeToVkImageViewType(ImageType type, u32 layerCount);
+    [[nodiscard]] SIERRA_API VkFormat ImageFormatToVkFormat(ImageFormat format);
+    [[nodiscard]] SIERRA_API VkImageUsageFlags ImageUsageToVkImageUsageFlags(ImageUsage usage);
+    [[nodiscard]] SIERRA_API VkSampleCountFlagBits ImageSamplingToVkSampleCountFlags(ImageSampling sampling);
+    [[nodiscard]] SIERRA_API VkComponentSwizzle ImageComponentSwizzleToVkComponentSwizzle(ImageChannelSwizzling componentSwizzle);
+    [[nodiscard]] SIERRA_API VmaMemoryUsage ImageMemoryLocationToVmaMemoryUsage(ImageMemoryLocation memoryLocation);
 
     class SIERRA_API VulkanImage : public Image, public VulkanResource
     {
@@ -29,32 +29,24 @@ namespace Sierra
         VulkanImage(const VulkanDevice& device, VkImage image, const ImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Dimensions3D GetDimensions() const noexcept override { return dimensions; }
-        [[nodiscard]] ImageFormat GetFormat() const noexcept override { return format; }
+        [[nodiscard]] Dimensions3D GetDimensions() const override { return dimensions; }
+        [[nodiscard]] ImageFormat GetFormat() const override { return format; }
 
-        [[nodiscard]] u32 GetLevelCount() const noexcept override { return levelCount; }
-        [[nodiscard]] u32 GetLayerCount() const noexcept override { return layerCount; }
-        [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
+        [[nodiscard]] u32 GetLevelCount() const override { return levelCount; }
+        [[nodiscard]] u32 GetLayerCount() const override { return layerCount; }
+        [[nodiscard]] ImageSampling GetSampling() const override { return sampling; }
 
-        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledID; }
-        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const noexcept override { return storageID; }
+        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const override { return sampledID; }
+        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const override { return storageID; }
 
-        [[nodiscard]] VkImage GetVulkanImage() const noexcept { return image; }
-        [[nodiscard]] VkImageView GetVulkanImageView() const noexcept { return imageView; }
-        [[nodiscard]] VkImageAspectFlags GetVulkanAspectFlags() const noexcept { return !IsImageFormatDepth(format) ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT; }
+        [[nodiscard]] VkImage GetVulkanImage() const { return image; }
+        [[nodiscard]] VkImageView GetVulkanImageView() const { return imageView; }
+        [[nodiscard]] VkImageAspectFlags GetVulkanAspectFlags() const { return !IsImageFormatDepth(format) ? VK_IMAGE_ASPECT_COLOR_BIT : VK_IMAGE_ASPECT_DEPTH_BIT; }
 
-        [[nodiscard]] virtual bool IsSwapchainImage() const noexcept { return false; }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanImage(const VulkanImage&) = delete;
-        VulkanImage& operator=(const VulkanImage&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanImage(VulkanImage&&) noexcept = default;
-        VulkanImage& operator=(VulkanImage&&) noexcept = default;
+        [[nodiscard]] virtual bool IsSwapchainImage() const { return false; }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanImage() noexcept override;
+        ~VulkanImage() override;
 
     private:
         const VulkanDevice* device = nullptr;

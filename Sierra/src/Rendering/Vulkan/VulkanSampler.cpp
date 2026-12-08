@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkFilter SamplerSampleModeToVkFilter(const SamplerFilter sampleMode) noexcept
+    VkFilter SamplerSampleModeToVkFilter(const SamplerFilter sampleMode)
     {
         switch (sampleMode)
         {
@@ -19,10 +19,10 @@ namespace Sierra
             case SamplerFilter::Linear:    return VK_FILTER_LINEAR;
         }
 
-        return VK_FILTER_NEAREST;
+        std::unreachable();
     }
 
-    VkSamplerMipmapMode SamplerSampleModeToVkSamplerMipMapMode(const SamplerFilter sampleMode) noexcept
+    VkSamplerMipmapMode SamplerSampleModeToVkSamplerMipMapMode(const SamplerFilter sampleMode)
     {
         switch (sampleMode)
         {
@@ -30,10 +30,10 @@ namespace Sierra
             case SamplerFilter::Linear:     return VK_SAMPLER_MIPMAP_MODE_LINEAR;
         }
 
-        return VK_SAMPLER_MIPMAP_MODE_NEAREST;
+        std::unreachable();
     }
 
-    VkSamplerAddressMode SamplerExtendModeToVkSamplerAddressMode(const SamplerAddressMode extendMode) noexcept
+    VkSamplerAddressMode SamplerExtendModeToVkSamplerAddressMode(const SamplerAddressMode extendMode)
     {
         switch (extendMode)
         {
@@ -43,10 +43,10 @@ namespace Sierra
             case SamplerAddressMode::ClampToBorder:      return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
         }
 
-        return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        std::unreachable();
     }
 
-    f32 SamplerAnisotropyToFloat32(const SamplerAnisotropy anisotropy) noexcept
+    f32 SamplerAnisotropyToFloat32(const SamplerAnisotropy anisotropy)
     {
         switch (anisotropy)
         {
@@ -59,10 +59,10 @@ namespace Sierra
             case SamplerAnisotropy::x64:    return 64.0f;
         }
 
-        return 1.0f;
+        std::unreachable();
     }
 
-    VkCompareOp SamplerCompareOperationToVkCompareOp(const SamplerCompareOperation compareOperation) noexcept
+    VkCompareOp SamplerCompareOperationToVkCompareOp(const SamplerCompareOperation compareOperation)
     {
         switch (compareOperation)
         {
@@ -75,10 +75,10 @@ namespace Sierra
             case SamplerCompareOperation::GreaterOrEqual:   return VK_COMPARE_OP_GREATER_OR_EQUAL;
         }
 
-        return VK_COMPARE_OP_ALWAYS;
+        std::unreachable();
     }
 
-    VkBorderColor SamplerBorderColorToVkBorderColor(const SamplerBorderColor borderColor) noexcept
+    VkBorderColor SamplerBorderColorToVkBorderColor(const SamplerBorderColor borderColor)
     {
         switch (borderColor)
         {
@@ -87,7 +87,7 @@ namespace Sierra
             case SamplerBorderColor::Black:         return VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK;
         }
 
-        return VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -129,7 +129,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanSampler::~VulkanSampler() noexcept
+    VulkanSampler::~VulkanSampler()
     {
         // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
         device->GetResourceTable().RemoveSampler(samplerID);

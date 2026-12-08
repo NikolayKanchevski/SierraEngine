@@ -13,21 +13,10 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        glTFModelLoader() noexcept = default;
+        glTFModelLoader() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<LoadedModel> Load(const ModelLoadInfo& loadInfo) const override;
-
-        /* --- COPY SEMANTICS --- */
-        glTFModelLoader(const glTFModelLoader&) = delete;
-        glTFModelLoader& operator=(const glTFModelLoader&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        glTFModelLoader(glTFModelLoader&&) noexcept = default;
-        glTFModelLoader& operator=(glTFModelLoader&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~glTFModelLoader() noexcept override = default;
 
     };
 

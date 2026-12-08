@@ -37,7 +37,7 @@ namespace Sierra
     namespace
     {
         // Scale of the desktop is announced through the dpi, which is 96 on an unscaled desktop. Fractional scales are snapped to 1/120th, as they are on Wayland
-        f32 ReadDesktopScaling(Display* display) noexcept
+        f32 ReadDesktopScaling(Display* display)
         {
             constexpr f32 BASE_DPI = 96.0f;
             constexpr f32 SCALE_STEPS = 120.0f;
@@ -133,7 +133,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void X11Context::Update() noexcept
+    void X11Context::Update()
     {
         // XPending() reads everything the server has sent, so events are never left unread, and it does not block
         while (XPending(display) > 0)
@@ -208,7 +208,7 @@ namespace Sierra
         XFlush(display);
     }
 
-    void X11Context::ReloadScreens() noexcept
+    void X11Context::ReloadScreens()
     {
         screens.clear();
 
@@ -265,7 +265,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    u32 X11Context::GetWindowProperty(const XID window, const Atom property, const Atom type, u8** outValues) const noexcept
+    u32 X11Context::GetWindowProperty(const XID window, const Atom property, const Atom type, u8** outValues) const
     {
         *outValues = nullptr;
 
@@ -287,7 +287,7 @@ namespace Sierra
         return static_cast<u32>(itemCount);
     }
 
-    const X11Screen& X11Context::GetWindowScreen(const XID window) const noexcept
+    const X11Screen& X11Context::GetWindowScreen(const XID window) const
     {
         XID child = None;
         int xPosition = 0;
@@ -311,14 +311,14 @@ namespace Sierra
         return screens[0];
     }
 
-    Atom X11Context::GetAtom(const AtomType atomType) const noexcept
+    Atom X11Context::GetAtom(const AtomType atomType) const
     {
         return atomTable[GetAtomTypeIndex(atomType)];
     }
 
     /* --- DESTRUCTOR --- */
 
-    X11Context::~X11Context() noexcept
+    X11Context::~X11Context()
     {
         if (invisibleCursor != None) XFreeCursor(display, invisibleCursor);
         XCloseDisplay(display);

@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::ShaderType StringToShaderType(const std::string_view string) noexcept
+        [[nodiscard]] Sierra::ShaderType StringToShaderType(const std::string_view string)
         {
             if (string == "Vertex")     return Sierra::ShaderType::Vertex;
             if (string == "Fragment")   return Sierra::ShaderType::Fragment;
@@ -72,7 +72,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    YAMLShaderImporter::YAMLShaderImporter(const SerializedAssetData& data) noexcept
+    YAMLShaderImporter::YAMLShaderImporter(const SerializedAssetData& data)
         : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
     {
 

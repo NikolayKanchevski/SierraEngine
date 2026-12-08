@@ -14,7 +14,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool Modal::BeginWizard(const std::string_view title) const noexcept
+    bool Modal::BeginWizard(const std::string_view title) const
     {
         if (ImGui::IsKeyPressed(ImGuiKey_Escape))
             return false;
@@ -37,7 +37,7 @@ namespace SierraEngine
         return false;
     }
 
-    void Modal::EndWizard() const noexcept
+    void Modal::EndWizard() const
     {
         ImGuiWindow* window = ImGui::GetCurrentWindow();
         const f32x2 windowSize = ImGui::GetWindowSize();

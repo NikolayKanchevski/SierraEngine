@@ -16,7 +16,7 @@ namespace Sierra
 
     /* -- GETTER METHODS --- */
 
-    std::optional<ImageFormat> Device::GetSupportedImageFormat(const ImageFormat preferredFormat, const ImageUsage usage) const noexcept
+    std::optional<ImageFormat> Device::GetSupportedImageFormat(const ImageFormat preferredFormat, const ImageUsage usage) const
     {
         // NOTE: Though looking complex and heavy, realistically, the function should return almost immediately, and a format is pretty much guaranteed to be found
 
@@ -773,7 +773,7 @@ namespace Sierra
         return std::nullopt;
     }
 
-    ImageSampling Device::GetHighestImageSamplingSupported() const noexcept
+    ImageSampling Device::GetHighestImageSamplingSupported() const
     {
         if (IsImageSamplingSupported(ImageSampling::x64))       return ImageSampling::x64;
         if (IsImageSamplingSupported(ImageSampling::x32))       return ImageSampling::x32;
@@ -784,7 +784,7 @@ namespace Sierra
         return ImageSampling::x1;
     }
 
-    SamplerAnisotropy Device::GetHighestSamplerAnisotropySupported() const noexcept
+    SamplerAnisotropy Device::GetHighestSamplerAnisotropySupported() const
     {
         if (IsSamplerAnisotropySupported(SamplerAnisotropy::x64))       return SamplerAnisotropy::x64;
         if (IsSamplerAnisotropySupported(SamplerAnisotropy::x32))       return SamplerAnisotropy::x32;

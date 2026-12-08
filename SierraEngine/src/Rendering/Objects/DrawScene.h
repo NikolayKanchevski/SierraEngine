@@ -32,24 +32,13 @@ namespace SierraEngine
         [[nodiscard]] bool AddView(const Camera& camera, const Transform& eye, Sierra::Dimensions2D dimensions, u32& outIndex);
 
         /* --- SETTER METHODS --- */
-        void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID) noexcept;
+        void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Sierra::StorageBufferID GetStorageBufferID() const noexcept { return *storageBuffers[currentFrame]->GetStorageID(); }
-        [[nodiscard]] std::span<const MeshView> GetMeshes() const noexcept { return meshes; }
+        [[nodiscard]] Sierra::StorageBufferID GetStorageBufferID() const { return *storageBuffers[currentFrame]->GetStorageID(); }
+        [[nodiscard]] std::span<const MeshView> GetMeshes() const { return meshes; }
 
-        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const noexcept { return assetManager->GetArenaAllocator(); }
-
-        /* --- COPY SEMANTICS --- */
-        DrawScene(const DrawScene&) = delete;
-        DrawScene& operator=(const DrawScene&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        DrawScene(DrawScene&&) noexcept = default;
-        DrawScene& operator=(DrawScene&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~DrawScene() noexcept = default;
+        [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const { return assetManager->GetArenaAllocator(); }
 
     private:
         u32 currentFrame = 0;

@@ -42,19 +42,7 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] const UIApplication* GetUIApplication() const { return application; }
 
-        [[nodiscard]] UIKitScreen& GetScreen() { return screen; }
-        [[nodiscard]] const UIKitScreen& GetScreen() const { return screen; }
-
-        /* --- COPY SEMANTICS --- */
-        UIKitContext(const UIKitContext&) = delete;
-        UIKitContext& operator=(const UIKitContext&) = delete;
-    
-        /* --- MOVE SEMANTICS --- */
-        UIKitContext(UIKitContext&&) noexcept = default;
-        UIKitContext& operator=(UIKitContext&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~UIKitContext() noexcept = default;
+        [[nodiscard]] auto& GetScreen(this auto& self) { return self.screen; }
 
     private:
         UIApplication* application = nil;

@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    WaylandScreen::~WaylandScreen() noexcept
+    WaylandScreen::~WaylandScreen()
     {
         if (output == nullptr) return;
 

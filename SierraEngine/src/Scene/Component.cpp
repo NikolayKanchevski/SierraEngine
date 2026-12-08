@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void Component::SetEnabled(const bool enable) noexcept
+    void Component::SetEnabled(const bool enable)
     {
         enabled = enable;
     }

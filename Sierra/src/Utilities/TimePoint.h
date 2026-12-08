@@ -9,7 +9,6 @@
 namespace Sierra
 {
 
-
     enum class Day : u8
     {
         Monday,
@@ -37,56 +36,31 @@ namespace Sierra
         December
     };
 
-    class SIERRA_API TimePoint final
+    struct SIERRA_API TimePoint
     {
-    public:
-        /* --- CONSTRUCTORS --- */
-        TimePoint() noexcept = default;
+        std::chrono::system_clock::time_point time = { };
 
-        explicit TimePoint(std::chrono::system_clock::time_point timePoint) noexcept;
-        static TimePoint Now() noexcept;
+        /* --- CONSTRUCTORS --- */
+        [[nodiscard]] static TimePoint Now();
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u8 GetSecond() const noexcept;
-        [[nodiscard]] u8 GetMinute() const noexcept;
-        [[nodiscard]] u8 GetHour() const noexcept;
-        [[nodiscard]] Month GetMonth() const noexcept;
-        [[nodiscard]] u8 GetDay() const noexcept;
-        [[nodiscard]] u16 GetYear() const noexcept;
-
-        [[nodiscard]] Day GetWeekDay() const noexcept;
-        [[nodiscard]] u16 GetYearDay() const noexcept;
+        [[nodiscard]] u8 GetSecond() const;
+        [[nodiscard]] u8 GetMinute() const;
+        [[nodiscard]] u8 GetHour() const;
+        [[nodiscard]] Month GetMonth() const;
+        [[nodiscard]] u8 GetDay() const;
+        [[nodiscard]] u16 GetYear() const;
+        [[nodiscard]] Day GetWeekDay() const;
+        [[nodiscard]] u16 GetYearDay() const;
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const TimePoint other) const noexcept { return timePoint == other.timePoint; }
-        [[nodiscard]] bool operator!=(const TimePoint other) const noexcept { return !(*this == other); }
-
-        [[nodiscard]] bool operator<(const TimePoint other) const noexcept { return timePoint < other.timePoint; }
-        [[nodiscard]] bool operator>(const TimePoint other) const noexcept { return timePoint > other.timePoint; }
-        [[nodiscard]] bool operator<=(const TimePoint other) const noexcept { return timePoint <= other.timePoint; }
-        [[nodiscard]] bool operator>=(const TimePoint other) const noexcept { return timePoint >= other.timePoint; }
-
-        [[nodiscard]] TimePoint operator+(TimeStep step) const noexcept;
-        [[nodiscard]] TimePoint operator-(TimeStep step) const noexcept;
-        [[nodiscard]] TimeStep operator-(TimePoint other) const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        TimePoint(const TimePoint&) noexcept = default;
-        TimePoint& operator=(const TimePoint&) noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        TimePoint(TimePoint&&) noexcept = default;
-        TimePoint& operator=(TimePoint&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~TimePoint() noexcept = default;
-
-    private:
-        std::chrono::system_clock::time_point timePoint;
-
+        [[nodiscard]] auto operator<=>(const TimePoint&) const = default;
+        [[nodiscard]] TimePoint operator+(TimeStep step) const;
+        [[nodiscard]] TimePoint operator-(TimeStep step) const;
+        [[nodiscard]] TimeStep operator-(TimePoint other) const;
     };
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API std::string TimePointToString(TimePoint timePoint) noexcept;
+    [[nodiscard]] SIERRA_API std::string TimePointToString(TimePoint timePoint);
 
 }

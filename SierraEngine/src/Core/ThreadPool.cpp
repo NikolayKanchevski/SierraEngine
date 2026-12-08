@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    ThreadPool::ThreadPool(const ThreadPoolCreateInfo &createInfo) noexcept
+    ThreadPool::ThreadPool(const ThreadPoolCreateInfo &createInfo)
         : running(true)
     {
         threads.resize(glm::clamp(createInfo.maxThreadCount, 1U, std::thread::hardware_concurrency()));
@@ -21,12 +21,12 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    void ThreadPool::Pause() noexcept
+    void ThreadPool::Pause()
     {
         paused = true;
     }
 
-    void ThreadPool::Resume() noexcept
+    void ThreadPool::Resume()
     {
         paused = false;
     }
@@ -41,7 +41,7 @@ namespace SierraEngine
 
     /* --- DESTRUCTOR --- */
 
-    ThreadPool::~ThreadPool() noexcept
+    ThreadPool::~ThreadPool()
     {
         WaitForTasks();
 

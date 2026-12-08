@@ -230,52 +230,52 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool WaylandInputManager::IsKeyPressed(const Key key) const noexcept
+    bool WaylandInputManager::IsKeyPressed(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool WaylandInputManager::IsKeyHeld(const Key key) const noexcept
+    bool WaylandInputManager::IsKeyHeld(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Press;
     }
 
-    bool WaylandInputManager::IsKeyReleased(const Key key) const noexcept
+    bool WaylandInputManager::IsKeyReleased(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Press && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool WaylandInputManager::IsKeyResting(const Key key) const noexcept
+    bool WaylandInputManager::IsKeyResting(const Key key) const
     {
         return lastKeyStates[GetKeyIndex(key)] == InputAction::Release && keyStates[GetKeyIndex(key)] == InputAction::Release;
     }
 
-    bool WaylandInputManager::IsMouseButtonPressed(const MouseButton mouseButton) const noexcept
+    bool WaylandInputManager::IsMouseButtonPressed(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool WaylandInputManager::IsMouseButtonHeld(const MouseButton mouseButton) const noexcept
+    bool WaylandInputManager::IsMouseButtonHeld(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press;
     }
 
-    bool WaylandInputManager::IsMouseButtonReleased(const MouseButton mouseButton) const noexcept
+    bool WaylandInputManager::IsMouseButtonReleased(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Press && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    bool WaylandInputManager::IsMouseButtonResting(const MouseButton mouseButton) const noexcept
+    bool WaylandInputManager::IsMouseButtonResting(const MouseButton mouseButton) const
     {
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    f32x2 WaylandInputManager::GetMouseScroll() const noexcept
+    f32x2 WaylandInputManager::GetMouseScroll() const
     {
         return mouseScroll;
     }
 
-    WindowingBackendType WaylandInputManager::GetBackendType() const noexcept
+    WindowingBackendType WaylandInputManager::GetBackendType() const
     {
         return WindowingBackendType::Wayland;
     }
@@ -319,12 +319,12 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key WaylandInputManager::ScancodeToKey(const u32 scancode) noexcept
+    Key WaylandInputManager::ScancodeToKey(const u32 scancode)
     {
         return scancode < KEY_TABLE.size() ? KEY_TABLE[scancode] : Key::Unknown;
     }
 
-    MouseButton WaylandInputManager::ButtonCodeToMouseButton(const u32 buttonCode) noexcept
+    MouseButton WaylandInputManager::ButtonCodeToMouseButton(const u32 buttonCode)
     {
         switch (buttonCode)
         {

@@ -9,17 +9,17 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void PointLight::SetColor(const f32x3 givenColor) noexcept
+    void PointLight::SetColor(const f32x3 givenColor)
     {
         color = givenColor;
     }
 
-    void PointLight::SetIntensity(const f32 givenIntensity) noexcept
+    void PointLight::SetIntensity(const f32 givenIntensity)
     {
         intensity = givenIntensity;
     }
 
-    void PointLight::SetRadius(const f32 givenRadius) noexcept
+    void PointLight::SetRadius(const f32 givenRadius)
     {
         radius = givenRadius;
     }

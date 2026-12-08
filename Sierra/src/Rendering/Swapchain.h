@@ -57,41 +57,30 @@ namespace Sierra
         virtual void Present(CommandBuffer& commandBuffer) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual u32 GetCurrentFrameIndex() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetCurrentImageIndex() const noexcept = 0;
-        [[nodiscard]] virtual u32 GetConcurrentFrameCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetCurrentFrameIndex() const = 0;
+        [[nodiscard]] virtual u32 GetCurrentImageIndex() const = 0;
+        [[nodiscard]] virtual u32 GetConcurrentFrameCount() const = 0;
 
-        [[nodiscard]] u32 GetWidth() const noexcept { return GetImage(0).GetWidth(); }
-        [[nodiscard]] u32 GetHeight() const noexcept { return GetImage(0).GetHeight(); }
-        [[nodiscard]] virtual f32 GetScaling() const noexcept = 0;
+        [[nodiscard]] u32 GetWidth() const { return GetImage(0).GetWidth(); }
+        [[nodiscard]] u32 GetHeight() const { return GetImage(0).GetHeight(); }
+        [[nodiscard]] virtual f32 GetScaling() const = 0;
 
         [[nodiscard]] virtual const Image& GetImage(u32 frameIndex) const = 0;
-        [[nodiscard]] const Image& GetCurrentImage() const noexcept { return GetImage(GetCurrentImageIndex()); }
+        [[nodiscard]] const Image& GetCurrentImage() const { return GetImage(GetCurrentImageIndex()); }
 
         /* --- EVENTS --- */
         template<SwapchainEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
         
         template<SwapchainEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        Swapchain(const Swapchain&) = delete;
-        Swapchain& operator=(const Swapchain&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Swapchain() noexcept override = default;
+        bool RemoveEventListener(EventSubscriptionID);
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Swapchain(const SwapchainCreateInfo& createInfo);
 
-        /* --- MOVE SEMANTICS --- */
-        Swapchain(Swapchain&&) noexcept = default;
-        Swapchain& operator=(Swapchain&&) noexcept = default;
-
         /* --- GETTER METHODS --- */
-        [[nodiscard]] EventDispatcher<SwapchainResizeEvent>& GetSwapchainResizeDispatcher() noexcept { return swapchainResizeDispatcher; }
+        [[nodiscard]] EventDispatcher<SwapchainResizeEvent>& GetSwapchainResizeDispatcher() { return swapchainResizeDispatcher; }
 
     private:
         EventDispatcher<SwapchainResizeEvent> swapchainResizeDispatcher = { };
@@ -99,6 +88,6 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID Swapchain::AddEventListener<SwapchainResizeEvent>(const EventCallback<SwapchainResizeEvent>& Callback) { return swapchainResizeDispatcher.Subscribe(Callback); }
-    template<> inline bool Swapchain::RemoveEventListener<SwapchainResizeEvent>(const EventSubscriptionID ID) noexcept { return swapchainResizeDispatcher.Unsubscribe(ID); }
+    template<> inline bool Swapchain::RemoveEventListener<SwapchainResizeEvent>(const EventSubscriptionID ID) { return swapchainResizeDispatcher.Unsubscribe(ID); }
 
 }

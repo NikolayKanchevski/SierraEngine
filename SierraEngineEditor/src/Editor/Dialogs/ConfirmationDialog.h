@@ -31,17 +31,6 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
-        /* --- COPY SEMANTICS --- */
-        ConfirmationDialog(const ConfirmationDialog&) = delete;
-        ConfirmationDialog& operator=(const ConfirmationDialog&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        ConfirmationDialog(ConfirmationDialog&&) noexcept = default;
-        ConfirmationDialog& operator=(ConfirmationDialog&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~ConfirmationDialog() noexcept override = default;
-
     private:
         std::string title = { };
         std::string text = { };

@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AutoMaterialImporter::AutoMaterialImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+    AutoMaterialImporter::AutoMaterialImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob)
         : blob(&givenBlob)
     {
         if (givenBlob.GetSize() < sizeof(AssetSignature))
@@ -40,7 +40,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<MaterialID> AutoMaterialImporter::ImportID() const noexcept
+    std::optional<MaterialID> AutoMaterialImporter::ImportID() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -48,7 +48,7 @@ namespace SierraEngine
         return strategy->ImportID();
     }
 
-    std::optional<AssetMetadata> AutoMaterialImporter::ImportMetadata() const noexcept
+    std::optional<AssetMetadata> AutoMaterialImporter::ImportMetadata() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -56,7 +56,7 @@ namespace SierraEngine
         return strategy->ImportMetadata();
     }
 
-    std::optional<ImportedMaterial> AutoMaterialImporter::Import() const noexcept
+    std::optional<ImportedMaterial> AutoMaterialImporter::Import() const
     {
         if (strategy == nullptr)
             return std::nullopt;

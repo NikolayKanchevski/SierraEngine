@@ -32,7 +32,7 @@ namespace SierraEngine
         constexpr ImColor WARNING_COLOR = { 0.95f, 0.75f, 0.30f, 1.0f };
         constexpr ImColor ERROR_COLOR   = { 0.95f, 0.35f, 0.35f, 1.0f };
 
-        LogPanelSeverity SpdlogLevelToSeverity(const spdlog::level::level_enum level) noexcept
+        LogPanelSeverity SpdlogLevelToSeverity(const spdlog::level::level_enum level)
         {
             switch (level)
             {
@@ -49,7 +49,7 @@ namespace SierraEngine
             return LogPanelSeverity::Info;
         }
 
-        std::string_view SeverityToString(const LogPanelSeverity severity) noexcept
+        std::string_view SeverityToString(const LogPanelSeverity severity)
         {
             switch (severity)
             {
@@ -59,7 +59,7 @@ namespace SierraEngine
                 case LogPanelSeverity::Error:   return "Error";
             }
 
-            return "Unknown";
+            std::unreachable();
         }
 
         ImVec4 SeverityToColor(const LogPanelSeverity severity)
@@ -224,13 +224,13 @@ namespace SierraEngine
 
         }
 
-        [[nodiscard]] LogStore& GetStore() const noexcept { return *store; }
+        [[nodiscard]] LogStore& GetStore() const { return *store; }
 
     protected:
         void sink_it_(const spdlog::details::log_msg& message) override
         {
             LogPanelEntry entry { };
-            entry.timePoint = Sierra::TimePoint(message.time);
+            entry.timePoint = { message.time };
             entry.severity = SpdlogLevelToSeverity(message.level);
             entry.message.assign(message.payload.data(), message.payload.size());
 
@@ -329,7 +329,7 @@ namespace SierraEngine
         visibleEntriesDirty = false;
     }
 
-    const LogPanelEntry* LogPanel::FindSelectedEntry() const noexcept
+    const LogPanelEntry* LogPanel::FindSelectedEntry() const
     {
         if (selectedId == 0) return nullptr;
 

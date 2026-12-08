@@ -7,7 +7,7 @@
 namespace Sierra
 {
 
-    std::string_view MouseButtonToString(const MouseButton mouseButton) noexcept
+    std::string_view MouseButtonToString(const MouseButton mouseButton)
     {
         switch (mouseButton)
         {
@@ -22,7 +22,7 @@ namespace Sierra
         return "Unknown";
     }
 
-    std::string MouseButtonCombinationToString(const std::span<const MouseButton> mouseButtons) noexcept
+    std::string MouseButtonCombinationToString(const std::span<const MouseButton> mouseButtons)
     {
         constexpr std::string_view SEPARATOR = " + ";
 

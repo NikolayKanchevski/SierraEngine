@@ -16,6 +16,6 @@ namespace Sierra
         #undef SR_VULKAN_FUNCTION
     };
 
-    [[nodiscard]] SIERRA_API VulkanDeviceFunctionTable LoadVulkanDeviceFunctionTable(VkDevice device) noexcept;
+    [[nodiscard]] SIERRA_API VulkanDeviceFunctionTable LoadVulkanDeviceFunctionTable(VkDevice device);
 
 }

@@ -37,31 +37,20 @@ namespace Sierra
         explicit Touch(const TouchCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] TouchID GetID() const noexcept { return ID; }
-        [[nodiscard]] TouchType GetType() const noexcept { return type; }
+        [[nodiscard]] TouchID GetID() const { return ID; }
+        [[nodiscard]] TouchType GetType() const { return type; }
 
-        [[nodiscard]] f32 GetForce() const noexcept { return force; }
-        [[nodiscard]] TimePoint GetTapTime() const noexcept { return tapTime; }
-        [[nodiscard]] TimeStep GetHoldDuration() const noexcept { return TimePoint::Now() - tapTime; }
+        [[nodiscard]] f32 GetForce() const { return force; }
+        [[nodiscard]] TimePoint GetTapTime() const { return tapTime; }
+        [[nodiscard]] TimeStep GetHoldDuration() const { return TimePoint::Now() - tapTime; }
 
-        [[nodiscard]] f32x2 GetPosition() const noexcept { return position; }
-        [[nodiscard]] f32x2 GetLastPosition() const noexcept { return lastPosition; }
-        [[nodiscard]] f32x2 GetDeltaPosition() const noexcept { return position - lastPosition; }
+        [[nodiscard]] f32x2 GetPosition() const { return position; }
+        [[nodiscard]] f32x2 GetLastPosition() const { return lastPosition; }
+        [[nodiscard]] f32x2 GetDeltaPosition() const { return position - lastPosition; }
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const Touch& other) const noexcept { return ID == other.ID; }
-        [[nodiscard]] bool operator!=(const Touch& other) const noexcept { return !(*this == other); }
-
-        /* --- COPY SEMANTICS --- */
-        Touch(const Touch&) noexcept = default;
-        Touch& operator=(const Touch&) noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        Touch(Touch&&) noexcept = default;
-        Touch& operator=(Touch&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Touch() noexcept = default;
+        [[nodiscard]] bool operator==(const Touch& other) const { return ID == other.ID; }
+        [[nodiscard]] bool operator!=(const Touch& other) const { return !(*this == other); }
 
     private:
         TouchID ID = TouchID(0);

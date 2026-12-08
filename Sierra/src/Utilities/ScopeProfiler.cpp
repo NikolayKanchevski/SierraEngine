@@ -11,15 +11,15 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    ScopeProfiler::ScopeProfiler(const std::string_view givenScopeName)
-        : scopeName(givenScopeName), startTime(std::chrono::high_resolution_clock::now())
+    ScopeProfiler::ScopeProfiler(const std::source_location location)
+        : scopeName(location.function_name()), startTime(std::chrono::high_resolution_clock::now())
     {
 
     }
 
     /* --- DESTRUCTOR --- */
 
-    ScopeProfiler::~ScopeProfiler() noexcept
+    ScopeProfiler::~ScopeProfiler()
     {
         const auto endTime = std::chrono::high_resolution_clock::now();
         const u64 duration = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count());

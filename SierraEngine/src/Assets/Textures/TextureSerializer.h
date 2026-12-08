@@ -68,28 +68,18 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<SerializedTexture> Serialize(const TextureSerializeInfo& serializeInfo, TextureID& outID) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        TextureSerializer(const TextureSerializer&) = delete;
-        TextureSerializer& operator=(const TextureSerializer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~TextureSerializer() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        TextureSerializer() noexcept = default;
+        TextureSerializer() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const TextureSerializeInfo& serializeInfo) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] size GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const noexcept;
+        [[nodiscard]] size GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const;
 
-        /* --- MOVE SEMANTICS --- */
-        TextureSerializer(TextureSerializer&&) noexcept = default;
-        TextureSerializer& operator=(TextureSerializer&&) noexcept = default;
     };
 
 }

@@ -26,19 +26,11 @@ namespace Sierra
         MetalComputePipeline(const MetalDevice& device, const ComputePipelineCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
-        [[nodiscard]] id<MTLComputePipelineState> GetComputePipelineState() const noexcept { return computePipelineState; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalComputePipeline(const MetalComputePipeline&) = delete;
-        MetalComputePipeline& operator=(const MetalComputePipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalComputePipeline(MetalComputePipeline&&) noexcept = default;
-        MetalComputePipeline& operator=(MetalComputePipeline&&) noexcept = default;
+        [[nodiscard]] std::string_view GetName() const override;
+        [[nodiscard]] id<MTLComputePipelineState> GetComputePipelineState() const { return computePipelineState; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalComputePipeline() noexcept override;
+        ~MetalComputePipeline() override;
 
     private:
         id<MTLComputePipelineState> computePipelineState = nil;

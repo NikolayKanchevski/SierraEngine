@@ -46,7 +46,7 @@ namespace SierraEngine
         }
 
         template<ComponentType Component>
-        bool RemoveEntityComponent(const EntityID entityID) noexcept
+        bool RemoveEntityComponent(const EntityID entityID)
         {
             return registry.remove<Component>(static_cast<entt::entity>(entityID.GetValue())) > 0;
         }
@@ -64,48 +64,37 @@ namespace SierraEngine
         }
 
         /* --- SETTER METHODS --- */
-        bool SetEntityParent(EntityID entityID, EntityID parentID) noexcept;
-        bool RemoveEntityParent(EntityID entityID) noexcept;
+        bool SetEntityParent(EntityID entityID, EntityID parentID);
+        bool RemoveEntityParent(EntityID entityID);
 
-        bool AddEntityChild(EntityID entityID, EntityID childID) noexcept;
-        bool RemoveEntityChild(EntityID entityID, EntityID childID) noexcept;
+        bool AddEntityChild(EntityID entityID, EntityID childID);
+        bool RemoveEntityChild(EntityID entityID, EntityID childID);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept { return name; }
+        [[nodiscard]] std::string_view GetName() const { return name; }
 
-        [[nodiscard]] bool EntityExists(EntityID entityID) const noexcept;
-        [[nodiscard]] u32 GetEntityCount() const noexcept { return entityCount; }
+        [[nodiscard]] bool EntityExists(EntityID entityID) const;
+        [[nodiscard]] u32 GetEntityCount() const { return entityCount; }
 
         template<ComponentType Component>
-        [[nodiscard]] bool EntityHasComponent(const EntityID entityID) const noexcept
+        [[nodiscard]] bool EntityHasComponent(const EntityID entityID) const
         {
             return registry.any_of<Component>(static_cast<entt::entity>(entityID.GetValue()));
         }
 
         template<ComponentType Component>
-        [[nodiscard]] Component* GetComponent(const EntityID entityID) noexcept
+        [[nodiscard]] Component* GetComponent(const EntityID entityID)
         {
             return registry.try_get<Component>(static_cast<entt::entity>(entityID.GetValue()));
         }
 
         template<ComponentType Component>
-        [[nodiscard]] const Component* GetComponent(const EntityID entityID) const noexcept
+        [[nodiscard]] const Component* GetComponent(const EntityID entityID) const
         {
             return registry.try_get<const Component>(static_cast<entt::entity>(entityID.GetValue()));
         }
 
-        [[nodiscard]] std::span<const EntityID> GetRootEntities() const noexcept { return rootEntities; }
-
-        /* --- COPY SEMANTICS --- */
-        Scene(const Scene&) = delete;
-        Scene& operator=(const Scene&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Scene(Scene&&) noexcept = default;
-        Scene& operator=(Scene&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Scene() noexcept = default;
+        [[nodiscard]] std::span<const EntityID> GetRootEntities() const { return rootEntities; }
 
     private:
         std::string name = { };

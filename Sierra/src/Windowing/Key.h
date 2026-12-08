@@ -162,10 +162,10 @@ namespace Sierra
     };
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API Key KeyToAlternativeKey(Key key) noexcept;
-    [[nodiscard]] SIERRA_API char KeyToCharacter(Key key) noexcept;
-    [[nodiscard]] SIERRA_API std::string_view KeyToString(Key key) noexcept;
-    [[nodiscard]] SIERRA_API std::string KeyCombinationToString(std::span<const Key> keys) noexcept;
+    [[nodiscard]] SIERRA_API Key KeyToAlternativeKey(Key key);
+    [[nodiscard]] SIERRA_API char KeyToCharacter(Key key);
+    [[nodiscard]] SIERRA_API std::string_view KeyToString(Key key);
+    [[nodiscard]] SIERRA_API std::string KeyCombinationToString(std::span<const Key> keys);
 
     template<size Size>
     class KeyCombination
@@ -173,14 +173,14 @@ namespace Sierra
     public:
         /* --- CONSTRUCTORS --- */
         template<typename... Args> requires (sizeof...(Args) + 1 == Size && (std::same_as<Args, Key> && ...))
-        consteval KeyCombination(const Key first, const Args... rest) noexcept
+        consteval KeyCombination(const Key first, const Args... rest)
             : keys { first, rest... }
         {
 
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] consteval operator std::span<const Key>() const noexcept { return keys; }
+        [[nodiscard]] consteval operator std::span<const Key>() const { return keys; }
 
     private:
         std::array<Key, Size> keys = { };

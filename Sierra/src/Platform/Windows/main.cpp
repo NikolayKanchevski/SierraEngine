@@ -12,14 +12,14 @@
 
 namespace
 {
-    [[nodiscard]] bool IsStandardHandleValid(const DWORD standardHandle) noexcept
+    [[nodiscard]] bool IsStandardHandleValid(const DWORD standardHandle)
     {
         const HANDLE handle = GetStdHandle(standardHandle);
         return handle != nullptr && handle != INVALID_HANDLE_VALUE && GetFileType(handle) != FILE_TYPE_UNKNOWN;
     }
 
     // Executable is a GUI one, which has no console of its own, so output (such as logs) is written to the console of the terminal it was launched from, if there is one
-    void AttachToParentConsole() noexcept
+    void AttachToParentConsole()
     {
         // Output, which has already been redirected (such as to a file or a pipe), is left where it goes
         const bool outputRedirected = IsStandardHandleValid(STD_OUTPUT_HANDLE);

@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    UnsupportedFeatureError::UnsupportedFeatureError(const std::string_view message) noexcept
+    UnsupportedFeatureError::UnsupportedFeatureError(const std::string_view message)
         : std::logic_error(SR_FORMAT("{0}! Error: Feature unsupported.", message))
     {
 
@@ -19,7 +19,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    UnexpectedTypeError::UnexpectedTypeError(const std::string_view message) noexcept
+    UnexpectedTypeError::UnexpectedTypeError(const std::string_view message)
         : std::runtime_error(SR_FORMAT("{0}! Error: Argument is of unexpected type.", message))
     {
 
@@ -27,7 +27,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    InvalidValueError::InvalidValueError(const std::string_view message) noexcept
+    InvalidValueError::InvalidValueError(const std::string_view message)
         : std::runtime_error(SR_FORMAT("{0}! Error: Argument value is invalid.", message))
     {
 
@@ -35,7 +35,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    InvalidConfigurationError::InvalidConfigurationError(const std::string_view message) noexcept
+    InvalidConfigurationError::InvalidConfigurationError(const std::string_view message)
         : std::runtime_error(SR_FORMAT("{0}! Error: Invalid configuration specified.", message))
     {
 
@@ -43,7 +43,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    InvalidOperationError::InvalidOperationError(const std::string_view message) noexcept
+    InvalidOperationError::InvalidOperationError(const std::string_view message)
         : std::runtime_error(SR_FORMAT("{0}! Error: Invalid operation performed.", message))
     {
 
@@ -51,7 +51,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    UnexpectedSizeError::UnexpectedSizeError(const std::string_view message, const size actualSize, const size expectedSize) noexcept
+    UnexpectedSizeError::UnexpectedSizeError(const std::string_view message, const size actualSize, const size expectedSize)
         : std::runtime_error(SR_FORMAT("{0}! Error: Argument size [{1}] does not match expected size of [{2}].", message, actualSize, expectedSize))
     {
 

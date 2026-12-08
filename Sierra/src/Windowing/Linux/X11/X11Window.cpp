@@ -30,13 +30,13 @@ namespace Sierra
         constexpr long SOURCE_APPLICATION = 1;
 
         // Scrolling is reported as presses of buttons 4 to 7, which are not buttons of their own
-        [[nodiscard]] bool IsScrollButton(const u32 button) noexcept
+        [[nodiscard]] bool IsScrollButton(const u32 button)
         {
             return button >= SCROLL_UP_BUTTON && button <= SCROLL_RIGHT_BUTTON;
         }
 
         // Vertical scroll is positive when scrolling up, and horizontal is positive when scrolling right, as on the other platforms
-        [[nodiscard]] f32x2 GetScrollDelta(const u32 button) noexcept
+        [[nodiscard]] f32x2 GetScrollDelta(const u32 button)
         {
             switch (button)
             {
@@ -488,36 +488,36 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string X11Window::GetTitle() const noexcept
+    std::string X11Window::GetTitle() const
     {
         return title;
     }
 
-    i32x2 X11Window::GetPosition() const noexcept
+    i32x2 X11Window::GetPosition() const
     {
         if (closed) return { 0, 0 };
         return x11Context.GetLogicalPosition(QueryPosition());
     }
 
-    Dimensions2D X11Window::GetDimensions() const noexcept
+    Dimensions2D X11Window::GetDimensions() const
     {
         const u32x2 logicalSize = x11Context.GetLogicalSize(size);
         return { logicalSize.x, logicalSize.y };
     }
 
-    Dimensions2D X11Window::GetFramebufferDimensions() const noexcept
+    Dimensions2D X11Window::GetFramebufferDimensions() const
     {
         // Framebuffer is the content of the window in physical pixels, which is what the server reports
         return { size.x, size.y };
     }
 
-    f32 X11Window::GetScaling() const noexcept
+    f32 X11Window::GetScaling() const
     {
         // X11 has no scale of its own per window, so it is that of the desktop
         return x11Context.GetScaling();
     }
 
-    f32 X11Window::GetOpacity() const noexcept
+    f32 X11Window::GetOpacity() const
     {
         if (closed) return 1.0f;
 
@@ -532,32 +532,32 @@ namespace Sierra
         return opacity;
     }
 
-    bool X11Window::IsClosed() const noexcept
+    bool X11Window::IsClosed() const
     {
         return closed;
     }
 
-    bool X11Window::IsMinimized() const noexcept
+    bool X11Window::IsMinimized() const
     {
         return minimized;
     }
 
-    bool X11Window::IsMaximized() const noexcept
+    bool X11Window::IsMaximized() const
     {
         return maximized;
     }
 
-    bool X11Window::IsFocused() const noexcept
+    bool X11Window::IsFocused() const
     {
         return focused;
     }
 
-    bool X11Window::IsVisible() const noexcept
+    bool X11Window::IsVisible() const
     {
         return mapped;
     }
 
-    bool X11Window::IsTransparent() const noexcept
+    bool X11Window::IsTransparent() const
     {
         // Windows are created with an opaque visual, so they can never be transparent
         return false;
@@ -565,14 +565,14 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    X11Window::~X11Window() noexcept
+    X11Window::~X11Window()
     {
         if (!closed) Destroy();
     }
 
     /* --- PRIVATE METHODS --- */
 
-    void X11Window::SetSizeHints(const u32x2 fixedSize) const noexcept
+    void X11Window::SetSizeHints(const u32x2 fixedSize) const
     {
         const std::unique_ptr<XSizeHints, std::function<void(void*)>> sizeHints = { XAllocSizeHints(), XFree };
         sizeHints->flags = PWinGravity;
@@ -618,7 +618,7 @@ namespace Sierra
         XSetWMNormalHints(x11Context.GetDisplay(), window, sizeHints.get());
     }
 
-    void X11Window::SetUrgencyHint(const bool urgent) const noexcept
+    void X11Window::SetUrgencyHint(const bool urgent) const
     {
         Display* const display = x11Context.GetDisplay();
 
@@ -633,7 +633,7 @@ namespace Sierra
         XSetWMHints(display, window, hints.get());
     }
 
-    void X11Window::ApplyTitle() const noexcept
+    void X11Window::ApplyTitle() const
     {
         Display* const display = x11Context.GetDisplay();
         XStoreName(display, window, title.c_str());
@@ -643,7 +643,7 @@ namespace Sierra
         XFlush(display);
     }
 
-    void X11Window::ReadFrameExtents() noexcept
+    void X11Window::ReadFrameExtents()
     {
         if (x11Context.GetAtom(AtomType::NET_FRAME_EXTENTS) == None) return;
 
@@ -656,7 +656,7 @@ namespace Sierra
         if (data != nullptr) XFree(data);
     }
 
-    bool X11Window::ReadMinimized() const noexcept
+    bool X11Window::ReadMinimized() const
     {
         // WM_STATE is maintained by the window manager, and starts with the state of the window
         u8* data = nullptr;
@@ -670,7 +670,7 @@ namespace Sierra
         return iconic;
     }
 
-    bool X11Window::ReadMaximized() const noexcept
+    bool X11Window::ReadMaximized() const
     {
         if (!IsWindowStateSupported()) return false;
 
@@ -691,12 +691,12 @@ namespace Sierra
         return vertical && horizontal;
     }
 
-    bool X11Window::IsWindowStateSupported() const noexcept
+    bool X11Window::IsWindowStateSupported() const
     {
         return x11Context.GetAtom(AtomType::NET_WM_STATE) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ) != None;
     }
 
-    i32x2 X11Window::QueryPosition() const noexcept
+    i32x2 X11Window::QueryPosition() const
     {
         int xPosition = 0;
         int yPosition = 0;
@@ -707,7 +707,7 @@ namespace Sierra
         return { xPosition - extents.x, yPosition - extents.z };
     }
 
-    u32x2 X11Window::GetConstrainedSize(u32x2 targetSize) const noexcept
+    u32x2 X11Window::GetConstrainedSize(u32x2 targetSize) const
     {
         // Ratio is matched by shrinking whichever side is too long, the same way as on Wayland
         if (aspectRatio.x != 0 && aspectRatio.y != 0 && targetSize.x != 0 && targetSize.y != 0)
@@ -728,7 +728,7 @@ namespace Sierra
         return glm::max(targetSize, u32x2(1, 1));
     }
 
-    void X11Window::Destroy() noexcept
+    void X11Window::Destroy()
     {
         Display* const display = x11Context.GetDisplay();
 

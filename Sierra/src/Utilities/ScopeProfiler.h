@@ -13,21 +13,17 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit ScopeProfiler(std::string_view scopeName);
+        explicit ScopeProfiler(std::source_location location = std::source_location::current());
 
         /* --- COPY SEMANTICS --- */
         ScopeProfiler(const ScopeProfiler&) = delete;
         ScopeProfiler& operator=(const ScopeProfiler&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        ScopeProfiler(ScopeProfiler&&) = delete;
-        ScopeProfiler& operator=(ScopeProfiler&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~ScopeProfiler() noexcept;
+        ~ScopeProfiler();
 
     private:
-        std::string scopeName = { };
+        std::string_view scopeName = { };
         const std::chrono::time_point<std::chrono::high_resolution_clock> startTime = { };
 
     };

@@ -25,7 +25,7 @@ namespace SierraEngine
         [[nodiscard]] bool Resize(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions);
         void Render(const CommandFrame& commandFrame, DrawScene& drawScene);
 
-        void Hide() noexcept;
+        void Hide();
 
         void DestroyRenderTarget(const CommandFrame& commandFrame);
 
@@ -33,28 +33,16 @@ namespace SierraEngine
         void SetRenderer(const CommandFrame& commandFrame, const std::shared_ptr<SceneRenderer>& renderer);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsHidden() const noexcept { return dimensions.width == 0 || dimensions.height == 0; }
+        [[nodiscard]] bool IsHidden() const { return dimensions.width == 0 || dimensions.height == 0; }
 
-        [[nodiscard]] u32 GetWidth() const noexcept { return dimensions.width; }
-        [[nodiscard]] u32 GetHeight() const noexcept { return dimensions.height; }
-        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const noexcept;
+        [[nodiscard]] u32 GetWidth() const { return dimensions.width; }
+        [[nodiscard]] u32 GetHeight() const { return dimensions.height; }
+        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const;
 
-        [[nodiscard]] SceneRenderer& GetRenderer() const noexcept { return *renderer; }
-        [[nodiscard]] std::optional<RenderTargetID> GetRenderTarget() const noexcept { return renderTarget; }
+        [[nodiscard]] SceneRenderer& GetRenderer() const { return *renderer; }
+        [[nodiscard]] std::optional<RenderTargetID> GetRenderTarget() const { return renderTarget; }
 
-        [[nodiscard]] EditorCamera& GetEditorCamera() noexcept { return editorCamera; }
-        [[nodiscard]] const EditorCamera& GetEditorCamera() const noexcept { return editorCamera; }
-
-        /* --- COPY SEMANTICS --- */
-        Viewport(const Viewport&) = delete;
-        Viewport& operator=(const Viewport&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Viewport(Viewport&&) noexcept = default;
-        Viewport& operator=(Viewport&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Viewport() noexcept = default;
+        [[nodiscard]] auto& GetEditorCamera(this auto& self) { return self.editorCamera; }
 
     private:
         std::optional<RenderTargetID> renderTarget = std::nullopt;
@@ -63,7 +51,7 @@ namespace SierraEngine
         EditorCamera editorCamera = { };
         Sierra::Dimensions2D dimensions = { };
 
-        [[nodiscard]] const Sierra::Image* GetOutputImage() const noexcept;
+        [[nodiscard]] const Sierra::Image* GetOutputImage() const;
 
     };
 

@@ -17,29 +17,25 @@ namespace Sierra
         using ScreenEnumerationPredicate = std::function<void(const Screen&)>;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const noexcept = 0;
+        [[nodiscard]] virtual std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const = 0;
 
-        [[nodiscard]] virtual const Screen& GetPrimaryScreen() const noexcept = 0;
+        [[nodiscard]] virtual const Screen& GetPrimaryScreen() const = 0;
         [[nodiscard]] virtual const Screen& GetWindowScreen(const Window& window) const = 0;
-        virtual void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept = 0;
+        virtual void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- COPY SEMANTICS --- */
         WindowManager(const WindowManager&) = delete;
         WindowManager& operator=(const WindowManager&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        WindowManager(WindowManager&&) = delete;
-        WindowManager& operator=(WindowManager&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        virtual ~WindowManager() noexcept = default;
+        virtual ~WindowManager() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        WindowManager() noexcept = default;
+        WindowManager() = default;
 
     };
 

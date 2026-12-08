@@ -29,18 +29,7 @@ namespace SierraEngine
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
         /* --- SETTER METHODS --- */
-        void SetAmbientColor(f32x3 ambientColor) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        DeferredRenderTask(const DeferredRenderTask&) = delete;
-        DeferredRenderTask& operator=(const DeferredRenderTask&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        DeferredRenderTask(DeferredRenderTask&&) noexcept = default;
-        DeferredRenderTask& operator=(DeferredRenderTask&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~DeferredRenderTask() noexcept override = default;
+        void SetAmbientColor(f32x3 ambientColor);
 
     private:
         const Sierra::Shader* geometryVertexShader = nullptr;

@@ -48,49 +48,41 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<DestructionScheduler> CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetHardwareName() const noexcept override;
+        [[nodiscard]] std::string_view GetHardwareName() const override;
 
-        [[nodiscard]] Version GetBackendVersion() const noexcept override { return context->GetBackendVersion(); }
-        [[nodiscard]] Version GetDriverVersion() const noexcept override { return driverVersion; }
-        [[nodiscard]] DeviceLimits GetLimits() const noexcept override;
-        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const noexcept override;
+        [[nodiscard]] Version GetBackendVersion() const override { return context->GetBackendVersion(); }
+        [[nodiscard]] Version GetDriverVersion() const override { return driverVersion; }
+        [[nodiscard]] DeviceLimits GetLimits() const override;
+        [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const override;
 
-        [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const noexcept override;
-        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const noexcept override;
-        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const noexcept override;
+        [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const override;
+        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const override;
+        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const override;
 
-        [[nodiscard]] id<MTLDevice> GetMetalDevice() const noexcept { return device; }
+        [[nodiscard]] id<MTLDevice> GetMetalDevice() const { return device; }
 
         // NOTE: Every queue is the command queue of the device (just as every Vulkan queue of a family is its first one), so command buffers are all committed through here, where each signals
         // the semaphore with a value greater than any before it (returned here, as what to wait for to know it has completed), so that values are signalled in the order of committing
         [[nodiscard]] u64 CommitCommandBuffer(id<MTLCommandBuffer> commandBuffer, u64 semaphoreValueToWait) const;
 
-        [[nodiscard]] id<MTLCommandQueue> GetMetalCommandQueue() const noexcept { return commandQueue; }
-        [[nodiscard]] id<MTLSharedEvent> GetSemaphore() const noexcept { return semaphore; }
+        [[nodiscard]] id<MTLCommandQueue> GetMetalCommandQueue() const { return commandQueue; }
+        [[nodiscard]] id<MTLSharedEvent> GetSemaphore() const { return semaphore; }
         [[nodiscard]] u64 GetLastSemaphoreSignalValue() const; // As of the last commit
 
         // NOTE: Resources are not tracked by Metal, so every encoder waits on this fence before starting, and updates it once done, which orders all of them in the order of committing (as they all go through the command queue of the device)
-        [[nodiscard]] id<MTLFence> GetEncoderFence() const noexcept { return encoderFence; }
+        [[nodiscard]] id<MTLFence> GetEncoderFence() const { return encoderFence; }
 
-        [[nodiscard]] MetalResourceTable& GetResourceTable() const noexcept { return *resourceTable; } // Bindless argument buffer every encoder binds, which resources write themselves to
+        [[nodiscard]] MetalResourceTable& GetResourceTable() const { return *resourceTable; } // Bindless argument buffer every encoder binds, which resources write themselves to
 
         /* --- SETTER METHODS --- */
-        void SetResourceName(const MTLResource* resource, std::string_view name) const noexcept;
+        void SetResourceName(const MTLResource* resource, std::string_view name) const;
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const MetalDevice& other) noexcept;
-        [[nodiscard]] bool operator!=(const MetalDevice& other) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        MetalDevice(const MetalDevice&) = delete;
-        MetalDevice& operator=(const MetalDevice&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalDevice(MetalDevice&&) noexcept = default;
-        MetalDevice& operator=(MetalDevice&&) noexcept = default;
+        [[nodiscard]] bool operator==(const MetalDevice& other);
+        [[nodiscard]] bool operator!=(const MetalDevice& other);
 
         /* --- DESTRUCTOR --- */
-        ~MetalDevice() noexcept override;
+        ~MetalDevice() override;
 
     private:
         const MetalInstance* context = nullptr;

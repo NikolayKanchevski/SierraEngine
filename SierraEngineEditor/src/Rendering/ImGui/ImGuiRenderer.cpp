@@ -541,7 +541,7 @@ namespace SierraEngine
 
     /* --- DESTRUCTOR --- */
 
-    ImGuiRenderer::~ImGuiRenderer() noexcept
+    ImGuiRenderer::~ImGuiRenderer()
     {
         // The GPU is idle by the time the renderer is destroyed, so textures can be released immediately
         for (ImTextureData* textureData : ImGui::GetPlatformIO().Textures)

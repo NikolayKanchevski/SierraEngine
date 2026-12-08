@@ -30,7 +30,7 @@ namespace SierraEngine
             Scale
         };
 
-        [[nodiscard]] ImGuizmo::OPERATION GizmoOperationToImGuizmoOperation(const GizmoOperation operation) noexcept
+        [[nodiscard]] ImGuizmo::OPERATION GizmoOperationToImGuizmoOperation(const GizmoOperation operation)
         {
             switch (operation)
             {
@@ -42,7 +42,7 @@ namespace SierraEngine
             return ImGuizmo::TRANSLATE;
         }
 
-        [[nodiscard]] GizmoType GetGizmoHandle(const ImGuizmo::MOVETYPE type) noexcept
+        [[nodiscard]] GizmoType GetGizmoHandle(const ImGuizmo::MOVETYPE type)
         {
             if (type >= ImGuizmo::MT_MOVE_X && type <= ImGuizmo::MT_MOVE_SCREEN) return GizmoType::Translation;
             if (type >= ImGuizmo::MT_ROTATE_X && type <= ImGuizmo::MT_ROTATE_SCREEN) return GizmoType::Rotation;
@@ -50,7 +50,7 @@ namespace SierraEngine
             return GizmoType::None;
         }
 
-        [[nodiscard]] bool IsFinite(const f32x3 value) noexcept
+        [[nodiscard]] bool IsFinite(const f32x3 value)
         {
             return !glm::any(glm::isnan(value)) && !glm::any(glm::isinf(value));
         }

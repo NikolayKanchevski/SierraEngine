@@ -163,7 +163,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    bool Scene::SetEntityParent(const EntityID entityID, const EntityID parentID) noexcept
+    bool Scene::SetEntityParent(const EntityID entityID, const EntityID parentID)
     {
         if (!EntityExists(entityID))
         {
@@ -195,7 +195,7 @@ namespace SierraEngine
         return true;
     }
 
-    bool Scene::RemoveEntityParent(const EntityID entityID) noexcept
+    bool Scene::RemoveEntityParent(const EntityID entityID)
     {
         if (!EntityExists(entityID))
         {
@@ -215,7 +215,7 @@ namespace SierraEngine
         return true;
     }
 
-    bool Scene::AddEntityChild(const EntityID entityID, const EntityID childID) noexcept
+    bool Scene::AddEntityChild(const EntityID entityID, const EntityID childID)
     {
         if (!EntityExists(entityID))
         {
@@ -249,7 +249,7 @@ namespace SierraEngine
         return true;
     }
 
-    bool Scene::RemoveEntityChild(const EntityID entityID, const EntityID childID) noexcept
+    bool Scene::RemoveEntityChild(const EntityID entityID, const EntityID childID)
     {
         if (!EntityExists(entityID))
         {
@@ -275,7 +275,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    bool Scene::EntityExists(const EntityID entityID) const noexcept
+    bool Scene::EntityExists(const EntityID entityID) const
     {
         return GetComponent<Relationship>(entityID) != nullptr;
     }

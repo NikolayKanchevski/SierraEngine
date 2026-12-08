@@ -19,12 +19,12 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> CocoaWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const noexcept
+    std::unique_ptr<Window> CocoaWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
     {
         return std::make_unique<CocoaWindow>(cocoaContext, createInfo);
     }
 
-    void CocoaWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept
+    void CocoaWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const CocoaScreen& screen: cocoaContext.GetScreens())
         {

@@ -11,7 +11,7 @@ namespace Sierra
 
     namespace
     {
-        NSURL* PathToNSURL(const Path& path) noexcept
+        NSURL* PathToNSURL(const Path& path)
         {
             NSString* pathString = [NSString stringWithCString: path.GetString().data() encoding: NSUTF8StringEncoding];
             return [[NSURL alloc] initFileURLWithPath: pathString];
@@ -61,7 +61,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool FoundationFileManager::PathExists(const Path& path) const noexcept
+    bool FoundationFileManager::PathExists(const Path& path) const
     {
         const std::string pathString = path;
         return [fileManager fileExistsAtPath: [NSString stringWithCString: pathString.data() encoding: NSUTF8StringEncoding]];
@@ -281,8 +281,8 @@ namespace Sierra
         {
             .itemCount = 1,
             .memorySize = [[attributes objectForKey: NSFileSize] unsignedLongValue],
-            .timeCreated = TimePoint(timeCreatedTimePoint),
-            .timeLastModified = TimePoint(timeModifiedTimePoint)
+            .timeCreated = { timeCreatedTimePoint },
+            .timeLastModified = { timeModifiedTimePoint }
         };
 
         if ([[attributes objectForKey: NSFileTypeDirectory] boolValue])
@@ -295,27 +295,27 @@ namespace Sierra
         return PathResult::Success;
     }
 
-    Path FoundationFileManager::GetApplicationDirectoryPath() const noexcept
+    Path FoundationFileManager::GetApplicationDirectoryPath() const
     {
         return { std::string_view(NSBundle.mainBundle.bundlePath.UTF8String, NSBundle.mainBundle.bundlePath.length) };
     }
 
-    Path FoundationFileManager::GetExecutableDirectoryPath() const noexcept
+    Path FoundationFileManager::GetExecutableDirectoryPath() const
     {
         return { std::string_view(NSBundle.mainBundle.executablePath.UTF8String, NSBundle.mainBundle.executablePath.length) };
     }
 
-    Path FoundationFileManager::GetResourcesDirectoryPath() const noexcept
+    Path FoundationFileManager::GetResourcesDirectoryPath() const
     {
         return { std::string_view(NSBundle.mainBundle.executablePath.UTF8String, NSBundle.mainBundle.resourcePath.length) };
     }
 
-    Path FoundationFileManager::GetHomeDirectoryPath() const noexcept
+    Path FoundationFileManager::GetHomeDirectoryPath() const
     {
         return { std::string_view(NSHomeDirectory().UTF8String, NSHomeDirectory().length) };
     }
 
-    Path FoundationFileManager::GetUserDirectoryPath() const noexcept
+    Path FoundationFileManager::GetUserDirectoryPath() const
     {
         // NOTE: Only macOS has user folders
         #if SR_PLATFORM_macOS
@@ -325,48 +325,48 @@ namespace Sierra
         #endif
     }
 
-    Path FoundationFileManager::GetTemporaryDirectoryPath() const noexcept
+    Path FoundationFileManager::GetTemporaryDirectoryPath() const
     {
         return { std::string_view(NSTemporaryDirectory().UTF8String, NSTemporaryDirectory().length) };
     }
 
-    Path FoundationFileManager::GetCachesDirectoryPath() const noexcept
+    Path FoundationFileManager::GetCachesDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSCachesDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetDesktopDirectoryPath() const noexcept
+    Path FoundationFileManager::GetDesktopDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSDesktopDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetDownloadsDirectoryPath() const noexcept
+    Path FoundationFileManager::GetDownloadsDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSDownloadsDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetDocumentsDirectoryPath() const noexcept
+    Path FoundationFileManager::GetDocumentsDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSDocumentDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetPicturesDirectoryPath() const noexcept
+    Path FoundationFileManager::GetPicturesDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSPicturesDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetMusicDirectoryPath() const noexcept
+    Path FoundationFileManager::GetMusicDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSMusicDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };
     }
 
-    Path FoundationFileManager::GetVideosDirectoryPath() const noexcept
+    Path FoundationFileManager::GetVideosDirectoryPath() const
     {
         NSURL* const URL = [fileManager URLForDirectory: NSMoviesDirectory inDomain: NSUserDomainMask appropriateForURL: [NSURL fileURLWithPath: fileManager.currentDirectoryPath] create: YES error: nil];
         return { std::string_view(URL.path.UTF8String, URL.path.length) };

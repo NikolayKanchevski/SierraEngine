@@ -16,18 +16,10 @@ namespace SierraEngine
         BasisUniversalCompressor();
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<CompressedImage> Compress(const ImageCompressInfo& compressInfo) const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        BasisUniversalCompressor(const BasisUniversalCompressor&) = delete;
-        BasisUniversalCompressor& operator=(const BasisUniversalCompressor&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        BasisUniversalCompressor(BasisUniversalCompressor&&) noexcept = default;
-        BasisUniversalCompressor& operator=(BasisUniversalCompressor&&) noexcept = default;
+        [[nodiscard]] std::optional<CompressedImage> Compress(const ImageCompressInfo& compressInfo) const override;
 
         /* --- DESTRUCTOR --- */
-        ~BasisUniversalCompressor() noexcept override;
+        ~BasisUniversalCompressor() override;
     };
 
 }

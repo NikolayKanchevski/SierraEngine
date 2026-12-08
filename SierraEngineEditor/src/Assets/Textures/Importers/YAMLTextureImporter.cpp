@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace
     {
-        TextureType StringToTextureType(const std::string_view string) noexcept
+        TextureType StringToTextureType(const std::string_view string)
         {
             if (string == "Albedo")   return  TextureType::Albedo;
             if (string == "Specular") return  TextureType::Specular;
@@ -21,7 +21,7 @@ namespace SierraEngine
             return TextureType::Unknown;
         }
 
-        [[nodiscard]] TextureFilter StringToTextureFilter(const std::string_view string) noexcept
+        [[nodiscard]] TextureFilter StringToTextureFilter(const std::string_view string)
         {
             if (string == "Pixelated")  return TextureFilter::Pixelated;
             if (string == "Smooth")     return TextureFilter::Smooth;
@@ -29,7 +29,7 @@ namespace SierraEngine
             return TextureFilter::Pixelated;
         }
 
-        [[nodiscard]] Sierra::ImageFormat StringToImageFormat(const std::string_view string) noexcept
+        [[nodiscard]] Sierra::ImageFormat StringToImageFormat(const std::string_view string)
         {
             if (string == "Undefined")             return Sierra::ImageFormat::Undefined;
             if (string == "R8_Int")                return Sierra::ImageFormat::R8_Int;
@@ -124,7 +124,7 @@ namespace SierraEngine
             return Sierra::ImageFormat::Undefined;
         }
 
-        [[nodiscard]] TextureCompression StringToTextureCompression(const std::string_view string) noexcept
+        [[nodiscard]] TextureCompression StringToTextureCompression(const std::string_view string)
         {
             if (string == "None")           return TextureCompression::None;
             if (string == "BasisUniversal") return TextureCompression::BasisUniversal;
@@ -146,7 +146,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    YAMLTextureImporter::YAMLTextureImporter(const SerializedAssetData& data) noexcept
+    YAMLTextureImporter::YAMLTextureImporter(const SerializedAssetData& data)
         : tree(ryml::parse_in_arena(ryml::to_csubstr(std::string_view(reinterpret_cast<const char*>(data.data()), data.size())))), rootNode(tree.rootref())
     {
 

@@ -20,18 +20,7 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<Device> CreateDevice(const DeviceCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Version GetBackendVersion() const noexcept override { return metalVersion; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalInstance(const MetalInstance&) = delete;
-        MetalInstance& operator=(const MetalInstance&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalInstance(MetalInstance&&) noexcept = default;
-        MetalInstance& operator=(MetalInstance&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MetalInstance() noexcept override = default;
+        [[nodiscard]] Version GetBackendVersion() const override { return metalVersion; }
 
     private:
         Version metalVersion = Version({ 0, 0, 0 });

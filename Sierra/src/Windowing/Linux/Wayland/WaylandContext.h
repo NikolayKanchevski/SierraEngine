@@ -45,53 +45,49 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         void Update();
-        bool Flush() const noexcept;
+        bool Flush() const;
 
         void RegisterWindow(WaylandWindow& window);
-        void UnregisterWindow(WaylandWindow& window) noexcept;
+        void UnregisterWindow(WaylandWindow& window);
 
         /* --- SETTER METHODS --- */
-        void SetCursor(bool visible, u32 scale) const noexcept;
-        void SetToplevelIcon(xdg_toplevel* toplevel) const noexcept;
+        void SetCursor(bool visible, u32 scale) const;
+        void SetToplevelIcon(xdg_toplevel* toplevel) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] wl_display* GetDisplay() const noexcept { return display; }
-        [[nodiscard]] const char* const* GetTag() const noexcept;
-        [[nodiscard]] const char* GetApplicationID() const noexcept;
+        [[nodiscard]] wl_display* GetDisplay() const { return display; }
+        [[nodiscard]] const char* const* GetTag() const;
+        [[nodiscard]] const char* GetApplicationID() const;
 
-        [[nodiscard]] wl_compositor* GetCompositor() const noexcept { return compositor; }
-        [[nodiscard]] wl_seat* GetSeat() const noexcept { return seat; }
-        [[nodiscard]] wl_pointer* GetPointer() const noexcept { return pointer; }
-        [[nodiscard]] wl_keyboard* GetKeyboard() const noexcept { return keyboard; }
-        [[nodiscard]] u32 GetSerial() const noexcept { return serial; }
+        [[nodiscard]] wl_compositor* GetCompositor() const { return compositor; }
+        [[nodiscard]] wl_seat* GetSeat() const { return seat; }
+        [[nodiscard]] wl_pointer* GetPointer() const { return pointer; }
+        [[nodiscard]] wl_keyboard* GetKeyboard() const { return keyboard; }
+        [[nodiscard]] u32 GetSerial() const { return serial; }
 
-        [[nodiscard]] xdg_wm_base* GetWmBase() const noexcept { return wmBase; }
-        [[nodiscard]] zxdg_decoration_manager_v1* GetDecorationManager() const noexcept { return decorationManager; }
-        [[nodiscard]] xdg_activation_v1* GetActivationManager() const noexcept { return activationManager; }
-        [[nodiscard]] libdecor* GetLibdecorContext() const noexcept { return libdecorContext; }
+        [[nodiscard]] xdg_wm_base* GetWmBase() const { return wmBase; }
+        [[nodiscard]] zxdg_decoration_manager_v1* GetDecorationManager() const { return decorationManager; }
+        [[nodiscard]] xdg_activation_v1* GetActivationManager() const { return activationManager; }
+        [[nodiscard]] libdecor* GetLibdecorContext() const { return libdecorContext; }
 
-        [[nodiscard]] wp_viewporter* GetViewporter() const noexcept { return viewporter; }
-        [[nodiscard]] wp_fractional_scale_manager_v1* GetFractionalScaleManager() const noexcept { return fractionalScaleManager; }
+        [[nodiscard]] wp_viewporter* GetViewporter() const { return viewporter; }
+        [[nodiscard]] wp_fractional_scale_manager_v1* GetFractionalScaleManager() const { return fractionalScaleManager; }
 
-        [[nodiscard]] zwp_relative_pointer_manager_v1* GetRelativePointerManager() const noexcept { return relativePointerManager; }
-        [[nodiscard]] zwp_pointer_constraints_v1* GetPointerConstraints() const noexcept { return pointerConstraints; }
+        [[nodiscard]] zwp_relative_pointer_manager_v1* GetRelativePointerManager() const { return relativePointerManager; }
+        [[nodiscard]] zwp_pointer_constraints_v1* GetPointerConstraints() const { return pointerConstraints; }
 
-        [[nodiscard]] const WaylandWindow* GetPointerFocus() const noexcept { return pointerFocus; }
-        [[nodiscard]] const WaylandWindow* GetKeyboardFocus() const noexcept { return keyboardFocus; }
+        [[nodiscard]] const WaylandWindow* GetPointerFocus() const { return pointerFocus; }
+        [[nodiscard]] const WaylandWindow* GetKeyboardFocus() const { return keyboardFocus; }
 
-        [[nodiscard]] const WaylandScreen* GetScreen(const wl_output* output) const noexcept { return FindScreen(output); }
-        [[nodiscard]] std::span<const std::unique_ptr<WaylandScreen>> GetScreens() const noexcept { return screens; }
+        [[nodiscard]] const WaylandScreen* GetScreen(const wl_output* output) const { return FindScreen(output); }
+        [[nodiscard]] std::span<const std::unique_ptr<WaylandScreen>> GetScreens() const { return screens; }
 
         /* --- COPY SEMANTICS --- */
         WaylandContext(const WaylandContext&) = delete;
         WaylandContext& operator=(const WaylandContext&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        WaylandContext(WaylandContext&&) = delete;
-        WaylandContext& operator=(WaylandContext&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        ~WaylandContext() noexcept;
+        ~WaylandContext();
 
     private:
         struct Callbacks;
@@ -149,12 +145,12 @@ namespace Sierra
         std::vector<WaylandWindow*> windows = { };
         std::vector<std::unique_ptr<WaylandScreen>> screens = { };
 
-        [[nodiscard]] WaylandWindow* FindWindow(wl_surface* surface) const noexcept;
-        [[nodiscard]] WaylandScreen* FindScreen(const wl_output* output) const noexcept;
+        [[nodiscard]] WaylandWindow* FindWindow(wl_surface* surface) const;
+        [[nodiscard]] WaylandScreen* FindScreen(const wl_output* output) const;
 
         void DispatchEvents();
         void CreateIconBuffers();
-        void StopKeyRepeat() const noexcept;
+        void StopKeyRepeat() const;
         void HandleConnectionLoss();
 
     };

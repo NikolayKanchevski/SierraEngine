@@ -22,24 +22,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit SceneSerializeWizard(const SceneSerializeWizardCreateInfo& createInfo) noexcept;
+        explicit SceneSerializeWizard(const SceneSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
         /* --- CONSTANTS --- */
         constexpr static std::string_view OUTPUT_FILE_EXTENSION = ".scene";
-
-        /* --- COPY SEMANTICS --- */
-        SceneSerializeWizard(const SceneSerializeWizard&) = delete;
-        SceneSerializeWizard& operator=(const SceneSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        SceneSerializeWizard(SceneSerializeWizard&&) = delete;
-        SceneSerializeWizard& operator=(SceneSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~SceneSerializeWizard() noexcept override = default;
 
     private:
         enum class SceneSerializeFormat : u8
@@ -51,7 +40,7 @@ namespace SierraEngine
         const Scene* scene = nullptr;
         AssetMetadata metadata = { };
 
-        bool Serialize(const ApplicationFrame& applicationFrame) noexcept;
+        bool Serialize(const ApplicationFrame& applicationFrame);
 
     };
 

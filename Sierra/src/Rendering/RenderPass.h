@@ -51,26 +51,15 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual u32 GetSubpassCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetSubpassCount() const = 0;
 
-        [[nodiscard]] u32 GetAttachmentCount() const noexcept { return GetColorAttachmentCount() + HasDepthAttachment(); }
-        [[nodiscard]] virtual u32 GetColorAttachmentCount() const noexcept = 0;
-        [[nodiscard]] virtual bool HasDepthAttachment() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        RenderPass(const RenderPass&) = delete;
-        RenderPass& operator=(const RenderPass&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderPass() noexcept override = default;
+        [[nodiscard]] u32 GetAttachmentCount() const { return GetColorAttachmentCount() + HasDepthAttachment(); }
+        [[nodiscard]] virtual u32 GetColorAttachmentCount() const = 0;
+        [[nodiscard]] virtual bool HasDepthAttachment() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit RenderPass(const RenderPassCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        RenderPass(RenderPass&&) noexcept = default;
-        RenderPass& operator=(RenderPass&&) noexcept = default;
 
     };
 }

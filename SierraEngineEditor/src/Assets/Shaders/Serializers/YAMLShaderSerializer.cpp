@@ -23,7 +23,7 @@ namespace SierraEngine
         // Type + three memory sizes
         constexpr size ENTRY_POINT_ARENA_SIZE = 8 + 3 * 10;
 
-        std::string_view ShaderTypeToString(const Sierra::ShaderType type) noexcept
+        std::string_view ShaderTypeToString(const Sierra::ShaderType type)
         {
             switch (type)
             {
@@ -33,7 +33,7 @@ namespace SierraEngine
                 case Sierra::ShaderType::Compute:       return "Compute";
             }
 
-            return "Undefined";
+            std::unreachable();
         }
 
         void SerializeProperties(ryml::NodeRef parent, const ShaderSerializeInfo& serializeInfo)

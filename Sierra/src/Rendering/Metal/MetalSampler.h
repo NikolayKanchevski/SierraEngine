@@ -20,11 +20,11 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLSamplerMinMagFilter SamplerSampleModeToSamplerMinMagFilter(SamplerFilter sampleMode) noexcept;
-    [[nodiscard]] SIERRA_API MTLSamplerAddressMode SamplerAddressModeToSamplerAddressMode(SamplerAddressMode extendMode) noexcept;
-    [[nodiscard]] SIERRA_API NSUInteger SamplerAnisotropyToUInteger(SamplerAnisotropy anisotropy) noexcept;
-    [[nodiscard]] SIERRA_API MTLCompareFunction SamplerCompareOperationToCompareFunction(SamplerCompareOperation compareOperation) noexcept;
-    [[nodiscard]] SIERRA_API MTLSamplerBorderColor SamplerBorderColorToSamplerBorderColor(SamplerBorderColor borderColor) noexcept;
+    [[nodiscard]] SIERRA_API MTLSamplerMinMagFilter SamplerSampleModeToSamplerMinMagFilter(SamplerFilter sampleMode);
+    [[nodiscard]] SIERRA_API MTLSamplerAddressMode SamplerAddressModeToSamplerAddressMode(SamplerAddressMode extendMode);
+    [[nodiscard]] SIERRA_API NSUInteger SamplerAnisotropyToUInteger(SamplerAnisotropy anisotropy);
+    [[nodiscard]] SIERRA_API MTLCompareFunction SamplerCompareOperationToCompareFunction(SamplerCompareOperation compareOperation);
+    [[nodiscard]] SIERRA_API MTLSamplerBorderColor SamplerBorderColorToSamplerBorderColor(SamplerBorderColor borderColor);
 
     class SIERRA_API MetalSampler final : public Sampler, public MetalResource
     {
@@ -33,21 +33,13 @@ namespace Sierra
         MetalSampler(const MetalDevice& device, const SamplerCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
-        [[nodiscard]] SamplerID GetID() const noexcept override { return samplerID; }
+        [[nodiscard]] std::string_view GetName() const override;
+        [[nodiscard]] SamplerID GetID() const override { return samplerID; }
 
-        [[nodiscard]] id<MTLSamplerState> GetSamplerState() const noexcept { return samplerState; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalSampler(const MetalSampler&) = delete;
-        MetalSampler& operator=(const MetalSampler&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalSampler(MetalSampler&&) noexcept = default;
-        MetalSampler& operator=(MetalSampler&&) noexcept = default;
+        [[nodiscard]] id<MTLSamplerState> GetSamplerState() const { return samplerState; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalSampler() noexcept override;
+        ~MetalSampler() override;
 
     private:
         const MetalDevice* device = nullptr;

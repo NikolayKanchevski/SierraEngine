@@ -29,24 +29,16 @@ namespace Sierra
         [[nodiscard]] StreamResult SetOffset(size offset) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Path& GetFilePath() const noexcept override { return filePath; }
+        [[nodiscard]] const Path& GetFilePath() const override { return filePath; }
         [[nodiscard]] size GetOffset() const override;
         [[nodiscard]] size GetSize() const override;
-        [[nodiscard]] StreamAccess GetAccess() const noexcept override { return access; }
+        [[nodiscard]] StreamAccess GetAccess() const override { return access; }
 
         // NOTE: Handle is a HANDLE, which is spelled out as void*, so that Windows.h does not have to be included here
-        [[nodiscard]] void* GetFileHandle() const noexcept { return fileHandle; }
-
-        /* --- COPY SEMANTICS --- */
-        Win32FileStream(const Win32FileStream&) = delete;
-        Win32FileStream& operator=(const Win32FileStream&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Win32FileStream(Win32FileStream&&) = delete;
-        Win32FileStream& operator=(Win32FileStream&&) = delete;
+        [[nodiscard]] void* GetFileHandle() const { return fileHandle; }
 
         /* --- DESTRUCTOR --- */
-        ~Win32FileStream() noexcept override;
+        ~Win32FileStream() override;
 
     private:
         void* fileHandle = nullptr;

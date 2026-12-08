@@ -31,35 +31,31 @@ namespace Sierra
         virtual void SetCursorPosition(i32x2 position) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual bool IsCursorVisible() const noexcept = 0;
-        [[nodiscard]] virtual i32x2 GetCursorPosition() const noexcept = 0;
-        [[nodiscard]] virtual f32x2 GetCursorDelta() const noexcept = 0;
-        [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
+        [[nodiscard]] virtual bool IsCursorVisible() const = 0;
+        [[nodiscard]] virtual i32x2 GetCursorPosition() const = 0;
+        [[nodiscard]] virtual f32x2 GetCursorDelta() const = 0;
+        [[nodiscard]] virtual WindowingBackendType GetBackendType() const = 0;
 
         /* --- EVENTS --- */
         template<CursorEventType EventType>
         EventSubscriptionID AddEventListener(const EventCallback<EventType>&);
 
         template<CursorEventType EventType>
-        bool RemoveEventListener(EventSubscriptionID) noexcept;
+        bool RemoveEventListener(EventSubscriptionID);
 
         /* --- COPY SEMANTICS --- */
         CursorManager(const CursorManager&) = delete;
         CursorManager& operator=(const CursorManager&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~CursorManager() noexcept = default;
+        virtual ~CursorManager() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        CursorManager() noexcept = default;
+        CursorManager() = default;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] EventDispatcher<CursorMoveEvent>& GetCursorMoveDispatcher() noexcept { return cursorMoveDispatcher; }
-
-        /* --- MOVE SEMANTICS --- */
-        CursorManager(CursorManager&&) noexcept = default;
-        CursorManager& operator=(CursorManager&&) noexcept = default;
+        [[nodiscard]] EventDispatcher<CursorMoveEvent>& GetCursorMoveDispatcher() { return cursorMoveDispatcher; }
 
     private:
         EventDispatcher<CursorMoveEvent> cursorMoveDispatcher = { };
@@ -67,6 +63,6 @@ namespace Sierra
     };
 
     template<> inline EventSubscriptionID CursorManager::AddEventListener<CursorMoveEvent>(const EventCallback<CursorMoveEvent>& Callback) { return cursorMoveDispatcher.Subscribe(Callback); }
-    template<> inline bool CursorManager::RemoveEventListener<CursorMoveEvent>(const EventSubscriptionID ID) noexcept { return cursorMoveDispatcher.Unsubscribe(ID); }
+    template<> inline bool CursorManager::RemoveEventListener<CursorMoveEvent>(const EventSubscriptionID ID) { return cursorMoveDispatcher.Unsubscribe(ID); }
 
 }

@@ -23,7 +23,7 @@ namespace SierraEngine
         GraphicsTask& operator=(const GraphicsTask&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~GraphicsTask() noexcept = default;
+        virtual ~GraphicsTask() = default;
 
     protected:
         /* --- CONSTANTS --- */
@@ -31,10 +31,6 @@ namespace SierraEngine
 
         /* --- CONSTRUCTORS --- */
         explicit GraphicsTask() = default;
-
-        /* --- MOVE SEMANTICS --- */
-        GraphicsTask(GraphicsTask&&) noexcept = default;
-        GraphicsTask& operator=(GraphicsTask&&) noexcept = default;
 
     };
 

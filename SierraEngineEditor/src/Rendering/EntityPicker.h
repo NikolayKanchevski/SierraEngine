@@ -31,17 +31,6 @@ namespace SierraEngine
         [[nodiscard]] std::optional<EntityPick> Update();
         void Pick(const CommandFrame& commandFrame, const Sierra::Image& entityIDs, f32x2 position, bool additive);
 
-        /* --- COPY SEMANTICS --- */
-        EntityPicker(const EntityPicker&) = delete;
-        EntityPicker& operator=(const EntityPicker&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        EntityPicker(EntityPicker&&) noexcept = default;
-        EntityPicker& operator=(EntityPicker&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~EntityPicker() noexcept = default;
-
     private:
         std::unique_ptr<Sierra::Buffer> buffer = nullptr; // Holds an ID for each concurrent frame, so frames in flight never copy over one yet to be read
 

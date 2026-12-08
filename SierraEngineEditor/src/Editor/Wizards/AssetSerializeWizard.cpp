@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AssetSerializeWizard::AssetSerializeWizard(const AssetSerializeWizardCreateInfo& createInfo) noexcept
+    AssetSerializeWizard::AssetSerializeWizard(const AssetSerializeWizardCreateInfo& createInfo)
         : FileOutputWizard({
             .inputFileExtensions = createInfo.inputFileExtensions,
             .inputFilePath = createInfo.inputFilePath,
@@ -22,7 +22,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    void AssetSerializeWizard::DefaultMetadata(AssetMetadata& metadata, const std::string_view name, const Sierra::PlatformContext& platformContext) const noexcept
+    void AssetSerializeWizard::DefaultMetadata(AssetMetadata& metadata, const std::string_view name, const Sierra::PlatformContext& platformContext) const
     {
         metadata.name = name;
         metadata.author = platformContext.GetUserName();
@@ -41,7 +41,7 @@ namespace SierraEngine
         return true;
     }
 
-    void AssetSerializeWizard::DrawMetadataMenu(AssetMetadata& metadata) const noexcept
+    void AssetSerializeWizard::DrawMetadataMenu(AssetMetadata& metadata) const
     {
         if (ImGui::TreeNodeEx("Metadata", MENU_TREE_FLAGS))
         {

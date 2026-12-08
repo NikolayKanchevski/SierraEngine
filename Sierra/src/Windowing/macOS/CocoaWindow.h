@@ -56,45 +56,37 @@ namespace Sierra
         void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] i32x2 GetPosition() const noexcept override;
-        [[nodiscard]] f32 GetOpacity() const noexcept override;
+        [[nodiscard]] std::string GetTitle() const override;
+        [[nodiscard]] i32x2 GetPosition() const override;
+        [[nodiscard]] f32 GetOpacity() const override;
 
-        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
-        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] f32 GetScaling() const noexcept override;
+        [[nodiscard]] Dimensions2D GetDimensions() const override;
+        [[nodiscard]] Dimensions2D GetFramebufferDimensions() const override;
+        [[nodiscard]] f32 GetScaling() const override;
 
-        [[nodiscard]] bool IsVisible() const noexcept override;
-        [[nodiscard]] bool IsTransparent() const noexcept override;
-        [[nodiscard]] bool IsMinimized() const noexcept override;
-        [[nodiscard]] bool IsMaximized() const noexcept override;
-        [[nodiscard]] bool IsFocused() const noexcept override;
-        [[nodiscard]] bool IsClosed() const noexcept override;
+        [[nodiscard]] bool IsVisible() const override;
+        [[nodiscard]] bool IsTransparent() const override;
+        [[nodiscard]] bool IsMinimized() const override;
+        [[nodiscard]] bool IsMaximized() const override;
+        [[nodiscard]] bool IsFocused() const override;
+        [[nodiscard]] bool IsClosed() const override;
 
-        [[nodiscard]] InputManager* GetInputManager() noexcept override { return &inputManager; }
-        [[nodiscard]] const InputManager* GetInputManager() const noexcept override { return &inputManager; }
+        [[nodiscard]] InputManager* GetInputManager() override { return &inputManager; }
+        [[nodiscard]] const InputManager* GetInputManager() const override { return &inputManager; }
 
-        [[nodiscard]] CursorManager* GetCursorManager() noexcept override { return &cursorManager; }
-        [[nodiscard]] const CursorManager* GetCursorManager() const noexcept override { return &cursorManager; }
+        [[nodiscard]] CursorManager* GetCursorManager() override { return &cursorManager; }
+        [[nodiscard]] const CursorManager* GetCursorManager() const override { return &cursorManager; }
 
-        [[nodiscard]] TouchManager* GetTouchManager() noexcept override { return nullptr;  }
-        [[nodiscard]] const TouchManager* GetTouchManager() const noexcept override { return nullptr;  }
+        [[nodiscard]] TouchManager* GetTouchManager() override { return nullptr;  }
+        [[nodiscard]] const TouchManager* GetTouchManager() const override { return nullptr;  }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Cocoa; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Cocoa; }
 
-        [[nodiscard]] const NSWindow* GetNSWindow() const noexcept { return window; }
-        [[nodiscard]] const NSView* GetNSView() const noexcept { return view; }
-
-        /* --- COPY SEMANTICS --- */
-        CocoaWindow(const CocoaWindow&) = delete;
-        CocoaWindow& operator=(const CocoaWindow&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CocoaWindow(CocoaWindow&&) noexcept = default;
-        CocoaWindow& operator=(CocoaWindow&&) noexcept = default;
+        [[nodiscard]] const NSWindow* GetNSWindow() const { return window; }
+        [[nodiscard]] const NSView* GetNSView() const { return view; }
 
         /* --- DESTRUCTOR --- */
-        ~CocoaWindow() noexcept override;
+        ~CocoaWindow() override;
 
     private:
         const CocoaContext* cocoaContext;

@@ -50,24 +50,13 @@ namespace SierraEngine
         bool DestroyViewport(const CommandFrame& commandFrame, ViewportID ID);
 
         /* --- SETTER METHODS --- */
-        void SetScene(Scene* scene) noexcept;
+        void SetScene(Scene* scene);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Scene* GetScene() const noexcept { return scene; }
-        [[nodiscard]] bool HasScene() const noexcept { return scene != nullptr; }
+        [[nodiscard]] Scene* GetScene() const { return scene; }
+        [[nodiscard]] bool HasScene() const { return scene != nullptr; }
 
-        [[nodiscard]] Viewport* GetViewport(const ViewportID ID) noexcept { ViewportPanel* viewportPanel = viewportPanels.GetItem(ID); return viewportPanel != nullptr ? &viewportPanel->GetViewport() : nullptr; }
-
-        /* --- COPY SEMANTICS --- */
-        Editor(const Editor&) = delete;
-        Editor& operator=(const Editor&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Editor(Editor&&) noexcept = default;
-        Editor& operator=(Editor&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Editor() noexcept = default;
+        [[nodiscard]] Viewport* GetViewport(const ViewportID ID) { ViewportPanel* viewportPanel = viewportPanels.GetItem(ID); return viewportPanel != nullptr ? &viewportPanel->GetViewport() : nullptr; }
 
     private:
         Scene* scene = nullptr;

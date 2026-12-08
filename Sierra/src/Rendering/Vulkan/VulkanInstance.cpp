@@ -586,7 +586,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanInstance::~VulkanInstance() noexcept
+    VulkanInstance::~VulkanInstance()
     {
         #if SR_ENABLE_LOGGING
             if (debugMessenger != VK_NULL_HANDLE) functionTable.vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);

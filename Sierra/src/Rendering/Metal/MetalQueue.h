@@ -27,26 +27,18 @@ namespace Sierra
         MetalQueue(const MetalDevice& device, const QueueCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const noexcept override;
+        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const override;
         void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
         void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] QueueOperations GetOperations() const noexcept override { return QueueOperations::All; }
+        [[nodiscard]] QueueOperations GetOperations() const override { return QueueOperations::All; }
 
-        [[nodiscard]] id<MTLCommandQueue> GetMetalCommandQueue() const noexcept { return device->GetMetalCommandQueue(); } // Shared by every queue (see MetalDevice::CommitCommandBuffer())
-        [[nodiscard]] const MetalDevice& GetDevice() const noexcept { return *device; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalQueue(const MetalQueue&) = delete;
-        MetalQueue& operator=(const MetalQueue&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalQueue(MetalQueue&&) noexcept = default;
-        MetalQueue& operator=(MetalQueue&&) noexcept = default;
+        [[nodiscard]] id<MTLCommandQueue> GetMetalCommandQueue() const { return device->GetMetalCommandQueue(); } // Shared by every queue (see MetalDevice::CommitCommandBuffer())
+        [[nodiscard]] const MetalDevice& GetDevice() const { return *device; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalQueue() noexcept override;
+        ~MetalQueue() override;
 
     private:
         const MetalDevice* device = nullptr;

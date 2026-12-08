@@ -16,7 +16,7 @@ namespace Sierra
 
     namespace
     {
-        [[nodiscard]] PathResult ErrnoToPathResult(const int errorCode) noexcept
+        [[nodiscard]] PathResult ErrnoToPathResult(const int errorCode)
         {
             switch (errorCode)
             {
@@ -38,7 +38,7 @@ namespace Sierra
             return PathResult::Unknown;
         }
 
-        [[nodiscard]] int StreamAccessToFlags(const StreamAccess access) noexcept
+        [[nodiscard]] int StreamAccessToFlags(const StreamAccess access)
         {
             int flags = 0;
             switch (access)
@@ -51,7 +51,7 @@ namespace Sierra
             return flags;
         }
 
-        [[nodiscard]] int FileStreamBufferingToFlags(const FileStreamBuffering buffering) noexcept
+        [[nodiscard]] int FileStreamBufferingToFlags(const FileStreamBuffering buffering)
         {
             return buffering == FileStreamBuffering::Unbuffered ? O_SYNC | O_DIRECT : 0;
         }
@@ -76,7 +76,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool UnixFileManager::PathExists(const Path& path) const noexcept
+    bool UnixFileManager::PathExists(const Path& path) const
     {
         const std::string pathString = path.GetString();
 
@@ -265,8 +265,8 @@ namespace Sierra
         {
             .itemCount = 1,
             .memorySize = static_cast<size>(status.st_size),
-            .timeCreated = TimePoint(std::chrono::system_clock::from_time_t(status.st_ctime)),
-            .timeLastModified = TimePoint(std::chrono::system_clock::from_time_t(status.st_mtime))
+            .timeCreated = { std::chrono::system_clock::from_time_t(status.st_ctime) },
+            .timeLastModified = { std::chrono::system_clock::from_time_t(status.st_mtime) }
         };
 
         if (S_ISDIR(status.st_mode))
@@ -288,29 +288,29 @@ namespace Sierra
         return PathResult::Success;
     }
 
-    Path UnixFileManager::GetApplicationDirectoryPath() const noexcept
+    Path UnixFileManager::GetApplicationDirectoryPath() const
     {
         return GetExecutableDirectoryPath();
     }
 
-    Path UnixFileManager::GetExecutableDirectoryPath() const noexcept
+    Path UnixFileManager::GetExecutableDirectoryPath() const
     {
         std::error_code errorCode = { };
         const std::filesystem::path executablePath = std::filesystem::read_symlink("/proc/self/exe", errorCode);
         return executablePath.parent_path();
     }
 
-    Path UnixFileManager::GetResourcesDirectoryPath() const noexcept
+    Path UnixFileManager::GetResourcesDirectoryPath() const
     {
         return GetExecutableDirectoryPath() / "Resources";
     }
 
-    Path UnixFileManager::GetHomeDirectoryPath() const noexcept
+    Path UnixFileManager::GetHomeDirectoryPath() const
     {
         return "/home";
     }
 
-    Path UnixFileManager::GetUserDirectoryPath() const noexcept
+    Path UnixFileManager::GetUserDirectoryPath() const
     {
         if (const char* const homePath = std::getenv("HOME"); homePath != nullptr)
             return homePath;
@@ -321,43 +321,43 @@ namespace Sierra
         return { };
     }
 
-    Path UnixFileManager::GetTemporaryDirectoryPath() const noexcept
+    Path UnixFileManager::GetTemporaryDirectoryPath() const
     {
         std::error_code errorCode = { };
         return std::filesystem::temp_directory_path(errorCode);
     }
 
-    Path UnixFileManager::GetCachesDirectoryPath() const noexcept
+    Path UnixFileManager::GetCachesDirectoryPath() const
     {
         return GetUserDirectoryPath() / ".cache";
     }
 
-    Path UnixFileManager::GetDesktopDirectoryPath() const noexcept
+    Path UnixFileManager::GetDesktopDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Desktop";
     }
 
-    Path UnixFileManager::GetDownloadsDirectoryPath() const noexcept
+    Path UnixFileManager::GetDownloadsDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Downloads";
     }
 
-    Path UnixFileManager::GetDocumentsDirectoryPath() const noexcept
+    Path UnixFileManager::GetDocumentsDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Documents";
     }
 
-    Path UnixFileManager::GetPicturesDirectoryPath() const noexcept
+    Path UnixFileManager::GetPicturesDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Pictures";
     }
 
-    Path UnixFileManager::GetMusicDirectoryPath() const noexcept
+    Path UnixFileManager::GetMusicDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Music";
     }
 
-    Path UnixFileManager::GetVideosDirectoryPath() const noexcept
+    Path UnixFileManager::GetVideosDirectoryPath() const
     {
         return GetUserDirectoryPath() / "Videos";
     }

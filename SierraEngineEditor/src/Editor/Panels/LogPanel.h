@@ -45,17 +45,6 @@ namespace SierraEngine
 
         void Clear();
 
-        /* --- COPY SEMANTICS --- */
-        LogPanel(const LogPanel&) = delete;
-        LogPanel& operator=(const LogPanel&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        LogPanel(LogPanel&&) noexcept = default;
-        LogPanel& operator=(LogPanel&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~LogPanel() noexcept = default;
-
     private:
         class LogPanelSink;
         std::shared_ptr<LogPanelSink> sink = nullptr;
@@ -77,7 +66,7 @@ namespace SierraEngine
 
         void SyncEntries();
         void RefreshVisibleEntries();
-        [[nodiscard]] const LogPanelEntry* FindSelectedEntry() const noexcept;
+        [[nodiscard]] const LogPanelEntry* FindSelectedEntry() const;
 
         void DrawToolBar();
         void DrawEntries(f32 height);

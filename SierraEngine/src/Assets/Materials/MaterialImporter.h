@@ -32,22 +32,11 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedMaterial> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        MaterialImporter(const MaterialImporter&) = delete;
-        MaterialImporter& operator=(const MaterialImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MaterialImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        MaterialImporter() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        MaterialImporter(MaterialImporter&&) noexcept = default;
-        MaterialImporter& operator=(MaterialImporter&&) noexcept = default;
+        MaterialImporter() = default;
 
     };
 

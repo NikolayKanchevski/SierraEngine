@@ -16,8 +16,8 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API Key KeyCodeToKey(u32 keyCode) noexcept;
-    [[nodiscard]] SIERRA_API MouseButton ButtonNumberToMouseButton(u32 buttonNumber) noexcept;
+    [[nodiscard]] SIERRA_API Key KeyCodeToKey(u32 keyCode);
+    [[nodiscard]] SIERRA_API MouseButton ButtonNumberToMouseButton(u32 buttonNumber);
 
     class SIERRA_API CocoaInputManager final : public InputManager
     {
@@ -34,29 +34,18 @@ namespace Sierra
         void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyHeld(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyReleased(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyResting(Key key) const noexcept override;
+        [[nodiscard]] bool IsKeyPressed(Key key) const override;
+        [[nodiscard]] bool IsKeyHeld(Key key) const override;
+        [[nodiscard]] bool IsKeyReleased(Key key) const override;
+        [[nodiscard]] bool IsKeyResting(Key key) const override;
 
-        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const override;
+        [[nodiscard]] f32x2 GetMouseScroll() const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
-
-        /* --- COPY SEMANTICS --- */
-        CocoaInputManager(const CocoaInputManager&) = delete;
-        CocoaInputManager& operator=(const CocoaInputManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CocoaInputManager(CocoaInputManager&&) noexcept = default;
-        CocoaInputManager& operator=(CocoaInputManager&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~CocoaInputManager() noexcept override = default;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
     private:
         std::array<InputAction, KEY_COUNT> lastKeyStates { };

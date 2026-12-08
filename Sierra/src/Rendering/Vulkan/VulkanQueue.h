@@ -19,29 +19,18 @@ namespace Sierra
         VulkanQueue(const VulkanDevice& device, const QueueCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const noexcept override;
+        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const override;
         void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
         void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
-        /* --- GETTER METHODS --- */        [[nodiscard]] QueueOperations GetOperations() const noexcept override { return description->operations; }
+        /* --- GETTER METHODS --- */        [[nodiscard]] QueueOperations GetOperations() const override { return description->operations; }
 
-        [[nodiscard]] u32 GetFamily() const noexcept { return description->family; }
-        [[nodiscard]] const VulkanDevice& GetDevice() const noexcept { return *device; }
+        [[nodiscard]] u32 GetFamily() const { return description->family; }
+        [[nodiscard]] const VulkanDevice& GetDevice() const { return *device; }
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const VulkanQueue& other) const noexcept { return description->family == other.description->family; }
-        [[nodiscard]] bool operator!=(const VulkanQueue& other) const noexcept { return !(*this == other); }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanQueue(const VulkanQueue&) = delete;
-        VulkanQueue& operator=(const VulkanQueue&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanQueue(VulkanQueue&&) noexcept = default;
-        VulkanQueue& operator=(VulkanQueue&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~VulkanQueue() noexcept override = default;
+        [[nodiscard]] bool operator==(const VulkanQueue& other) const { return description->family == other.description->family; }
+        [[nodiscard]] bool operator!=(const VulkanQueue& other) const { return !(*this == other); }
 
     private:
         const VulkanDevice* device = nullptr;

@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLResourceOptions BufferMemoryLocationToResourceOptions(const BufferMemoryLocation memoryLocation) noexcept
+    MTLResourceOptions BufferMemoryLocationToResourceOptions(const BufferMemoryLocation memoryLocation)
     {
         switch (memoryLocation)
         {
@@ -19,7 +19,7 @@ namespace Sierra
             case BufferMemoryLocation::VRAM:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
         }
 
-        return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -56,24 +56,24 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalBuffer::GetName() const noexcept
+    std::string_view MetalBuffer::GetName() const
     {
         return { buffer.label.UTF8String, buffer.label.length };
     }
 
-    u64 MetalBuffer::GetMemorySize() const noexcept
+    u64 MetalBuffer::GetMemorySize() const
     {
         return buffer.length;
     }
 
-    void* MetalBuffer::GetMappedMemory() const noexcept
+    void* MetalBuffer::GetMappedMemory() const
     {
         return buffer.contents;
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalBuffer::~MetalBuffer() noexcept
+    MetalBuffer::~MetalBuffer()
     {
         // NOTE: Buffers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
         if (uniformBufferID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformBufferID);

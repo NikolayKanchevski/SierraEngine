@@ -66,7 +66,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    const Sierra::Image* RenderGraphRenderer::GetRenderTargetOutput(const RenderTargetID ID) const noexcept
+    const Sierra::Image* RenderGraphRenderer::GetRenderTargetOutput(const RenderTargetID ID) const
     {
         const RenderGraphTarget* renderTarget = renderTargets.GetItem(ID);
         if (renderTarget == nullptr) return nullptr;

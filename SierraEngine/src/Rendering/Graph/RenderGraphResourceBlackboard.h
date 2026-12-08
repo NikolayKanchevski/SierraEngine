@@ -29,7 +29,7 @@ namespace SierraEngine
 
         /* --- GETTER METHODS --- */
         template<typename T>
-        [[nodiscard]] const T* Find() const noexcept
+        [[nodiscard]] const T* Find() const
         {
             const auto iterator = entries.find(GetKey<T>());
             return iterator != entries.end() ? static_cast<const T*>(iterator->second.get()) : nullptr;
@@ -43,23 +43,12 @@ namespace SierraEngine
             return *entry;
         }
 
-        /* --- COPY SEMANTICS --- */
-        RenderGraphResourceBlackboard(const RenderGraphResourceBlackboard&) = delete;
-        RenderGraphResourceBlackboard& operator=(const RenderGraphResourceBlackboard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderGraphResourceBlackboard(RenderGraphResourceBlackboard&&) noexcept = default;
-        RenderGraphResourceBlackboard& operator=(RenderGraphResourceBlackboard&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderGraphResourceBlackboard() noexcept = default;
-
     private:
         std::unordered_map<const void*, std::shared_ptr<void>> entries = { };
 
         // Every type gets a static of its own, whose address identifies it without RTTI
         template<typename T>
-        [[nodiscard]] static const void* GetKey() noexcept
+        [[nodiscard]] static const void* GetKey()
         {
             static constexpr char key = 0;
             return &key;

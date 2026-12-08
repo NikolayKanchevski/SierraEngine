@@ -19,7 +19,7 @@ namespace SierraEngine
         SerializeString(node, std::string_view(string));
     }
 
-    [[nodiscard]] std::optional<std::string> YAML::ImportString(const ryml::ConstNodeRef node) noexcept
+    [[nodiscard]] std::optional<std::string> YAML::ImportString(const ryml::ConstNodeRef node)
     {
         if (node.invalid())
             return std::nullopt;

@@ -19,8 +19,8 @@ namespace Sierra
         [[nodiscard]] StreamResult Write(std::span<const u8> buffer) override;
         StreamResult Read(std::span<u8> outBuffer) override;
 
-        void Resize(size memorySize) noexcept;
-        std::vector<u8> Release() noexcept;
+        void Resize(size memorySize);
+        std::vector<u8> Release();
 
         /* --- SETTER METHODS --- */
         [[nodiscard]] StreamResult SetOffset(size offset) override;
@@ -28,18 +28,7 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetOffset() const override { return offset; }
         [[nodiscard]] size GetSize() const override { return buffer.size(); }
-        [[nodiscard]] StreamAccess GetAccess() const noexcept override { return StreamAccess::ReadWrite; }
-
-        /* --- COPY SEMANTICS --- */
-        WriteStream(const WriteStream&) = delete;
-        WriteStream& operator=(const WriteStream&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        WriteStream(WriteStream&&) noexcept = default;
-        WriteStream& operator=(WriteStream&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~WriteStream() noexcept override = default;
+        [[nodiscard]] StreamAccess GetAccess() const override { return StreamAccess::ReadWrite; }
 
     private:
         size offset = 0;

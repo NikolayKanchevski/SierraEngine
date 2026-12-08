@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MeshAsset::MeshAsset(const MeshAssetCreateInfo& createInfo) noexcept
+    MeshAsset::MeshAsset(const MeshAssetCreateInfo& createInfo)
         : view(createInfo.arenaAllocator.CreateMesh(createInfo.vertices, createInfo.indices))
     {
 

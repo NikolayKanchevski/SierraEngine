@@ -69,22 +69,11 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<SerializedMaterial> Serialize(const MaterialSerializeInfo& serializeInfo, MaterialID& outID) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        MaterialSerializer(const MaterialSerializer&) = delete;
-        MaterialSerializer& operator=(const MaterialSerializer&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MaterialSerializer() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        MaterialSerializer() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        MaterialSerializer(MaterialSerializer&&) noexcept = default;
-        MaterialSerializer& operator=(MaterialSerializer&&) noexcept = default;
+        MaterialSerializer() = default;
 
     };
 

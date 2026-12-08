@@ -15,7 +15,7 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit YAMLSceneImporter(const SerializedAssetData& data) noexcept;
+        explicit YAMLSceneImporter(const SerializedAssetData& data);
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<SceneID> ImportID() const override;
@@ -23,19 +23,8 @@ namespace SierraEngine
         [[nodiscard]] std::optional<ImportedScene> Import(Sierra::Stream& blob) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { .format = { 'Y', 'A' }, .type = { 'S', 'C' } }; }
-        [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
-
-        /* --- COPY SEMANTICS --- */
-        YAMLSceneImporter(const YAMLSceneImporter&) = delete;
-        YAMLSceneImporter& operator=(const YAMLSceneImporter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        YAMLSceneImporter(YAMLSceneImporter&&) noexcept = default;
-        YAMLSceneImporter& operator=(YAMLSceneImporter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~YAMLSceneImporter() noexcept override = default;
+        [[nodiscard]] AssetSignature GetSignature() const override { return { .format = { 'Y', 'A' }, .type = { 'S', 'C' } }; }
+        [[nodiscard]] AssetVersion GetVersion() const override { return AssetVersion({ 1, 0, 0 }); }
 
     private:
         ryml::Tree tree;

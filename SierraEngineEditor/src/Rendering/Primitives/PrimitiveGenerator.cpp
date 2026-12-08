@@ -9,7 +9,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] f32x3 GetAzimuthDirection(const f32 angle) noexcept
+        [[nodiscard]] f32x3 GetAzimuthDirection(const f32 angle)
         {
             return { glm::cos(angle), 0.0f, -glm::sin(angle) };
         }

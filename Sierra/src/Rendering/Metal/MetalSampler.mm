@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLSamplerMinMagFilter SamplerSampleModeToSamplerMinMagFilter(const SamplerFilter sampleMode) noexcept
+    MTLSamplerMinMagFilter SamplerSampleModeToSamplerMinMagFilter(const SamplerFilter sampleMode)
     {
         switch (sampleMode)
         {
@@ -19,10 +19,10 @@ namespace Sierra
             case SamplerFilter::Linear:     return MTLSamplerMinMagFilterLinear;
         }
 
-        return MTLSamplerMinMagFilterNearest;
+        std::unreachable();
     }
 
-    MTLSamplerMipFilter SamplerSampleModeToSamplerMTLSamplerMipFilter(const SamplerFilter sampleMode) noexcept
+    MTLSamplerMipFilter SamplerSampleModeToSamplerMTLSamplerMipFilter(const SamplerFilter sampleMode)
     {
         switch (sampleMode)
         {
@@ -30,10 +30,10 @@ namespace Sierra
             case SamplerFilter::Linear:     return MTLSamplerMipFilterLinear;
         }
 
-        return MTLSamplerMipFilterNotMipmapped;
+        std::unreachable();
     }
 
-    MTLSamplerAddressMode SamplerAddressModeToSamplerAddressMode(const SamplerAddressMode extendMode) noexcept
+    MTLSamplerAddressMode SamplerAddressModeToSamplerAddressMode(const SamplerAddressMode extendMode)
     {
         switch (extendMode)
         {
@@ -43,10 +43,10 @@ namespace Sierra
             case SamplerAddressMode::ClampToBorder:      return MTLSamplerAddressModeClampToBorderColor;
         }
 
-        return MTLSamplerAddressModeRepeat;
+        std::unreachable();
     }
 
-    NSUInteger SamplerAnisotropyToUInteger(const SamplerAnisotropy anisotropy) noexcept
+    NSUInteger SamplerAnisotropyToUInteger(const SamplerAnisotropy anisotropy)
     {
         switch (anisotropy)
         {
@@ -59,10 +59,10 @@ namespace Sierra
             case SamplerAnisotropy::x64:    return 64;
         }
 
-        return 1;
+        std::unreachable();
     }
 
-    MTLCompareFunction SamplerCompareOperationToCompareFunction(const SamplerCompareOperation compareOperation) noexcept
+    MTLCompareFunction SamplerCompareOperationToCompareFunction(const SamplerCompareOperation compareOperation)
     {
         switch (compareOperation)
         {
@@ -75,10 +75,10 @@ namespace Sierra
             case SamplerCompareOperation::GreaterOrEqual:      return MTLCompareFunctionGreaterEqual;
         }
 
-        return MTLCompareFunctionAlways;
+        std::unreachable();
     }
 
-    MTLSamplerBorderColor SamplerBorderColorToSamplerBorderColor(const SamplerBorderColor borderColor) noexcept
+    MTLSamplerBorderColor SamplerBorderColorToSamplerBorderColor(const SamplerBorderColor borderColor)
     {
         switch (borderColor)
         {
@@ -87,7 +87,7 @@ namespace Sierra
             case SamplerBorderColor::Black:             return MTLSamplerBorderColorOpaqueBlack;
         }
 
-        return MTLSamplerBorderColorTransparentBlack;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -127,14 +127,14 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalSampler::GetName() const noexcept
+    std::string_view MetalSampler::GetName() const
     {
         return { samplerState.label.UTF8String, samplerState.label.length };
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalSampler::~MetalSampler() noexcept
+    MetalSampler::~MetalSampler()
     {
         // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
         device->GetResourceTable().RemoveSampler(samplerID);

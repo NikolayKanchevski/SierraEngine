@@ -49,7 +49,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    size MeshSerializer::GetMeshMemorySize(const std::span<const Vertex> vertices, const std::span<const u32> indices) const noexcept
+    size MeshSerializer::GetMeshMemorySize(const std::span<const Vertex> vertices, const std::span<const u32> indices) const
     {
         return (sizeof(Vertex) * vertices.size()) + (sizeof(u32) * indices.size());
     }

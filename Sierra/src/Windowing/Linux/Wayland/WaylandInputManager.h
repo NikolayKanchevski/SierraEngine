@@ -19,7 +19,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        WaylandInputManager() noexcept = default;
+        WaylandInputManager() = default;
 
         /* --- POLLING METHODS --- */
         void RegisterKeyPress(Key key) override;
@@ -30,33 +30,22 @@ namespace Sierra
         void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyHeld(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyReleased(Key key) const noexcept override;
-        [[nodiscard]] bool IsKeyResting(Key key) const noexcept override;
+        [[nodiscard]] bool IsKeyPressed(Key key) const override;
+        [[nodiscard]] bool IsKeyHeld(Key key) const override;
+        [[nodiscard]] bool IsKeyReleased(Key key) const override;
+        [[nodiscard]] bool IsKeyResting(Key key) const override;
 
-        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] bool IsMouseButtonPressed(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const override;
+        [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const override;
+        [[nodiscard]] f32x2 GetMouseScroll() const override;
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
+        [[nodiscard]] WindowingBackendType GetBackendType() const override;
 
         /* --- CONVERSIONS --- */
-        [[nodiscard]] static Key ScancodeToKey(u32 scancode) noexcept;
-        [[nodiscard]] static MouseButton ButtonCodeToMouseButton(u32 buttonCode) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        WaylandInputManager(const WaylandInputManager&) = delete;
-        WaylandInputManager& operator=(const WaylandInputManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        WaylandInputManager(WaylandInputManager&&) = delete;
-        WaylandInputManager& operator=(WaylandInputManager&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~WaylandInputManager() noexcept override = default;
+        [[nodiscard]] static Key ScancodeToKey(u32 scancode);
+        [[nodiscard]] static MouseButton ButtonCodeToMouseButton(u32 buttonCode);
 
     private:
         std::array<InputAction, KEY_COUNT> lastKeyStates { };

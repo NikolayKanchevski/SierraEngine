@@ -12,21 +12,9 @@ namespace Sierra
 
     class SIERRA_API SwapchainEvent : public Event
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        SwapchainEvent(const SwapchainEvent&) = delete;
-        SwapchainEvent& operator=(const SwapchainEvent&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~SwapchainEvent() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
-        SwapchainEvent() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        SwapchainEvent(SwapchainEvent&&) = default;
-        SwapchainEvent& operator=(SwapchainEvent&&) = default;
+        SwapchainEvent() = default;
 
     };
 
@@ -34,24 +22,13 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit SwapchainResizeEvent(Dimensions2D dimensions, f32 scaling) noexcept;
+        explicit SwapchainResizeEvent(Dimensions2D dimensions, f32 scaling);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Dimensions2D GetDimensions() const noexcept { return dimensions; }
-        [[nodiscard]] u32 GetWidth() const noexcept { return dimensions.width; }
-        [[nodiscard]] u32 GetHeight() const noexcept { return dimensions.height; }
-        [[nodiscard]] f32 GetScaling() const noexcept { return scaling; }
-
-        /* --- COPY SEMANTICS --- */
-        SwapchainResizeEvent(const SwapchainResizeEvent&) = delete;
-        SwapchainResizeEvent& operator=(const SwapchainResizeEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        SwapchainResizeEvent(SwapchainResizeEvent&&) = default;
-        SwapchainResizeEvent& operator=(SwapchainResizeEvent&&) = default;
-
-        /* --- DESTRUCTOR --- */
-        ~SwapchainResizeEvent() noexcept override = default;
+        [[nodiscard]] Dimensions2D GetDimensions() const { return dimensions; }
+        [[nodiscard]] u32 GetWidth() const { return dimensions.width; }
+        [[nodiscard]] u32 GetHeight() const { return dimensions.height; }
+        [[nodiscard]] f32 GetScaling() const { return scaling; }
 
     private:
         Dimensions2D dimensions = { };

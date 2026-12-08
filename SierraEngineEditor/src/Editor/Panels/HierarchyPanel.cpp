@@ -67,7 +67,7 @@ namespace SierraEngine
         revealedEntity = entity;
     }
 
-    void HierarchyPanel::ClearSelection() noexcept
+    void HierarchyPanel::ClearSelection()
     {
         selectedEntities.clear();
         revealedEntity = std::nullopt;

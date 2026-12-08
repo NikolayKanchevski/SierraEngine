@@ -11,21 +11,9 @@ namespace Sierra
 
     class SIERRA_API CursorEvent : public Event
     {
-    public:
-        /* --- COPY SEMANTICS --- */
-        CursorEvent(const CursorEvent&) = delete;
-        CursorEvent& operator=(const CursorEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CursorEvent(CursorEvent&&) = delete;
-        CursorEvent& operator=(CursorEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~CursorEvent() noexcept override = default;
-
     protected:
         /* --- CONSTRUCTORS --- */
-        CursorEvent() noexcept = default;
+        CursorEvent() = default;
 
     };
 
@@ -33,26 +21,14 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit CursorMoveEvent(i32x2 position) noexcept;
+        explicit CursorMoveEvent(i32x2 position);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] i32x2 GetPosition() const noexcept { return position; }
-
-        /* --- COPY SEMANTICS --- */
-        CursorMoveEvent(const CursorMoveEvent&) = delete;
-        CursorMoveEvent& operator=(const CursorMoveEvent&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        CursorMoveEvent(CursorMoveEvent&&) = delete;
-        CursorMoveEvent& operator=(CursorMoveEvent&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~CursorMoveEvent() noexcept override = default;
+        [[nodiscard]] i32x2 GetPosition() const { return position; }
 
     private:
         const i32x2 position;
 
     };
-
 
 }

@@ -20,7 +20,7 @@ namespace Sierra
         using ConstItemEnumerationPredicate = std::function<void(const Item&)>;
 
         /* --- CONSTRUCTORS --- */
-        HandleManager() noexcept = default;
+        HandleManager() = default;
 
         /* --- POLLING METHODS --- */
 
@@ -78,12 +78,12 @@ namespace Sierra
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] bool ItemExists(const HandleType handle) const noexcept
+        [[nodiscard]] bool ItemExists(const HandleType handle) const
         {
             return handle.GetValue() < items.size() && items[handle.GetValue()].has_value();
         }
 
-        [[nodiscard]] Item* GetItem(const HandleType handle) noexcept
+        [[nodiscard]] Item* GetItem(const HandleType handle)
         {
             if (!ItemExists(handle)) return nullptr;
 
@@ -93,7 +93,7 @@ namespace Sierra
             return &item.value();
         }
 
-        [[nodiscard]] const Item* GetItem(const HandleType handle) const noexcept
+        [[nodiscard]] const Item* GetItem(const HandleType handle) const
         {
             if (!ItemExists(handle)) return nullptr;
 
@@ -102,17 +102,6 @@ namespace Sierra
 
             return &item.value();
         }
-
-        /* --- COPY SEMANTICS --- */
-        HandleManager(const HandleManager&) = delete;
-        HandleManager& operator=(const HandleManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        HandleManager(HandleManager&&) noexcept = default;
-        HandleManager& operator=(HandleManager&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~HandleManager() noexcept = default;
 
     private:
         std::vector<std::optional<Item>> items = { };
@@ -125,11 +114,11 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        HandleManager() noexcept = default;
+        HandleManager() = default;
 
         /* --- POLLING METHODS --- */
 
-        [[nodiscard]] HandleType AddItem() noexcept
+        [[nodiscard]] HandleType AddItem()
         {
             if (!freedHandles.empty())
             {
@@ -145,7 +134,7 @@ namespace Sierra
             return handle;
         }
 
-        bool RemoveItem(const HandleType handle) noexcept
+        bool RemoveItem(const HandleType handle)
         {
             if (std::find(freedHandles.begin(), freedHandles.end(), handle) != freedHandles.end())
             {
@@ -156,28 +145,15 @@ namespace Sierra
             return true;
         }
 
-        [[nodiscard]] bool ItemExists(const HandleType handle) const noexcept
+        [[nodiscard]] bool ItemExists(const HandleType handle) const
         {
             return handle.GetValue() < currentHandle && std::find(freedHandles.begin(), freedHandles.end(), handle) == freedHandles.end();
         }
-
-        /* --- COPY SEMANTICS --- */
-        HandleManager(const HandleManager&) = delete;
-        HandleManager& operator=(const HandleManager&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        HandleManager(HandleManager&&) noexcept = default;
-        HandleManager& operator=(HandleManager&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~HandleManager() noexcept = default;
 
     private:
         HandleType::ValueType currentHandle = 0;
         std::vector<HandleType> freedHandles = { };
 
-
     };
-
 
 }

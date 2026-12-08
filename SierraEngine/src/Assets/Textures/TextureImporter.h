@@ -52,25 +52,14 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedTexture> Import(Sierra::Stream& blob, const TextureImportInfo& importInfo) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        TextureImporter(const TextureImporter&) = delete;
-        TextureImporter& operator=(const TextureImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~TextureImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        TextureImporter() noexcept = default;
+        TextureImporter() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, Sierra::ImageFormat format, const TextureProperties& properties, std::vector<u8>& outBuffer) const;
-
-        /* --- MOVE SEMANTICS --- */
-        TextureImporter(TextureImporter&&) noexcept = default;
-        TextureImporter& operator=(TextureImporter&&) noexcept = default;
 
     };
 

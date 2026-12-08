@@ -76,31 +76,31 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool WaylandCursorManager::IsCursorVisible() const noexcept
+    bool WaylandCursorManager::IsCursorVisible() const
     {
         return cursorShown;
     }
 
-    i32x2 WaylandCursorManager::GetCursorPosition() const noexcept
+    i32x2 WaylandCursorManager::GetCursorPosition() const
     {
         return cursorPosition;
     }
 
-    f32x2 WaylandCursorManager::GetCursorDelta() const noexcept
+    f32x2 WaylandCursorManager::GetCursorDelta() const
     {
         // NOTE: Relative motion is reported in logical units, so it is scaled to physical pixels, which positions are measured in
         if (lockedPointer != nullptr) return relativeMotion * window.GetScaling();
         return { cursorPosition.x - lastCursorPosition.x, cursorPosition.y - lastCursorPosition.y };
     }
 
-    WindowingBackendType WaylandCursorManager::GetBackendType() const noexcept
+    WindowingBackendType WaylandCursorManager::GetBackendType() const
     {
         return WindowingBackendType::Wayland;
     }
 
     /* --- DESTRUCTOR --- */
 
-    WaylandCursorManager::~WaylandCursorManager() noexcept
+    WaylandCursorManager::~WaylandCursorManager()
     {
         UnlockPointer();
     }
@@ -131,7 +131,7 @@ namespace Sierra
         cursorInside = false;
     }
 
-    void WaylandCursorManager::ApplyCursor() const noexcept
+    void WaylandCursorManager::ApplyCursor() const
     {
         // NOTE: Image of the cursor can only be changed, while it is over the window (it is otherwise managed by whatever it is over)
         if (!cursorInside) return;
@@ -153,7 +153,7 @@ namespace Sierra
         relativeMotion = { 0, 0 };
     }
 
-    void WaylandCursorManager::UnlockPointer() noexcept
+    void WaylandCursorManager::UnlockPointer()
     {
         if (relativePointer != nullptr)
         {

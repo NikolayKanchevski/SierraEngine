@@ -50,22 +50,11 @@ namespace SierraEngine
         [[nodiscard]] virtual std::optional<ImportedModel> Import(Sierra::Stream& blob) const = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetTypeSignature GetTypeSignature() const noexcept override { return TYPE_SIGNATURE; }
-
-        /* --- COPY SEMANTICS --- */
-        ModelImporter(const ModelImporter&) = delete;
-        ModelImporter& operator=(const ModelImporter&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~ModelImporter() noexcept override = default;
+        [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ModelImporter() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ModelImporter(ModelImporter&&) noexcept = default;
-        ModelImporter& operator=(ModelImporter&&) noexcept = default;
+        ModelImporter() = default;
 
     };
 

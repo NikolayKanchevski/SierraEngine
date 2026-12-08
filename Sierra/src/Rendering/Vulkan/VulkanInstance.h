@@ -22,22 +22,14 @@ namespace Sierra
         [[nodiscard]] std::unique_ptr<Device> CreateDevice(const DeviceCreateInfo& createInfo) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Version GetBackendVersion() const noexcept override { return vulkanVersion; }
+        [[nodiscard]] Version GetBackendVersion() const override { return vulkanVersion; }
 
-        [[nodiscard]] VkInstance GetVulkanInstance() const noexcept { return instance; }
-        [[nodiscard]] const VulkanInstanceFunctionTable& GetFunctionTable() const noexcept { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const noexcept { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
-
-        /* --- COPY SEMANTICS --- */
-        VulkanInstance(const VulkanInstance&) = delete;
-        VulkanInstance& operator=(const VulkanInstance&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanInstance(VulkanInstance&&) noexcept = default;
-        VulkanInstance& operator=(VulkanInstance&&) noexcept = default;
+        [[nodiscard]] VkInstance GetVulkanInstance() const { return instance; }
+        [[nodiscard]] const VulkanInstanceFunctionTable& GetFunctionTable() const { return functionTable; }
+        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
 
         /* --- DESTRUCTOR --- */
-        ~VulkanInstance() noexcept override;
+        ~VulkanInstance() override;
 
     private:
         Version vulkanVersion = Version({ 1, 0, 0 });

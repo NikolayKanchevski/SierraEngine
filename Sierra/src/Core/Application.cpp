@@ -114,12 +114,12 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    Path Application::GetApplicationTemporaryDirectoryPath() const noexcept
+    Path Application::GetApplicationTemporaryDirectoryPath() const
     {
         return GetFileManager().GetTemporaryDirectoryPath() / name;
     }
 
-    Path Application::GetApplicationCachesDirectoryPath() const noexcept
+    Path Application::GetApplicationCachesDirectoryPath() const
     {
         return GetFileManager().GetCachesDirectoryPath() / name;
     }

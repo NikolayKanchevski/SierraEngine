@@ -31,33 +31,29 @@ namespace Sierra
         virtual bool Update();
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept { return name; }
-        [[nodiscard]] Version GetVersion() const noexcept { return version; }
+        [[nodiscard]] std::string_view GetName() const { return name; }
+        [[nodiscard]] Version GetVersion() const { return version; }
 
         /* --- COPY SEMANTICS --- */
         Application(const Application&) = delete;
         Application& operator=(const Application&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        Application(Application&&) = delete;
-        Application& operator=(Application&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        virtual ~Application() noexcept = default;
+        virtual ~Application() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Application(const ApplicationCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const PlatformContext& GetPlatformContext() const noexcept { return *platformContext; }
-        [[nodiscard]] const RenderingInstance& GetRenderingInstance() const noexcept { return *renderingInstance; }
+        [[nodiscard]] const PlatformContext& GetPlatformContext() const { return *platformContext; }
+        [[nodiscard]] const RenderingInstance& GetRenderingInstance() const { return *renderingInstance; }
 
-        [[nodiscard]] const WindowManager& GetWindowManager() const noexcept { return platformContext->GetWindowManager(); }
-        [[nodiscard]] const FileManager& GetFileManager() const noexcept { return platformContext->GetFileManager(); }
+        [[nodiscard]] const WindowManager& GetWindowManager() const { return platformContext->GetWindowManager(); }
+        [[nodiscard]] const FileManager& GetFileManager() const { return platformContext->GetFileManager(); }
 
-        [[nodiscard]] Path GetApplicationCachesDirectoryPath() const noexcept;
-        [[nodiscard]] Path GetApplicationTemporaryDirectoryPath() const noexcept;
+        [[nodiscard]] Path GetApplicationCachesDirectoryPath() const;
+        [[nodiscard]] Path GetApplicationTemporaryDirectoryPath() const;
 
     private:
         const std::string_view name;

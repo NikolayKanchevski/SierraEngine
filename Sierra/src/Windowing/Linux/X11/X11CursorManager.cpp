@@ -81,25 +81,25 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    bool X11CursorManager::IsCursorVisible() const noexcept
+    bool X11CursorManager::IsCursorVisible() const
     {
         return cursorShown;
     }
 
-    i32x2 X11CursorManager::GetCursorPosition() const noexcept
+    i32x2 X11CursorManager::GetCursorPosition() const
     {
         // NOTE: Server reports positions in physical pixels (those of the framebuffer), which is what cursor positions are measured in on every platform
         return cursorPosition;
     }
 
-    f32x2 X11CursorManager::GetCursorDelta() const noexcept
+    f32x2 X11CursorManager::GetCursorDelta() const
     {
         // Hidden cursor stays in place, so its motion is tracked separately, as relative motion is on Wayland
         if (!cursorShown) return relativeMotion;
         return { cursorPosition.x - lastCursorPosition.x, cursorPosition.y - lastCursorPosition.y };
     }
 
-    WindowingBackendType X11CursorManager::GetBackendType() const noexcept
+    WindowingBackendType X11CursorManager::GetBackendType() const
     {
         return WindowingBackendType::X11;
     }
@@ -196,12 +196,12 @@ namespace Sierra
         grabbed = XGrabPointer(x11Context.GetDisplay(), window, True, POINTER_GRAB_EVENT_MASK, GrabModeAsync, GrabModeAsync, window, x11Context.GetInvisibleCursor(), CurrentTime) == GrabSuccess;
     }
 
-    i32x2 X11CursorManager::GetServerCenter() const noexcept
+    i32x2 X11CursorManager::GetServerCenter() const
     {
         return { static_cast<i32>(windowSize.x) / 2, static_cast<i32>(windowSize.y) / 2 };
     }
 
-    i32x2 X11CursorManager::ToServerPosition(const i32x2 position) const noexcept
+    i32x2 X11CursorManager::ToServerPosition(const i32x2 position) const
     {
         // Position is measured upwards from the bottom of the window, while the server measures it downwards from the top
         return { position.x, static_cast<i32>(windowSize.y) - position.y };

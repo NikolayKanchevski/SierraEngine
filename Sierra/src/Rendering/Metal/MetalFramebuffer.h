@@ -19,20 +19,9 @@ namespace Sierra
         MetalFramebuffer(const MetalDevice& device, const FramebufferCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Dimensions2D GetDimensions() const noexcept override {  return dimensions; }
+        [[nodiscard]] Dimensions2D GetDimensions() const override {  return dimensions; }
 
-        [[nodiscard]] std::span<const FramebufferAttachment> GetAttachments() const noexcept { return attachments; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalFramebuffer(const MetalFramebuffer&) = delete;
-        MetalFramebuffer& operator=(const MetalFramebuffer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalFramebuffer(MetalFramebuffer&&) noexcept = default;
-        MetalFramebuffer& operator=(MetalFramebuffer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MetalFramebuffer() noexcept override = default;
+        [[nodiscard]] std::span<const FramebufferAttachment> GetAttachments() const { return attachments; }
 
     private:
         Dimensions2D dimensions = { };

@@ -26,13 +26,13 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLTextureType ImageSettingsToTextureType(ImageType type, u32 layerCount, ImageSampling sampling) noexcept;
-    [[nodiscard]] SIERRA_API MTLPixelFormat ImageFormatToPixelFormat(ImageFormat format) noexcept;
-    [[nodiscard]] SIERRA_API MTLTextureUsage ImageUsageToTextureUsage(ImageUsage usage) noexcept;
-    [[nodiscard]] SIERRA_API NSUInteger ImageSamplingToUInteger(ImageSampling sampling) noexcept;
-    [[nodiscard]] SIERRA_API MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(ImageSwizzling swizzling) noexcept;
-    [[nodiscard]] SIERRA_API MTLStorageMode ImageMemoryLocationToStorageMode(ImageMemoryLocation memoryLocation) noexcept;
-    [[nodiscard]] SIERRA_API MTLCPUCacheMode ImageMemoryLocationToCPUCacheMode(ImageMemoryLocation memoryLocation) noexcept;
+    [[nodiscard]] SIERRA_API MTLTextureType ImageSettingsToTextureType(ImageType type, u32 layerCount, ImageSampling sampling);
+    [[nodiscard]] SIERRA_API MTLPixelFormat ImageFormatToPixelFormat(ImageFormat format);
+    [[nodiscard]] SIERRA_API MTLTextureUsage ImageUsageToTextureUsage(ImageUsage usage);
+    [[nodiscard]] SIERRA_API NSUInteger ImageSamplingToUInteger(ImageSampling sampling);
+    [[nodiscard]] SIERRA_API MTLTextureSwizzleChannels ImageSwizzlingToTextureSwizzleChannels(ImageSwizzling swizzling);
+    [[nodiscard]] SIERRA_API MTLStorageMode ImageMemoryLocationToStorageMode(ImageMemoryLocation memoryLocation);
+    [[nodiscard]] SIERRA_API MTLCPUCacheMode ImageMemoryLocationToCPUCacheMode(ImageMemoryLocation memoryLocation);
 
     class SIERRA_API MetalImage final : public Image, public MetalResource
     {
@@ -42,30 +42,22 @@ namespace Sierra
         MetalImage(const MetalDevice& device, id<MTLTexture> texture, const ImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
+        [[nodiscard]] std::string_view GetName() const override;
 
-        [[nodiscard]] Dimensions3D GetDimensions() const noexcept override;
-        [[nodiscard]] ImageFormat GetFormat() const noexcept override;
+        [[nodiscard]] Dimensions3D GetDimensions() const override;
+        [[nodiscard]] ImageFormat GetFormat() const override;
 
-        [[nodiscard]] u32 GetLevelCount() const noexcept override;
-        [[nodiscard]] u32 GetLayerCount() const noexcept override;
-        [[nodiscard]] ImageSampling GetSampling() const noexcept override;
+        [[nodiscard]] u32 GetLevelCount() const override;
+        [[nodiscard]] u32 GetLayerCount() const override;
+        [[nodiscard]] ImageSampling GetSampling() const override;
 
-        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledImageID; }
-        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const noexcept override { return storageImageID; }
+        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const override { return sampledImageID; }
+        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const override { return storageImageID; }
 
-        [[nodiscard]] id<MTLTexture> GetMetalTexture() const noexcept { return texture; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalImage(const MetalImage&) = delete;
-        MetalImage& operator=(const MetalImage&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalImage(MetalImage&&) noexcept = default;
-        MetalImage& operator=(MetalImage&&) noexcept = default;
+        [[nodiscard]] id<MTLTexture> GetMetalTexture() const { return texture; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalImage() noexcept override;
+        ~MetalImage() override;
 
     private:
         friend class MetalSwapchain;

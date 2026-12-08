@@ -21,7 +21,7 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        Camera() noexcept = default;
+        Camera() = default;
 
         /* --- SETTER METHODS --- */
         void SetProjectionType(ProjectionType projectionType);
@@ -30,27 +30,16 @@ namespace SierraEngine
         void SetFieldOfView(f32 fieldOfView);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] f32x4x4 GetViewMatrix(const Transform& eye) const noexcept;
-        [[nodiscard]] f32x4x4 GetProjectionMatrix(f32 width, f32 height) const noexcept;
+        [[nodiscard]] f32x4x4 GetViewMatrix(const Transform& eye) const;
+        [[nodiscard]] f32x4x4 GetProjectionMatrix(f32 width, f32 height) const;
 
-        [[nodiscard]] ProjectionType GetProjectionType() const noexcept { return projectionType; }
-        [[nodiscard]] f32 GetNearClip() const noexcept { return nearClip; }
-        [[nodiscard]] f32 GetFarClip() const noexcept { return farClip; }
-        [[nodiscard]] f32 GetFieldOfView() const noexcept { return fieldOfView; }
+        [[nodiscard]] ProjectionType GetProjectionType() const { return projectionType; }
+        [[nodiscard]] f32 GetNearClip() const { return nearClip; }
+        [[nodiscard]] f32 GetFarClip() const { return farClip; }
+        [[nodiscard]] f32 GetFieldOfView() const { return fieldOfView; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Camera"; }
-
-        /* --- COPY SEMANTICS --- */
-        Camera(const Camera&) = delete;
-        Camera& operator=(const Camera&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        Camera(Camera&&) noexcept = default;
-        Camera& operator=(Camera&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~Camera() noexcept = default;
 
     private:
         ProjectionType projectionType = ProjectionType::Perspective;

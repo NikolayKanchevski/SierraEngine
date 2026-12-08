@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MeshRenderer::MeshRenderer(const MeshID givenMesh) noexcept
+    MeshRenderer::MeshRenderer(const MeshID givenMesh)
         : mesh(givenMesh)
     {
 
@@ -17,12 +17,12 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void MeshRenderer::SetMesh(const MeshID givenMesh) noexcept
+    void MeshRenderer::SetMesh(const MeshID givenMesh)
     {
         mesh = givenMesh;
     }
 
-    void MeshRenderer::SetMaterial(const std::optional<MaterialID> givenMaterial) noexcept
+    void MeshRenderer::SetMaterial(const std::optional<MaterialID> givenMaterial)
     {
         material = givenMaterial;
     }

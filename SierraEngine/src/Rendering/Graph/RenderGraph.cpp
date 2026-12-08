@@ -9,12 +9,12 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value) noexcept
+        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value)
         {
             return std::ranges::find(values, value) != values.end();
         }
 
-        [[nodiscard]] Sierra::Dimensions2D ScaleDimensions(const Sierra::Dimensions2D dimensions, const f32 scale) noexcept
+        [[nodiscard]] Sierra::Dimensions2D ScaleDimensions(const Sierra::Dimensions2D dimensions, const f32 scale)
         {
             return
             {
@@ -23,7 +23,7 @@ namespace SierraEngine
             };
         }
 
-        [[nodiscard]] Sierra::ImageUsage GetExportImageUsage(const Sierra::ImageCommandUsage usage) noexcept
+        [[nodiscard]] Sierra::ImageUsage GetExportImageUsage(const Sierra::ImageCommandUsage usage)
         {
             switch (usage)
             {

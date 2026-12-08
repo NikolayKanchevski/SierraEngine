@@ -13,24 +13,13 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept;
+        explicit AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& blob);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<TextureID> ImportID() const noexcept;
-        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const noexcept;
-        [[nodiscard]] std::optional<TextureProperties> ImportProperties() const noexcept;
-        [[nodiscard]] std::optional<ImportedTexture> Import(const TextureImportInfo& importInfo) const noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        AutoTextureImporter(const AutoTextureImporter&) = delete;
-        AutoTextureImporter& operator=(const AutoTextureImporter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        AutoTextureImporter(AutoTextureImporter&&) noexcept = default;
-        AutoTextureImporter& operator=(AutoTextureImporter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~AutoTextureImporter() noexcept = default;
+        [[nodiscard]] std::optional<TextureID> ImportID() const;
+        [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const;
+        [[nodiscard]] std::optional<TextureProperties> ImportProperties() const;
+        [[nodiscard]] std::optional<ImportedTexture> Import(const TextureImportInfo& importInfo) const;
 
     private:
         Sierra::Stream* blob;

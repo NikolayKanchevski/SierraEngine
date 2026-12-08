@@ -22,17 +22,6 @@ namespace Sierra
         void QueueResource(std::unique_ptr<RenderingResource>&& resource) override;
         void Flush() override;
 
-        /* --- COPY SEMANTICS --- */
-        VulkanDestructionScheduler(const VulkanDestructionScheduler&) = delete;
-        VulkanDestructionScheduler& operator=(const VulkanDestructionScheduler&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        VulkanDestructionScheduler(VulkanDestructionScheduler&&) noexcept = default;
-        VulkanDestructionScheduler& operator=(VulkanDestructionScheduler&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~VulkanDestructionScheduler() noexcept override = default;
-
     private:
         const VulkanDevice* device;
 

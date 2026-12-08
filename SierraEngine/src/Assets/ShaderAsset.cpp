@@ -7,7 +7,7 @@ namespace SierraEngine
 {
     /* --- CONSTRUCTORS --- */
 
-    ShaderAsset::ShaderAsset(const ShaderAssetCreateInfo& createInfo) noexcept
+    ShaderAsset::ShaderAsset(const ShaderAssetCreateInfo& createInfo)
     {
         if (createInfo.device.GetBackendType() != createInfo.backendType)
         {
@@ -30,7 +30,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    const Sierra::Shader* ShaderAsset::GetShader(const Sierra::ShaderType type) const noexcept
+    const Sierra::Shader* ShaderAsset::GetShader(const Sierra::ShaderType type) const
     {
         const auto iterator = std::ranges::find_if(shaderPairs, [type](const ShaderPair& pair) -> bool
         {

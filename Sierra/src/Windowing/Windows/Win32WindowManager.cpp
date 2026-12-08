@@ -19,12 +19,12 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> Win32WindowManager::CreateWindow(const WindowCreateInfo& createInfo) const noexcept
+    std::unique_ptr<Window> Win32WindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
     {
         return std::make_unique<Win32Window>(win32Context, createInfo);
     }
 
-    void Win32WindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const noexcept
+    void Win32WindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const Win32Screen& screen : win32Context.GetScreens())
         {

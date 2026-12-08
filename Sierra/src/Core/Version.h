@@ -16,7 +16,7 @@ namespace Sierra
         u8 patch = 0;
 
         /* --- OPERATORS --- */
-        [[nodiscard]] constexpr auto operator<=>(const Version&) const noexcept = default;
+        [[nodiscard]] constexpr auto operator<=>(const Version&) const = default;
     };
 
 }

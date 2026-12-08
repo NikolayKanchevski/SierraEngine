@@ -21,8 +21,8 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLLoadAction AttachmentLoadOperationToLoadAction(RenderPassAttachmentLoadOperation loadOperation) noexcept;
-    [[nodiscard]] SIERRA_API MTLStoreAction AttachmentStoreOperationToStoreAction(RenderPassAttachmentStoreOperation storeOperation) noexcept;
+    [[nodiscard]] SIERRA_API MTLLoadAction AttachmentLoadOperationToLoadAction(RenderPassAttachmentLoadOperation loadOperation);
+    [[nodiscard]] SIERRA_API MTLStoreAction AttachmentStoreOperationToStoreAction(RenderPassAttachmentStoreOperation storeOperation);
 
     class SIERRA_API MetalRenderPass final : public RenderPass, public MetalResource
     {
@@ -31,10 +31,10 @@ namespace Sierra
         MetalRenderPass(const MetalDevice& device, const RenderPassCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetSubpassCount() const noexcept override { return subpasses.size(); }
+        [[nodiscard]] u32 GetSubpassCount() const override { return subpasses.size(); }
 
-        [[nodiscard]] u32 GetColorAttachmentCount() const noexcept override { return colorAttachmentCount; }
-        [[nodiscard]] bool HasDepthAttachment() const noexcept override { return hasDepthAttachment; }
+        [[nodiscard]] u32 GetColorAttachmentCount() const override { return colorAttachmentCount; }
+        [[nodiscard]] bool HasDepthAttachment() const override { return hasDepthAttachment; }
 
         [[nodiscard]] MTLRenderPassDescriptor* GetSubpassRenderPass(size subpassIndex) const;
         [[nodiscard]] size GetSubpassColorAttachmentCount(size subpassIndex) const;
@@ -45,18 +45,10 @@ namespace Sierra
         [[nodiscard]] bool SubpassWritesDepthAttachment(size subpassIndex) const;
 
         [[nodiscard]] std::span<MTLRenderPassAttachmentDescriptor* const> GetAttachmentReferences(size attachmentIndex) const;
-        [[nodiscard]] bool WritesToDepthAttachment() const noexcept { return writesToDepthAttachment; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalRenderPass(const MetalRenderPass&) = delete;
-        MetalRenderPass& operator=(const MetalRenderPass&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalRenderPass(MetalRenderPass&&) noexcept = default;
-        MetalRenderPass& operator=(MetalRenderPass&&) noexcept = default;
+        [[nodiscard]] bool WritesToDepthAttachment() const { return writesToDepthAttachment; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalRenderPass() noexcept override;
+        ~MetalRenderPass() override;
 
     private:
 

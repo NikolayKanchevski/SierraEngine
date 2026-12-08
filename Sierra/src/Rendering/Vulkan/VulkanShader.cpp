@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkShaderStageFlags ShaderTypeToVkShaderStageFlags(const ShaderType shaderType) noexcept
+    VkShaderStageFlags ShaderTypeToVkShaderStageFlags(const ShaderType shaderType)
     {
         switch (shaderType)
         {
@@ -50,7 +50,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanShader::~VulkanShader() noexcept
+    VulkanShader::~VulkanShader()
     {
         device->GetFunctionTable().vkDestroyShaderModule(device->GetVulkanDevice(), shaderModule, nullptr);
     }

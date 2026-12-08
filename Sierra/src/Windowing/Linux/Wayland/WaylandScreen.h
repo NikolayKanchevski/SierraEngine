@@ -30,35 +30,27 @@ namespace Sierra
         explicit WaylandScreen(const WaylandScreenCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return GetWidth() >= GetHeight() ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
-        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
+        [[nodiscard]] std::string_view GetName() const override { return name; }
+        [[nodiscard]] ScreenOrientation GetOrientation() const override { return GetWidth() >= GetHeight() ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
+        [[nodiscard]] u16 GetRefreshRate() const override { return refreshRate; }
 
-        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] u32 GetWidth() const noexcept override { return rotated ? size.y : size.x; }
-        [[nodiscard]] u32 GetHeight() const noexcept override { return rotated ? size.x : size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const override { return origin; }
+        [[nodiscard]] u32 GetWidth() const override { return rotated ? size.y : size.x; }
+        [[nodiscard]] u32 GetHeight() const override { return rotated ? size.x : size.y; }
 
         // NOTE: Wayland does not expose what parts of a screen are reserved by the compositor (panels, docks, etc.), so the work area always spans the whole screen
-        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return GetOrigin(); }
-        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return GetWidth(); }
-        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return GetHeight(); }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const override { return GetOrigin(); }
+        [[nodiscard]] u32 GetWorkAreaWidth() const override { return GetWidth(); }
+        [[nodiscard]] u32 GetWorkAreaHeight() const override { return GetHeight(); }
 
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Wayland; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::Wayland; }
 
-        [[nodiscard]] wl_output* GetOutput() const noexcept { return output; }
-        [[nodiscard]] u32 GetRegistryName() const noexcept { return registryName; }
-        [[nodiscard]] i32 GetScale() const noexcept { return scale; }
-
-        /* --- COPY SEMANTICS --- */
-        WaylandScreen(const WaylandScreen&) = delete;
-        WaylandScreen& operator=(const WaylandScreen&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        WaylandScreen(WaylandScreen&&) = delete;
-        WaylandScreen& operator=(WaylandScreen&&) = delete;
+        [[nodiscard]] wl_output* GetOutput() const { return output; }
+        [[nodiscard]] u32 GetRegistryName() const { return registryName; }
+        [[nodiscard]] i32 GetScale() const { return scale; }
 
         /* --- DESTRUCTOR --- */
-        ~WaylandScreen() noexcept override;
+        ~WaylandScreen() override;
 
     private:
         wl_output* output = nullptr;

@@ -13,21 +13,11 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        STBImageLoader() noexcept = default;
+        STBImageLoader() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::optional<LoadedImage> Load(const ImageLoadInfo& loadInfo) const noexcept override;
+        [[nodiscard]] std::optional<LoadedImage> Load(const ImageLoadInfo& loadInfo) const override;
 
-        /* --- COPY SEMANTICS --- */
-        STBImageLoader(const STBImageLoader&) = delete;
-        STBImageLoader& operator=(const STBImageLoader&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        STBImageLoader(STBImageLoader&&) noexcept = default;
-        STBImageLoader& operator=(STBImageLoader&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~STBImageLoader() noexcept override = default;
     };
 
 }

@@ -13,7 +13,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    AutoTextureImporter::AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+    AutoTextureImporter::AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob)
         : blob(&givenBlob)
     {
         if (givenBlob.GetSize() < sizeof(AssetSignature))
@@ -40,7 +40,7 @@ namespace SierraEngine
         APP_WARNING("Cannot import serialized texture, as its serialized format could not be deduced");
     }
 
-    std::optional<TextureID> AutoTextureImporter::ImportID() const noexcept
+    std::optional<TextureID> AutoTextureImporter::ImportID() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -48,7 +48,7 @@ namespace SierraEngine
         return strategy->ImportID();
     }
 
-    std::optional<AssetMetadata> AutoTextureImporter::ImportMetadata() const noexcept
+    std::optional<AssetMetadata> AutoTextureImporter::ImportMetadata() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -56,7 +56,7 @@ namespace SierraEngine
         return strategy->ImportMetadata();
     }
 
-    std::optional<TextureProperties> AutoTextureImporter::ImportProperties() const noexcept
+    std::optional<TextureProperties> AutoTextureImporter::ImportProperties() const
     {
         if (strategy == nullptr)
             return std::nullopt;
@@ -64,7 +64,7 @@ namespace SierraEngine
         return strategy->ImportProperties();
     }
 
-    std::optional<ImportedTexture> AutoTextureImporter::Import(const TextureImportInfo& importInfo) const noexcept
+    std::optional<ImportedTexture> AutoTextureImporter::Import(const TextureImportInfo& importInfo) const
     {
         if (strategy == nullptr)
             return std::nullopt;

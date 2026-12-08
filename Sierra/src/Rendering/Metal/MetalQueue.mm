@@ -20,7 +20,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<CommandBuffer> MetalQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const noexcept
+    std::unique_ptr<CommandBuffer> MetalQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const
     {
         return std::make_unique<MetalCommandBuffer>(*this, createInfo);
     }
@@ -75,7 +75,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    MetalQueue::~MetalQueue() noexcept
+    MetalQueue::~MetalQueue()
     {
         [semaphoreListener release];
     }

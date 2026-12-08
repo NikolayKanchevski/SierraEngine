@@ -27,29 +27,18 @@ namespace SierraEngine
         /* --- CONSTANTS --- */
         constexpr static std::string_view BLOB_OUTPUT_FILE_EXTENSION = ".blob";
 
-        /* --- COPY SEMANTICS --- */
-        AssetSerializeWizard(const AssetSerializeWizard&) = delete;
-        AssetSerializeWizard& operator=(const AssetSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        AssetSerializeWizard(AssetSerializeWizard&&) = delete;
-        AssetSerializeWizard& operator=(AssetSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~AssetSerializeWizard() noexcept override = default;
-
     protected:
         /* --- CONSTANTS --- */
         constexpr static ImGuiTreeNodeFlags MENU_TREE_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth;
 
         /* --- CONSTRUCTORS --- */
-        explicit AssetSerializeWizard(const AssetSerializeWizardCreateInfo& createInfo) noexcept;
+        explicit AssetSerializeWizard(const AssetSerializeWizardCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void DefaultMetadata(AssetMetadata& metadata, std::string_view name, const Sierra::PlatformContext& platformContext) const noexcept;
+        void DefaultMetadata(AssetMetadata& metadata, std::string_view name, const Sierra::PlatformContext& platformContext) const;
         [[nodiscard]] bool WriteAssetFiles(const Sierra::FileManager& fileManager, const Sierra::Path& assetFilePath, const SerializedAsset& serializedAsset) const;
 
-        void DrawMetadataMenu(AssetMetadata& metadata) const noexcept;
+        void DrawMetadataMenu(AssetMetadata& metadata) const;
 
     };
 }

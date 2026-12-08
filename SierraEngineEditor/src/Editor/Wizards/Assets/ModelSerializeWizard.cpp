@@ -16,7 +16,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] std::optional<LoadedModel> LoadModel(const Sierra::FileManager& fileManager, const Sierra::Path& filePath) noexcept
+        [[nodiscard]] std::optional<LoadedModel> LoadModel(const Sierra::FileManager& fileManager, const Sierra::Path& filePath)
         {
             std::unique_ptr<Sierra::FileStream> fileStream = nullptr;
             if (fileManager.OpenFileStream({ .filePath = filePath, .access = Sierra::StreamAccess::ReadOnly }, fileStream) != Sierra::PathResult::Success)
@@ -95,7 +95,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void ModelSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
+    void ModelSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath)
     {
         // Loading needs the file manager of the current frame, so it is deferred to the start of the next draw
         pendingInputFilePath = givenInputFilePath;
@@ -103,7 +103,7 @@ namespace SierraEngine
 
     /* --- PRIVATE METHODS --- */
 
-    void ModelSerializeWizard::LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& givenInputFilePath) noexcept
+    void ModelSerializeWizard::LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& givenInputFilePath)
     {
         std::optional<LoadedModel> loadedModel = LoadModel(platformContext.GetFileManager(), givenInputFilePath);
         if (!loadedModel.has_value())
@@ -122,7 +122,7 @@ namespace SierraEngine
         model = std::move(loadedModel);
     }
 
-    bool ModelSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) noexcept
+    bool ModelSerializeWizard::Serialize(const ApplicationFrame& applicationFrame)
     {
         if (!model.has_value())
         {
@@ -208,7 +208,7 @@ namespace SierraEngine
         return true;
     }
 
-    void ModelSerializeWizard::DrawSerializeInfoMenu() noexcept
+    void ModelSerializeWizard::DrawSerializeInfoMenu()
     {
         if (ImGui::TreeNodeEx("Serialize Info", MENU_TREE_FLAGS))
         {

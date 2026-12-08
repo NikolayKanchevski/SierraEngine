@@ -25,9 +25,9 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLCullMode CullModeToCullMode(CullMode cullMode) noexcept;
-    [[nodiscard]] SIERRA_API MTLTriangleFillMode ShadeModeToTriangleFillMode(ShadeMode shadeMode) noexcept;
-    [[nodiscard]] SIERRA_API MTLWinding FrontFaceModeToWinding(FrontFaceMode frontFaceMode) noexcept;
+    [[nodiscard]] SIERRA_API MTLCullMode CullModeToCullMode(CullMode cullMode);
+    [[nodiscard]] SIERRA_API MTLTriangleFillMode ShadeModeToTriangleFillMode(ShadeMode shadeMode);
+    [[nodiscard]] SIERRA_API MTLWinding FrontFaceModeToWinding(FrontFaceMode frontFaceMode);
 
     class SIERRA_API MetalGraphicsPipeline final : public GraphicsPipeline, public MetalResource
     {
@@ -36,28 +36,20 @@ namespace Sierra
         MetalGraphicsPipeline(const MetalDevice& device, const GraphicsPipelineCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetName() const noexcept override;
+        [[nodiscard]] std::string_view GetName() const override;
 
-        [[nodiscard]] id<MTLRenderPipelineState> GetRenderPipelineState() const noexcept { return renderPipelineState; }
-        [[nodiscard]] id<MTLDepthStencilState> GetDepthStencilState() const noexcept { return depthStencilState; }
+        [[nodiscard]] id<MTLRenderPipelineState> GetRenderPipelineState() const { return renderPipelineState; }
+        [[nodiscard]] id<MTLDepthStencilState> GetDepthStencilState() const { return depthStencilState; }
 
-        [[nodiscard]] u32 GetVertexStride() const noexcept { return vertexStride; }
-        [[nodiscard]] bool HasFragmentShader() const noexcept { return hasFragmentShader; }
+        [[nodiscard]] u32 GetVertexStride() const { return vertexStride; }
+        [[nodiscard]] bool HasFragmentShader() const { return hasFragmentShader; }
 
-        [[nodiscard]] MTLCullMode GetCullMode() const noexcept { return cullMode; }
-        [[nodiscard]] MTLTriangleFillMode GetTriangleFillMode() const noexcept { return triangleFillMode; }
-        [[nodiscard]] MTLWinding GetWinding() const noexcept { return winding; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalGraphicsPipeline(const MetalGraphicsPipeline&) = delete;
-        MetalGraphicsPipeline& operator=(const MetalGraphicsPipeline&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalGraphicsPipeline(MetalGraphicsPipeline&&) noexcept = default;
-        MetalGraphicsPipeline& operator=(MetalGraphicsPipeline&&) noexcept = default;
+        [[nodiscard]] MTLCullMode GetCullMode() const { return cullMode; }
+        [[nodiscard]] MTLTriangleFillMode GetTriangleFillMode() const { return triangleFillMode; }
+        [[nodiscard]] MTLWinding GetWinding() const { return winding; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalGraphicsPipeline() noexcept override;
+        ~MetalGraphicsPipeline() override;
 
     private:
         MTLCullMode cullMode = MTLCullModeNone;
@@ -69,7 +61,6 @@ namespace Sierra
 
         u32 vertexStride = 0;
         bool hasFragmentShader = false;
-
 
     };
 

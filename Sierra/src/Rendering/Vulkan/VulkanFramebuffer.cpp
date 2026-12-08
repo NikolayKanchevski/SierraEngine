@@ -163,7 +163,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanFramebuffer::~VulkanFramebuffer() noexcept
+    VulkanFramebuffer::~VulkanFramebuffer()
     {
         if (inputDescriptorPool != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyDescriptorPool(device->GetVulkanDevice(), inputDescriptorPool, nullptr);
         device->GetFunctionTable().vkDestroyFramebuffer(device->GetVulkanDevice(), framebuffer, nullptr);

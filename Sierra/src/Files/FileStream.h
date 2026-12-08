@@ -27,22 +27,11 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual const Path& GetFilePath() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        FileStream(const FileStream&) = delete;
-        FileStream& operator=(const FileStream&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        virtual ~FileStream() noexcept = default;
+        [[nodiscard]] virtual const Path& GetFilePath() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit FileStream(const FileStreamOpenInfo& openInfo) noexcept;
-
-        /* --- MOVE SEMANTICS --- */
-        FileStream(FileStream&&) noexcept = default;
-        FileStream& operator=(FileStream&&) noexcept = default;
+        explicit FileStream(const FileStreamOpenInfo& openInfo);
 
     };
 

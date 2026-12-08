@@ -110,7 +110,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    FoundationFileStream::~FoundationFileStream() noexcept
+    FoundationFileStream::~FoundationFileStream()
     {
         [fileHandle closeFile];
     }

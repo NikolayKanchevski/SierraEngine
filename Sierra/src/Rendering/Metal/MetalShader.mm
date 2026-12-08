@@ -34,14 +34,14 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalShader::GetName() const noexcept
+    std::string_view MetalShader::GetName() const
     {
         return { [entryFunction.label UTF8String], [entryFunction.label length] };
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalShader::~MetalShader() noexcept
+    MetalShader::~MetalShader()
     {
         [entryFunction release];
     }

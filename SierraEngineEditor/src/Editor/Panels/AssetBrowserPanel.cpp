@@ -176,12 +176,12 @@ namespace SierraEngine
             return directoryPaths;
         }
 
-        ImU32 WithAlpha(const ImU32 color, const u32 alpha) noexcept
+        ImU32 WithAlpha(const ImU32 color, const u32 alpha)
         {
             return (color & 0x00FFFFFFu) | (alpha << 24);
         }
 
-        ImU32 GetTypeColor(const AssetBrowserEntryType type) noexcept
+        ImU32 GetTypeColor(const AssetBrowserEntryType type)
         {
             switch (type)
             {
@@ -195,7 +195,7 @@ namespace SierraEngine
                 case AssetBrowserEntryType::Unknown:    return IM_COL32(140, 146, 158, 255);
             }
 
-            return IM_COL32(140, 146, 158, 255);
+            std::unreachable();
         }
 
         // TODO: Replace these AI-generated glyphs with a texture map
@@ -669,7 +669,7 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    bool AssetBrowserPanel::IsSelected(const Sierra::Path& relativePath) const noexcept
+    bool AssetBrowserPanel::IsSelected(const Sierra::Path& relativePath) const
     {
         const auto iterator = std::ranges::find_if(selectedEntryIndices, [this, &relativePath](const size index) -> bool { return entries[index].relativePath == relativePath; });
         return iterator != selectedEntryIndices.end();

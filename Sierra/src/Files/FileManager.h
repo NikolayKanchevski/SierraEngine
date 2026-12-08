@@ -35,7 +35,7 @@ namespace Sierra
         using PathEnumerationPredicate = std::function<bool(const Path&)>;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual bool PathExists(const Path& path) const noexcept = 0;
+        [[nodiscard]] virtual bool PathExists(const Path& path) const = 0;
         [[nodiscard]] virtual PathResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const;
         [[nodiscard]] virtual PathResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const;
 
@@ -55,36 +55,32 @@ namespace Sierra
         [[nodiscard]] virtual bool IsDirectory(const Path& path) const = 0;
         [[nodiscard]] virtual PathResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const = 0;
 
-        [[nodiscard]] virtual Path GetApplicationDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetExecutableDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetResourcesDirectoryPath() const noexcept = 0;
+        [[nodiscard]] virtual Path GetApplicationDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetExecutableDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetResourcesDirectoryPath() const = 0;
 
-        [[nodiscard]] virtual Path GetHomeDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetUserDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetTemporaryDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetCachesDirectoryPath() const noexcept = 0;
+        [[nodiscard]] virtual Path GetHomeDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetUserDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetTemporaryDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetCachesDirectoryPath() const = 0;
 
-        [[nodiscard]] virtual Path GetDesktopDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetDownloadsDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetDocumentsDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetPicturesDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetMusicDirectoryPath() const noexcept = 0;
-        [[nodiscard]] virtual Path GetVideosDirectoryPath() const noexcept = 0;
+        [[nodiscard]] virtual Path GetDesktopDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetDownloadsDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetDocumentsDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetPicturesDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetMusicDirectoryPath() const = 0;
+        [[nodiscard]] virtual Path GetVideosDirectoryPath() const = 0;
 
         /* --- COPY SEMANTICS --- */
         FileManager(const FileManager&) = delete;
         FileManager& operator=(const FileManager&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        FileManager(FileManager&&) = delete;
-        FileManager& operator=(FileManager&&) = delete;
-
         /* --- DESTRUCTOR --- */
-        virtual ~FileManager() noexcept = default;
+        virtual ~FileManager() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        FileManager() noexcept = default;
+        FileManager() = default;
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] PathResult ResolvePathConflict(const Path& path, PathConflictPolicy conflictPolicy, Path& outResolvedPath) const;

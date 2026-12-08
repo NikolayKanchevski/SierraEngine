@@ -44,22 +44,11 @@ namespace Sierra
         virtual void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual QueueOperations GetOperations() const noexcept = 0;
-
-        /* --- COPY SEMANTICS --- */
-        Queue(const Queue&) = delete;
-        Queue& operator=(const Queue&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~Queue() noexcept override = default;
+        [[nodiscard]] virtual QueueOperations GetOperations() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
         explicit Queue(const QueueCreateInfo& createInfo);
-
-        /* --- MOVE SEMANTICS --- */
-        Queue(Queue&&) noexcept = default;
-        Queue& operator=(Queue&&) noexcept = default;
 
     };
 

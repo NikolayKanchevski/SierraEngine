@@ -38,7 +38,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool macOSContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const noexcept
+    bool macOSContext::OpenAlertDialog(const AlertDialogOpenInfo& openInfo) const
     {
         NSAlert* const alert = [[NSAlert alloc] init];
 
@@ -62,7 +62,7 @@ namespace Sierra
         return accepted;
     }
 
-    std::vector<Path> macOSContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const noexcept
+    std::vector<Path> macOSContext::OpenPathSelectionDialog(const PathSelectionDialogOpenInfo& openInfo) const
     {
         NSOpenPanel* const panel = [NSOpenPanel openPanel];
 
@@ -97,7 +97,7 @@ namespace Sierra
         return filePaths;
     }
 
-    std::optional<Path> macOSContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const noexcept
+    std::optional<Path> macOSContext::OpenPathSaveDialog(const PathSaveDialogOpenInfo& openInfo) const
     {
         NSSavePanel* const panel = [NSSavePanel savePanel];
 
@@ -129,7 +129,7 @@ namespace Sierra
         return std::nullopt;
     }
 
-    bool macOSContext::OpenPath(const Path& path) const noexcept
+    bool macOSContext::OpenPath(const Path& path) const
     {
         const std::string pathString = path;
         const bool result = [[NSWorkspace sharedWorkspace] openURL: [NSURL fileURLWithPath: [NSString stringWithCString: pathString.data() encoding: NSUTF8StringEncoding]]];
@@ -138,13 +138,13 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string macOSContext::GetUserName() const noexcept
+    std::string macOSContext::GetUserName() const
     {
         const NSString* const userName = NSUserName();
         return userName != nil ? std::string(userName.UTF8String) : "Unknown User";
     }
 
-    HostMemoryUsage macOSContext::GetMemoryUsage() const noexcept
+    HostMemoryUsage macOSContext::GetMemoryUsage() const
     {
         HostMemoryUsage memoryUsage = { };
 

@@ -15,7 +15,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        GameKitTouchManager() noexcept = default;
+        GameKitTouchManager() = default;
 
         /* --- POLLING METHODS --- */
         void RegisterTouchPress(const Touch& touch) override;
@@ -23,19 +23,8 @@ namespace Sierra
         void RegisterTouchRelease(TouchID ID) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::span<const Touch> GetTouches() const noexcept override { return touches; }
-        [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::GameKit; }
-
-        /* --- MOVE SEMANTICS --- */
-        GameKitTouchManager(GameKitTouchManager&&) = delete;
-        GameKitTouchManager& operator=(GameKitTouchManager&&) = delete;
-
-        /* --- COPY SEMANTICS --- */
-        GameKitTouchManager(const GameKitTouchManager&) = delete;
-        GameKitTouchManager& operator=(const GameKitTouchManager&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~GameKitTouchManager() noexcept override = default;
+        [[nodiscard]] std::span<const Touch> GetTouches() const override { return touches; }
+        [[nodiscard]] WindowingBackendType GetBackendType() const override { return WindowingBackendType::GameKit; }
 
     private:
         std::vector<Touch> touches = { };

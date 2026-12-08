@@ -22,19 +22,15 @@ namespace SierraEngine
         Modal& operator=(const Modal&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~Modal() noexcept = default;
+        virtual ~Modal() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        Modal() noexcept = default;
+        Modal() = default;
 
         /* --- POLLING METHODS --- */
-        bool BeginWizard(std::string_view title) const noexcept;
-        void EndWizard() const noexcept;
-
-        /* --- MOVE SEMANTICS --- */
-        Modal(Modal&&) noexcept = default;
-        Modal& operator=(Modal&&) noexcept = default;
+        bool BeginWizard(std::string_view title) const;
+        void EndWizard() const;
 
     };
 

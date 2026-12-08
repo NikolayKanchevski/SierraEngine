@@ -36,18 +36,7 @@ namespace SierraEngine
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
         /* --- SETTER METHODS --- */
-        void SetQuality(FXAAQuality quality) noexcept;
-
-        /* --- COPY SEMANTICS --- */
-        FXAATask(const FXAATask&) = delete;
-        FXAATask& operator=(const FXAATask&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        FXAATask(FXAATask&&) noexcept = default;
-        FXAATask& operator=(FXAATask&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~FXAATask() noexcept override = default;
+        void SetQuality(FXAAQuality quality);
 
     private:
         const Sierra::Shader* vertexShader = nullptr;

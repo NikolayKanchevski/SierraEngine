@@ -152,7 +152,7 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void MetalDevice::SetResourceName(const MTLResource* resource, const std::string_view resourceName) const noexcept
+    void MetalDevice::SetResourceName(const MTLResource* resource, const std::string_view resourceName) const
     {
         const NSString* const label = [NSString stringWithCString: resourceName.data() encoding: NSASCIIStringEncoding];
         [((__bridge id) resource) performSelector: @selector(setLabel:) withObject: label];
@@ -160,17 +160,17 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    std::string_view MetalDevice::GetHardwareName() const noexcept
+    std::string_view MetalDevice::GetHardwareName() const
     {
         return { device.name.UTF8String, device.name.length };
     }
 
-    DeviceMemoryUsage MetalDevice::GetMemoryUsage() const noexcept
+    DeviceMemoryUsage MetalDevice::GetMemoryUsage() const
     {
         return { .usedMemorySize = device.currentAllocatedSize, .budgetMemorySize = device.recommendedMaxWorkingSetSize };
     }
 
-    DeviceLimits MetalDevice::GetLimits() const noexcept
+    DeviceLimits MetalDevice::GetLimits() const
     {
         /* === Reference: https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf === */
         return
@@ -194,7 +194,7 @@ namespace Sierra
         };
     }
 
-    bool MetalDevice::IsImageFormatSupported(const ImageFormat format, const ImageUsage usage) const noexcept
+    bool MetalDevice::IsImageFormatSupported(const ImageFormat format, const ImageUsage usage) const
     {
         // No 64-bit format is supported by Metal
         if (ImageFormatToChannelMemorySize(format) == 8) return false;
@@ -267,12 +267,12 @@ namespace Sierra
 
     #pragma clang diagnostic pop
 
-    bool MetalDevice::IsImageSamplingSupported(const ImageSampling sampling) const noexcept
+    bool MetalDevice::IsImageSamplingSupported(const ImageSampling sampling) const
     {
         return [device supportsTextureSampleCount: ImageSamplingToUInteger(sampling)];
     }
 
-    bool MetalDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const noexcept
+    bool MetalDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const
     {
         switch (anisotropy)
         {
@@ -289,19 +289,19 @@ namespace Sierra
 
     /* --- OPERATORS --- */
 
-    bool MetalDevice::operator==(const MetalDevice& other) noexcept
+    bool MetalDevice::operator==(const MetalDevice& other)
     {
         return device.registryID == other.device.registryID;
     }
 
-    bool MetalDevice::operator!=(const MetalDevice& other) noexcept
+    bool MetalDevice::operator!=(const MetalDevice& other)
     {
         return !(*this == other);
     }
 
     /* --- DESTRUCTOR --- */
 
-    MetalDevice::~MetalDevice() noexcept
+    MetalDevice::~MetalDevice()
     {
         // NOTE: Every resource of the device has been destroyed by now, and the table must go before the device itself
         resourceTable = nullptr;

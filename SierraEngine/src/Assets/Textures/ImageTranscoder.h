@@ -39,15 +39,11 @@ namespace SierraEngine
         ImageTranscoder& operator=(const ImageTranscoder&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~ImageTranscoder() noexcept = default;
+        virtual ~ImageTranscoder() = default;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        ImageTranscoder() noexcept = default;
-
-        /* --- MOVE SEMANTICS --- */
-        ImageTranscoder(ImageTranscoder&&) noexcept = default;
-        ImageTranscoder& operator=(ImageTranscoder&&) noexcept = default;
+        ImageTranscoder() = default;
 
     };
 

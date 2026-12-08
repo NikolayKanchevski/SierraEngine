@@ -27,8 +27,8 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLRenderStages BufferCommandUsageToRenderStages(BufferCommandUsage bufferCommandUsage) noexcept;
-    [[nodiscard]] SIERRA_API MTLRenderStages ImageCommandUsageToRenderStages(ImageCommandUsage imageCommandUsage) noexcept;
+    [[nodiscard]] SIERRA_API MTLRenderStages BufferCommandUsageToRenderStages(BufferCommandUsage bufferCommandUsage);
+    [[nodiscard]] SIERRA_API MTLRenderStages ImageCommandUsageToRenderStages(ImageCommandUsage imageCommandUsage);
 
     class SIERRA_API MetalCommandBuffer final : public CommandBuffer, public MetalResource
     {
@@ -74,22 +74,14 @@ namespace Sierra
         CommandResult EndTimestampRegion() override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const noexcept override { return timestampRegions; }
+        [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const override { return timestampRegions; }
 
-        [[nodiscard]] id<MTLCommandBuffer> GetMetalCommandBuffer() const noexcept { return commandBuffer; }
-        [[nodiscard]] const MetalQueue& GetQueue() const noexcept { return *queue; }
-        [[nodiscard]] u64 GetCompletionSemaphoreSignalValue() const noexcept { return completionSemaphoreSignalValue; }
-
-        /* --- COPY SEMANTICS --- */
-        MetalCommandBuffer(const MetalCommandBuffer&) = delete;
-        MetalCommandBuffer& operator=(const MetalCommandBuffer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalCommandBuffer(MetalCommandBuffer&&) noexcept = default;
-        MetalCommandBuffer& operator=(MetalCommandBuffer&&) noexcept = default;
+        [[nodiscard]] id<MTLCommandBuffer> GetMetalCommandBuffer() const { return commandBuffer; }
+        [[nodiscard]] const MetalQueue& GetQueue() const { return *queue; }
+        [[nodiscard]] u64 GetCompletionSemaphoreSignalValue() const { return completionSemaphoreSignalValue; }
 
         /* --- DESTRUCTOR --- */
-        ~MetalCommandBuffer() noexcept override;
+        ~MetalCommandBuffer() override;
 
     private:
         const MetalQueue* queue = nullptr;
@@ -164,17 +156,17 @@ namespace Sierra
         [[nodiscard]] bool ReserveTimestampSamples(u32 sampleCount, u32& outFirstSample);
         void ReadTimestampRegions();
 
-        [[nodiscard]] bool IsRecording() const noexcept override { return recording; }
+        [[nodiscard]] bool IsRecording() const override { return recording; }
 
-        [[nodiscard]] const RenderPass* GetCurrentRenderPass() const noexcept override { return currentRenderPass; }
-        [[nodiscard]] u32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
-        [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept override { return currentGraphicsPipeline; }
-        [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const noexcept override { return currentComputePipeline; }
-        [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const noexcept override { return currentIndexBuffer; }
+        [[nodiscard]] const RenderPass* GetCurrentRenderPass() const override { return currentRenderPass; }
+        [[nodiscard]] u32 GetCurrentSubpass() const override { return currentSubpass; }
+        [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const override { return currentGraphicsPipeline; }
+        [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const override { return currentComputePipeline; }
+        [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const override { return currentIndexBuffer; }
 
-        [[nodiscard]] bool IsWithinDebugRegion() const noexcept override { return debugRegionBegan; }
-        [[nodiscard]] bool IsWithinTimestampRegion() const noexcept override { return timestampRegionBegan; }
-        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<u32>(recordedTimestampRegions.size()); }
+        [[nodiscard]] bool IsWithinDebugRegion() const override { return debugRegionBegan; }
+        [[nodiscard]] bool IsWithinTimestampRegion() const override { return timestampRegionBegan; }
+        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const override { return static_cast<u32>(recordedTimestampRegions.size()); }
 
     };
 

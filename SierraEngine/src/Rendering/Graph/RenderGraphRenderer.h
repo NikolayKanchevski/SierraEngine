@@ -31,27 +31,16 @@ namespace SierraEngine
         void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const noexcept override;
+        [[nodiscard]] const Sierra::Image* GetRenderTargetOutput(RenderTargetID ID) const override;
 
-        [[nodiscard]] const RenderGraph& GetGraph() const noexcept { return *graph; }
-        [[nodiscard]] const RenderGraphResourceBlackboard& GetBlackboard() const noexcept { return blackboard; }
-
-        /* --- COPY SEMANTICS --- */
-        RenderGraphRenderer(const RenderGraphRenderer&) = delete;
-        RenderGraphRenderer& operator=(const RenderGraphRenderer&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        RenderGraphRenderer(RenderGraphRenderer&&) noexcept = default;
-        RenderGraphRenderer& operator=(RenderGraphRenderer&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~RenderGraphRenderer() noexcept override = default;
+        [[nodiscard]] const RenderGraph& GetGraph() const { return *graph; }
+        [[nodiscard]] const RenderGraphResourceBlackboard& GetBlackboard() const { return blackboard; }
 
     protected:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const std::string& GetName() const noexcept { return name; }
-        [[nodiscard]] RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) noexcept { return renderTargets.GetItem(ID); }
-        [[nodiscard]] const RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) const noexcept { return renderTargets.GetItem(ID); }
+        [[nodiscard]] const std::string& GetName() const { return name; }
+        [[nodiscard]] RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) { return renderTargets.GetItem(ID); }
+        [[nodiscard]] const RenderGraphTarget* GetRenderTarget(const RenderTargetID ID) const { return renderTargets.GetItem(ID); }
 
     private:
         std::string name;

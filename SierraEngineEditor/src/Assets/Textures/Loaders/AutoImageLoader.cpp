@@ -13,7 +13,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<LoadedImage> AutoImageLoader::Load(const ImageLoadInfo& loadInfo) noexcept
+    std::optional<LoadedImage> AutoImageLoader::Load(const ImageLoadInfo& loadInfo)
     {
         TRY_LOADER(STBImageLoader);
 

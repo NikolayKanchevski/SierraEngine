@@ -19,7 +19,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    VkAccessFlags BufferCommandUsageToVkAccessFlags(const BufferCommandUsage bufferCommandUsage) noexcept
+    VkAccessFlags BufferCommandUsageToVkAccessFlags(const BufferCommandUsage bufferCommandUsage)
     {
         switch (bufferCommandUsage)
         {
@@ -36,10 +36,10 @@ namespace Sierra
             case BufferCommandUsage::HostWrite:         return VK_ACCESS_HOST_WRITE_BIT;
         }
 
-        return VK_ACCESS_NONE;
+        std::unreachable();
     }
 
-    VkPipelineStageFlags BufferCommandUsageToVkPipelineStageFlags(const BufferCommandUsage bufferCommandUsage) noexcept
+    VkPipelineStageFlags BufferCommandUsageToVkPipelineStageFlags(const BufferCommandUsage bufferCommandUsage)
     {
         switch (bufferCommandUsage)
         {
@@ -56,10 +56,10 @@ namespace Sierra
             case BufferCommandUsage::HostWrite:        return VK_PIPELINE_STAGE_HOST_BIT;
         }
 
-        return VK_PIPELINE_STAGE_NONE;
+        std::unreachable();
     }
 
-    VkImageLayout ImageCommandUsageToVkLayout(const ImageCommandUsage imageCommandUsage) noexcept
+    VkImageLayout ImageCommandUsageToVkLayout(const ImageCommandUsage imageCommandUsage)
     {
         switch (imageCommandUsage)
         {
@@ -77,10 +77,10 @@ namespace Sierra
             case ImageCommandUsage::Present:            return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
         }
 
-        return VK_IMAGE_LAYOUT_UNDEFINED;
+        std::unreachable();
     }
 
-    VkAccessFlags ImageCommandUsageToVkAccessFlags(const ImageCommandUsage imageCommandUsage) noexcept
+    VkAccessFlags ImageCommandUsageToVkAccessFlags(const ImageCommandUsage imageCommandUsage)
     {
         switch (imageCommandUsage)
         {
@@ -100,10 +100,10 @@ namespace Sierra
             case ImageCommandUsage::Present:           return VK_ACCESS_NONE;
         }
 
-        return VK_ACCESS_NONE;
+        std::unreachable();
     }
 
-    VkPipelineStageFlags ImageCommandUsageToVkPipelineStageFlags(const ImageCommandUsage imageCommandUsage) noexcept
+    VkPipelineStageFlags ImageCommandUsageToVkPipelineStageFlags(const ImageCommandUsage imageCommandUsage)
     {
         switch (imageCommandUsage)
         {
@@ -127,12 +127,12 @@ namespace Sierra
             case ImageCommandUsage::Present:           return VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
         }
 
-        return VK_PIPELINE_STAGE_NONE;
+        std::unreachable();
     }
 
     namespace
     {
-        CommandResult VkResultToCommandResult(const VkResult result) noexcept
+        CommandResult VkResultToCommandResult(const VkResult result)
         {
             switch (result)
             {
@@ -921,7 +921,7 @@ namespace Sierra
 
             // Masking makes the difference correct even if the counter has wrapped around in between
             const u64 tickCount = (end.value - start.value) & timestampMask;
-            timestampRegions.push_back({ .name = std::move(timestampRegionNames[i]), .duration = TimeStep(static_cast<f64>(tickCount) * timestampPeriod, TimeStepUnit::Nanoseconds) });
+            timestampRegions.push_back({ .name = std::move(timestampRegionNames[i]), .duration = { static_cast<f64>(tickCount) * timestampPeriod / 1'000'000.0 } });
         }
 
         timestampRegionNames.clear();
@@ -929,7 +929,7 @@ namespace Sierra
 
     /* --- DESTRUCTOR --- */
 
-    VulkanCommandBuffer::~VulkanCommandBuffer() noexcept
+    VulkanCommandBuffer::~VulkanCommandBuffer()
     {
         if (timestampQueryPool != VK_NULL_HANDLE) queue->GetDevice().GetFunctionTable().vkDestroyQueryPool(queue->GetDevice().GetVulkanDevice(), timestampQueryPool, nullptr);
         queue->GetDevice().GetFunctionTable().vkFreeCommandBuffers(queue->GetDevice().GetVulkanDevice(), commandPool, 1, &commandBuffer);

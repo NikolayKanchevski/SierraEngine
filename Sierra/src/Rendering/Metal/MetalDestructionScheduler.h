@@ -22,17 +22,6 @@ namespace Sierra
         void QueueResource(std::unique_ptr<RenderingResource>&& resource) override;
         void Flush() override;
 
-        /* --- COPY SEMANTICS --- */
-        MetalDestructionScheduler(const MetalDestructionScheduler&) = delete;
-        MetalDestructionScheduler& operator=(const MetalDestructionScheduler&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        MetalDestructionScheduler(MetalDestructionScheduler&&) noexcept = default;
-        MetalDestructionScheduler& operator=(MetalDestructionScheduler&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~MetalDestructionScheduler() noexcept override = default;
-
     private:
         const MetalDevice* device;
 

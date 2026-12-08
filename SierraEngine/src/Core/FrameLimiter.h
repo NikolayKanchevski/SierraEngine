@@ -20,29 +20,18 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit FrameLimiter(const FrameLimiterCreateInfo& createInfo) noexcept;
+        explicit FrameLimiter(const FrameLimiterCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        Sierra::TimeStep BeginFrame() noexcept;
-        void EndFrame() noexcept;
+        Sierra::TimeStep BeginFrame();
+        void EndFrame();
 
         /* --- SETTER METHODS --- */
-        void SetMaxFrameRate(u32 frameRate) noexcept;
+        void SetMaxFrameRate(u32 frameRate);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetMaxFrameRate() const noexcept { return maxFrameRate; }
-        [[nodiscard]] Sierra::TimePoint GetFrameStartTime() const noexcept { return frameStartTime; }
-
-        /* --- COPY SEMANTICS --- */
-        FrameLimiter(const FrameLimiter&) = delete;
-        FrameLimiter& operator=(const FrameLimiter&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        FrameLimiter(FrameLimiter&&) noexcept = default;
-        FrameLimiter& operator=(FrameLimiter&&) noexcept = default;
-
-        /* --- DESTRUCTOR --- */
-        ~FrameLimiter() noexcept = default;
+        [[nodiscard]] u32 GetMaxFrameRate() const { return maxFrameRate; }
+        [[nodiscard]] Sierra::TimePoint GetFrameStartTime() const { return frameStartTime; }
 
     private:
         u32 maxFrameRate = 0;

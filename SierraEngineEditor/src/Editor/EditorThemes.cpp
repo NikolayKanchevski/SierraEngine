@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] ImGuiStyle CreateDefaultStyle() noexcept
+        [[nodiscard]] ImGuiStyle CreateDefaultStyle()
         {
             ImGuiStyle style = { };
             ImGui::StyleColorsClassic(&style);
@@ -71,12 +71,12 @@ namespace SierraEngine
             return style;
         }
 
-        void ApplyLightThemeToStyle(ImGuiStyle& style) noexcept
+        void ApplyLightThemeToStyle(ImGuiStyle& style)
         {
             ImGui::StyleColorsLight(&style);
         }
 
-        void ApplyDarkThemeToStyle(ImGuiStyle& style) noexcept
+        void ApplyDarkThemeToStyle(ImGuiStyle& style)
         {
             style.Colors[ImGuiCol_Text]                  = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
             style.Colors[ImGuiCol_TextDisabled]          = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);

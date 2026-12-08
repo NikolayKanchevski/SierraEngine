@@ -46,10 +46,10 @@ namespace Sierra
         [[nodiscard]] NSWindow* CreateWindow(std::string_view title, u32 width, u32 height) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const NSApplication* GetNSApplication() const noexcept { return application; }
+        [[nodiscard]] const NSApplication* GetNSApplication() const { return application; }
 
-        [[nodiscard]] CocoaScreen& GetPrimaryScreen() noexcept { return screens[0]; }
-        [[nodiscard]] std::span<const CocoaScreen> GetScreens() const noexcept { return screens; }
+        [[nodiscard]] CocoaScreen& GetPrimaryScreen() { return screens[0]; }
+        [[nodiscard]] std::span<const CocoaScreen> GetScreens() const { return screens; }
 
         [[nodiscard]] CocoaScreen& GetWindowScreen(const NSWindow* window);
         [[nodiscard]] const CocoaScreen& GetWindowScreen(const NSWindow* window) const;
@@ -58,12 +58,8 @@ namespace Sierra
         CocoaContext(const CocoaContext&) = delete;
         CocoaContext& operator=(const CocoaContext&) = delete;
 
-        /* --- MOVE SEMANTICS --- */
-        CocoaContext(CocoaContext&&) noexcept = default;
-        CocoaContext& operator=(CocoaContext&&) noexcept = default;
-
         /* --- DESTRUCTOR --- */
-        ~CocoaContext() noexcept;
+        ~CocoaContext();
 
     private:
         const NSApplication* application = nil;

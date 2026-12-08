@@ -4,6 +4,8 @@
 
 #include "ImageAccessor.h"
 
+#include <bit>
+
 namespace SierraEngine
 {
 
@@ -11,18 +13,6 @@ namespace SierraEngine
     {
         namespace
         {
-            // NOTE: These are necessary, as bit_cast doesn't work on Android
-
-            u32 ConvertFloatBitsToUInt(const f32 x)
-            {
-                return *reinterpret_cast<const u32*>(&x);
-            }
-
-            f32 ConvertUIntBitsToFloat(const u32 value)
-            {
-                return *reinterpret_cast<const f32*>(&value);
-            }
-
             /* === Reference: https://stackoverflow.com/a/60047308 === */
 
             f32 Float16ToFloat32(const u16 value)
@@ -30,13 +20,13 @@ namespace SierraEngine
                 const u32 bits = value;
                 const u32 e = (bits & 0x7C00u) >> 10;
                 const u32 m = (bits & 0x03FFu) << 13;
-                const u32 v = ConvertFloatBitsToUInt(static_cast<f32>(m)) >> 23;
-                return ConvertUIntBitsToFloat((bits & 0x8000u) << 16 | (e != 0) * ((e + 112) << 23 | m) | ((e == 0) & (m != 0)) * ((v - 37) << 23 | ((m << (150 - v)) & 0x007FE000)));
+                const u32 v = std::bit_cast<u32>(static_cast<f32>(m)) >> 23;
+                return std::bit_cast<f32>((bits & 0x8000u) << 16 | (e != 0) * ((e + 112) << 23 | m) | ((e == 0) & (m != 0)) * ((v - 37) << 23 | ((m << (150 - v)) & 0x007FE000)));
             }
 
             u16 Float32ToFloat16(const f32 value)
             {
-                const u32 b = ConvertFloatBitsToUInt(value) + 0x00001000;
+                const u32 b = std::bit_cast<u32>(value) + 0x00001000;
                 const u32 e = (b & 0x7F800000) >> 23;
                 const u32 m = b & 0x007FFFFF;
                 return static_cast<u16>((b & 0x80000000) >> 16 | (e > 112) * ((((e - 112) << 10) &  0x7C00) | m >> 13) | ((e < 113) & (e > 101)) * ((((0x007FF000 + m) >> (125 - e)) + 1) >> 1) | (e > 143) * 0x7FFF);

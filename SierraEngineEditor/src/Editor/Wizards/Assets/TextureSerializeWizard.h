@@ -34,20 +34,9 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) override;
 
-        /* --- COPY SEMANTICS --- */
-        TextureSerializeWizard(const TextureSerializeWizard&) = delete;
-        TextureSerializeWizard& operator=(const TextureSerializeWizard&) = delete;
-
-        /* --- MOVE SEMANTICS --- */
-        TextureSerializeWizard(TextureSerializeWizard&&) = delete;
-        TextureSerializeWizard& operator=(TextureSerializeWizard&&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~TextureSerializeWizard() noexcept override = default;
-
     protected:
         /* --- SETTER METHODS --- */
-        void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
+        void SetInputFilePath(const Sierra::Path& inputFilePath) override;
 
     private:
         constexpr static u32 MAX_LAYER_COUNT = 16;
@@ -84,23 +73,23 @@ namespace SierraEngine
         std::vector<ImageLevelData> levels = { };
 
         std::optional<Sierra::Path> pendingInputFilePath = std::nullopt;
-        void LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath) noexcept;
-        void LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex, u32 layerIndex, const Sierra::Path& filePath) noexcept;
+        void LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath);
+        void LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex, u32 layerIndex, const Sierra::Path& filePath);
 
-        [[nodiscard]] const LoadedImage& GetRootImage() const noexcept { return levels.front().images.front(); }
-        [[nodiscard]] u32 GetLevelCount() const noexcept;
-        [[nodiscard]] u32x2 GetLevelDimensions(u32 levelIndex) const noexcept;
-        [[nodiscard]] bool FitsLevel(const LoadedImage& image, u32 levelIndex) const noexcept;
+        [[nodiscard]] const LoadedImage& GetRootImage() const { return levels.front().images.front(); }
+        [[nodiscard]] u32 GetLevelCount() const;
+        [[nodiscard]] u32x2 GetLevelDimensions(u32 levelIndex) const;
+        [[nodiscard]] bool FitsLevel(const LoadedImage& image, u32 levelIndex) const;
 
-        void ResizeLevels(const CommandFrame& commandFrame) noexcept;
-        void UpdatePreviews(const CommandFrame& commandFrame) noexcept;
-        void FreePreviews(const CommandFrame& commandFrame) noexcept;
-        [[nodiscard]] bool Serialize(const ApplicationFrame& applicationFrame) const noexcept;
+        void ResizeLevels(const CommandFrame& commandFrame);
+        void UpdatePreviews(const CommandFrame& commandFrame);
+        void FreePreviews(const CommandFrame& commandFrame);
+        [[nodiscard]] bool Serialize(const ApplicationFrame& applicationFrame) const;
 
-        void DrawSettingsMenu() noexcept;
-        void DrawSerializeInfoMenu() noexcept;
-        void DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) noexcept;
-        void DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex) noexcept;
+        void DrawSettingsMenu();
+        void DrawSerializeInfoMenu();
+        void DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
+        void DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex);
 
     };
 

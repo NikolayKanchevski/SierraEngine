@@ -11,7 +11,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    std::optional<Mesh> ZeuxMeshOptimizer::Optimize(const MeshOptimizeInfo& optimizeInfo) const noexcept
+    std::optional<Mesh> ZeuxMeshOptimizer::Optimize(const MeshOptimizeInfo& optimizeInfo) const
     {
         const std::span<const Vertex> vertices = optimizeInfo.vertices;
         const std::span<const u32> indices = optimizeInfo.indices;

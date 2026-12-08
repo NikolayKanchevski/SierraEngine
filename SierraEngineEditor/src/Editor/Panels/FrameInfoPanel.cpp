@@ -13,7 +13,7 @@ namespace SierraEngine
     {
         constexpr f32 GRAPH_HEIGHT = 80.0f;
 
-        [[nodiscard]] f32 GetAverage(const std::span<const f32> samples) noexcept
+        [[nodiscard]] f32 GetAverage(const std::span<const f32> samples)
         {
             return std::accumulate(samples.begin(), samples.end(), 0.0f) / static_cast<f32>(samples.size());
         }
@@ -47,10 +47,10 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    void FrameInfoPanel::Draw(const FrameInfoPanelDrawInfo& drawInfo) noexcept
+    void FrameInfoPanel::Draw(const FrameInfoPanelDrawInfo& drawInfo)
     {
-        const f32 frameMilliseconds = static_cast<f32>(drawInfo.frameTime.GetDuration(Sierra::TimeStepUnit::Milliseconds));
-        const f32 drawMilliseconds = drawInfo.drawTime.has_value() ? static_cast<f32>(drawInfo.drawTime->GetDuration(Sierra::TimeStepUnit::Milliseconds)) : 0.0f;
+        const f32 frameMilliseconds = static_cast<f32>(drawInfo.frameTime.milliseconds);
+        const f32 drawMilliseconds = drawInfo.drawTime.has_value() ? static_cast<f32>(drawInfo.drawTime->milliseconds) : 0.0f;
 
         // Record a sample for every interval elapsed since the last one (at most a full history's worth, so a long hitch does not stall here)
         timeSinceLastSample += drawInfo.frameTime.GetDuration(Sierra::TimeStepUnit::Seconds);
