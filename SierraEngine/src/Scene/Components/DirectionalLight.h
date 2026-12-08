@@ -36,7 +36,7 @@ namespace SierraEngine
         DirectionalLight(DirectionalLight&&) noexcept = default;
         DirectionalLight& operator=(DirectionalLight&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~DirectionalLight() noexcept = default;
 
     private:

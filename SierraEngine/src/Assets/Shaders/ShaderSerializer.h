@@ -25,7 +25,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API ShaderSerializer : public virtual AssetSerializer
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'S', 'H' };
 
         /* --- POLLING METHODS --- */

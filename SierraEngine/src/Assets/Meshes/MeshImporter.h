@@ -33,7 +33,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API MeshImporter : public virtual AssetImporter
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'M', 'S' };
 
         /* --- POLLING METHODS --- */

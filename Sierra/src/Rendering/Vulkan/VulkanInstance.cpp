@@ -264,10 +264,10 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
             .pApplicationName = createInfo.applicationName.data(),
-            .applicationVersion = VK_MAKE_API_VERSION(0, createInfo.applicationVersion.GetMajor(), createInfo.applicationVersion.GetMinor(), createInfo.applicationVersion.GetPatch()),
+            .applicationVersion = VK_MAKE_API_VERSION(0, createInfo.applicationVersion.major, createInfo.applicationVersion.minor, createInfo.applicationVersion.patch),
             .pEngineName = "Sierra Engine",
             .engineVersion = VK_MAKE_API_VERSION(0, SR_VERSION_MAJOR, SR_VERSION_MINOR, SR_VERSION_PATCH),
-            .apiVersion = VK_MAKE_API_VERSION(0, vulkanVersion.GetMajor(), vulkanVersion.GetMinor(), vulkanVersion.GetPatch())
+            .apiVersion = VK_MAKE_API_VERSION(0, vulkanVersion.major, vulkanVersion.minor, vulkanVersion.patch)
         };
 
         // Define extensions array
@@ -576,6 +576,7 @@ namespace Sierra
                 continue;
             }
 
+            SR_INFO("Using GPU [{0}] for device [{1}]", device->GetHardwareName(), device->GetName());
             return device;
         }
 

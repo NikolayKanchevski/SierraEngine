@@ -18,7 +18,7 @@
 #define SIERRA_PUSH_CONSTANT(TYPE, NAME) [[vk::push_constant]] ConstantBuffer<TYPE> NAME
 
 // Buffers can hold data of any type, so a shader declares the arrays of each type it reads, e.g. SIERRA_STORAGE_BUFFERS(ObjectData, objectBuffers), then reads objectBuffers[index][element]
-#define SIERRA_UNIFORM_BUFFERS(TYPE, NAME)              [[vk::binding(SIERRA_UNIFORM_BUFFER_BINDING, SIERRA_BINDLESS_SET)]] ConstantBuffer<TYPE> NAME[]
+#define SIERRA_UNIFORM_BUFFERS(TYPE, NAME)              [[vk::binding(SIERRA_UNIFORM_BUFFER_BINDING, SIERRA_BINDLESS_SET)]] ConstantBuffer<TYPE, Std430DataLayout> NAME[]
 #define SIERRA_STORAGE_BUFFERS(TYPE, NAME)              [[vk::binding(SIERRA_STORAGE_BUFFER_BINDING, SIERRA_BINDLESS_SET)]] RWStructuredBuffer<TYPE> NAME[]
 #define SIERRA_READ_ONLY_STORAGE_BUFFERS(TYPE, NAME)    [[vk::binding(SIERRA_STORAGE_BUFFER_BINDING, SIERRA_BINDLESS_SET)]] StructuredBuffer<TYPE> NAME[]
 

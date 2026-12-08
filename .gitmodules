@@ -51,14 +51,6 @@
 	path = SierraEngineEditor/vendor/easy-args
 	url = https://github.com/gouwsxander/easy-args
 	ignore = dirty
-[submodule "SierraEngineEditor/vendor/slang"]
-	path = SierraEngineEditor/vendor/slang
-	url = https://github.com/shader-slang/slang
-	ignore = dirty
-[submodule "SierraEngineEditor/vendor/SPIRV-Cross"]
-	path = SierraEngineEditor/vendor/SPIRV-Cross
-	url = https://github.com/KhronosGroup/SPIRV-Cross
-	ignore = dirty
 [submodule "SierraEngineEditor/vendor/imguizmo"]
 	path = SierraEngineEditor/vendor/imguizmo
 	url = https://github.com/cedricguillemet/imguizmo

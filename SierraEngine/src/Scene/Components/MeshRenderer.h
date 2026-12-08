@@ -36,7 +36,7 @@ namespace SierraEngine
         MeshRenderer(MeshRenderer&&) noexcept = default;
         MeshRenderer& operator=(MeshRenderer&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~MeshRenderer() noexcept = default;
 
     private:

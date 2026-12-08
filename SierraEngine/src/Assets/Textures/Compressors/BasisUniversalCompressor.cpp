@@ -225,7 +225,7 @@ namespace SierraEngine
         return compressedImage;
     }
 
-    /* --- DESTRUCTORS --- */
+    /* --- DESTRUCTOR --- */
 
     BasisUniversalCompressor::~BasisUniversalCompressor() noexcept
     {

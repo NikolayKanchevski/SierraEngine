@@ -37,7 +37,7 @@ namespace SierraEngine
         WorldTransform(WorldTransform&&) noexcept = default;
         WorldTransform& operator=(WorldTransform&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~WorldTransform() noexcept = default;
 
     private:

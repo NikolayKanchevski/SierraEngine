@@ -25,8 +25,8 @@ namespace Sierra
         /* --- CONSTRUCTORS --- */
         constexpr Handle() noexcept = default;
 
-        // Raw values never turn into handles by accident
-        constexpr Handle(const T value) noexcept
+        // Raw values only turn into handles when asked to
+        constexpr explicit Handle(const T value) noexcept
             : value(value)
         {
 

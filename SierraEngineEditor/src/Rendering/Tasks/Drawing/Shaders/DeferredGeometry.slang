@@ -15,7 +15,7 @@ struct PushConstant
     uint meshIndex;
     uint _;
 };
-[[vk::push_constant]] ConstantBuffer<PushConstant> pushConstant;
+SIERRA_PUSH_CONSTANT(PushConstant, pushConstant);
 
 struct VertexInput
 {

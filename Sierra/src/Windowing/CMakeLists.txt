@@ -1,7 +1,6 @@
 target_sources(Sierra PRIVATE
     CursorEvents.cpp
     CursorEvents.h
-    CursorManager.cpp
     CursorManager.h
     InputEvents.cpp
     InputEvents.h

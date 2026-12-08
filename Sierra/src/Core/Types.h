@@ -101,7 +101,7 @@
     using ColorRGBA = Color<4, Numeric>;
 #pragma endregion
 
-#pragma region Concepts
+#pragma region Math Concepts
     template<typename>
     struct IsVector : std::false_type { };
 

@@ -127,7 +127,7 @@ namespace SierraEngine
         const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
         if (!ID.has_value()) return std::nullopt;
 
-        return *ID;
+        return SceneID(*ID);
     }
 
     std::optional<AssetMetadata> YAMLSceneImporter::ImportMetadata() const

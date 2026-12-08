@@ -141,7 +141,7 @@ namespace Sierra
             .device = device,
             .pVulkanFunctions = &vulkanFunctions,
             .instance = instance->GetVulkanInstance(),
-            .vulkanApiVersion = VK_MAKE_API_VERSION(0, version.GetMajor(), version.GetMinor(), version.GetPatch())
+            .vulkanApiVersion = VK_MAKE_API_VERSION(0, version.major, version.minor, version.patch)
         };
 
         // Create allocator

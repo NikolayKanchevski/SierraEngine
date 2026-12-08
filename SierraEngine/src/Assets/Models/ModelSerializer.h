@@ -66,7 +66,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API ModelSerializer : public virtual AssetSerializer
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'M', 'D' };
 
         /* --- POLLING METHODS --- */

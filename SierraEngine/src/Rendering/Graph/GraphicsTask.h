@@ -26,7 +26,7 @@ namespace SierraEngine
         virtual ~GraphicsTask() noexcept = default;
 
     protected:
-        /* --- CONSTATS --- */
+        /* --- CONSTANTS --- */
         constexpr static uint32 FULLSCREEN_TRIANGLE_VERTEX_COUNT = 3;
 
         /* --- CONSTRUCTORS --- */

@@ -36,7 +36,7 @@ namespace Sierra
         VulkanSwapchainImage(VulkanSwapchainImage&&) noexcept = default;
         VulkanSwapchainImage& operator=(VulkanSwapchainImage&&) noexcept = default;
 
-        /* --- DESTRUCTOR--- */
+        /* --- DESTRUCTOR --- */
         ~VulkanSwapchainImage() override = default;
 
     private:

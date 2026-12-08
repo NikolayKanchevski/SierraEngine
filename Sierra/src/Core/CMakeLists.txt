@@ -7,7 +7,6 @@ target_sources(Sierra PRIVATE
     Handle.hpp
     HandleManager.hpp
     Types.h
-    Version.cpp
     Version.h
 )
 

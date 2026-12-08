@@ -38,7 +38,7 @@ namespace SierraEngine
         PointLight(PointLight&&) noexcept = default;
         PointLight& operator=(PointLight&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~PointLight() noexcept = default;
 
     private:

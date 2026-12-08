@@ -46,7 +46,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API ShaderImporter : public virtual AssetImporter
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'S', 'H' };
 
         /* --- POLLING METHODS --- */

@@ -4,7 +4,7 @@
 
 #pragma once
 
-float GetLuma(const float3 color)
+[[NoDiscard]] float GetLuma(const float3 color)
 {
     return dot(color, float3(0.2126, 0.7152, 0.0722));
 }

@@ -5,7 +5,6 @@
 #include "YAMLTextureImporter.h"
 
 #include "../../Formats/YAML.h"
-#include "SierraEngineEditor/vendor/slang/source/slang/slang-type-system-shared.h"
 
 namespace SierraEngine
 {
@@ -160,7 +159,7 @@ namespace SierraEngine
         const std::optional<AssetID> ID = YAMLImporter::ImportID(rootNode);
         if (!ID.has_value()) return std::nullopt;
 
-        return *ID;
+        return TextureID(*ID);
     }
 
     std::optional<AssetMetadata> YAMLTextureImporter::ImportMetadata() const

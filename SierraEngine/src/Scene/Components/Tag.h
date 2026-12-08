@@ -20,7 +20,7 @@ namespace SierraEngine
         void SetTag(std::string_view tag);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const std::string_view GetTag() const noexcept { return tag; }
+        [[nodiscard]] std::string_view GetTag() const noexcept { return tag; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Tag"; }
@@ -33,7 +33,7 @@ namespace SierraEngine
         Tag(Tag&&) noexcept = default;
         Tag& operator=(Tag&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~Tag() noexcept = default;
 
     private:

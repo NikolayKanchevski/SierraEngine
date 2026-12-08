@@ -20,7 +20,7 @@ namespace Sierra
         RenderingResource(const RenderingResource&) = delete;
         RenderingResource& operator=(const RenderingResource&) = delete;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         virtual ~RenderingResource() noexcept = default;
 
     protected:

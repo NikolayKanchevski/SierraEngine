@@ -4,7 +4,6 @@ target_sources(SierraEngine PRIVATE
     AssetID.h
     AssetImporter.cpp
     AssetImporter.h
-    AssetManager.cpp
     AssetManager.h
     AssetMetadata.h
     AssetSerializer.cpp

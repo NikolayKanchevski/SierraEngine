@@ -99,10 +99,11 @@ namespace SierraEngine
             std::array<PointLightData, MAX_POINT_LIGHT_COUNT> pointLights = { };
         };
 
-        [[nodiscard]] uint32 GetMaterialImageID(const AssetManager& assetManager, const TextureID textureID) noexcept
+        [[nodiscard]] uint32 GetMaterialImageID(const AssetManager& assetManager, const std::optional<TextureID> textureID) noexcept
         {
             // Textures which are not imported or uploaded yet are left out, and get picked up by a later update
-            const TextureAsset* texture = assetManager.GetTexture(textureID);
+            if (!textureID.has_value()) return NO_MATERIAL_IMAGE_ID;
+            const TextureAsset* texture = assetManager.GetTexture(*textureID);
             if (texture == nullptr) return NO_MATERIAL_IMAGE_ID;
 
             const std::optional<Sierra::SampledImageID> imageID = texture->GetImageID();
@@ -114,10 +115,10 @@ namespace SierraEngine
             return
             {
                 .albedoTint = settings.albedo.tint,
-                .albedoImageID = GetMaterialImageID(assetManager, settings.albedo.texture.value_or(NO_MATERIAL_IMAGE_ID)),
+                .albedoImageID = GetMaterialImageID(assetManager, settings.albedo.texture),
                 .shininess = settings.specular.shininess,
-                .specularImageID = GetMaterialImageID(assetManager, settings.specular.texture.value_or(NO_MATERIAL_IMAGE_ID)),
-                .normalImageID = GetMaterialImageID(assetManager, settings.normal.texture.value_or(NO_MATERIAL_IMAGE_ID)),
+                .specularImageID = GetMaterialImageID(assetManager, settings.specular.texture),
+                .normalImageID = GetMaterialImageID(assetManager, settings.normal.texture),
                 .samplerID = sampler.GetID().GetValue()
             };
         }

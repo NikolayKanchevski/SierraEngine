@@ -193,7 +193,7 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        if (header.version.GetMajor() < GetVersion().GetMajor())
+        if (header.version.major < GetVersion().major)
         {
             APP_WARNING("Cannot YAML import model, as it was serialized before its geometry was split into mesh assets, so it must be serialized again");
             return std::nullopt;

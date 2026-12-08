@@ -1,12 +1,16 @@
+//
+// Created by Nikolay Kanchevski on 18.11.26.
+//
+
 #include "Sierra/Sierra.slang"
 
 struct PushConstant
 {
-    uint32 textureIndex;
-    uint32 samplerIndex;
+    uint textureIndex;
+    uint samplerIndex;
     float2 scale;
 };
-[[vk::push_constant]] ConstantBuffer<PushConstant> pushConstant;
+SIERRA_PUSH_CONSTANT(PushConstant, pushConstant);
 
 struct VertexInput
 {

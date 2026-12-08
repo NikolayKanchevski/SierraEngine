@@ -173,7 +173,7 @@ namespace SierraEngine
 
         if (!EntityExists(parentID))
         {
-            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetComponent<Tag>(entityID)->GetName());
+            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetComponent<Tag>(entityID)->GetTag());
             return false;
         }
 
@@ -225,7 +225,7 @@ namespace SierraEngine
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetComponent<Tag>(childID)->GetName());
+            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->GetTag());
             return false;
         }
 

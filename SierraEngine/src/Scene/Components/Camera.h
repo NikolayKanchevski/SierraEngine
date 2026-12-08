@@ -49,7 +49,7 @@ namespace SierraEngine
         Camera(Camera&&) noexcept = default;
         Camera& operator=(Camera&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~Camera() noexcept = default;
 
     private:

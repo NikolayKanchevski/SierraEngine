@@ -28,16 +28,15 @@ jobs:
         with:
           submodules: true
 
-      # Slang has many submodules of its own, of which only the ones its compiler library is built from are fetched (mimalloc being one only on Windows, where Slang uses it when built with MSVC)
-      - name: Fetch Slang Dependencies
-        run: git -C SierraEngineEditor/vendor/slang submodule update --init external/unordered_dense external/miniz external/lz4 external/cmark external/vulkan external/fast_float external/spirv-headers external/glslang external/spirv-tools external/lua external/mimalloc
-
-      - name: Prepare Vulkan SDK
-        uses: ./.github/actions/setup-vulkan-sdk
-        with:
-          vulkan-query-version: latest
-          vulkan-components: Vulkan-Headers, Vulkan-Loader
-          vulkan-use-cache: true
+      # The prebuilt Vulkan SDK is installed, as the editor links Slang and SPIRV-Cross from it
+      - name: Install Vulkan SDK
+        shell: pwsh
+        run: |
+          $version = curl.exe -sSf https://vulkan.lunarg.com/sdk/latest/windows.txt
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\VulkanSDK.exe" "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          $installer = Start-Process -Wait -PassThru -FilePath "$env:RUNNER_TEMP\VulkanSDK.exe" -ArgumentList "--root", "C:\VulkanSDK\$version", "--accept-licenses", "--default-answer", "--confirm-command", "install"
+          if ($installer.ExitCode -ne 0) { exit $installer.ExitCode }
+          "VULKAN_SDK=C:\VulkanSDK\$version" >> $env:GITHUB_ENV
 
       - name: Configure Editor Build Directory
         id: editorStrings

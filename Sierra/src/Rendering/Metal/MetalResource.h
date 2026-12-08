@@ -41,7 +41,7 @@ namespace Sierra
         MetalResource(const MetalResource&) = delete;
         MetalResource& operator=(const MetalResource&) = delete;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~MetalResource() noexcept override = default;
 
     protected:

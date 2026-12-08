@@ -42,7 +42,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API TextureImporter : public virtual AssetImporter
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'T', 'X' };
 
         /* --- POLLING METHODS --- */

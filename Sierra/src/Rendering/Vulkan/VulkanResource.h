@@ -20,7 +20,7 @@ namespace Sierra
         VulkanResource(const VulkanResource&) = delete;
         VulkanResource& operator=(const VulkanResource&) = delete;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~VulkanResource() noexcept override = default;
 
     protected:

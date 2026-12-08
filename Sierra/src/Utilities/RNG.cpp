@@ -15,7 +15,7 @@ namespace Sierra
 
     }
 
-    /* --- SETTER METHODS -- */
+    /* --- SETTER METHODS --- */
 
     void RNG::SetSeed(const uint64 seed) noexcept
     {

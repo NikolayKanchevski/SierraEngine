@@ -84,7 +84,7 @@ namespace SierraEngine
         Transform(Transform&&) noexcept = default;
         Transform& operator=(Transform&&) noexcept = default;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~Transform() noexcept = default;
 
     private:

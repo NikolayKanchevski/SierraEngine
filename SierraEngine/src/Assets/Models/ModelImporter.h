@@ -41,7 +41,7 @@ namespace SierraEngine
     class SIERRA_ENGINE_API ModelImporter : public virtual AssetImporter
     {
     public:
-        /* --- CONSTANTS METHODS --- */
+        /* --- CONSTANTS --- */
         constexpr static AssetTypeSignature TYPE_SIGNATURE = { 'M', 'D' };
 
         /* --- POLLING METHODS --- */

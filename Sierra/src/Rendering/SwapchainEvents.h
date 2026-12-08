@@ -17,7 +17,7 @@ namespace Sierra
         SwapchainEvent(const SwapchainEvent&) = delete;
         SwapchainEvent& operator=(const SwapchainEvent&) = delete;
 
-        /* --- DESTRUCTORS --- */
+        /* --- DESTRUCTOR --- */
         ~SwapchainEvent() noexcept override = default;
 
     protected:
