@@ -24,10 +24,10 @@ namespace Sierra
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();
-        float32 force = 0.0f;
+        f32 force = 0.0f;
 
-        Vector2 position = { 0.0f, 0.0f };
-        Vector2 lastPosition = position;
+        f32x2 position = { 0.0f, 0.0f };
+        f32x2 lastPosition = position;
     };
 
     class SIERRA_API Touch
@@ -40,13 +40,13 @@ namespace Sierra
         [[nodiscard]] TouchID GetID() const noexcept { return ID; }
         [[nodiscard]] TouchType GetType() const noexcept { return type; }
 
-        [[nodiscard]] float32 GetForce() const noexcept { return force; }
+        [[nodiscard]] f32 GetForce() const noexcept { return force; }
         [[nodiscard]] TimePoint GetTapTime() const noexcept { return tapTime; }
         [[nodiscard]] TimeStep GetHoldDuration() const noexcept { return TimePoint::Now() - tapTime; }
 
-        [[nodiscard]] Vector2 GetPosition() const noexcept { return position; }
-        [[nodiscard]] Vector2 GetLastPosition() const noexcept { return lastPosition; }
-        [[nodiscard]] Vector2 GetDeltaPosition() const noexcept { return position - lastPosition; }
+        [[nodiscard]] f32x2 GetPosition() const noexcept { return position; }
+        [[nodiscard]] f32x2 GetLastPosition() const noexcept { return lastPosition; }
+        [[nodiscard]] f32x2 GetDeltaPosition() const noexcept { return position - lastPosition; }
 
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const Touch& other) const noexcept { return ID == other.ID; }
@@ -68,10 +68,10 @@ namespace Sierra
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();
-        float32 force = 0.0f;
+        f32 force = 0.0f;
 
-        Vector2 position = { 0.0f, 0.0f };
-        Vector2 lastPosition = { 0.0f, 0.0f };
+        f32x2 position = { 0.0f, 0.0f };
+        f32x2 lastPosition = { 0.0f, 0.0f };
 
     };
 

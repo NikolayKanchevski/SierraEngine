@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/14/23.
+// Created by Nikolay Kanchevski on 14.12.23.
 //
 
 #include "GameKitScreen.h"
@@ -33,10 +33,10 @@ namespace Sierra
         jclass rectClass = env->GetObjectClass(bounds);
 
         // Read bounds
-        const int32 boundsLeft = env->GetIntField(bounds, env->GetFieldID(rectClass, "left", "I"));
-        const int32 boundsTop = env->GetIntField(bounds, env->GetFieldID(rectClass, "top", "I"));
-        const int32 boundsRight = env->GetIntField(bounds, env->GetFieldID(rectClass, "right", "I"));
-        const int32 boundsBottom = env->GetIntField(bounds, env->GetFieldID(rectClass, "bottom", "I"));
+        const i32 boundsLeft = env->GetIntField(bounds, env->GetFieldID(rectClass, "left", "I"));
+        const i32 boundsTop = env->GetIntField(bounds, env->GetFieldID(rectClass, "top", "I"));
+        const i32 boundsRight = env->GetIntField(bounds, env->GetFieldID(rectClass, "right", "I"));
+        const i32 boundsBottom = env->GetIntField(bounds, env->GetFieldID(rectClass, "bottom", "I"));
 
         // Get window insets
         jmethodID getWindowInsets = env->GetMethodID(windowMetricsClass, "getWindowInsets", "()Landroid/view/WindowInsets;");
@@ -49,10 +49,10 @@ namespace Sierra
         jclass insetsClass = env->GetObjectClass(insets);
 
         // Read insets
-        const int32 insetsLeft = env->GetIntField(insets, env->GetFieldID(insetsClass, "left", "I"));
-        const int32 insetsTop = env->GetIntField(insets, env->GetFieldID(insetsClass, "top", "I"));
-        const int32 insetsRight = env->GetIntField(insets, env->GetFieldID(insetsClass, "right", "I"));
-        const int32 insetsBottom = env->GetIntField(insets, env->GetFieldID(insetsClass, "bottom", "I"));
+        const i32 insetsLeft = env->GetIntField(insets, env->GetFieldID(insetsClass, "left", "I"));
+        const i32 insetsTop = env->GetIntField(insets, env->GetFieldID(insetsClass, "top", "I"));
+        const i32 insetsRight = env->GetIntField(insets, env->GetFieldID(insetsClass, "right", "I"));
+        const i32 insetsBottom = env->GetIntField(insets, env->GetFieldID(insetsClass, "bottom", "I"));
 
         // Get model
         jclass buildClass = env->FindClass("android/os/Build");
@@ -67,7 +67,7 @@ namespace Sierra
 
         // Get refresh rate
         jmethodID getRefreshRate = env->GetMethodID(displayClass, "getRefreshRate", "()F");
-        refreshRate = static_cast<uint32>(env->CallFloatMethod(display, getRefreshRate));
+        refreshRate = static_cast<u32>(env->CallFloatMethod(display, getRefreshRate));
 
         // Detach thread
         createInfo.gameActivity->vm->DetachCurrentThread();
@@ -99,7 +99,7 @@ namespace Sierra
     }
 
 // TODO: REORIENT
-//    const int32 orientation = AConfiguration_getOrientation(configuration);
+//    const i32 orientation = AConfiguration_getOrientation(configuration);
 //    if (orientation == ACONFIGURATION_ORIENTATION_PORT) return ScreenOrientation::Portrait;
 //    return ScreenOrientation::Landscape;
 

@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.2.2023.
+// Created by Nikolay Kanchevski on 02.09.23.
 //
 
 #pragma once
@@ -17,33 +17,33 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit RNG(uint64 seed = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count())) noexcept;
+        explicit RNG(u64 seed = static_cast<u64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count())) noexcept;
 
         /* --- SETTER METHODS --- */
-        void SetSeed(uint64 seed) noexcept;
+        void SetSeed(u64 seed) noexcept;
 
         /* --- GETTER METHODS --- */
         template<RNGType Type>
         [[nodiscard]] Type Random(const Type min = std::numeric_limits<Type>::min(), const Type max = std::numeric_limits<Type>::max())
         {
-            if constexpr(std::is_same_v<Type, int16> || std::is_same_v<Type, int32> || std::is_same_v<Type, int64> || std::is_same_v<Type, uint16> || std::is_same_v<Type, uint32> || std::is_same_v<Type, uint64>)
+            if constexpr(std::is_same_v<Type, i16> || std::is_same_v<Type, i32> || std::is_same_v<Type, i64> || std::is_same_v<Type, u16> || std::is_same_v<Type, u32> || std::is_same_v<Type, u64>)
             {
                 std::uniform_int_distribution<Type> distribution(min, max);
                 return distribution(generator);
             }
-            else if constexpr(std::is_same_v<Type, char> || std::is_same_v<Type, uchar>)
+            else if constexpr(std::is_same_v<Type, char> || std::is_same_v<Type, u8>)
             {
-                return static_cast<char>(Random<int8>('!', '~'));
+                return static_cast<char>(Random<i8>('!', '~'));
             }
-            else if constexpr(std::is_same_v<Type, int8>)
+            else if constexpr(std::is_same_v<Type, i8>)
             {
-                return static_cast<int8>(Random<int16>(min, max));
+                return static_cast<i8>(Random<i16>(min, max));
             }
-            else if constexpr(std::is_same_v<Type, uint8>)
+            else if constexpr(std::is_same_v<Type, u8>)
             {
-                return static_cast<uint8>(Random<int16>(min, max));
+                return static_cast<u8>(Random<i16>(min, max));
             }
-            else if constexpr(std::is_same_v<Type, float32> || std::is_same_v<Type, float64>)
+            else if constexpr(std::is_same_v<Type, f32> || std::is_same_v<Type, f64>)
             {
                 std::uniform_real_distribution<Type> distribution(min, max);
                 return distribution(generator);

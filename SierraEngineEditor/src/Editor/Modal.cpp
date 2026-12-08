@@ -40,7 +40,7 @@ namespace SierraEngine
     void Modal::EndWizard() const noexcept
     {
         ImGuiWindow* window = ImGui::GetCurrentWindow();
-        const Vector2 windowSize = ImGui::GetWindowSize();
+        const f32x2 windowSize = ImGui::GetWindowSize();
 
         const ImGuiIO& io = ImGui::GetIO();
         ImGui::SetWindowPos(window, { (io.DisplaySize.x - windowSize.x) / 2.0f, (io.DisplaySize.y - windowSize.y) / 2.0f });

@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class TimeStepUnit : uint8
+    enum class TimeStepUnit : u8
     {
         Nanoseconds,
         Microseconds,
@@ -28,10 +28,10 @@ namespace Sierra
     public:
         /* --- CONSTRUCTORS --- */
         TimeStep() noexcept = default;
-        explicit TimeStep(float64 duration, TimeStepUnit unit = TimeStepUnit::Seconds) noexcept;
+        explicit TimeStep(f64 duration, TimeStepUnit unit = TimeStepUnit::Seconds) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] float64 GetDuration(TimeStepUnit unit) const noexcept;
+        [[nodiscard]] f64 GetDuration(TimeStepUnit unit) const noexcept;
 
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const TimeStep other) const noexcept { return duration == other.duration; }
@@ -45,7 +45,7 @@ namespace Sierra
         [[nodiscard]] TimeStep operator+(const TimeStep other) const noexcept { return TimeStep(duration + other.duration, TimeStepUnit::Milliseconds); }
         [[nodiscard]] TimeStep operator-(const TimeStep other) const noexcept { return TimeStep(duration - other.duration, TimeStepUnit::Milliseconds); }
 
-        [[nodiscard]] operator float32() const noexcept { return static_cast<float32>(GetDuration(TimeStepUnit::Seconds)); }
+        [[nodiscard]] operator f32() const noexcept { return static_cast<f32>(GetDuration(TimeStepUnit::Seconds)); }
 
         /* --- COPY SEMANTICS --- */
         TimeStep(const TimeStep&) noexcept = default;
@@ -56,7 +56,7 @@ namespace Sierra
         TimeStep& operator=(TimeStep&&) noexcept = default;
 
     private:
-        float64 duration = 0.0;
+        f64 duration = 0.0;
 
     };
 

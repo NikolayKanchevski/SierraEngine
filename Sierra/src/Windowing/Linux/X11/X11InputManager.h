@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.23.23.
+// Created by Nikolay Kanchevski on 23.10.23.
 //
 
 #pragma once
@@ -29,7 +29,7 @@ namespace Sierra
 
         void RegisterMouseButtonPress(MouseButton mouseButton) override;
         void RegisterMouseButtonRelease(MouseButton mouseButton) override;
-        void RegisterMouseScroll(Vector2 scroll) override;
+        void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
@@ -41,13 +41,13 @@ namespace Sierra
         [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] Vector2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
         /* --- CONVERSIONS --- */
-        [[nodiscard]] Key XKeyCodeToKey(uint keyCode) const;
-        [[nodiscard]] MouseButton XButtonToMouseButton(uint button) const;
+        [[nodiscard]] Key XKeyCodeToKey(u32 keyCode) const;
+        [[nodiscard]] MouseButton XButtonToMouseButton(u32 button) const;
 
         /* --- COPY SEMANTICS --- */
         X11InputManager(const X11InputManager&) = delete;
@@ -69,7 +69,7 @@ namespace Sierra
         std::array<InputAction, MOUSE_BUTTON_COUNT> lastMouseButtonStates { };
         std::array<InputAction, MOUSE_BUTTON_COUNT> mouseButtonStates { };
 
-        Vector2 mouseScroll = { 0, 0 };
+        f32x2 mouseScroll = { 0, 0 };
 
         friend class X11Window;
         void Update();

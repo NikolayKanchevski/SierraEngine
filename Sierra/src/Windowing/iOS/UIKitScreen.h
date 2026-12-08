@@ -17,7 +17,7 @@
     {
         #define nil nullptr
         using UIScreen = void;
-        using UIInterfaceOrientationMask = ulong;
+        using UIInterfaceOrientationMask = unsigned long;
     }
 #endif
 #include "../Screen.h"
@@ -41,16 +41,16 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
-        [[nodiscard]] uint16 GetRefreshRate() const noexcept override { return refreshRate; }
+        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
         [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return orientation; }
 
-        [[nodiscard]] Vector2Int GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return size.x; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
+        [[nodiscard]] u32 GetWidth() const noexcept override { return size.x; }
+        [[nodiscard]] u32 GetHeight() const noexcept override { return size.y; }
 
-        [[nodiscard]] Vector2Int GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
-        [[nodiscard]] uint32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
-        [[nodiscard]] uint32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
+        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
+        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::UIKit; }
 
@@ -69,13 +69,13 @@ namespace Sierra
         const void* /* UIKitScreenEventWrapper* */ eventWrapper = nullptr;
 
         std::string name;
-        uint16 refreshRate = 0;
+        u16 refreshRate = 0;
         ScreenOrientation orientation = ScreenOrientation::Unknown;
 
-        Vector2Int origin = { 0, 0 };
-        Vector2UInt size = { 0, 0 };
-        Vector2Int workAreaOrigin = { 0, 0 };
-        Vector2UInt workAreaSize = { 0, 0 };
+        i32x2 origin = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        i32x2 workAreaOrigin = { 0, 0 };
+        u32x2 workAreaSize = { 0, 0 };
 
     };
 

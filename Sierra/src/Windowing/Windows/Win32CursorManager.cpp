@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.20.2023.
+// Created by Nikolay Kanchevski on 20.10.23.
 //
 
 #include "Win32CursorManager.h"
@@ -9,14 +9,14 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    Win32CursorManager::Win32CursorManager(HWND givenWindow, const Vector2UInt givenWindowSize)
+    Win32CursorManager::Win32CursorManager(HWND givenWindow, const u32x2 givenWindowSize)
         : window(givenWindow), windowSize(givenWindowSize)
     {
         POINT cursorPoint = { };
         if (GetCursorPos(&cursorPoint) && ScreenToClient(givenWindow, &cursorPoint))
         {
             // Cursor's Y coordinate is measured upwards from the bottom of the window
-            cursorPosition = { cursorPoint.x, static_cast<int32>(givenWindowSize.y) - cursorPoint.y };
+            cursorPosition = { cursorPoint.x, static_cast<i32>(givenWindowSize.y) - cursorPoint.y };
         }
 
         lastCursorPosition = cursorPosition;
@@ -24,7 +24,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void Win32CursorManager::RegisterCursorMove(const Vector2Int position)
+    void Win32CursorManager::RegisterCursorMove(const i32x2 position)
     {
         cursorPosition = position;
         if (cursorShown && cursorPosition != lastCursorPosition) GetCursorMoveDispatcher().DispatchEvent(GetCursorPosition());
@@ -44,7 +44,7 @@ namespace Sierra
         lastCursorPosition = cursorPosition;
     }
 
-    void Win32CursorManager::SetCursorPosition(const Vector2Int position)
+    void Win32CursorManager::SetCursorPosition(const i32x2 position)
     {
         // NOTE: Cursor positions are in physical pixels (those of the framebuffer), as on the other platforms
         WarpCursor(position);
@@ -57,15 +57,15 @@ namespace Sierra
         return cursorShown;
     }
 
-    Vector2Int Win32CursorManager::GetCursorPosition() const noexcept
+    i32x2 Win32CursorManager::GetCursorPosition() const noexcept
     {
         // NOTE: Windows reports positions in physical pixels (as the process is DPI-aware), which is what cursor positions are measured in on every platform
         return cursorPosition;
     }
 
-    Vector2 Win32CursorManager::GetCursorDelta() const noexcept
+    f32x2 Win32CursorManager::GetCursorDelta() const noexcept
     {
-        Vector2 delta = { cursorPosition.x - lastCursorPosition.x, cursorPosition.y - lastCursorPosition.y };
+        f32x2 delta = { cursorPosition.x - lastCursorPosition.x, cursorPosition.y - lastCursorPosition.y };
 
         // Hidden cursor is kept in place, so its motion is inverted, as on the other platforms
         if (!cursorShown) delta *= -1.0f;
@@ -88,21 +88,21 @@ namespace Sierra
         }
 
         // Hidden cursor is kept at the center of the focused window, so that its motion is always measured from there, and it never reaches an edge
-        const Vector2Int center = { static_cast<int32>(windowSize.x) / 2, static_cast<int32>(windowSize.y) / 2 };
+        const i32x2 center = { static_cast<i32>(windowSize.x) / 2, static_cast<i32>(windowSize.y) / 2 };
         if (cursorPosition != center) WarpCursor(center);
 
         lastCursorPosition = center;
     }
 
-    void Win32CursorManager::SetWindowSize(const Vector2UInt size)
+    void Win32CursorManager::SetWindowSize(const u32x2 size)
     {
         windowSize = size;
     }
 
-    void Win32CursorManager::WarpCursor(const Vector2Int physicalPosition)
+    void Win32CursorManager::WarpCursor(const i32x2 physicalPosition)
     {
         // Position is measured upwards from the bottom of the window, while Windows measures it downwards from the top of the screen
-        POINT point = { physicalPosition.x, static_cast<int32>(windowSize.y) - physicalPosition.y };
+        POINT point = { physicalPosition.x, static_cast<i32>(windowSize.y) - physicalPosition.y };
         if (ClientToScreen(window, &point)) SetCursorPos(point.x, point.y);
 
         lastCursorPosition = physicalPosition;

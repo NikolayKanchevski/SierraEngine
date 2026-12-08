@@ -16,7 +16,7 @@ namespace SierraEngine
         std::string_view name = "Image";
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
 
-        float32 scale = 1.0f;
+        f32 scale = 1.0f;
         Sierra::ClearValue clearValue = { };
     };
 
@@ -83,7 +83,7 @@ namespace SierraEngine
             std::string name = { };
             Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
 
-            float32 scale = 1.0f;
+            f32 scale = 1.0f;
             Sierra::ClearValue clearValue = { };
 
             Sierra::ImageCommandUsage exportUsage = Sierra::ImageCommandUsage::None; // Usage the image is left in, for whoever reads it once the graph executes
@@ -94,12 +94,12 @@ namespace SierraEngine
         {
             std::string name = { };
 
-            std::optional<uint32> depth = std::nullopt;
+            std::optional<u32> depth = std::nullopt;
             bool writesDepth = false;
 
-            std::vector<uint32> samples = { };
-            std::vector<uint32> inputs = { };
-            std::vector<uint32> outputs = { };
+            std::vector<u32> samples = { };
+            std::vector<u32> inputs = { };
+            std::vector<u32> outputs = { };
 
             RenderGraphPassRecordCallback RecordCallback = { };
         };

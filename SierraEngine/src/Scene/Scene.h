@@ -74,7 +74,7 @@ namespace SierraEngine
         [[nodiscard]] std::string_view GetName() const noexcept { return name; }
 
         [[nodiscard]] bool EntityExists(EntityID entityID) const noexcept;
-        [[nodiscard]] uint32 GetEntityCount() const noexcept { return entityCount; }
+        [[nodiscard]] u32 GetEntityCount() const noexcept { return entityCount; }
 
         template<ComponentType Component>
         [[nodiscard]] bool EntityHasComponent(const EntityID entityID) const noexcept
@@ -110,7 +110,7 @@ namespace SierraEngine
     private:
         std::string name = { };
 
-        uint32 entityCount = 0;
+        u32 entityCount = 0;
         entt::registry registry = { };
 
         std::vector<EntityID> rootEntities = { };

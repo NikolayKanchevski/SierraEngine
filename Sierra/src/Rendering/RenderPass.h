@@ -34,10 +34,10 @@ namespace Sierra
 
     struct SubpassDescription
     {
-        std::optional<uint32> depthAttachment = std::nullopt;
+        std::optional<u32> depthAttachment = std::nullopt;
 
-        std::span<const uint32> inputs = { };
-        std::span<const uint32> outputs = { };
+        std::span<const u32> inputs = { };
+        std::span<const u32> outputs = { };
     };
 
     struct RenderPassCreateInfo
@@ -51,10 +51,10 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual uint32 GetSubpassCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetSubpassCount() const noexcept = 0;
 
-        [[nodiscard]] uint32 GetAttachmentCount() const noexcept { return GetColorAttachmentCount() + HasDepthAttachment(); }
-        [[nodiscard]] virtual uint32 GetColorAttachmentCount() const noexcept = 0;
+        [[nodiscard]] u32 GetAttachmentCount() const noexcept { return GetColorAttachmentCount() + HasDepthAttachment(); }
+        [[nodiscard]] virtual u32 GetColorAttachmentCount() const noexcept = 0;
         [[nodiscard]] virtual bool HasDepthAttachment() const noexcept = 0;
 
         /* --- COPY SEMANTICS --- */

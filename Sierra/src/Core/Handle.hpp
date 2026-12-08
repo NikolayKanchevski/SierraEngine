@@ -14,7 +14,7 @@ namespace Sierra
     concept HandleValueType = UnsignedType<T>;
 
     // Every handle type gets a tag of its own (an empty type, which is never defined, as only its name is ever used), so handles of different types can neither be compared, nor assigned to one another
-    // NOTE: Declared like so: using TextureID = Sierra::Handle<uint64, struct TextureIDTag>;
+    // NOTE: Declared like so: using TextureID = Sierra::Handle<u64, struct TextureIDTag>;
     template<HandleValueType T, typename Tag>
     class Handle final
     {

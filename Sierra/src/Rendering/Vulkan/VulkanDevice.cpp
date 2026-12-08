@@ -34,7 +34,7 @@ namespace Sierra
         queueDescriptions.reserve(givenQueueDescriptions.size());
 
         // Set up queue data
-        constexpr float32 QUEUE_PRIORITY = 1.0f;
+        constexpr f32 QUEUE_PRIORITY = 1.0f;
         for (const VulkanQueueDescription& queueDescription : givenQueueDescriptions)
         {
             const VkDeviceQueueCreateInfo queueCreateInfo
@@ -53,11 +53,11 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
             .pNext = pNext,
-            .queueCreateInfoCount = static_cast<uint32>(queueCreateInfos.size()),
+            .queueCreateInfoCount = static_cast<u32>(queueCreateInfos.size()),
             .pQueueCreateInfos = queueCreateInfos.data(),
             .enabledLayerCount = 0,
             .ppEnabledLayerNames = nullptr,
-            .enabledExtensionCount = static_cast<uint32>(extensions.size()),
+            .enabledExtensionCount = static_cast<u32>(extensions.size()),
             .ppEnabledExtensionNames = extensions.data(),
             .pEnabledFeatures = nullptr
         };
@@ -75,8 +75,8 @@ namespace Sierra
             hardwareName = physicalDeviceProperties.deviceName;
             SetResourceName(physicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE, hardwareName);
 
-            vulkanVersion = Version({ static_cast<uint8>(VK_VERSION_MAJOR(physicalDeviceProperties.apiVersion)), static_cast<uint8>(VK_VERSION_MINOR(physicalDeviceProperties.apiVersion)), static_cast<uint8>(VK_VERSION_PATCH(physicalDeviceProperties.apiVersion)) });
-            driverVersion = Version({ static_cast<uint8>(VK_VERSION_MAJOR(physicalDeviceProperties.driverVersion)), static_cast<uint8>(VK_VERSION_MINOR(physicalDeviceProperties.driverVersion)), static_cast<uint8>(VK_VERSION_PATCH(physicalDeviceProperties.driverVersion)) });
+            vulkanVersion = Version({ static_cast<u8>(VK_VERSION_MAJOR(physicalDeviceProperties.apiVersion)), static_cast<u8>(VK_VERSION_MINOR(physicalDeviceProperties.apiVersion)), static_cast<u8>(VK_VERSION_PATCH(physicalDeviceProperties.apiVersion)) });
+            driverVersion = Version({ static_cast<u8>(VK_VERSION_MAJOR(physicalDeviceProperties.driverVersion)), static_cast<u8>(VK_VERSION_MINOR(physicalDeviceProperties.driverVersion)), static_cast<u8>(VK_VERSION_PATCH(physicalDeviceProperties.driverVersion)) });
         }
 
         // Save loaded extensions
@@ -200,7 +200,7 @@ namespace Sierra
             pipelineLayoutCreateInfo.pPushConstantRanges = &pushConstantRange;
             for (size i = 0; i < pipelineLayouts.size(); i++)
             {
-                pushConstantRange.size = static_cast<uint32>(i * PUSH_CONSTANT_ALIGNMENT);
+                pushConstantRange.size = static_cast<u32>(i * PUSH_CONSTANT_ALIGNMENT);
                 pipelineLayoutCreateInfo.pushConstantRangeCount = i != 0;
                 pipelineLayoutCreateInfo.pPushConstantRanges = i != 0 ? &pushConstantRange : nullptr;
 
@@ -281,7 +281,7 @@ namespace Sierra
         vmaGetMemoryProperties(vmaAllocator, &memoryProperties);
 
         DeviceMemoryUsage memoryUsage = { };
-        for (uint32 i = 0; i < memoryProperties->memoryHeapCount; i++)
+        for (u32 i = 0; i < memoryProperties->memoryHeapCount; i++)
         {
             if (!(memoryProperties->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT))
                 continue;
@@ -368,7 +368,7 @@ namespace Sierra
 
         // Every wait happens before all of the work of the submission
         std::vector<VkSemaphore> waitSemaphores(submitInfo.semaphoresToWait.size());
-        std::vector<uint64> waitValues(submitInfo.semaphoresToWait.size());
+        std::vector<u64> waitValues(submitInfo.semaphoresToWait.size());
         const std::vector<VkPipelineStageFlags> waitStages(submitInfo.semaphoresToWait.size(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
         for (size i = 0; i < submitInfo.semaphoresToWait.size(); i++)
         {
@@ -378,19 +378,19 @@ namespace Sierra
 
         // The value is only reserved once the queue is locked, so that values are signalled in the same order submissions are made in
         const std::lock_guard lock(queueTimeline.mutex);
-        const uint64 signalValue = queueTimeline.lastSignalValue + 1;
+        const u64 signalValue = queueTimeline.lastSignalValue + 1;
 
         std::vector<VkSemaphore> signalSemaphores = { queueTimeline.semaphore };
         signalSemaphores.insert(signalSemaphores.end(), submitInfo.binarySemaphoresToSignal.begin(), submitInfo.binarySemaphoresToSignal.end());
-        const std::vector<uint64> signalValues(signalSemaphores.size(), signalValue); // Values of binary semaphores are ignored
+        const std::vector<u64> signalValues(signalSemaphores.size(), signalValue); // Values of binary semaphores are ignored
 
         // Set up semaphore submit info
         const VkTimelineSemaphoreSubmitInfo semaphoreSubmitInfo
         {
             .sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
-            .waitSemaphoreValueCount = static_cast<uint32>(waitValues.size()),
+            .waitSemaphoreValueCount = static_cast<u32>(waitValues.size()),
             .pWaitSemaphoreValues = waitValues.data(),
-            .signalSemaphoreValueCount = static_cast<uint32>(signalValues.size()),
+            .signalSemaphoreValueCount = static_cast<u32>(signalValues.size()),
             .pSignalSemaphoreValues = signalValues.data()
         };
 
@@ -399,12 +399,12 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
             .pNext = &semaphoreSubmitInfo,
-            .waitSemaphoreCount = static_cast<uint32>(waitSemaphores.size()),
+            .waitSemaphoreCount = static_cast<u32>(waitSemaphores.size()),
             .pWaitSemaphores = waitSemaphores.data(),
             .pWaitDstStageMask = waitStages.data(),
-            .commandBufferCount = static_cast<uint32>(submitInfo.commandBuffers.size()),
+            .commandBufferCount = static_cast<u32>(submitInfo.commandBuffers.size()),
             .pCommandBuffers = submitInfo.commandBuffers.data(),
-            .signalSemaphoreCount = static_cast<uint32>(signalSemaphores.size()),
+            .signalSemaphoreCount = static_cast<u32>(signalSemaphores.size()),
             .pSignalSemaphores = signalSemaphores.data()
         };
 
@@ -417,7 +417,7 @@ namespace Sierra
         return VK_SUCCESS;
     }
 
-    VkResult VulkanDevice::PresentToQueue(const uint32 family, const VkPresentInfoKHR& presentInfo) const
+    VkResult VulkanDevice::PresentToQueue(const u32 family, const VkPresentInfoKHR& presentInfo) const
     {
         QueueTimeline& queueTimeline = GetQueueTimeline(family);
 
@@ -435,7 +435,7 @@ namespace Sierra
         }
     }
 
-    VkQueue VulkanDevice::GetQueue(const uint32 family) const
+    VkQueue VulkanDevice::GetQueue(const u32 family) const
     {
         return GetQueueTimeline(family).queue;
     }
@@ -452,7 +452,7 @@ namespace Sierra
         return semaphoreValues;
     }
 
-    VulkanDevice::QueueTimeline& VulkanDevice::GetQueueTimeline(const uint32 family) const
+    VulkanDevice::QueueTimeline& VulkanDevice::GetQueueTimeline(const u32 family) const
     {
         const auto iterator = std::ranges::find_if(queueTimelines, [family](const std::unique_ptr<QueueTimeline>& queueTimeline) -> bool { return queueTimeline->family == family; });
         SR_THROW_IF(iterator == queueTimelines.end(), InvalidValueError(SR_FORMAT("Cannot get queue of family [{0}] of device [{1}], as no queue of it was created", family, GetName())));
@@ -460,9 +460,9 @@ namespace Sierra
         return **iterator;
     }
 
-    VkQueueFamilyProperties VulkanDevice::GetQueueFamilyProperties(const uint32 family) const noexcept
+    VkQueueFamilyProperties VulkanDevice::GetQueueFamilyProperties(const u32 family) const noexcept
     {
-        uint32 queueFamilyPropertiesCount = 0;
+        u32 queueFamilyPropertiesCount = 0;
         instance->GetFunctionTable().vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, nullptr);
 
         std::vector<VkQueueFamilyProperties> queueFamilyProperties(queueFamilyPropertiesCount);
@@ -515,7 +515,7 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
             .objectType = type,
-            .objectHandle = static_cast<uint64>(object),
+            .objectHandle = static_cast<u64>(object),
             .pObjectName = resourceName.data()
         };
 
@@ -536,7 +536,7 @@ namespace Sierra
         return thisPhysicalDeviceProperties.deviceID == otherPhysicalDeviceProperties.deviceID;
     }
 
-    bool VulkanDevice::operator!=(const VulkanDevice& other) noexcept
+    bool VulkanDevice::operator!=(const VulkanDevice& other) const noexcept
     {
         return !(*this == other);
     }

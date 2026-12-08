@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.29.23.
+// Created by Nikolay Kanchevski on 29.10.23.
 //
 
 #include "X11WindowManager.h"
@@ -33,7 +33,7 @@ namespace Sierra
         setAttributes.event_mask = StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | ExposureMask | FocusChangeMask | VisibilityChangeMask | EnterWindowMask | LeaveWindowMask | PropertyChangeMask;
 
         // Window is created with its physical size, which is its logical size scaled by the scale of the desktop
-        const Vector2UInt physicalSize = x11Context.GetPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height });
+        const u32x2 physicalSize = x11Context.GetPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height });
 
         // Create window
         const XID window = XCreateWindow(
@@ -48,13 +48,13 @@ namespace Sierra
 
         // Set the process ID
         pid_t processID = getpid();
-        XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_PID), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<uchar*>(&processID), 1);
+        XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_PID), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<u8*>(&processID), 1);
 
         // If window supports typing and the normal type, assign it
         if (x11Context.GetAtom(AtomType::NET_WM_WINDOW_TYPE) && x11Context.GetAtom(AtomType::NET_WM_WINDOW_TYPE_NORMAL))
         {
             Atom type = x11Context.GetAtom(AtomType::NET_WM_WINDOW_TYPE_NORMAL);
-            XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_TYPE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<uchar*>(&type), 1);
+            XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_TYPE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<u8*>(&type), 1);
         }
 
         // Set window manager hints

@@ -16,7 +16,7 @@ namespace SierraEngine
         ArenaAllocator& arenaAllocator;
 
         std::span<const Vertex> vertices = { };
-        std::span<const uint32> indices = { };
+        std::span<const u32> indices = { };
     };
 
     class MeshAsset final : public Asset

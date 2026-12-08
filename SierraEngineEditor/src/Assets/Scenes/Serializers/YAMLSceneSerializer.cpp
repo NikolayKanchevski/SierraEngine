@@ -33,18 +33,18 @@ namespace SierraEngine
         }
 
         // Unlike YAML::SerializeNumeric(), floats are written in full, so that transforms come back exactly as they were
-        void SerializeFloat(ryml::NodeRef node, const float32 value)
+        void SerializeFloat(ryml::NodeRef node, const f32 value)
         {
             node.save(SR_FORMAT("{0}", value));
             node.set_val_style(ryml::VAL_PLAIN);
         }
 
-        void SerializeFloatVector(ryml::NodeRef node, const Vector3 value)
+        void SerializeFloatVector(ryml::NodeRef node, const f32x3 value)
         {
             node.set_seq();
             node.set_container_style(ryml::FLOW_SL | ryml::FLOW_SPC);
 
-            for (size i = 0; i < Vector3::length(); i++)
+            for (size i = 0; i < f32x3::length(); i++)
             {
                 ryml::NodeRef child = node.append_child();
                 child.save(SR_FORMAT("{0}", value[i]));
@@ -160,7 +160,7 @@ namespace SierraEngine
 
         SerializedScene scene
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = blob.Release()
         };
 

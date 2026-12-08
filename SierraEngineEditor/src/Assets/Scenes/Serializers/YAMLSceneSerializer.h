@@ -21,7 +21,7 @@ namespace SierraEngine
         [[nodiscard]] std::optional<SerializedScene> Serialize(const SceneSerializeInfo& serializeInfo, SceneID& outID) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { 'Y', 'A', 'S', 'C' }; }
+        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { .format = { 'Y', 'A' }, .type = { 'S', 'C' } }; }
         [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
 
         /* --- COPY SEMANTICS --- */

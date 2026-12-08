@@ -16,7 +16,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult WriteStream::Read(std::span<uint8> outMemory)
+    StreamResult WriteStream::Read(std::span<u8> outMemory)
     {
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
@@ -27,7 +27,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult WriteStream::Write(const std::span<const uint8> givenMemory)
+    StreamResult WriteStream::Write(const std::span<const u8> givenMemory)
     {
         if (const StreamResult result = Stream::Write(givenMemory); result != StreamResult::Success)
             return result;
@@ -48,9 +48,9 @@ namespace Sierra
         buffer.resize(memorySize);
     }
 
-    std::vector<uint8> WriteStream::Release() noexcept
+    std::vector<u8> WriteStream::Release() noexcept
     {
-        std::vector<uint8> result = std::move(buffer);
+        std::vector<u8> result = std::move(buffer);
 
         offset = 0;
         buffer = { };

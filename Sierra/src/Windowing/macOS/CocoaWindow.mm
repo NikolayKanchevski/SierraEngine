@@ -195,7 +195,7 @@
     {
         const NSPoint point = [self convertPointToBacking: [self convertPoint: [event locationInWindow] fromView: nil]];
         Sierra::CocoaCursorManager& cursorManager = static_cast<Sierra::CocoaCursorManager&>(*window->GetCursorManager());
-        cursorManager.RegisterCursorMove({ static_cast<int32>(point.x), static_cast<int32>(point.y) });
+        cursorManager.RegisterCursorMove({ static_cast<i32>(point.x), static_cast<i32>(point.y) });
 
         cursorManager.RegisterCursorMotion({ [event deltaX], [event deltaY] });
     }
@@ -441,10 +441,10 @@ namespace Sierra
         [window setTitle: [NSString stringWithCString: title.data() encoding: NSUTF8StringEncoding]];
     }
 
-    void CocoaWindow::SetPosition(const Vector2Int position)
+    void CocoaWindow::SetPosition(const i32x2 position)
     {
         // Position is the top left corner of the window, while the frame origin is the bottom left corner, so the height is subtracted (as a signed value, which may be negative)
-        const NSPoint origin = [window frameRectForContentRect: NSMakeRect(position.x, static_cast<float32>(position.y) - static_cast<float32>(GetHeight()), 0, 0)].origin;
+        const NSPoint origin = [window frameRectForContentRect: NSMakeRect(position.x, static_cast<f32>(position.y) - static_cast<f32>(GetHeight()), 0, 0)].origin;
         [window setFrameOrigin: origin];
     }
 
@@ -452,8 +452,8 @@ namespace Sierra
     {
         // The frame grows downwards in Cocoa coordinates, so its origin is moved to keep the top edge of the window in place
         NSRect frame = [window frame];
-        frame.origin.y += frame.size.height - static_cast<float32>(size.height);
-        frame.size = NSMakeSize(static_cast<float32>(size.width), static_cast<float32>(size.height));
+        frame.origin.y += frame.size.height - static_cast<f32>(size.height);
+        frame.size = NSMakeSize(static_cast<f32>(size.width), static_cast<f32>(size.height));
 
         [window setFrame: frame display: YES];
     }
@@ -479,7 +479,7 @@ namespace Sierra
         }
     }
 
-    void CocoaWindow::SetAspectRatio(const uint32 numerator, const uint32 denominator)
+    void CocoaWindow::SetAspectRatio(const u32 numerator, const u32 denominator)
     {
         if (numerator == 0 || denominator == 0)
         {
@@ -491,7 +491,7 @@ namespace Sierra
         }
     }
 
-    void CocoaWindow::SetOpacity(float32 opacity)
+    void CocoaWindow::SetOpacity(f32 opacity)
     {
         [window setAlphaValue: opacity];
     }
@@ -503,34 +503,34 @@ namespace Sierra
         return std::string(window.title.UTF8String, window.title.length);
     }
 
-    Vector2Int CocoaWindow::GetPosition() const noexcept
+    i32x2 CocoaWindow::GetPosition() const noexcept
     {
         const NSRect contentRect = [window frame];
-        return { static_cast<int32>(contentRect.origin.x), static_cast<int32>(contentRect.origin.y + contentRect.size.height) };
+        return { static_cast<i32>(contentRect.origin.x), static_cast<i32>(contentRect.origin.y + contentRect.size.height) };
     }
 
-    float32 CocoaWindow::GetOpacity() const noexcept
+    f32 CocoaWindow::GetOpacity() const noexcept
     {
-        return static_cast<float32>([window alphaValue]);
+        return static_cast<f32>([window alphaValue]);
     }
 
     Dimensions2D CocoaWindow::GetDimensions() const noexcept
     {
         const NSSize size = window.frame.size;
-        return { static_cast<uint32>(size.width), static_cast<uint32>(size.height) };
+        return { static_cast<u32>(size.width), static_cast<u32>(size.height) };
     }
 
     Dimensions2D CocoaWindow::GetFramebufferDimensions() const noexcept
     {
         const NSSize size = [view convertRectToBacking: [view bounds]].size;
-        return { static_cast<uint32>(size.width), static_cast<uint32>(size.height) };
+        return { static_cast<u32>(size.width), static_cast<u32>(size.height) };
     }
 
-    float32 CocoaWindow::GetScaling() const noexcept
+    f32 CocoaWindow::GetScaling() const noexcept
     {
         const NSRect points = [window frame];
         const NSRect pixels = [window convertRectToBacking: points];
-        return static_cast<float32>(pixels.size.width / points.size.width);
+        return static_cast<f32>(pixels.size.width / points.size.width);
     }
 
     bool CocoaWindow::IsVisible() const noexcept
@@ -621,9 +621,9 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    uint32 CocoaWindow::GetTitleBarHeight() const
+    u32 CocoaWindow::GetTitleBarHeight() const
     {
-        return static_cast<uint32>(window.frame.size.height - [window contentRectForFrameRect: window.frame].size.height);
+        return static_cast<u32>(window.frame.size.height - [window contentRectForFrameRect: window.frame].size.height);
     }
 
     /* --- DESTRUCTOR --- */

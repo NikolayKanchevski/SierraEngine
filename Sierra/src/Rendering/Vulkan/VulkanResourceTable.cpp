@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.03.24.
+// Created by Nikolay Kanchevski on 09.03.24.
 //
 
 #include "VulkanResourceTable.h"
@@ -143,7 +143,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    UniformBufferID VulkanResourceTable::AddUniformBuffer(const VkBuffer buffer, const uint64 memorySize)
+    UniformBufferID VulkanResourceTable::AddUniformBuffer(const VkBuffer buffer, const u64 memorySize)
     {
         // NOTE: Shaders can only see as much of a uniform buffer as the device allows to be bound at once
         const VkDescriptorBufferInfo bufferInfo
@@ -156,7 +156,7 @@ namespace Sierra
         return Add(uniformBuffers, device->GetLimits().uniformBufferCapacity, BINDLESS_UNIFORM_BUFFER_BINDING, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, nullptr, &bufferInfo);
     }
 
-    StorageBufferID VulkanResourceTable::AddStorageBuffer(const VkBuffer buffer, const uint64 memorySize)
+    StorageBufferID VulkanResourceTable::AddStorageBuffer(const VkBuffer buffer, const u64 memorySize)
     {
         const VkDescriptorBufferInfo bufferInfo
         {
@@ -232,7 +232,7 @@ namespace Sierra
     /* --- PRIVATE METHODS --- */
 
     template<HandleType ID>
-    ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const uint32 capacity, const uint32 binding, const VkDescriptorType descriptorType, const VkDescriptorImageInfo* const imageInfo, const VkDescriptorBufferInfo* const bufferInfo)
+    ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const u32 capacity, const u32 binding, const VkDescriptorType descriptorType, const VkDescriptorImageInfo* const imageInfo, const VkDescriptorBufferInfo* const bufferInfo)
     {
         const std::lock_guard lock(mutex);
 

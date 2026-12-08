@@ -14,31 +14,31 @@ namespace SierraEngine
         projectionType = givenProjectionType;
     }
 
-    void Camera::SetNearClip(const float32 givenNearClip)
+    void Camera::SetNearClip(const f32 givenNearClip)
     {
         nearClip = givenNearClip;
     }
 
-    void Camera::SetFarClip(const float32 givenFarClip)
+    void Camera::SetFarClip(const f32 givenFarClip)
     {
         farClip = givenFarClip;
     }
 
-    void Camera::SetFieldOfView(const float32 givenFieldOfView)
+    void Camera::SetFieldOfView(const f32 givenFieldOfView)
     {
         fieldOfView = givenFieldOfView;
     }
 
     /* --- SETTER METHODS --- */
 
-    Matrix4x4 Camera::GetViewMatrix(const Transform& eye) const noexcept
+    f32x4x4 Camera::GetViewMatrix(const Transform& eye) const noexcept
     {
         return glm::lookAt(eye.GetPosition(), eye.GetPosition() + eye.GetForwardDirection(), Transform::UP_DIRECTION);
     }
 
-    Matrix4x4 Camera::GetProjectionMatrix(const float32 width, const float32 height) const noexcept
+    f32x4x4 Camera::GetProjectionMatrix(const f32 width, const f32 height) const noexcept
     {
-        const float32 aspect = width / height;
+        const f32 aspect = width / height;
         switch (projectionType)
         {
             case ProjectionType::Perspective:
@@ -47,15 +47,15 @@ namespace SierraEngine
             }
             case ProjectionType::Orthographic:
             {
-                const float32 orthographicSize = height / 64.0f;
-                const float32 orthographicWidth = orthographicSize * aspect;
-                const float32 orthographicHeight = orthographicSize;
+                const f32 orthographicSize = height / 64.0f;
+                const f32 orthographicWidth = orthographicSize * aspect;
+                const f32 orthographicHeight = orthographicSize;
 
                 return glm::ortho(-orthographicWidth * 0.5f, orthographicWidth * 0.5f, -orthographicHeight * 0.5f, orthographicHeight * 0.5f, nearClip, farClip);
             }
         }
 
-        return Matrix4x4(1.0f);
+        return f32x4x4(1.0f);
     }
 
 }

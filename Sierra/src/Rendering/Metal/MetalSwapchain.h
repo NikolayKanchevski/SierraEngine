@@ -26,12 +26,12 @@ namespace Sierra
 
         /* -- GETTER METHODS --- */
 
-        [[nodiscard]] uint32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] uint32 GetCurrentImageIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] uint32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
+        [[nodiscard]] u32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
+        [[nodiscard]] u32 GetCurrentImageIndex() const noexcept override { return currentFrame; }
+        [[nodiscard]] u32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
 
-        [[nodiscard]] float32 GetScaling() const noexcept override { return static_cast<float32>(window->GetFramebufferWidth()) / static_cast<float32>(window->GetWidth()); }
-        [[nodiscard]] const Image& GetImage(const uint32 frameIndex) const override { SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, uint32(0), GetConcurrentFrameCount() - 1)); return *swapchainImage; }
+        [[nodiscard]] f32 GetScaling() const noexcept override { return static_cast<f32>(window->GetFramebufferWidth()) / static_cast<f32>(window->GetWidth()); }
+        [[nodiscard]] const Image& GetImage(const u32 frameIndex) const override { SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, u32(0), GetConcurrentFrameCount() - 1)); return *swapchainImage; }
 
         /* --- COPY SEMANTICS --- */
         MetalSwapchain(const MetalSwapchain&) = delete;
@@ -59,8 +59,8 @@ namespace Sierra
         EventSubscriptionID windowResizeEventListenerID;
         dispatch_semaphore_t isFrameRenderedSemaphores = nil;
 
-        uint32 currentFrame = 0;
-        uint32 concurrentFrameCount = 0;
+        u32 currentFrame = 0;
+        u32 concurrentFrameCount = 0;
         void Recreate();
 
     };

@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 3.03.24.
+// Created by Nikolay Kanchevski on 03.03.24.
 //
 
 #pragma once
@@ -9,7 +9,7 @@
 namespace SierraEngine
 {
 
-    enum class TextureCompressionAggressiveness : uint8
+    enum class TextureCompressionAggressiveness : u8
     {
         Lowest,
         Low,
@@ -18,7 +18,7 @@ namespace SierraEngine
         Highest
     };
 
-    enum class TextureCompressionQuality : uint8
+    enum class TextureCompressionQuality : u8
     {
         Lowest,
         Low,
@@ -36,7 +36,7 @@ namespace SierraEngine
 
     struct CompressedImage
     {
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API ImageCompressor

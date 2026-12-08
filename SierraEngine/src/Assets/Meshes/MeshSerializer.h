@@ -17,7 +17,7 @@ namespace SierraEngine
 
     };
 
-    enum class MeshCompression : uint8
+    enum class MeshCompression : u8
     {
         None
     };
@@ -36,7 +36,7 @@ namespace SierraEngine
         const MeshOptimizer* optimizer = nullptr;
 
         std::span<const Vertex> vertices = { };
-        std::span<const uint32> indices = { };
+        std::span<const u32> indices = { };
     };
 
     using SerializedMesh = SerializedAsset;
@@ -66,10 +66,10 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<Mesh> OptimizeGeometry(const MeshSerializeInfo& serializeInfo) const;
-        [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const uint32> indices) const;
+        [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const u32> indices) const;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] size GetMeshMemorySize(std::span<const Vertex> vertices, std::span<const uint32> indices) const noexcept;
+        [[nodiscard]] size GetMeshMemorySize(std::span<const Vertex> vertices, std::span<const u32> indices) const noexcept;
 
         /* --- MOVE SEMANTICS --- */
         MeshSerializer(MeshSerializer&&) noexcept = default;

@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.17.24.
+// Created by Nikolay Kanchevski on 17.10.24.
 //
 
 #include "UnixFileStream.h"
@@ -20,7 +20,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult UnixFileStream::Read(const std::span<uint8> outMemory)
+    StreamResult UnixFileStream::Read(const std::span<u8> outMemory)
     {
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
@@ -46,7 +46,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult UnixFileStream::Write(const std::span<const uint8> memory)
+    StreamResult UnixFileStream::Write(const std::span<const u8> memory)
     {
         if (const StreamResult result = Stream::Write(memory); result != StreamResult::Success)
             return result;

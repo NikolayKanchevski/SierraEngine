@@ -22,7 +22,7 @@ namespace Sierra
 
         bool resizable = false;
         bool maximize = false;
-        float32 opacity = 1.0f;
+        f32 opacity = 1.0f;
     };
 
     enum class WindowFocusRequestType : bool
@@ -55,24 +55,24 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         virtual void SetTitle(std::string_view title) = 0;
-        virtual void SetPosition(Vector2Int position) = 0;
+        virtual void SetPosition(i32x2 position) = 0;
         virtual void SetSize(Dimensions2D size) = 0;
         virtual void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) = 0;
-        virtual void SetAspectRatio(uint32 numerator, uint32 denominator) = 0;
-        virtual void SetOpacity(float32 opacity) = 0;
+        virtual void SetAspectRatio(u32 numerator, u32 denominator) = 0;
+        virtual void SetOpacity(f32 opacity) = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual std::string GetTitle() const noexcept = 0;
-        [[nodiscard]] virtual Vector2Int GetPosition() const noexcept = 0;
-        [[nodiscard]] virtual float32 GetOpacity() const noexcept = 0;
-        [[nodiscard]] virtual float32 GetScaling() const noexcept = 0;
+        [[nodiscard]] virtual i32x2 GetPosition() const noexcept = 0;
+        [[nodiscard]] virtual f32 GetOpacity() const noexcept = 0;
+        [[nodiscard]] virtual f32 GetScaling() const noexcept = 0;
 
-        [[nodiscard]] uint32 GetWidth() const noexcept;
-        [[nodiscard]] uint32 GetHeight() const noexcept;
+        [[nodiscard]] u32 GetWidth() const noexcept;
+        [[nodiscard]] u32 GetHeight() const noexcept;
         [[nodiscard]] virtual Dimensions2D GetDimensions() const noexcept = 0;
 
-        [[nodiscard]] uint32 GetFramebufferWidth() const noexcept;
-        [[nodiscard]] uint32 GetFramebufferHeight() const noexcept;
+        [[nodiscard]] u32 GetFramebufferWidth() const noexcept;
+        [[nodiscard]] u32 GetFramebufferHeight() const noexcept;
         [[nodiscard]] virtual Dimensions2D GetFramebufferDimensions() const noexcept = 0;
 
         [[nodiscard]] virtual bool IsVisible() const noexcept = 0;

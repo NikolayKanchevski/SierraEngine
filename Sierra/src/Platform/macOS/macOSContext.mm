@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 3.09.23.
+// Created by Nikolay Kanchevski on 03.09.23.
 //
 
 #include "macOSContext.h"
@@ -154,12 +154,12 @@ namespace Sierra
         if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&taskInfo), &taskInfoCount) == KERN_SUCCESS) memoryUsage.usedMemorySize = taskInfo.phys_footprint;
 
         // Apps are only terminated once RAM and swap run out, so process can grow by as many pages as can be reclaimed, and by remaining swap
-        uint64 availableMemorySize = 0;
+        u64 availableMemorySize = 0;
         vm_statistics64_data_t memoryStatistics = { };
         mach_msg_type_number_t memoryStatisticsCount = HOST_VM_INFO64_COUNT;
         if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&memoryStatistics), &memoryStatisticsCount) == KERN_SUCCESS)
         {
-            const uint64 reclaimablePageCount = static_cast<uint64>(memoryStatistics.free_count) + memoryStatistics.inactive_count + memoryStatistics.purgeable_count + memoryStatistics.speculative_count;
+            const u64 reclaimablePageCount = static_cast<u64>(memoryStatistics.free_count) + memoryStatistics.inactive_count + memoryStatistics.purgeable_count + memoryStatistics.speculative_count;
             availableMemorySize += reclaimablePageCount * vm_page_size;
         }
 

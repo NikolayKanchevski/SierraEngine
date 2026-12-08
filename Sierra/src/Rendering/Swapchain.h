@@ -29,7 +29,7 @@ namespace Sierra
         TripleBuffering
     };
 
-    enum class SwapchainImageMemoryType : uint8
+    enum class SwapchainImageMemoryType : u8
     {
         UNorm8,
         SRGB8,
@@ -57,15 +57,15 @@ namespace Sierra
         virtual void Present(CommandBuffer& commandBuffer) = 0;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual uint32 GetCurrentFrameIndex() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetCurrentImageIndex() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetConcurrentFrameCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetCurrentFrameIndex() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetCurrentImageIndex() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetConcurrentFrameCount() const noexcept = 0;
 
-        [[nodiscard]] uint32 GetWidth() const noexcept { return GetImage(0).GetWidth(); }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return GetImage(0).GetHeight(); }
-        [[nodiscard]] virtual float32 GetScaling() const noexcept = 0;
+        [[nodiscard]] u32 GetWidth() const noexcept { return GetImage(0).GetWidth(); }
+        [[nodiscard]] u32 GetHeight() const noexcept { return GetImage(0).GetHeight(); }
+        [[nodiscard]] virtual f32 GetScaling() const noexcept = 0;
 
-        [[nodiscard]] virtual const Image& GetImage(uint32 frameIndex) const = 0;
+        [[nodiscard]] virtual const Image& GetImage(u32 frameIndex) const = 0;
         [[nodiscard]] const Image& GetCurrentImage() const noexcept { return GetImage(GetCurrentImageIndex()); }
 
         /* --- EVENTS --- */

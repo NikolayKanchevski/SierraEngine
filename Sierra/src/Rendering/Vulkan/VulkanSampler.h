@@ -16,7 +16,7 @@ namespace Sierra
     [[nodiscard]] SIERRA_API VkFilter SamplerSampleModeToVkFilter(SamplerFilter sampleMode) noexcept;
     [[nodiscard]] SIERRA_API VkSamplerMipmapMode SamplerSampleModeToVkSamplerMipMapMode(SamplerFilter sampleMode) noexcept;
     [[nodiscard]] SIERRA_API VkSamplerAddressMode SamplerExtendModeToVkSamplerAddressMode(SamplerAddressMode extendMode) noexcept;
-    [[nodiscard]] SIERRA_API float32 SamplerAnisotropyToFloat32(SamplerAnisotropy anisotropy) noexcept;
+    [[nodiscard]] SIERRA_API f32 SamplerAnisotropyToFloat32(SamplerAnisotropy anisotropy) noexcept;
     [[nodiscard]] SIERRA_API VkCompareOp SamplerCompareOperationToVkCompareOp(SamplerCompareOperation compareOperation) noexcept;
     [[nodiscard]] SIERRA_API VkBorderColor SamplerBorderColorToVkBorderColor(SamplerBorderColor borderColor) noexcept;
 

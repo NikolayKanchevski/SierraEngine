@@ -16,8 +16,8 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API Key KeyCodeToKey(uint32 keyCode) noexcept;
-    [[nodiscard]] SIERRA_API MouseButton ButtonNumberToMouseButton(uint32 buttonNumber) noexcept;
+    [[nodiscard]] SIERRA_API Key KeyCodeToKey(u32 keyCode) noexcept;
+    [[nodiscard]] SIERRA_API MouseButton ButtonNumberToMouseButton(u32 buttonNumber) noexcept;
 
     class SIERRA_API CocoaInputManager final : public InputManager
     {
@@ -31,7 +31,7 @@ namespace Sierra
 
         void RegisterMouseButtonPress(MouseButton mouseButton) override;
         void RegisterMouseButtonRelease(MouseButton mouseButton) override;
-        void RegisterMouseScroll(Vector2 scroll) override;
+        void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
@@ -43,7 +43,7 @@ namespace Sierra
         [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] Vector2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
@@ -64,7 +64,7 @@ namespace Sierra
 
         std::array<InputAction, MOUSE_BUTTON_COUNT> lastMouseButtonStates { };
         std::array<InputAction, MOUSE_BUTTON_COUNT> mouseButtonStates { };
-        Vector2 mouseScroll = { 0.0f, 0.0f };
+        f32x2 mouseScroll = { 0.0f, 0.0f };
 
         friend class CocoaWindow;
         void Update();

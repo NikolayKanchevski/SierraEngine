@@ -32,9 +32,9 @@ namespace SierraEngine
         }
     }
 
-    bool FileOutputWizard::DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, uint32& formatIndex, const std::span<const ImGuiDropdownOption> formatOptions) noexcept
+    bool FileOutputWizard::DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, const std::span<const ImGuiDropdownOption> formatOptions) noexcept
     {
-        const float32 buttonHeight = ImGui::GetFrameHeight() * 1.35f;
+        const f32 buttonHeight = ImGui::GetFrameHeight() * 1.35f;
 
         if (ImGuiWidgets::BeginPropertyTable(PROPERTY_TABLE_INFO))
         {
@@ -66,7 +66,7 @@ namespace SierraEngine
             ImGuiWidgets::EndPropertyTable();
         }
 
-        const float32 buttonWidth = ImGui::GetContentRegionAvail().x;
+        const f32 buttonWidth = ImGui::GetContentRegionAvail().x;
         return ImGui::Button("Serialize", { buttonWidth, buttonHeight });
     }
 

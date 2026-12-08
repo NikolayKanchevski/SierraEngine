@@ -36,7 +36,7 @@ namespace SierraEngine
 
             if (const ryml::ConstNodeRef albedoNode = settingsNode.find_child("albedo"); !albedoNode.invalid())
             {
-                settings.albedo.tint = YAML::ImportVector<ColorRGB<float32>>(albedoNode.find_child("tint")).value_or({ 1.0f, 1.0f, 1.0f });
+                settings.albedo.tint = YAML::ImportVector<f32x3>(albedoNode.find_child("tint")).value_or({ 1.0f, 1.0f, 1.0f });
                 if (const ryml::ConstNodeRef texture = albedoNode.find_child("texture"); !texture.invalid())
                 {
                     settings.albedo.texture = TextureID(YAML::ImportNumeric<AssetID>(texture).value_or(0));
@@ -45,7 +45,7 @@ namespace SierraEngine
 
             if (const ryml::ConstNodeRef specularNode = settingsNode.find_child("specular"); !specularNode.invalid())
             {
-                settings.specular.shininess = glm::clamp(YAML::ImportNumeric<float32>(specularNode.find_child("shininess")).value_or(MaterialSpecular().shininess), 0.0f, 512.0f);
+                settings.specular.shininess = glm::clamp(YAML::ImportNumeric<f32>(specularNode.find_child("shininess")).value_or(MaterialSpecular().shininess), 0.0f, 512.0f);
                 if (const ryml::ConstNodeRef texture = specularNode.find_child("texture"); !texture.invalid())
                 {
                     settings.specular.texture = TextureID(YAML::ImportNumeric<AssetID>(texture).value_or(0));

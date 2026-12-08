@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.19.26.
+// Created by Nikolay Kanchevski on 19.11.26.
 //
 
 #pragma once
@@ -42,13 +42,13 @@ namespace SierraEngine
     private:
         // Samples are taken at a fixed rate, so that graphs scroll at the same speed regardless of frame rate (here, covering the last ~2 seconds)
         constexpr static size SAMPLE_COUNT = 128;
-        constexpr static float64 SAMPLE_RATE = 60.0;
+        constexpr static f64 SAMPLE_RATE = 60.0;
 
-        std::array<float32, SAMPLE_COUNT> frameTimeSamples = { };
-        std::array<float32, SAMPLE_COUNT> drawTimeSamples = { };
+        std::array<f32, SAMPLE_COUNT> frameTimeSamples = { };
+        std::array<f32, SAMPLE_COUNT> drawTimeSamples = { };
 
         size currentSampleIndex = 0;
-        float64 timeSinceLastSample = 0.0;
+        f64 timeSinceLastSample = 0.0;
 
     };
 

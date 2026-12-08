@@ -33,19 +33,19 @@ namespace SierraEngine
         createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });
 
         // Copy levels of every layer, which buffer holds one after another
-        const uint32 blockSize = Sierra::ImageFormatToBlockSize(createInfo.properties.format);
-        const uint32 blockMemorySize = Sierra::ImageFormatToBlockMemorySize(createInfo.properties.format);
+        const u32 blockSize = Sierra::ImageFormatToBlockSize(createInfo.properties.format);
+        const u32 blockMemorySize = Sierra::ImageFormatToBlockMemorySize(createInfo.properties.format);
 
-        uint64 sourceOffset = 0;
-        for (uint32 layer = 0; layer < createInfo.properties.layerCount; layer++)
+        u64 sourceOffset = 0;
+        for (u32 layer = 0; layer < createInfo.properties.layerCount; layer++)
         {
-            for (uint32 level = 0; level < createInfo.properties.levelCount; level++)
+            for (u32 level = 0; level < createInfo.properties.levelCount; level++)
             {
-                const uint32 width = glm::max(1U, createInfo.properties.dimensions.width >> level);
-                const uint32 height = glm::max(1U, createInfo.properties.dimensions.height >> level);
+                const u32 width = glm::max(1U, createInfo.properties.dimensions.width >> level);
+                const u32 height = glm::max(1U, createInfo.properties.dimensions.height >> level);
                 createInfo.commandBuffer.CopyBufferToImage(*stagingBuffer, *image, { .sourceOffset = sourceOffset, .level = level, .layer = layer, .pixelRange = { width, height, 1 } });
 
-                sourceOffset += static_cast<uint64>((width + blockSize - 1) / blockSize) * ((height + blockSize - 1) / blockSize) * blockMemorySize;
+                sourceOffset += static_cast<u64>((width + blockSize - 1) / blockSize) * ((height + blockSize - 1) / blockSize) * blockMemorySize;
             }
         }
 

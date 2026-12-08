@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 13.05.2024.
+// Created by Nikolay Kanchevski on 13.05.24.
 //
 
 #pragma once

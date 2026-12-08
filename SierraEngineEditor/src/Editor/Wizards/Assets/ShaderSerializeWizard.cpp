@@ -35,7 +35,7 @@ namespace SierraEngine
             constexpr std::array<std::string_view, 4> UNITS = { "B", "KB", "MB", "GB" };
 
             size unit = 0;
-            float64 value = static_cast<float64>(bytes);
+            f64 value = static_cast<f64>(bytes);
 
             while (value >= 1024.0 && unit < UNITS.size() - 1)
             {
@@ -279,7 +279,7 @@ namespace SierraEngine
                 ImGui::TableSetupColumn("Metal (iOS)");
                 ImGui::TableHeadersRow();
 
-                for (uint32 i = 0; i < entryPoints.size(); i++)
+                for (u32 i = 0; i < entryPoints.size(); i++)
                 {
                     CompiledEntryPoint& compiledEntryPoint = entryPoints[i];
                     const ShaderEntryPoint& entryPoint = compiledEntryPoint.entryPoint;

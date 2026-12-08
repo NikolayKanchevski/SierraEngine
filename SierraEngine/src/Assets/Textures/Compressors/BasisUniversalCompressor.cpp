@@ -21,7 +21,7 @@ namespace SierraEngine
 
     namespace
     {
-        uint32 compressorCount = 0;
+        u32 compressorCount = 0;
 
         [[nodiscard]] basisu::image CreateLDRImage(const LoadedImage& image)
         {
@@ -37,12 +37,12 @@ namespace SierraEngine
 
             // Copy pixels over, making them opaque if image has no alpha
             // Clamp them to the highest value UASTC HDR holds, as the encoder would otherwise scale the whole image down, and only KTX2 files record by how much
-            for (uint32 y = 0; y < image.dimensions.height; y++)
+            for (u32 y = 0; y < image.dimensions.height; y++)
             {
-                for (uint32 x = 0; x < image.dimensions.width; x++)
+                for (u32 x = 0; x < image.dimensions.width; x++)
                 {
-                    const Color64 color = glm::clamp(ImageAccessor::ReadPixel(image, { x, y }), 0.0, static_cast<float64>(basist::ASTC_HDR_MAX_VAL));
-                    hdrImage(x, y) = basisu::vec4F(static_cast<float32>(color.x), static_cast<float32>(color.y), static_cast<float32>(color.z), hasAlpha ? static_cast<float32>(color.w) : 1.0f);
+                    const f64x4 color = glm::clamp(ImageAccessor::ReadPixel(image, { x, y }), 0.0, static_cast<f64>(basist::ASTC_HDR_MAX_VAL));
+                    hdrImage(x, y) = basisu::vec4F(static_cast<f32>(color.x), static_cast<f32>(color.y), static_cast<f32>(color.z), hasAlpha ? static_cast<f32>(color.w) : 1.0f);
                 }
             }
 
@@ -213,7 +213,7 @@ namespace SierraEngine
         const basisu::basis_compressor::error_code result = compressor.process();
         if (result != basisu::basis_compressor::cECSuccess)
         {
-            APP_WARNING("Could not Basis Universal compress image! Error code: {0}.", static_cast<uint32>(result));
+            APP_WARNING("Could not Basis Universal compress image! Error code: {0}.", static_cast<u32>(result));
             return std::nullopt;
         }
 

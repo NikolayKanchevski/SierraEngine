@@ -31,8 +31,8 @@ namespace Sierra
         explicit FoundationFileStream(NSFileHandle* fileHandle, const FileStreamOpenInfo& openInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] StreamResult Read(std::span<uint8> outMemory) override;
-        [[nodiscard]] StreamResult Write(std::span<const uint8> memory) override;
+        [[nodiscard]] StreamResult Read(std::span<u8> outMemory) override;
+        [[nodiscard]] StreamResult Write(std::span<const u8> memory) override;
 
         /* --- SETTER METHODS --- */
         [[nodiscard]] StreamResult SetOffset(size offset) override;

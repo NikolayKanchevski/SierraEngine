@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.19.26.
+// Created by Nikolay Kanchevski on 19.11.26.
 //
 
 #pragma once
@@ -9,7 +9,7 @@
 namespace SierraEngine
 {
 
-    using RenderTargetID = Sierra::Handle<uint32, struct RenderTargetIDTag>;
+    using RenderTargetID = Sierra::Handle<u32, struct RenderTargetIDTag>;
 
     class SIERRA_ENGINE_API Renderer
     {

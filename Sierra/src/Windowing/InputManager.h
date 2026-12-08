@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.16.2023.
+// Created by Nikolay Kanchevski on 16.09.23.
 //
 
 #pragma once
@@ -29,7 +29,7 @@ namespace Sierra
 
         virtual void RegisterMouseButtonPress(MouseButton mouseButton) = 0;
         virtual void RegisterMouseButtonRelease(MouseButton mouseButton) = 0;
-        virtual void RegisterMouseScroll(Vector2 scroll) = 0;
+        virtual void RegisterMouseScroll(f32x2 scroll) = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual bool IsKeyPressed(Key key) const noexcept = 0;
@@ -44,7 +44,7 @@ namespace Sierra
         [[nodiscard]] virtual bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept = 0;
         [[nodiscard]] virtual bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept = 0;
         [[nodiscard]] virtual bool IsMouseButtonResting(MouseButton mouseButton) const noexcept = 0;
-        [[nodiscard]] virtual Vector2 GetMouseScroll() const noexcept = 0;
+        [[nodiscard]] virtual f32x2 GetMouseScroll() const noexcept = 0;
 
         [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
 
@@ -74,12 +74,12 @@ namespace Sierra
         };
 
         /* --- CONSTANTS --- */
-        constexpr static uint32 KEY_COUNT = static_cast<uint32>(Key::RightSystem) + 1;
-        constexpr static uint32 MOUSE_BUTTON_COUNT = static_cast<uint32>(MouseButton::Extra2) + 1;
+        constexpr static u32 KEY_COUNT = static_cast<u32>(Key::RightSystem) + 1;
+        constexpr static u32 MOUSE_BUTTON_COUNT = static_cast<u32>(MouseButton::Extra2) + 1;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] constexpr static uint32 GetKeyIndex(const Key key) { return static_cast<uint32>(key); }
-        [[nodiscard]] constexpr static uint32 GetMouseButtonIndex(const MouseButton mouseButton) { return static_cast<uint32>(mouseButton); }
+        [[nodiscard]] constexpr static u32 GetKeyIndex(const Key key) { return static_cast<u32>(key); }
+        [[nodiscard]] constexpr static u32 GetMouseButtonIndex(const MouseButton mouseButton) { return static_cast<u32>(mouseButton); }
 
         [[nodiscard]] EventDispatcher<KeyPressEvent>& GetKeyPressDispatcher() noexcept { return keyPressDispatcher; }
         [[nodiscard]] EventDispatcher<KeyReleaseEvent>& GetKeyReleaseDispatcher() noexcept { return keyReleaseDispatcher; }

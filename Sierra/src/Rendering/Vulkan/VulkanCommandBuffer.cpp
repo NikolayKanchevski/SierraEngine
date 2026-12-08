@@ -179,7 +179,7 @@ namespace Sierra
         queue->GetDevice().SetResourceName(commandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, createInfo.name);
 
         // Timestamps can only be written if the queue supports them (otherwise, timestamp regions are still validated, but never measured)
-        const uint32 timestampValidBits = queue->GetDevice().GetQueueFamilyProperties(queue->GetFamily()).timestampValidBits;
+        const u32 timestampValidBits = queue->GetDevice().GetQueueFamilyProperties(queue->GetFamily()).timestampValidBits;
         if (timestampValidBits > 0)
         {
             // Set up query pool create info
@@ -195,8 +195,8 @@ namespace Sierra
             if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of timestamp query pool failed", createInfo.name));
             queue->GetDevice().SetResourceName(timestampQueryPool, VK_OBJECT_TYPE_QUERY_POOL, SR_FORMAT("Timestamp query pool of command buffer [{0}]", createInfo.name));
 
-            timestampPeriod = queue->GetDevice().GetPhysicalDeviceProperties().limits.timestampPeriod;
-            timestampMask = timestampValidBits >= 64 ? std::numeric_limits<uint64>::max() : (static_cast<uint64>(1) << timestampValidBits) - 1;
+            timestampPeriod = static_cast<f64>(queue->GetDevice().GetPhysicalDeviceProperties().limits.timestampPeriod);
+            timestampMask = timestampValidBits >= 64 ? std::numeric_limits<u64>::max() : (static_cast<u64>(1) << timestampValidBits) - 1;
         }
 
         timestampRegionNames.reserve(MAX_TIMESTAMP_REGION_COUNT);
@@ -365,9 +365,9 @@ namespace Sierra
                 .layerCount = 1
             },
             .imageOffset = {
-                .x = static_cast<int32>(copyInfo.destinationPixelOffset.x),
-                .y = static_cast<int32>(copyInfo.destinationPixelOffset.y),
-                .z = static_cast<int32>(copyInfo.destinationPixelOffset.z)
+                .x = static_cast<i32>(copyInfo.destinationPixelOffset.x),
+                .y = static_cast<i32>(copyInfo.destinationPixelOffset.y),
+                .z = static_cast<i32>(copyInfo.destinationPixelOffset.z)
             },
             .imageExtent = {
                 .width = copyInfo.pixelRange.width,
@@ -408,9 +408,9 @@ namespace Sierra
                 .layerCount = 1
             },
             .imageOffset = {
-                .x = static_cast<int32>(copyInfo.pixelOffset.x),
-                .y = static_cast<int32>(copyInfo.pixelOffset.y),
-                .z = static_cast<int32>(copyInfo.pixelOffset.z)
+                .x = static_cast<i32>(copyInfo.pixelOffset.x),
+                .y = static_cast<i32>(copyInfo.pixelOffset.y),
+                .z = static_cast<i32>(copyInfo.pixelOffset.z)
             },
             .imageExtent = {
                 .width = copyInfo.pixelRange.width,
@@ -480,18 +480,18 @@ namespace Sierra
             .dstOffsets = { { .x = 0, .y = 0, .z = 0 } }
         };
 
-        for (uint32 i = 1; i < image.GetLevelCount(); i++)
+        for (u32 i = 1; i < image.GetLevelCount(); i++)
         {
             // Prepare former level for blitting from it
             pipelineBarrier.subresourceRange.baseMipLevel = i - 1;
             queue->GetDevice().GetFunctionTable().vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &pipelineBarrier);
 
             // Set offsets for source level
-            blit.srcOffsets[1] = { static_cast<int32>(image.GetWidth() >> (i - 1)), static_cast<int32>(image.GetHeight() >> (i - 1)), 1 };
+            blit.srcOffsets[1] = { static_cast<i32>(image.GetWidth() >> (i - 1)), static_cast<i32>(image.GetHeight() >> (i - 1)), 1 };
             blit.srcSubresource.mipLevel = i - 1;
 
             // Set offsets for destination level
-            blit.dstOffsets[1] = { static_cast<int32>(image.GetWidth() >> i), static_cast<int32>(image.GetHeight() >> i), 1 };
+            blit.dstOffsets[1] = { static_cast<i32>(image.GetWidth() >> i), static_cast<i32>(image.GetHeight() >> i), 1 };
             blit.dstSubresource.mipLevel = i;
 
             // Enqueue blit
@@ -502,13 +502,13 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::PushConstants(const std::span<const uint8> buffer)
+    CommandResult VulkanCommandBuffer::PushConstants(const std::span<const u8> buffer)
     {
         if (const CommandResult result = CommandBuffer::PushConstants(buffer); result != CommandResult::Success)
             return result;
 
         const VkPipelineLayout pipelineLayout = std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline)->GetVulkanPipelineLayout() : std::get<const VulkanComputePipeline*>(currentPipeline)->GetVulkanPipelineLayout();
-        queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, static_cast<uint32>(buffer.size()), buffer.data());
+        queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, static_cast<u32>(buffer.size()), buffer.data());
 
         return CommandResult::Success;
     }
@@ -543,7 +543,7 @@ namespace Sierra
                     .height = vulkanFramebuffer.GetHeight()
                 }
             },
-            .clearValueCount = static_cast<uint32>(vulkanFramebuffer.GetVulkanClearValues().size()),
+            .clearValueCount = static_cast<u32>(vulkanFramebuffer.GetVulkanClearValues().size()),
             .pClearValues = vulkanFramebuffer.GetVulkanClearValues().data()
         };
 
@@ -555,9 +555,9 @@ namespace Sierra
         const VkViewport viewport
         {
             .x = 0,
-            .y = static_cast<float32>(renderPassBeginInfo.renderArea.extent.height),
-            .width = static_cast<float32>(renderPassBeginInfo.renderArea.extent.width),
-            .height = -static_cast<float32>(renderPassBeginInfo.renderArea.extent.height),
+            .y = static_cast<f32>(renderPassBeginInfo.renderArea.extent.height),
+            .width = static_cast<f32>(renderPassBeginInfo.renderArea.extent.width),
+            .height = -static_cast<f32>(renderPassBeginInfo.renderArea.extent.height),
             .minDepth = 0.0f,
             .maxDepth = 1.0f
         };
@@ -618,7 +618,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::SetScissor(const Vector4UInt scissor)
+    CommandResult VulkanCommandBuffer::SetScissor(const u32x4 scissor)
     {
         if (const CommandResult result = CommandBuffer::SetScissor(scissor); result != CommandResult::Success)
             return result;
@@ -627,8 +627,8 @@ namespace Sierra
         const VkRect2D scissorRect
         {
             .offset = {
-                .x = static_cast<int32>(scissor.x),
-                .y = static_cast<int32>(scissor.y)
+                .x = static_cast<i32>(scissor.x),
+                .y = static_cast<i32>(scissor.y)
             },
             .extent = {
                 .width = scissor.z,
@@ -666,7 +666,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    CommandResult VulkanCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const u64 offset)
     {
         if (const CommandResult result = CommandBuffer::BindVertexBuffer(vertexBuffer, offset); result != CommandResult::Success)
             return result;
@@ -681,7 +681,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    CommandResult VulkanCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const u64 offset)
     {
         if (const CommandResult result = CommandBuffer::BindIndexBuffer(indexBuffer, offset); result != CommandResult::Success)
             return result;
@@ -693,31 +693,31 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    CommandResult VulkanCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset)
     {
         if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
             return result;
 
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
-        const uint64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
+        const u64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
-        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<uint32>(vertexOffset), 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<u32>(vertexOffset), 0);
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    CommandResult VulkanCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset)
     {
         if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
             return result;
 
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
-        const uint64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
+        const u64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
-        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<uint32>(indexOffset), static_cast<int32>(vertexOffset), 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<u32>(indexOffset), static_cast<i32>(vertexOffset), 0);
         return CommandResult::Success;
     }
 
@@ -741,12 +741,12 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    CommandResult VulkanCommandBuffer::Dispatch(const u32x3 workGroupSize)
     {
         if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
             return result;
 
-        const Vector3UInt maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
+        const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
         if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
             return CommandResult::LimitExceeded;
 
@@ -754,7 +754,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    CommandResult VulkanCommandBuffer::BeginDebugRegion(const std::string_view regionName, const f32x4 color)
     {
         if (const CommandResult result = CommandBuffer::BeginDebugRegion(regionName, color); result != CommandResult::Success)
             return result;
@@ -781,7 +781,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    CommandResult VulkanCommandBuffer::InsertDebugMarker(const std::string_view markerName, const f32x4 color)
     {
         if (const CommandResult result = CommandBuffer::InsertDebugMarker(markerName, color); result != CommandResult::Success)
             return result;
@@ -845,7 +845,7 @@ namespace Sierra
         // Regions with no pass within them have no start written, so neither is their end, and they are never measured
         if (timestampRegionStarted && timestampQueryPool != VK_NULL_HANDLE)
         {
-            const uint32 endQuery = static_cast<uint32>(timestampRegionNames.size() - 1) * 2 + 1;
+            const u32 endQuery = static_cast<u32>(timestampRegionNames.size() - 1) * 2 + 1;
             queue->GetDevice().GetFunctionTable().vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timestampQueryPool, endQuery);
         }
 
@@ -872,7 +872,7 @@ namespace Sierra
         timestampRegionStarted = true;
 
         if (timestampQueryPool == VK_NULL_HANDLE) return;
-        const uint32 startQuery = static_cast<uint32>(timestampRegionNames.size() - 1) * 2;
+        const u32 startQuery = static_cast<u32>(timestampRegionNames.size() - 1) * 2;
         queue->GetDevice().GetFunctionTable().vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, timestampQueryPool, startQuery);
     }
 
@@ -903,12 +903,12 @@ namespace Sierra
         // Every query is read as a pair of its value and availability, so that regions which were never measured can be skipped
         struct QueryResult
         {
-            uint64 value = 0;
-            uint64 available = 0;
+            u64 value = 0;
+            u64 available = 0;
         };
 
         std::array<QueryResult, MAX_TIMESTAMP_QUERY_COUNT> queryResults = { };
-        const uint32 queryCount = static_cast<uint32>(timestampRegionNames.size()) * 2;
+        const u32 queryCount = static_cast<u32>(timestampRegionNames.size()) * 2;
 
         const VkResult result = queue->GetDevice().GetFunctionTable().vkGetQueryPoolResults(queue->GetDevice().GetVulkanDevice(), timestampQueryPool, 0, queryCount, queryCount * sizeof(QueryResult), queryResults.data(), sizeof(QueryResult), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
         if (result != VK_SUCCESS && result != VK_NOT_READY) HandleVulkanError(result, SR_FORMAT("Could not read timestamps of command buffer [{0}]", GetName()));
@@ -920,8 +920,8 @@ namespace Sierra
             if (start.available == 0 || end.available == 0) continue;
 
             // Masking makes the difference correct even if the counter has wrapped around in between
-            const uint64 tickCount = (end.value - start.value) & timestampMask;
-            timestampRegions.push_back({ .name = std::move(timestampRegionNames[i]), .duration = TimeStep(static_cast<float64>(tickCount) * timestampPeriod, TimeStepUnit::Nanoseconds) });
+            const u64 tickCount = (end.value - start.value) & timestampMask;
+            timestampRegions.push_back({ .name = std::move(timestampRegionNames[i]), .duration = TimeStep(static_cast<f64>(tickCount) * timestampPeriod, TimeStepUnit::Nanoseconds) });
         }
 
         timestampRegionNames.clear();

@@ -15,21 +15,21 @@ namespace SierraEngine
         constexpr Sierra::ImageFormat PREFERRED_NORMAL_SHININESS_IMAGE_FORMAT = Sierra::ImageFormat::R16G16B16A16_Float;
         constexpr Sierra::ImageFormat PREFERRED_SCENE_COLOR_IMAGE_FORMAT = Sierra::ImageFormat::R16G16B16A16_Float;
         constexpr Sierra::ImageFormat PREFERRED_ENTITY_IDS_IMAGE_FORMAT = Sierra::ImageFormat::R32_UInt;
-        constexpr Sierra::ClearValue ENTITY_IDS_IMAGE_CLEAR_VALUE = Sierra::ColorToClearValue(std::numeric_limits<uint32>::max());
+        constexpr Sierra::ClearValue ENTITY_IDS_IMAGE_CLEAR_VALUE = Sierra::ColorToClearValue(std::numeric_limits<u32>::max());
 
         struct alignas(16) GeometryPushConstant
         {
-            uint32 sceneStorageBufferID = 0;
-            uint32 viewIndex = 0;
-            uint32 meshIndex = 0;
+            u32 sceneStorageBufferID = 0;
+            u32 viewIndex = 0;
+            u32 meshIndex = 0;
         };
 
         struct alignas(16) LightingPushConstant
         {
-            uint32 sceneStorageBufferID = 0;
-            uint32 viewIndex = 0;
+            u32 sceneStorageBufferID = 0;
+            u32 viewIndex = 0;
 
-            alignas(16) Vector3 ambientColor = { 0.0f, 0.0f, 0.0f };
+            alignas(16) f32x3 ambientColor = { 0.0f, 0.0f, 0.0f };
         };
     }
 
@@ -101,7 +101,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void DeferredRenderTask::SetAmbientColor(const ColorRGB<float32> givenAmbientColor) noexcept
+    void DeferredRenderTask::SetAmbientColor(const f32x3 givenAmbientColor) noexcept
     {
         ambientColor = givenAmbientColor;
     }
@@ -116,7 +116,7 @@ namespace SierraEngine
         const DrawSceneView& view = recordInfo.blackboard.Get<DrawSceneView>();
         const DrawScene& drawScene = view.drawScene;
         const std::span<const MeshView> meshes = drawScene.GetMeshes();
-        for (uint32 i = 0; i < meshes.size(); i++)
+        for (u32 i = 0; i < meshes.size(); i++)
         {
             const MeshView& mesh = meshes[i];
             if (mesh.indexCount == 0) continue;

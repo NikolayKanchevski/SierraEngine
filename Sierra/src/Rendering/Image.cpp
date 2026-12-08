@@ -39,17 +39,17 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    float32 ImageFormatToChannelMemorySize(const ImageFormat format)
+    f32 ImageFormatToChannelMemorySize(const ImageFormat format)
     {
-        return ImageFormatToPixelMemorySize(format) / static_cast<float32>(ImageFormatToChannelCount(format));
+        return ImageFormatToPixelMemorySize(format) / static_cast<f32>(ImageFormatToChannelCount(format));
     }
 
-    float32 ImageFormatToPixelMemorySize(const ImageFormat format)
+    f32 ImageFormatToPixelMemorySize(const ImageFormat format)
     {
-        return static_cast<float32>(ImageFormatToBlockMemorySize(format)) / static_cast<float32>(ImageFormatToBlockSize(format));
+        return static_cast<f32>(ImageFormatToBlockMemorySize(format)) / static_cast<f32>(ImageFormatToBlockSize(format));
     }
 
-    uint8 ImageFormatToChannelCount(const ImageFormat format)
+    u8 ImageFormatToChannelCount(const ImageFormat format)
     {
         switch (format)
         {
@@ -154,7 +154,7 @@ namespace Sierra
         return 0;
     }
 
-    uint8 ImageFormatToBlockSize(const ImageFormat format)
+    u8 ImageFormatToBlockSize(const ImageFormat format)
     {
         switch (format)
         {
@@ -259,7 +259,7 @@ namespace Sierra
         return 0;
     }
 
-    uint8 ImageFormatToBlockMemorySize(const ImageFormat format)
+    u8 ImageFormatToBlockMemorySize(const ImageFormat format)
     {
         switch (format)
         {
@@ -398,26 +398,26 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    uint32 Image::GetWidth() const noexcept
+    u32 Image::GetWidth() const noexcept
     {
         return GetDimensions().width;
     }
 
-    uint32 Image::GetHeight() const noexcept
+    u32 Image::GetHeight() const noexcept
     {
         return GetDimensions().height;
     }
 
-    uint32 Image::GetDepth() const noexcept
+    u32 Image::GetDepth() const noexcept
     {
         return GetDimensions().depth;
     }
 
-    uint64 Image::GetMemorySize() const noexcept
+    u64 Image::GetMemorySize() const noexcept
     {
         const ImageFormat format = GetFormat();
-        const uint8 blockSize = ImageFormatToBlockSize(format);
-        const uint8 blockMemorySize = ImageFormatToBlockMemorySize(format);
+        const u8 blockSize = ImageFormatToBlockSize(format);
+        const u8 blockMemorySize = ImageFormatToBlockMemorySize(format);
         return glm::max(1U, (GetWidth() / blockSize)) * glm::max(1U, (GetHeight() / blockSize)) * glm::max(1U, (GetDepth() / blockSize)) * blockMemorySize;
     }
 

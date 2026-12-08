@@ -18,12 +18,12 @@ namespace SierraEngine
         std::vector<ModelNode> LoadNodes(const fastgltf::Asset& asset)
         {
             // Meshes are flattened to one per primitive, so each glTF mesh starts where primitives of previous ones end
-            std::vector<uint32> meshOffsets(asset.meshes.size());
-            uint32 primitiveCount = 0;
+            std::vector<u32> meshOffsets(asset.meshes.size());
+            u32 primitiveCount = 0;
             for (size i = 0; i < asset.meshes.size(); i++)
             {
                 meshOffsets[i] = primitiveCount;
-                primitiveCount += static_cast<uint32>(asset.meshes[i].primitives.size());
+                primitiveCount += static_cast<u32>(asset.meshes[i].primitives.size());
             }
 
             // Nodes no other node lists as a child are roots
@@ -48,13 +48,13 @@ namespace SierraEngine
 
                 if (nodeInfo.meshIndex.has_value() && *nodeInfo.meshIndex < asset.meshes.size())
                 {
-                    const uint32 meshOffset = meshOffsets[*nodeInfo.meshIndex];
+                    const u32 meshOffset = meshOffsets[*nodeInfo.meshIndex];
                     const size meshPrimitiveCount = asset.meshes[*nodeInfo.meshIndex].primitives.size();
 
                     node.meshIndices.reserve(meshPrimitiveCount);
                     for (size i = 0; i < meshPrimitiveCount; i++)
                     {
-                        node.meshIndices.emplace_back(meshOffset + static_cast<uint32>(i));
+                        node.meshIndices.emplace_back(meshOffset + static_cast<u32>(i));
                     }
                 }
 
@@ -77,7 +77,7 @@ namespace SierraEngine
             return nodes;
         }
 
-        std::vector<ModelMesh> LoadMeshes(const fastgltf::Asset& asset, std::vector<Vertex>& vertexBuffer, std::vector<uint32>& indexBuffer)
+        std::vector<ModelMesh> LoadMeshes(const fastgltf::Asset& asset, std::vector<Vertex>& vertexBuffer, std::vector<u32>& indexBuffer)
         {
             std::vector<ModelMesh> meshes = { };
             meshes.reserve(asset.meshes.size());
@@ -87,13 +87,13 @@ namespace SierraEngine
                 for (const fastgltf::Primitive& primitive : meshInfo.primitives)
                 {
                     ModelMesh& mesh = meshes.emplace_back();
-                    mesh.vertexOffset = static_cast<uint32>(vertexBuffer.size());
-                    mesh.indexOffset = static_cast<uint32>(indexBuffer.size());
+                    mesh.vertexOffset = static_cast<u32>(vertexBuffer.size());
+                    mesh.indexOffset = static_cast<u32>(indexBuffer.size());
 
                     const fastgltf::Accessor& indexAccessor = asset.accessors[primitive.indicesAccessor.value()];
                     {
                         indexBuffer.reserve(indexBuffer.size() + indexAccessor.count);
-                        fastgltf::iterateAccessor<uint32>(asset, indexAccessor, [&indexBuffer](const uint32 index) -> void {
+                        fastgltf::iterateAccessor<u32>(asset, indexAccessor, [&indexBuffer](const u32 index) -> void {
                             indexBuffer.emplace_back(index);
                         });
                     }
@@ -104,19 +104,19 @@ namespace SierraEngine
                         const fastgltf::Accessor& positionAccessor = asset.accessors[positionAttribute->accessorIndex];
                         vertexBuffer.resize(vertexBuffer.size() + positionAccessor.count);
                         fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(asset, positionAccessor, [&mesh, &vertexBuffer](const fastgltf::math::fvec3 position, const size index) -> void {
-                            vertexBuffer[mesh.vertexOffset + index].position = *reinterpret_cast<const Vector3*>(&position);
+                            vertexBuffer[mesh.vertexOffset + index].position = *reinterpret_cast<const f32x3*>(&position);
                         });
                     }
 
-                    mesh.vertexCount = static_cast<uint32>(vertexBuffer.size() - mesh.vertexOffset);
-                    mesh.indexCount = static_cast<uint32>(indexBuffer.size() - mesh.indexOffset);
+                    mesh.vertexCount = static_cast<u32>(vertexBuffer.size() - mesh.vertexOffset);
+                    mesh.indexCount = static_cast<u32>(indexBuffer.size() - mesh.indexOffset);
 
                     const auto normalAttribute = primitive.findAttribute("NORMAL");
                     if (normalAttribute != primitive.attributes.end())
                     {
                         const fastgltf::Accessor& normalAccessor = asset.accessors[normalAttribute->accessorIndex];
                         fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(asset, normalAccessor, [&mesh, &vertexBuffer](const fastgltf::math::fvec3 normal, const size index) -> void {
-                            vertexBuffer[mesh.vertexOffset + index].normal = *reinterpret_cast<const Vector3*>(&normal);
+                            vertexBuffer[mesh.vertexOffset + index].normal = *reinterpret_cast<const f32x3*>(&normal);
                         });
                     }
 
@@ -125,13 +125,13 @@ namespace SierraEngine
                     {
                         const fastgltf::Accessor& UVAccessor = asset.accessors[UVAttribute->accessorIndex];
                         fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(asset, UVAccessor, [&mesh, &vertexBuffer](const fastgltf::math::fvec2 UV, const size index) -> void {
-                            vertexBuffer[mesh.vertexOffset + index].UV = *reinterpret_cast<const Vector2*>(&UV);
+                            vertexBuffer[mesh.vertexOffset + index].UV = *reinterpret_cast<const f32x2*>(&UV);
                         });
                     }
 
                     if (primitive.materialIndex.has_value())
                     {
-                        mesh.materialIndex = static_cast<uint32>(*primitive.materialIndex);
+                        mesh.materialIndex = static_cast<u32>(*primitive.materialIndex);
                     }
                 }
             }
@@ -150,7 +150,7 @@ namespace SierraEngine
                     [](auto&) -> void { },
                     [&images, &imageInfo](const fastgltf::sources::Array& array)-> void
                     {
-                        std::optional<LoadedImage> image = AutoImageLoader::Load({ .buffer = { reinterpret_cast<const uint8*>(array.bytes.data()), array.bytes.size() } });
+                        std::optional<LoadedImage> image = AutoImageLoader::Load({ .buffer = { reinterpret_cast<const u8*>(array.bytes.data()), array.bytes.size() } });
                         if (image.has_value())
                         {
                             images.emplace_back(std::move(*image));
@@ -168,7 +168,7 @@ namespace SierraEngine
                             [](auto&) -> void { },
                             [&bufferView, &images, &imageInfo](const fastgltf::sources::Array& array) -> void
                             {
-                                std::optional<LoadedImage> image = AutoImageLoader::Load({ .buffer = { reinterpret_cast<const uint8*>(array.bytes.data()) + bufferView.byteOffset, bufferView.byteLength } });
+                                std::optional<LoadedImage> image = AutoImageLoader::Load({ .buffer = { reinterpret_cast<const u8*>(array.bytes.data()) + bufferView.byteOffset, bufferView.byteLength } });
                                 if (image.has_value())
                                 {
                                     images.emplace_back(std::move(*image));
@@ -210,7 +210,7 @@ namespace SierraEngine
                 ModelTexture& texture = textures.emplace_back();
                 texture.name = !textureInfo.name.empty() ? std::string(textureInfo.name) : SR_FORMAT("Texture_[{0}]", textures.size());
 
-                texture.imageIndex = static_cast<uint32>(*textureInfo.imageIndex);
+                texture.imageIndex = static_cast<u32>(*textureInfo.imageIndex);
                 if (const auto samplerIndex = textureInfo.samplerIndex; samplerIndex.has_value())
                 {
                     const fastgltf::Sampler& sampler = asset.samplers[*samplerIndex];
@@ -267,7 +267,7 @@ namespace SierraEngine
 
     std::optional<LoadedModel> glTFModelLoader::Load(const ModelLoadInfo& loadInfo) const
     {
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
         if (loadInfo.stream.ReadToEnd(buffer) != Sierra::StreamResult::Success)
         {
             APP_INFO("Could not read glTF model from stream");

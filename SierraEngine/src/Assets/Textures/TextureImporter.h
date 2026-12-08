@@ -21,8 +21,8 @@ namespace SierraEngine
         TextureType type = TextureType::Unknown;
         Sierra::Dimensions2D dimensions = { };
 
-        uint32 levelCount = 0;
-        uint32 layerCount = 0;
+        u32 levelCount = 0;
+        u32 layerCount = 0;
 
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
         TextureCompression compression = TextureCompression::None;
@@ -36,7 +36,7 @@ namespace SierraEngine
         TextureSettings settings = { };
 
         TextureProperties properties = { };
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API TextureImporter : public virtual AssetImporter
@@ -66,7 +66,7 @@ namespace SierraEngine
         TextureImporter() noexcept = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, Sierra::ImageFormat format, const TextureProperties& properties, std::vector<uint8>& outBuffer) const;
+        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, Sierra::ImageFormat format, const TextureProperties& properties, std::vector<u8>& outBuffer) const;
 
         /* --- MOVE SEMANTICS --- */
         TextureImporter(TextureImporter&&) noexcept = default;

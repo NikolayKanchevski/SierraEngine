@@ -11,7 +11,7 @@
 namespace SierraEngine
 {
 
-    enum class ImageLoadChannels : uint8
+    enum class ImageLoadChannels : u8
     {
         R,
         RG,
@@ -22,7 +22,7 @@ namespace SierraEngine
 
     struct ImageLoadInfo
     {
-        std::span<const uint8> buffer = { };
+        std::span<const u8> buffer = { };
         ImageLoadChannels loadChannels = ImageLoadChannels::All;
     };
 
@@ -30,7 +30,7 @@ namespace SierraEngine
     {
         Sierra::Dimensions2D dimensions = { };
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     struct LoadedImageLevel

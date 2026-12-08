@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.09.23.
+// Created by Nikolay Kanchevski on 09.09.23.
 //
 
 #include <vulkan/vulkan.h>
@@ -94,7 +94,7 @@ namespace Sierra
         Version GetVulkanVersion()
         {
             // Retrieve version
-            uint32 version = VK_API_VERSION_1_0;
+            u32 version = VK_API_VERSION_1_0;
             vkEnumerateInstanceVersion(&version);
             version &= 0xFFFFF000;
 
@@ -106,7 +106,7 @@ namespace Sierra
                 }
             #endif
 
-            return Version({ static_cast<uint8>(VK_API_VERSION_MAJOR(version)), static_cast<uint8>(VK_API_VERSION_MINOR(version)), static_cast<uint8>(VK_API_VERSION_PATCH(version)) });
+            return Version({ static_cast<u8>(VK_API_VERSION_MAJOR(version)), static_cast<u8>(VK_API_VERSION_MINOR(version)), static_cast<u8>(VK_API_VERSION_PATCH(version)) });
         }
 
         struct VulkanDeviceExtension
@@ -271,7 +271,7 @@ namespace Sierra
         };
 
         // Define extensions array
-        uint32 extensionCount = 0;
+        u32 extensionCount = 0;
         std::array<const char*, REQUESTED_INSTANCE_EXTENSIONS.size()> extensions = { };
 
         bool debugUtilsExtensionEnabled = false;
@@ -279,7 +279,7 @@ namespace Sierra
         if (!REQUESTED_INSTANCE_EXTENSIONS.empty())
         {
             // Retrieve supported extension count
-            uint32 supportedExtensionCount = 0;
+            u32 supportedExtensionCount = 0;
             vkEnumerateInstanceExtensionProperties(nullptr, &supportedExtensionCount, nullptr);
 
             // Retrieve supported extensions
@@ -312,13 +312,13 @@ namespace Sierra
         }
 
         // Define layers array
-        uint32 layerCount = 0;
+        u32 layerCount = 0;
         std::array<const char*, REQUESTED_INSTANCE_LAYERS.size()> layers = { };
 
         if (!REQUESTED_INSTANCE_LAYERS.empty())
         {
             // Retrieve supported layer count
-            uint32 supportedLayerCount = 0;
+            u32 supportedLayerCount = 0;
             vkEnumerateInstanceLayerProperties(&supportedLayerCount, nullptr);
 
             // Retrieve supported layers
@@ -354,7 +354,7 @@ namespace Sierra
             .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
             .pNext = nullptr,
             #if defined(VK_KHR_portability_enumeration)
-                .flags = static_cast<uint32>(portabilityEnumerationExtensionEnabled) * VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR,
+                .flags = static_cast<u32>(portabilityEnumerationExtensionEnabled) * VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR,
             #endif
             .pApplicationInfo = &applicationInfo,
             .enabledLayerCount = layerCount,
@@ -404,8 +404,8 @@ namespace Sierra
     std::unique_ptr<Device> VulkanInstance::CreateDevice(const DeviceCreateInfo& createInfo) const
     {
         // Retrieve number of GPUs found
-        uint32 physicalDeviceCount = 0;
-        VkResult result = functionTable.vkEnumeratePhysicalDevices(instance, &physicalDeviceCount, nullptr);
+        u32 physicalDeviceCount = 0;
+        const VkResult result = functionTable.vkEnumeratePhysicalDevices(instance, &physicalDeviceCount, nullptr);
 
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Rendering context [{0}] could not create requested device", createInfo.name));
         SR_THROW_IF(physicalDeviceCount <= 0, UnsupportedFeatureError(SR_FORMAT("Cannot create requested device, as rendering context [{0}] could not find any supported devices", createInfo.name)));
@@ -425,7 +425,7 @@ namespace Sierra
         for (VkPhysicalDevice physicalDevice : physicalDevices)
         {
             // Define extensions
-            uint32 extensionCount = 0;
+            u32 extensionCount = 0;
             std::array<const char*, REQUESTED_DEVICE_EXTENSIONS.size()> extensions = { };
 
             // Set up device features
@@ -456,7 +456,7 @@ namespace Sierra
             if constexpr (!REQUESTED_DEVICE_EXTENSIONS.empty())
             {
                 // Retrieve supported extension count
-                uint32 supportedExtensionCount = 0;
+                u32 supportedExtensionCount = 0;
                 functionTable.vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &supportedExtensionCount, nullptr);
 
                 // Retrieve supported extensions
@@ -497,14 +497,14 @@ namespace Sierra
             }
 
             // Retrieve queue family properties count
-            uint32 queueFamilyPropertiesCount = 0;
+            u32 queueFamilyPropertiesCount = 0;
             functionTable.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, nullptr);
 
             // Retrieve queue family properties
             std::vector<VkQueueFamilyProperties> queueFamilyProperties(queueFamilyPropertiesCount);
             functionTable.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, queueFamilyProperties.data());
 
-            uint32 queueCount = 0;
+            u32 queueCount = 0;
             std::array<VulkanQueueDescription, 10> queueDescriptions = { };
 
             // Find out queues for device
@@ -515,7 +515,7 @@ namespace Sierra
             {
                 VulkanQueueDescription queueInfo
                 {
-                    .family = static_cast<uint32>(i),
+                    .family = static_cast<u32>(i),
                     .operations = QueueOperations::None
                 };
 

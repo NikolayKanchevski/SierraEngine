@@ -15,9 +15,9 @@ namespace SierraEngine
 
         struct alignas(16) PushConstant
         {
-            uint32 sceneStorageBufferID = 0;
-            uint32 viewIndex = 0;
-            uint32 meshIndex = 0;
+            u32 sceneStorageBufferID = 0;
+            u32 viewIndex = 0;
+            u32 meshIndex = 0;
         };
     }
 
@@ -71,7 +71,7 @@ namespace SierraEngine
         const DrawScene& drawScene = view.drawScene;
 
         const std::span<const MeshView> meshes = drawScene.GetMeshes();
-        for (uint32 i = 0; i < meshes.size(); i++)
+        for (u32 i = 0; i < meshes.size(); i++)
         {
             const MeshView& mesh = meshes[i];
             if (mesh.indexCount == 0) continue;

@@ -33,7 +33,7 @@ namespace Sierra
         Queue::SubmitCommandBuffer(metalCommandBuffer, commandBuffersToWait);
 
         // Determine what value to wait for
-        uint64 waitValue = 0;
+        u64 waitValue = 0;
         for (const std::reference_wrapper<const CommandBuffer> commandBufferToWaitReference : commandBuffersToWait)
         {
             const CommandBuffer& commandBufferToWait = commandBufferToWaitReference;
@@ -55,7 +55,7 @@ namespace Sierra
         const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
 
         Queue::WaitForCommandBuffer(metalCommandBuffer);
-        const uint64 waitValue = metalCommandBuffer.GetCompletionSemaphoreSignalValue();
+        const u64 waitValue = metalCommandBuffer.GetCompletionSemaphoreSignalValue();
 
         // If command buffer has already been completed, there is nothing to wait for
         const id<MTLSharedEvent> semaphore = device->GetSemaphore();
@@ -63,7 +63,7 @@ namespace Sierra
 
         // Otherwise, have the semaphore notify us once it reaches the completion value of the command buffer
         const dispatch_semaphore_t completionSemaphore = dispatch_semaphore_create(0);
-        [semaphore notifyListener: semaphoreListener atValue: waitValue block: ^(id<MTLSharedEvent>, uint64)
+        [semaphore notifyListener: semaphoreListener atValue: waitValue block: ^(id<MTLSharedEvent>, u64)
         {
             dispatch_semaphore_signal(completionSemaphore);
         }];

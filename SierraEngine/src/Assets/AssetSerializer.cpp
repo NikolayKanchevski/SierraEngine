@@ -11,10 +11,7 @@ namespace SierraEngine
 
     AssetSignature AssetSerializer::GetSignature() const noexcept
     {
-        const AssetFormatSignature formatSignature = GetFormatSignature();
-        const AssetTypeSignature typeSignature = GetTypeSignature();
-
-        return { formatSignature[0], formatSignature[1], typeSignature[0], typeSignature[1] };
+        return { .format = GetFormatSignature(), .type = GetTypeSignature() };
     }
 
     /* --- POLLING METHODS --- */

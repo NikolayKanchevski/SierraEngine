@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.23.23.
+// Created by Nikolay Kanchevski on 23.10.23.
 //
 
 #include "X11InputManager.h"
@@ -59,7 +59,7 @@ namespace Sierra
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    Vector2 X11InputManager::GetMouseScroll() const noexcept
+    f32x2 X11InputManager::GetMouseScroll() const noexcept
     {
         return mouseScroll;
     }
@@ -99,7 +99,7 @@ namespace Sierra
         GetMouseButtonReleaseDispatcher().DispatchEvent(mouseButton);
     }
 
-    void X11InputManager::RegisterMouseScroll(Vector2 scroll)
+    void X11InputManager::RegisterMouseScroll(f32x2 scroll)
     {
         // Several scroll steps may happen between two updates, so they are accumulated
         mouseScroll += scroll;
@@ -108,12 +108,12 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key X11InputManager::XKeyCodeToKey(const uint keyCode) const
+    Key X11InputManager::XKeyCodeToKey(const u32 keyCode) const
     {
         return xkbExtension.XKeyCodeToKey(keyCode);
     }
 
-    MouseButton X11InputManager::XButtonToMouseButton(const uint button) const
+    MouseButton X11InputManager::XButtonToMouseButton(const u32 button) const
     {
         switch (button)
         {
@@ -141,7 +141,7 @@ namespace Sierra
 
     void X11InputManager::ReleaseKeys()
     {
-        for (uint32 i = 0; i < KEY_COUNT; i++)
+        for (u32 i = 0; i < KEY_COUNT; i++)
         {
             if (keyStates[i] == InputAction::Press) RegisterKeyRelease(static_cast<Key>(i));
         }
@@ -149,7 +149,7 @@ namespace Sierra
 
     void X11InputManager::ReleaseMouseButtons()
     {
-        for (uint32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
+        for (u32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
         {
             if (mouseButtonStates[i] == InputAction::Press) RegisterMouseButtonRelease(static_cast<MouseButton>(i));
         }

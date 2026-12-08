@@ -49,20 +49,20 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
-        void SetPosition(Vector2Int position) override;
+        void SetPosition(i32x2 position) override;
         void SetSize(Dimensions2D size) override;
         void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) override;
-        void SetAspectRatio(uint32 numerator, uint32 denominator) override;
-        void SetOpacity(float32 opacity) override;
+        void SetAspectRatio(u32 numerator, u32 denominator) override;
+        void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] Vector2Int GetPosition() const noexcept override;
-        [[nodiscard]] float32 GetOpacity() const noexcept override;
+        [[nodiscard]] i32x2 GetPosition() const noexcept override;
+        [[nodiscard]] f32 GetOpacity() const noexcept override;
 
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
         [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] float32 GetScaling() const noexcept override;
+        [[nodiscard]] f32 GetScaling() const noexcept override;
 
         [[nodiscard]] bool IsVisible() const noexcept override;
         [[nodiscard]] bool IsTransparent() const noexcept override;
@@ -109,7 +109,7 @@ namespace Sierra
         bool maximized = false;
         bool closed = false;
 
-        [[nodiscard]] uint32 GetTitleBarHeight() const;
+        [[nodiscard]] u32 GetTitleBarHeight() const;
 
     public:
     #if defined(__OBJC__) && defined(COCOA_WINDOW_IMPLEMENTATION)

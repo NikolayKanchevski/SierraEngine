@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowMoveEvent::WindowMoveEvent(const Vector2Int givenPosition) noexcept
+    WindowMoveEvent::WindowMoveEvent(const i32x2 givenPosition) noexcept
         : position(givenPosition)
     {
 

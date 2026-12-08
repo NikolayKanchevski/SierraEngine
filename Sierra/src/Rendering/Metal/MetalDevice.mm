@@ -39,9 +39,9 @@ namespace Sierra
         #endif
 
         driverVersion = Version({
-            static_cast<uint8>(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion),
-            static_cast<uint8>(NSProcessInfo.processInfo.operatingSystemVersion.minorVersion),
-            static_cast<uint8>(NSProcessInfo.processInfo.operatingSystemVersion.patchVersion)
+            static_cast<u8>(NSProcessInfo.processInfo.operatingSystemVersion.majorVersion),
+            static_cast<u8>(NSProcessInfo.processInfo.operatingSystemVersion.minorVersion),
+            static_cast<u8>(NSProcessInfo.processInfo.operatingSystemVersion.patchVersion)
         });
 
         // Create command queue, which every queue uses
@@ -63,7 +63,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    uint64 MetalDevice::CommitCommandBuffer(const id<MTLCommandBuffer> commandBuffer, const uint64 semaphoreValueToWait) const
+    u64 MetalDevice::CommitCommandBuffer(const id<MTLCommandBuffer> commandBuffer, const u64 semaphoreValueToWait) const
     {
         // The value is only reserved once locked, so that values are signalled in the same order command buffers are committed in
         const std::lock_guard lock(*commitMutex);
@@ -77,7 +77,7 @@ namespace Sierra
             [waitCommandBuffer commit];
         }
 
-        const uint64 signalValue = lastSemaphoreSignalValue + 1;
+        const u64 signalValue = lastSemaphoreSignalValue + 1;
         [commandBuffer encodeSignalEvent: semaphore value: signalValue];
         [commandBuffer commit];
 
@@ -87,7 +87,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    uint64 MetalDevice::GetLastSemaphoreSignalValue() const
+    u64 MetalDevice::GetLastSemaphoreSignalValue() const
     {
         const std::lock_guard lock(*commitMutex);
         return lastSemaphoreSignalValue;

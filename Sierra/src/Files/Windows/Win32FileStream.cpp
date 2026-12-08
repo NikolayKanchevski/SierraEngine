@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.16.2024.
+// Created by Nikolay Kanchevski on 16.10.24.
 //
 
 #include "Win32FileStream.h"
@@ -31,7 +31,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult Win32FileStream::Read(const std::span<uint8> outMemory)
+    StreamResult Win32FileStream::Read(const std::span<u8> outMemory)
     {
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
@@ -56,7 +56,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult Win32FileStream::Write(const std::span<const uint8> memory)
+    StreamResult Win32FileStream::Write(const std::span<const u8> memory)
     {
         if (const StreamResult result = Stream::Write(memory); result != StreamResult::Success)
             return result;

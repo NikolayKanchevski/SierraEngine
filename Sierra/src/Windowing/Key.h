@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class Key : uint8
+    enum class Key : u8
     {
         Unknown,
         A,

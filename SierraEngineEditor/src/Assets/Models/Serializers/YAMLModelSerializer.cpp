@@ -217,7 +217,7 @@ namespace SierraEngine
                 const std::string_view nodeName = !node.name.empty() ? std::string_view(node.name) : "Mesh";
                 for (size i = 0; i < node.meshIndices.size(); i++)
                 {
-                    const uint32 meshIndex = node.meshIndices[i];
+                    const u32 meshIndex = node.meshIndices[i];
                     if (meshIndex >= names.size() || !names[meshIndex].empty()) continue;
 
                     names[meshIndex] = node.meshIndices.size() > 1 ? SR_FORMAT("{0}_{1}", nodeName, i) : std::string(nodeName);
@@ -249,7 +249,7 @@ namespace SierraEngine
             meshesNode.set_seq();
 
             const std::span<const Vertex> vertices = serializeInfo.model.vertices;
-            const std::span<const uint32> indices = serializeInfo.model.indices;
+            const std::span<const u32> indices = serializeInfo.model.indices;
             const std::vector<std::string> names = GetMeshNames(serializeInfo.model);
 
             outDependencies.meshes.resize(serializeInfo.model.meshes.size());
@@ -355,7 +355,7 @@ namespace SierraEngine
 
         SerializedModel serializedModel
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = blob.Release()
         };
 

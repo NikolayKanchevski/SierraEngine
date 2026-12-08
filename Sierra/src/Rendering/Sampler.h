@@ -16,7 +16,7 @@ namespace Sierra
         Linear
     };
 
-    enum class SamplerAddressMode : uint8
+    enum class SamplerAddressMode : u8
     {
         Repeat,
         MirroredRepeat,
@@ -24,7 +24,7 @@ namespace Sierra
         ClampToBorder
     };
 
-    enum class SamplerAnisotropy : uint8
+    enum class SamplerAnisotropy : u8
     {
         x1,
         x2,
@@ -35,7 +35,7 @@ namespace Sierra
         x64
     };
 
-    enum class SamplerCompareOperation : uint8
+    enum class SamplerCompareOperation : u8
     {
         None,
         Equal,
@@ -46,7 +46,7 @@ namespace Sierra
         GreaterOrEqual
     };
 
-    enum class SamplerBorderColor : uint8
+    enum class SamplerBorderColor : u8
     {
         Transparent,
         White,
@@ -62,7 +62,7 @@ namespace Sierra
         SamplerAddressMode addressMode = SamplerAddressMode::Repeat;
         SamplerCompareOperation compareOperation = SamplerCompareOperation::None;
 
-        uint32 maxSampledLevel = 1;
+        u32 maxSampledLevel = 1;
         SamplerAnisotropy anisotropy = SamplerAnisotropy::x1;
         SamplerBorderColor borderColor = SamplerBorderColor::Black;
     };

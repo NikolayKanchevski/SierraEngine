@@ -12,8 +12,8 @@ namespace Sierra
 
     struct Dimensions2D
     {
-        uint32 width = 0;
-        uint32 height = 0;
+        u32 width = 0;
+        u32 height = 0;
 
         /* --- OPERATORS --- */
         [[nodiscard]] constexpr bool operator==(const Dimensions2D other) const noexcept { return width == other.width && height == other.height; }
@@ -24,9 +24,9 @@ namespace Sierra
 
     struct Dimensions3D
     {
-        uint32 width = 0;
-        uint32 height = 0;
-        uint32 depth = 1;
+        u32 width = 0;
+        u32 height = 0;
+        u32 depth = 1;
 
         /* --- OPERATORS --- */
         [[nodiscard]] constexpr bool operator==(const Dimensions3D other) const noexcept { return width == other.width && height == other.height && depth == other.depth; }

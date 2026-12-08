@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.06.24.
+// Created by Nikolay Kanchevski on 08.06.24.
 //
 
 #pragma once
@@ -13,7 +13,7 @@ namespace SierraEngine
 
     struct FrameLimiterCreateInfo
     {
-        uint32 maxFrameRate = 60;
+        u32 maxFrameRate = 60;
     };
 
     class SIERRA_ENGINE_API FrameLimiter final
@@ -27,10 +27,10 @@ namespace SierraEngine
         void EndFrame() noexcept;
 
         /* --- SETTER METHODS --- */
-        void SetMaxFrameRate(uint32 frameRate) noexcept;
+        void SetMaxFrameRate(u32 frameRate) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetMaxFrameRate() const noexcept { return maxFrameRate; }
+        [[nodiscard]] u32 GetMaxFrameRate() const noexcept { return maxFrameRate; }
         [[nodiscard]] Sierra::TimePoint GetFrameStartTime() const noexcept { return frameStartTime; }
 
         /* --- COPY SEMANTICS --- */
@@ -45,7 +45,7 @@ namespace SierraEngine
         ~FrameLimiter() noexcept = default;
 
     private:
-        uint32 maxFrameRate = 0;
+        u32 maxFrameRate = 0;
         Sierra::TimePoint frameStartTime;
         Sierra::TimePoint lastFrameStartTime;
 

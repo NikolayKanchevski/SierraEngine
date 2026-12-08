@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.7.2024.
+// Created by Nikolay Kanchevski on 07.08.24.
 //
 
 #include "Win32FileManager.h"
@@ -78,10 +78,10 @@ namespace Sierra
         [[nodiscard]] TimePoint FileTimeToTimePoint(const FILETIME fileTime) noexcept
         {
             // File times count intervals of 100 nanoseconds since 1601, while the system clock counts from 1970
-            constexpr int64 UNIX_EPOCH_OFFSET = 116'444'736'000'000'000;
-            const int64 intervals = static_cast<int64>((static_cast<uint64>(fileTime.dwHighDateTime) << 32) | fileTime.dwLowDateTime);
+            constexpr i64 UNIX_EPOCH_OFFSET = 116'444'736'000'000'000;
+            const i64 intervals = static_cast<i64>((static_cast<u64>(fileTime.dwHighDateTime) << 32) | fileTime.dwLowDateTime);
 
-            using FileTimeDuration = std::chrono::duration<int64, std::ratio<1, 10'000'000>>;
+            using FileTimeDuration = std::chrono::duration<i64, std::ratio<1, 10'000'000>>;
             return TimePoint(std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(FileTimeDuration(intervals - UNIX_EPOCH_OFFSET))));
         }
 
@@ -320,14 +320,14 @@ namespace Sierra
         outMetadata =
         {
             .itemCount = 1,
-            .memorySize = static_cast<size>((static_cast<uint64>(attributeData.nFileSizeHigh) << 32) | attributeData.nFileSizeLow),
+            .memorySize = static_cast<size>((static_cast<u64>(attributeData.nFileSizeHigh) << 32) | attributeData.nFileSizeLow),
             .timeCreated = FileTimeToTimePoint(attributeData.ftCreationTime),
             .timeLastModified = FileTimeToTimePoint(attributeData.ftLastWriteTime)
         };
 
         if ((attributeData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
         {
-            uint32 itemCount = 0;
+            u32 itemCount = 0;
 
             std::error_code errorCode = { };
             std::filesystem::directory_iterator iterator(path.GetStandardPath(), errorCode);

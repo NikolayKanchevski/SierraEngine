@@ -25,7 +25,7 @@ namespace Sierra
 
         std::chrono::system_clock::duration ToClockDuration(const TimeStep step) noexcept
         {
-            return std::chrono::round<std::chrono::system_clock::duration>(std::chrono::duration<float64, std::milli>(step.GetDuration(TimeStepUnit::Milliseconds)));
+            return std::chrono::round<std::chrono::system_clock::duration>(std::chrono::duration<f64, std::milli>(step.GetDuration(TimeStepUnit::Milliseconds)));
         }
     }
 
@@ -44,19 +44,19 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    uint8 TimePoint::GetSecond() const noexcept
+    u8 TimePoint::GetSecond() const noexcept
     {
-        return static_cast<uint8>(ToLocalTime(timePoint).tm_sec);
+        return static_cast<u8>(ToLocalTime(timePoint).tm_sec);
     }
 
-    uint8 TimePoint::GetMinute() const noexcept
+    u8 TimePoint::GetMinute() const noexcept
     {
-        return static_cast<uint8>(ToLocalTime(timePoint).tm_min);
+        return static_cast<u8>(ToLocalTime(timePoint).tm_min);
     }
 
-    uint8 TimePoint::GetHour() const noexcept
+    u8 TimePoint::GetHour() const noexcept
     {
-        return static_cast<uint8>(ToLocalTime(timePoint).tm_hour);
+        return static_cast<u8>(ToLocalTime(timePoint).tm_hour);
     }
 
     Month TimePoint::GetMonth() const noexcept
@@ -64,25 +64,25 @@ namespace Sierra
         return static_cast<Month>(ToLocalTime(timePoint).tm_mon);
     }
 
-    uint8 TimePoint::GetDay() const noexcept
+    u8 TimePoint::GetDay() const noexcept
     {
-        return static_cast<uint8>(ToLocalTime(timePoint).tm_mday);
+        return static_cast<u8>(ToLocalTime(timePoint).tm_mday);
     }
 
-    uint16 TimePoint::GetYear() const noexcept
+    u16 TimePoint::GetYear() const noexcept
     {
-        return static_cast<uint16>(ToLocalTime(timePoint).tm_year + 1900);
+        return static_cast<u16>(ToLocalTime(timePoint).tm_year + 1900);
     }
 
     Day TimePoint::GetWeekDay() const noexcept
     {
-        const int32 weekDay = ToLocalTime(timePoint).tm_wday;
+        const i32 weekDay = ToLocalTime(timePoint).tm_wday;
         return weekDay == 0 ? Day::Sunday : static_cast<Day>(weekDay - 1);
     }
 
-    uint16 TimePoint::GetYearDay() const noexcept
+    u16 TimePoint::GetYearDay() const noexcept
     {
-        return static_cast<uint16>(ToLocalTime(timePoint).tm_yday + 1);
+        return static_cast<u16>(ToLocalTime(timePoint).tm_yday + 1);
     }
 
     /* --- OPERATORS --- */
@@ -99,7 +99,7 @@ namespace Sierra
 
     TimeStep TimePoint::operator-(const TimePoint other) const noexcept
     {
-        return TimeStep(std::chrono::duration<float64, std::milli>(timePoint - other.timePoint).count(), TimeStepUnit::Milliseconds);
+        return TimeStep(std::chrono::duration<f64, std::milli>(timePoint - other.timePoint).count(), TimeStepUnit::Milliseconds);
     }
 
     /* --- CONVERSIONS --- */
@@ -108,8 +108,8 @@ namespace Sierra
     {
         return SR_FORMAT(
             "{0:02}/{1:02}/{2:04} {3:02}:{4:02}:{5:02}",
-            static_cast<uint32>(timePoint.GetDay()), static_cast<uint32>(timePoint.GetMonth()) + 1, static_cast<uint32>(timePoint.GetYear()),
-            static_cast<uint32>(timePoint.GetHour()), static_cast<uint32>(timePoint.GetMinute()), static_cast<uint32>(timePoint.GetSecond())
+            static_cast<u32>(timePoint.GetDay()), static_cast<u32>(timePoint.GetMonth()) + 1, static_cast<u32>(timePoint.GetYear()),
+            static_cast<u32>(timePoint.GetHour()), static_cast<u32>(timePoint.GetMinute()), static_cast<u32>(timePoint.GetSecond())
         );
     }
 

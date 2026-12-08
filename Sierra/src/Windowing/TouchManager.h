@@ -25,7 +25,7 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         virtual void RegisterTouchPress(const Touch& touch);
-        virtual void RegisterTouchMove(TouchID ID, Vector2 position);
+        virtual void RegisterTouchMove(TouchID ID, f32x2 position);
         virtual void RegisterTouchRelease(TouchID ID);
 
         /* --- GETTER METHODS --- */

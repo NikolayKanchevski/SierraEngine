@@ -121,7 +121,7 @@ namespace Sierra
         };
 
         // Wait for semaphore
-        const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<uint64>::max());
+        const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max());
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not wait for command buffer [{0}] to complete", vulkanCommandBuffer.GetName()));
     }
 }

@@ -47,18 +47,18 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
-        void SetPosition(Vector2Int position) override;
-        void SetSize(Vector2UInt size) override;
-        void SetOpacity(float32 opacity) override;
+        void SetPosition(i32x2 position) override;
+        void SetSize(u32x2 size) override;
+        void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetTitle() const noexcept override;
-        [[nodiscard]] Vector2Int GetPosition() const noexcept override;
-        [[nodiscard]] uint32 GetWidth() const noexcept override;
-        [[nodiscard]] uint32 GetHeight() const noexcept override;
-        [[nodiscard]] uint32 GetFramebufferWidth() const noexcept override;
-        [[nodiscard]] uint32 GetFramebufferHeight() const noexcept override;
-        [[nodiscard]] float32 GetOpacity() const noexcept override;
+        [[nodiscard]] i32x2 GetPosition() const noexcept override;
+        [[nodiscard]] u32 GetWidth() const noexcept override;
+        [[nodiscard]] u32 GetHeight() const noexcept override;
+        [[nodiscard]] u32 GetFramebufferWidth() const noexcept override;
+        [[nodiscard]] u32 GetFramebufferHeight() const noexcept override;
+        [[nodiscard]] f32 GetOpacity() const noexcept override;
 
         [[nodiscard]] bool IsClosed() const noexcept override;
         [[nodiscard]] bool IsMinimized() const noexcept override;

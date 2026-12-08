@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    ReadStream::ReadStream(const std::span<const uint8> givenBuffer)
+    ReadStream::ReadStream(const std::span<const u8> givenBuffer)
         : buffer(givenBuffer)
     {
         SR_THROW_IF(givenBuffer.data() == nullptr, InvalidValueError("Cannot create buffer read stream, as specified buffer must not be null"));
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult ReadStream::Read(std::span<uint8> outMemory)
+    StreamResult ReadStream::Read(std::span<u8> outMemory)
     {
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
@@ -28,7 +28,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult ReadStream::Write(const std::span<const uint8>)
+    StreamResult ReadStream::Write(const std::span<const u8>)
     {
         return StreamResult::InvalidAccess;
     }

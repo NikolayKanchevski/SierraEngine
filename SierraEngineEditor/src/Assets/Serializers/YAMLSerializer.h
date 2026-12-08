@@ -30,7 +30,7 @@ namespace SierraEngine
 
     protected:
         /* --- CONSTANTS --- */
-        constexpr static uint32 MANDATORY_NODE_COUNT = 2; // Root + ID
+        constexpr static u32 MANDATORY_NODE_COUNT = 2; // Root + ID
 
         /* --- CONSTRUCTORS --- */
         YAMLSerializer() noexcept = default;

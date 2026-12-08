@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class WindowingBackendType : uint8
+    enum class WindowingBackendType : u8
     {
         Win32,
         X11,

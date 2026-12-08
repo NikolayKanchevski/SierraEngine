@@ -18,19 +18,19 @@ namespace Sierra
 
     struct VulkanQueueDescription
     {
-        uint32 family = 0;
+        u32 family = 0;
         QueueOperations operations = QueueOperations::None;
     };
 
     struct VulkanSemaphoreValue
     {
         VkSemaphore semaphore = VK_NULL_HANDLE;
-        uint64 value = 0; // Ignored for binary semaphores
+        u64 value = 0; // Ignored for binary semaphores
     };
 
     struct VulkanQueueSubmitInfo
     {
-        uint32 family = 0;
+        u32 family = 0;
         std::span<const VulkanSemaphoreValue> semaphoresToWait = { }; // Waited for prior to any work of the submission
         std::span<const VkCommandBuffer> commandBuffers = { };
         std::span<const VkSemaphore> binarySemaphoresToSignal = { }; // Signalled alongside the timeline semaphore of the family
@@ -82,14 +82,14 @@ namespace Sierra
         // NOTE: Every queue of a family is the first VkQueue of it, so all submissions (and presentations) to it go through here, where they are externally synchronized (as Vulkan
         // requires), and where each signals the timeline semaphore of the family with a value greater than any before it (output here, as what to wait for to know it has completed)
         [[nodiscard]] VkResult SubmitToQueue(const VulkanQueueSubmitInfo& submitInfo, VulkanSemaphoreValue& outSignalledSemaphoreValue) const;
-        [[nodiscard]] VkResult PresentToQueue(uint32 family, const VkPresentInfoKHR& presentInfo) const;
+        [[nodiscard]] VkResult PresentToQueue(u32 family, const VkPresentInfoKHR& presentInfo) const;
         void WaitForQueuesIdle() const;
 
-        [[nodiscard]] VkQueue GetQueue(uint32 family) const;
+        [[nodiscard]] VkQueue GetQueue(u32 family) const;
         [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every family, as of the last submission to it
 
         [[nodiscard]] VulkanResourceTable& GetResourceTable() const noexcept { return *resourceTable; }
-        [[nodiscard]] VkPipelineLayout GetPipelineLayout(const uint16 pushConstantMemorySize) const { return pipelineLayouts[pushConstantMemorySize / 4]; }
+        [[nodiscard]] VkPipelineLayout GetPipelineLayout(const u16 pushConstantMemorySize) const { return pipelineLayouts[pushConstantMemorySize / 4]; }
 
         [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const noexcept;
         VkPhysicalDeviceProperties2 GetPhysicalDeviceProperties2(void* pNext = nullptr) const noexcept;
@@ -97,7 +97,7 @@ namespace Sierra
         [[nodiscard]] VkPhysicalDeviceFeatures GetPhysicalDeviceFeatures() const noexcept;
         VkPhysicalDeviceFeatures2 GetPhysicalDeviceFeatures2(void* pNext = nullptr) const noexcept;
 
-        [[nodiscard]] VkQueueFamilyProperties GetQueueFamilyProperties(uint32 family) const noexcept;
+        [[nodiscard]] VkQueueFamilyProperties GetQueueFamilyProperties(u32 family) const noexcept;
 
         /* --- SETTER METHODS --- */
         void SetResourceName(VkHandle64 object, VkObjectType type, std::string_view name) const noexcept;
@@ -105,7 +105,7 @@ namespace Sierra
 
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const VulkanDevice& other) const noexcept;
-        [[nodiscard]] bool operator!=(const VulkanDevice& other) noexcept;
+        [[nodiscard]] bool operator!=(const VulkanDevice& other) const noexcept;
 
         /* --- COPY SEMANTICS --- */
         VulkanDevice(const VulkanDevice&) = delete;
@@ -136,18 +136,18 @@ namespace Sierra
 
         struct QueueTimeline
         {
-            uint32 family = 0;
+            u32 family = 0;
             VkQueue queue = VK_NULL_HANDLE;
 
             VkSemaphore semaphore = VK_NULL_HANDLE; // Signalled by every submission to the queue, with values increasing in the order they are submitted in
-            uint64 lastSignalValue = 0;
+            u64 lastSignalValue = 0;
             std::mutex mutex = { }; // Guards the queue (which must be externally synchronized) and the last signal value
         };
         std::vector<std::unique_ptr<QueueTimeline>> queueTimelines = { };
-        [[nodiscard]] QueueTimeline& GetQueueTimeline(uint32 family) const;
+        [[nodiscard]] QueueTimeline& GetQueueTimeline(u32 family) const;
 
 
-        constexpr static uint32 PUSH_CONSTANT_ALIGNMENT = 16;
+        constexpr static u32 PUSH_CONSTANT_ALIGNMENT = 16;
         std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };
 
         std::unique_ptr<VulkanResourceTable> resourceTable = nullptr;
@@ -155,7 +155,7 @@ namespace Sierra
         template<typename T>
         struct DestructionQueueEntry
         {
-            uint64 waitValue = 0;
+            u64 waitValue = 0;
             std::unique_ptr<T> resource = nullptr;
         };
 

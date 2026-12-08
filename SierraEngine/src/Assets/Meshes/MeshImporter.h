@@ -13,8 +13,8 @@ namespace SierraEngine
 
     struct MeshProperties
     {
-        uint32 vertexCount = 0;
-        uint32 indexCount = 0;
+        u32 vertexCount = 0;
+        u32 indexCount = 0;
         MeshCompression compression = MeshCompression::None;
     };
 
@@ -27,7 +27,7 @@ namespace SierraEngine
 
         MeshProperties properties = { };
         std::vector<Vertex> vertices = { };
-        std::vector<uint32> indices = { };
+        std::vector<u32> indices = { };
     };
 
     class SIERRA_ENGINE_API MeshImporter : public virtual AssetImporter
@@ -56,7 +56,7 @@ namespace SierraEngine
         MeshImporter() noexcept = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<uint32>& outIndices) const;
+        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) const;
 
         /* --- MOVE SEMANTICS --- */
         MeshImporter(MeshImporter&&) noexcept = default;

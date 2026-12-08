@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult Stream::Read(const std::span<uint8> outMemory)
+    StreamResult Stream::Read(const std::span<u8> outMemory)
     {
         if (GetAccess() == StreamAccess::WriteOnly)
             return StreamResult::InvalidAccess;
@@ -20,13 +20,13 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult Stream::ReadToEnd(std::vector<uint8>& outMemory)
+    StreamResult Stream::ReadToEnd(std::vector<u8>& outMemory)
     {
         outMemory.resize(GetSize() - GetOffset());
         return Read(outMemory);
     }
 
-    StreamResult Stream::ReadAll(std::vector<uint8>& outMemory)
+    StreamResult Stream::ReadAll(std::vector<u8>& outMemory)
     {
         if (const StreamResult result = SetOffset(0); result != StreamResult::Success)
             return result;
@@ -35,7 +35,7 @@ namespace Sierra
         return Read(outMemory);
     }
 
-    StreamResult Stream::Peek(const std::span<uint8> outMemory)
+    StreamResult Stream::Peek(const std::span<u8> outMemory)
     {
         if (const StreamResult result = Read(outMemory); result != StreamResult::Success)
             return result;
@@ -46,7 +46,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult Stream::Write(const std::span<const uint8>)
+    StreamResult Stream::Write(const std::span<const u8>)
     {
         // NOTE: Unlike reads, writes are allowed to go past the end, as that is how streams grow
         if (GetAccess() == StreamAccess::ReadOnly)

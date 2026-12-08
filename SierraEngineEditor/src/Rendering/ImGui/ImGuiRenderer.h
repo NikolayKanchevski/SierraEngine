@@ -16,15 +16,15 @@ namespace SierraEngine
 
     struct ImGuiFontCreateInfo
     {
-        float32 size = 21.0f;
-        std::span<const uint8> ttfBuffer = { };
+        f32 size = 21.0f;
+        std::span<const u8> ttfBuffer = { };
     };
 
     struct ImGuiRendererCreateInfo
     {
         const Sierra::Device& device;
 
-        uint32 concurrentFrameCount = 1;
+        u32 concurrentFrameCount = 1;
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
 
         std::span<const ImGuiFontCreateInfo> fontCreateInfos = { };
@@ -37,7 +37,7 @@ namespace SierraEngine
         explicit ImGuiRenderer(const ImGuiRendererCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void Update(const ApplicationFrame& applicationFrame, Vector2UInt framebufferSize, float32 scaling) const;
+        void Update(const ApplicationFrame& applicationFrame, u32x2 framebufferSize, f32 scaling) const;
         void Render(const CommandFrame& commandFrame, const Sierra::Framebuffer& framebuffer);
 
         /* --- GETTER METHODS --- */
@@ -62,15 +62,15 @@ namespace SierraEngine
 
         struct PushConstant
         {
-            uint32 textureIndex = 0;
-            uint32 samplerIndex = 0;
-            Vector2 scale = { 0.0f, 0.0f };
+            u32 textureIndex = 0;
+            u32 samplerIndex = 0;
+            f32x2 scale = { 0.0f, 0.0f };
         };
 
         ImGuiContext* context = nullptr;
 
-        uint32 concurrentFrameCount = 0;
-        uint32 currentFrame = 0;
+        u32 concurrentFrameCount = 0;
+        u32 currentFrame = 0;
 
         std::unique_ptr<Sierra::RenderPass> renderPass = nullptr;
         std::unique_ptr<Sierra::GraphicsPipeline> pipeline = nullptr;

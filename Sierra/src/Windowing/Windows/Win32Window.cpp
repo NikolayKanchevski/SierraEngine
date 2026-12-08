@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.21.2023.
+// Created by Nikolay Kanchevski on 21.08.23.
 //
 
 #include "Win32Window.h"
@@ -42,10 +42,10 @@ namespace Sierra
             title(createInfo.title), resizable(createInfo.resizable), dpi(win32Context.GetWindowDPI(window))
     {
         // Content is sized in logical units, which are scaled by the DPI of the monitor the window has been placed on
-        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height }));
+        const u32x2 frameSize = GetFrameSize(ToPhysicalSize({ createInfo.dimensions.width, createInfo.dimensions.height }));
 
         // Window is centered within the work area of its monitor
-        Vector2Int framePosition = QueryPosition();
+        i32x2 framePosition = QueryPosition();
         MONITORINFO monitorInfo = { };
         monitorInfo.cbSize = sizeof(MONITORINFO);
         if (GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitorInfo))
@@ -169,12 +169,12 @@ namespace Sierra
         SetWindowTextW(window, wideTitle.c_str());
     }
 
-    void Win32Window::SetPosition(const Vector2Int position)
+    void Win32Window::SetPosition(const i32x2 position)
     {
         if (closed) return;
 
         // Position is that of the window's frame, as on the other platforms
-        const Vector2Int physicalPosition = ToPhysicalPosition(position);
+        const i32x2 physicalPosition = ToPhysicalPosition(position);
         SetWindowPos(window, nullptr, physicalPosition.x, physicalPosition.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
@@ -183,7 +183,7 @@ namespace Sierra
         if (closed) return;
 
         // Size is that of the window's content, so the decorations around it are added on top
-        const Vector2UInt frameSize = GetFrameSize(ToPhysicalSize(glm::max(Vector2UInt(newSize.width, newSize.height), Vector2UInt(1, 1))));
+        const u32x2 frameSize = GetFrameSize(ToPhysicalSize(glm::max(u32x2(newSize.width, newSize.height), u32x2(1, 1))));
         SetWindowPos(window, nullptr, 0, 0, static_cast<int>(frameSize.x), static_cast<int>(frameSize.y), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
@@ -197,11 +197,11 @@ namespace Sierra
         // Windows only applies limits, once the window gets resized, so it is brought within them right away
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
+            if (const u32x2 constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
     }
 
-    void Win32Window::SetAspectRatio(const uint32 numerator, const uint32 denominator)
+    void Win32Window::SetAspectRatio(const u32 numerator, const u32 denominator)
     {
         // NOTE: A ratio of zero stands for no ratio at all, and the ratio is applied whenever the user resizes the window (see WM_SIZING)
         aspectRatio = { numerator, denominator };
@@ -210,11 +210,11 @@ namespace Sierra
         // Window is fitted to the ratio right away, the same way as on the other platforms
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
+            if (const u32x2 constrainedSize = GetConstrainedSize(ToLogicalSize(size)); constrainedSize != ToLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
     }
 
-    void Win32Window::SetOpacity(const float32 opacity)
+    void Win32Window::SetOpacity(const f32 opacity)
     {
         if (closed) return;
 
@@ -238,7 +238,7 @@ namespace Sierra
         return title;
     }
 
-    Vector2Int Win32Window::GetPosition() const noexcept
+    i32x2 Win32Window::GetPosition() const noexcept
     {
         if (closed) return { 0, 0 };
         return ToLogicalPosition(QueryPosition());
@@ -246,7 +246,7 @@ namespace Sierra
 
     Dimensions2D Win32Window::GetDimensions() const noexcept
     {
-        const Vector2UInt logicalSize = ToLogicalSize(size);
+        const u32x2 logicalSize = ToLogicalSize(size);
         return { logicalSize.x, logicalSize.y };
     }
 
@@ -255,12 +255,12 @@ namespace Sierra
         return { size.x, size.y };
     }
 
-    float32 Win32Window::GetScaling() const noexcept
+    f32 Win32Window::GetScaling() const noexcept
     {
         return GetDPIScaling();
     }
 
-    float32 Win32Window::GetOpacity() const noexcept
+    f32 Win32Window::GetOpacity() const noexcept
     {
         if (closed) return 1.0f;
 
@@ -268,7 +268,7 @@ namespace Sierra
         DWORD flags = 0;
         if ((GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_LAYERED) != 0 && GetLayeredWindowAttributes(window, nullptr, &alpha, &flags) && (flags & LWA_ALPHA) != 0)
         {
-            return static_cast<float32>(alpha) / 255.0f;
+            return static_cast<f32>(alpha) / 255.0f;
         }
 
         return 1.0f;
@@ -325,52 +325,52 @@ namespace Sierra
         return static_cast<DWORD>(GetWindowLongPtrW(window, GWL_EXSTYLE));
     }
 
-    float32 Win32Window::GetDPIScaling() const noexcept
+    f32 Win32Window::GetDPIScaling() const noexcept
     {
-        return static_cast<float32>(dpi) / static_cast<float32>(USER_DEFAULT_SCREEN_DPI);
+        return static_cast<f32>(dpi) / static_cast<f32>(USER_DEFAULT_SCREEN_DPI);
     }
 
-    Vector2UInt Win32Window::ToPhysicalSize(const Vector2UInt logicalSize) const noexcept
+    u32x2 Win32Window::ToPhysicalSize(const u32x2 logicalSize) const noexcept
     {
-        const float32 scaling = GetDPIScaling();
-        return { static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.x) * scaling)), static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.y) * scaling)) };
+        const f32 scaling = GetDPIScaling();
+        return { static_cast<u32>(glm::round(static_cast<f32>(logicalSize.x) * scaling)), static_cast<u32>(glm::round(static_cast<f32>(logicalSize.y) * scaling)) };
     }
 
-    Vector2UInt Win32Window::ToLogicalSize(const Vector2UInt physicalSize) const noexcept
+    u32x2 Win32Window::ToLogicalSize(const u32x2 physicalSize) const noexcept
     {
-        const float32 scaling = GetDPIScaling();
-        return { static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.x) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.y) / scaling)) };
+        const f32 scaling = GetDPIScaling();
+        return { static_cast<u32>(glm::round(static_cast<f32>(physicalSize.x) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(physicalSize.y) / scaling)) };
     }
 
-    Vector2Int Win32Window::ToPhysicalPosition(const Vector2Int logicalPosition) const noexcept
+    i32x2 Win32Window::ToPhysicalPosition(const i32x2 logicalPosition) const noexcept
     {
-        const float32 scaling = GetDPIScaling();
-        return { static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.x) * scaling)), static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.y) * scaling)) };
+        const f32 scaling = GetDPIScaling();
+        return { static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.x) * scaling)), static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.y) * scaling)) };
     }
 
-    Vector2Int Win32Window::ToLogicalPosition(const Vector2Int physicalPosition) const noexcept
+    i32x2 Win32Window::ToLogicalPosition(const i32x2 physicalPosition) const noexcept
     {
-        const float32 scaling = GetDPIScaling();
-        return { static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.y) / scaling)) };
+        const f32 scaling = GetDPIScaling();
+        return { static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.y) / scaling)) };
     }
 
-    Vector2UInt Win32Window::GetFrameSize(const Vector2UInt physicalSize) const noexcept
+    u32x2 Win32Window::GetFrameSize(const u32x2 physicalSize) const noexcept
     {
         RECT rect = { 0, 0, static_cast<LONG>(physicalSize.x), static_cast<LONG>(physicalSize.y) };
         win32Context.AdjustWindowRectForDPI(rect, GetStyle(), GetExStyle(), dpi);
-        return { static_cast<uint32>(rect.right - rect.left), static_cast<uint32>(rect.bottom - rect.top) };
+        return { static_cast<u32>(rect.right - rect.left), static_cast<u32>(rect.bottom - rect.top) };
     }
 
-    Vector2UInt Win32Window::GetConstrainedSize(Vector2UInt targetSize) const noexcept
+    u32x2 Win32Window::GetConstrainedSize(u32x2 targetSize) const noexcept
     {
         // Ratio is matched by shrinking whichever side is too long, the same way as on the other platforms
         if (aspectRatio.x != 0 && aspectRatio.y != 0 && targetSize.x != 0 && targetSize.y != 0)
         {
-            const float32 currentAspectRatio = static_cast<float32>(targetSize.x) / static_cast<float32>(targetSize.y);
-            const float32 targetAspectRatio = static_cast<float32>(aspectRatio.x) / static_cast<float32>(aspectRatio.y);
+            const f32 currentAspectRatio = static_cast<f32>(targetSize.x) / static_cast<f32>(targetSize.y);
+            const f32 targetAspectRatio = static_cast<f32>(aspectRatio.x) / static_cast<f32>(aspectRatio.y);
 
-            if (currentAspectRatio < targetAspectRatio) targetSize.y = static_cast<uint32>(static_cast<float32>(targetSize.x) / targetAspectRatio);
-            else if (currentAspectRatio > targetAspectRatio) targetSize.x = static_cast<uint32>(static_cast<float32>(targetSize.y) * targetAspectRatio);
+            if (currentAspectRatio < targetAspectRatio) targetSize.y = static_cast<u32>(static_cast<f32>(targetSize.x) / targetAspectRatio);
+            else if (currentAspectRatio > targetAspectRatio) targetSize.x = static_cast<u32>(static_cast<f32>(targetSize.y) * targetAspectRatio);
         }
 
         // Limits take precedence over the ratio, when the two cannot both be met
@@ -379,21 +379,21 @@ namespace Sierra
         if (maximumSize.x != 0) targetSize.x = glm::min(targetSize.x, maximumSize.x);
         if (maximumSize.y != 0) targetSize.y = glm::min(targetSize.y, maximumSize.y);
 
-        return glm::max(targetSize, Vector2UInt(1, 1));
+        return glm::max(targetSize, u32x2(1, 1));
     }
 
-    Vector2Int Win32Window::QueryPosition() const noexcept
+    i32x2 Win32Window::QueryPosition() const noexcept
     {
         RECT rect = { };
         GetWindowRect(window, &rect);
         return { rect.left, rect.top };
     }
 
-    Vector2UInt Win32Window::QuerySize() const noexcept
+    u32x2 Win32Window::QuerySize() const noexcept
     {
         RECT rect = { };
         GetClientRect(window, &rect);
-        return { static_cast<uint32>(glm::max(rect.right - rect.left, 0L)), static_cast<uint32>(glm::max(rect.bottom - rect.top, 0L)) };
+        return { static_cast<u32>(glm::max(rect.right - rect.left, 0L)), static_cast<u32>(glm::max(rect.bottom - rect.top, 0L)) };
     }
 
     void Win32Window::ApplyAspectRatio(const WPARAM edge, RECT& frameRect) const noexcept
@@ -404,7 +404,7 @@ namespace Sierra
 
         const LONG decorationWidth = decorations.right - decorations.left;
         const LONG decorationHeight = decorations.bottom - decorations.top;
-        const float32 ratio = static_cast<float32>(aspectRatio.x) / static_cast<float32>(aspectRatio.y);
+        const f32 ratio = static_cast<f32>(aspectRatio.x) / static_cast<f32>(aspectRatio.y);
 
         // Side, which the user is dragging, is kept as it is, and the other one is fitted to the ratio
         switch (edge)
@@ -414,19 +414,19 @@ namespace Sierra
             case WMSZ_BOTTOMLEFT:
             case WMSZ_BOTTOMRIGHT:
             {
-                frameRect.bottom = frameRect.top + decorationHeight + static_cast<LONG>(static_cast<float32>(frameRect.right - frameRect.left - decorationWidth) / ratio);
+                frameRect.bottom = frameRect.top + decorationHeight + static_cast<LONG>(static_cast<f32>(frameRect.right - frameRect.left - decorationWidth) / ratio);
                 break;
             }
             case WMSZ_TOPLEFT:
             case WMSZ_TOPRIGHT:
             {
-                frameRect.top = frameRect.bottom - decorationHeight - static_cast<LONG>(static_cast<float32>(frameRect.right - frameRect.left - decorationWidth) / ratio);
+                frameRect.top = frameRect.bottom - decorationHeight - static_cast<LONG>(static_cast<f32>(frameRect.right - frameRect.left - decorationWidth) / ratio);
                 break;
             }
             case WMSZ_TOP:
             case WMSZ_BOTTOM:
             {
-                frameRect.right = frameRect.left + decorationWidth + static_cast<LONG>(static_cast<float32>(frameRect.bottom - frameRect.top - decorationHeight) * ratio);
+                frameRect.right = frameRect.left + decorationWidth + static_cast<LONG>(static_cast<f32>(frameRect.bottom - frameRect.top - decorationHeight) * ratio);
                 break;
             }
             default:
@@ -494,7 +494,7 @@ namespace Sierra
                 // Minimized windows are moved far off screen (to around [-32000, -32000]), which is not a move made by the user
                 if (minimized || IsIconic(hwnd)) return 0;
 
-                const Vector2Int newPosition = QueryPosition();
+                const i32x2 newPosition = QueryPosition();
                 if (newPosition != lastPosition)
                 {
                     lastPosition = newPosition;
@@ -524,13 +524,13 @@ namespace Sierra
                 // Minimized windows are reported to have no size, while their content keeps the one it had, as on the other platforms
                 if (minimized) return 0;
 
-                const Vector2UInt newSize = { LOWORD(lParam), HIWORD(lParam) };
+                const u32x2 newSize = { LOWORD(lParam), HIWORD(lParam) };
                 if (newSize != size)
                 {
                     size = newSize;
                     cursorManager.SetWindowSize(size);
 
-                    const Vector2UInt logicalSize = ToLogicalSize(size);
+                    const u32x2 logicalSize = ToLogicalSize(size);
                     GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { logicalSize.x, logicalSize.y });
                 }
 
@@ -573,14 +573,14 @@ namespace Sierra
                 MINMAXINFO* const minMaxInfo = reinterpret_cast<MINMAXINFO*>(lParam);
                 if (minimumSize.x != 0 || minimumSize.y != 0)
                 {
-                    const Vector2UInt minimumFrameSize = GetFrameSize(ToPhysicalSize(glm::max(minimumSize, Vector2UInt(1, 1))));
+                    const u32x2 minimumFrameSize = GetFrameSize(ToPhysicalSize(glm::max(minimumSize, u32x2(1, 1))));
                     if (minimumSize.x != 0) minMaxInfo->ptMinTrackSize.x = static_cast<LONG>(minimumFrameSize.x);
                     if (minimumSize.y != 0) minMaxInfo->ptMinTrackSize.y = static_cast<LONG>(minimumFrameSize.y);
                 }
 
                 if (maximumSize.x != 0 || maximumSize.y != 0)
                 {
-                    const Vector2UInt maximumFrameSize = GetFrameSize(ToPhysicalSize(glm::max(maximumSize, Vector2UInt(1, 1))));
+                    const u32x2 maximumFrameSize = GetFrameSize(ToPhysicalSize(glm::max(maximumSize, u32x2(1, 1))));
                     if (maximumSize.x != 0) minMaxInfo->ptMaxTrackSize.x = static_cast<LONG>(maximumFrameSize.x);
                     if (maximumSize.y != 0) minMaxInfo->ptMaxTrackSize.y = static_cast<LONG>(maximumFrameSize.y);
                 }
@@ -670,21 +670,21 @@ namespace Sierra
             case WM_MOUSEMOVE:
             {
                 // Coordinates are signed, as they reach outside of the window while the mouse is captured, and the Y one is measured upwards from the bottom of the window
-                const int32 x = static_cast<int16>(LOWORD(lParam));
-                const int32 y = static_cast<int16>(HIWORD(lParam));
-                cursorManager.RegisterCursorMove({ x, static_cast<int32>(size.y) - y });
+                const i32 x = static_cast<i16>(LOWORD(lParam));
+                const i32 y = static_cast<i16>(HIWORD(lParam));
+                cursorManager.RegisterCursorMove({ x, static_cast<i32>(size.y) - y });
                 return 0;
             }
             case WM_MOUSEWHEEL:
             {
                 // Each notch of a wheel is reported as WHEEL_DELTA, and vertical scroll is positive when scrolling up, as on the other platforms
-                inputManager.RegisterMouseScroll({ 0.0f, static_cast<float32>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float32>(WHEEL_DELTA) });
+                inputManager.RegisterMouseScroll({ 0.0f, static_cast<f32>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<f32>(WHEEL_DELTA) });
                 return 0;
             }
             case WM_MOUSEHWHEEL:
             {
                 // Horizontal scroll is positive when scrolling right, as on the other platforms (and as Windows reports it)
-                inputManager.RegisterMouseScroll({ static_cast<float32>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float32>(WHEEL_DELTA), 0.0f });
+                inputManager.RegisterMouseScroll({ static_cast<f32>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<f32>(WHEEL_DELTA), 0.0f });
                 return 0;
             }
             default:

@@ -24,11 +24,11 @@ namespace Sierra
         VulkanBuffer(const VulkanDevice& device, const BufferCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        bool Flush(uint64 offset, uint64 memorySize) override;
-        bool Invalidate(uint64 offset, uint64 memorySize) override;
+        bool Flush(u64 offset, u64 memorySize) override;
+        bool Invalidate(u64 offset, u64 memorySize) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint64 GetMemorySize() const noexcept override { return memorySize; }
+        [[nodiscard]] u64 GetMemorySize() const noexcept override { return memorySize; }
         [[nodiscard]] void* GetMappedMemory() const noexcept override { return mappedMemory; }
 
         [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformID; }

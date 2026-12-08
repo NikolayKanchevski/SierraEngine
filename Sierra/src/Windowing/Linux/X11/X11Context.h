@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.29.23.
+// Created by Nikolay Kanchevski on 29.10.23.
 //
 
 #pragma once
@@ -18,7 +18,7 @@
 namespace Sierra
 {
 
-    enum class AtomType : uint8
+    enum class AtomType : u8
     {
         NET_SUPPORTED,
         NET_SUPPORTING_WM_CHECK,
@@ -83,7 +83,7 @@ namespace Sierra
         [[nodiscard]] XID GetInvisibleCursor() const noexcept { return invisibleCursor; }
 
         // Returns the number of items of the property, and sets the data of the property, which must be released using XFree() if it is not null
-        [[nodiscard]] uint32 GetWindowProperty(XID window, Atom property, Atom type, uchar** outValues) const noexcept;
+        [[nodiscard]] u32 GetWindowProperty(XID window, Atom property, Atom type, u8** outValues) const noexcept;
         [[nodiscard]] Atom GetAtom(AtomType atomType) const noexcept;
 
         [[nodiscard]] const X11Screen& GetWindowScreen(XID window) const noexcept;
@@ -94,11 +94,11 @@ namespace Sierra
         [[nodiscard]] const XfixesExtension& GetXfixesExtension() const noexcept { return xfixesExtension; }
 
         // Scale of the desktop, which windows are laid out in logical units of. Physical units are those of the framebuffer and of the server
-        [[nodiscard]] float32 GetScaling() const noexcept { return scaling; }
-        [[nodiscard]] Vector2UInt GetPhysicalSize(const Vector2UInt logicalSize) const noexcept { return { static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.x) * scaling)), static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.y) * scaling)) }; }
-        [[nodiscard]] Vector2UInt GetLogicalSize(const Vector2UInt physicalSize) const noexcept { return { static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.x) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.y) / scaling)) }; }
-        [[nodiscard]] Vector2Int GetPhysicalPosition(const Vector2Int logicalPosition) const noexcept { return { static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.x) * scaling)), static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.y) * scaling)) }; }
-        [[nodiscard]] Vector2Int GetLogicalPosition(const Vector2Int physicalPosition) const noexcept { return { static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.y) / scaling)) }; }
+        [[nodiscard]] f32 GetScaling() const noexcept { return scaling; }
+        [[nodiscard]] u32x2 GetPhysicalSize(const u32x2 logicalSize) const noexcept { return { static_cast<u32>(glm::round(static_cast<f32>(logicalSize.x) * scaling)), static_cast<u32>(glm::round(static_cast<f32>(logicalSize.y) * scaling)) }; }
+        [[nodiscard]] u32x2 GetLogicalSize(const u32x2 physicalSize) const noexcept { return { static_cast<u32>(glm::round(static_cast<f32>(physicalSize.x) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(physicalSize.y) / scaling)) }; }
+        [[nodiscard]] i32x2 GetPhysicalPosition(const i32x2 logicalPosition) const noexcept { return { static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.x) * scaling)), static_cast<i32>(glm::round(static_cast<f32>(logicalPosition.y) * scaling)) }; }
+        [[nodiscard]] i32x2 GetLogicalPosition(const i32x2 physicalPosition) const noexcept { return { static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(physicalPosition.y) / scaling)) }; }
 
         /* --- COPY SEMANTICS --- */
         X11Context(const X11Context&) = delete;
@@ -116,11 +116,11 @@ namespace Sierra
         XContext context = { };
 
         int screen = 0;
-        float32 scaling = 1.0f;
+        f32 scaling = 1.0f;
         XID rootWindow = 0;
 
         XID invisibleCursor = 0;
-        std::array<Atom, static_cast<uint32>(AtomType::NET_REQUEST_FRAME_EXTENTS) + 1> atomTable = { };
+        std::array<Atom, static_cast<u32>(AtomType::NET_REQUEST_FRAME_EXTENTS) + 1> atomTable = { };
 
         XkbExtension xkbExtension;
         XrandrExtension xrandrExtension;

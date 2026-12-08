@@ -11,7 +11,7 @@
 namespace SierraEngine
 {
 
-    enum class GizmoOperation : uint8
+    enum class GizmoOperation : u8
     {
         Translate,
         Rotate,
@@ -21,13 +21,13 @@ namespace SierraEngine
 
     struct GizmoDrawInfo
     {
-        Vector2 position = { };
+        f32x2 position = { };
         Sierra::Dimensions2D dimensions = { };
         GizmoOperation operation = GizmoOperation::Translate;
 
         Transform& eye;
         const Camera& camera;
-        float32 viewDistance = 10.0f;
+        f32 viewDistance = 10.0f;
 
         Transform* transform;
         const WorldTransform* worldTransform;

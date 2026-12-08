@@ -13,8 +13,8 @@
 namespace SierraEngine
 {
 
-    using SerializedAssetData = std::vector<uint8>;
-    using SerializedAssetBlob = std::vector<uint8>;
+    using SerializedAssetData = std::vector<u8>;
+    using SerializedAssetBlob = std::vector<u8>;
 
     struct SerializedAsset
     {

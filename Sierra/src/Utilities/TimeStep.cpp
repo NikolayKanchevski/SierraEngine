@@ -23,7 +23,7 @@ namespace Sierra
             "y"
         };
 
-        float64 UnitToDuration(const TimeStepUnit unit) noexcept
+        f64 UnitToDuration(const TimeStepUnit unit) noexcept
         {
             switch (unit)
             {
@@ -45,7 +45,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TimeStep::TimeStep(const float64 givenDuration, const TimeStepUnit unit) noexcept
+    TimeStep::TimeStep(const f64 givenDuration, const TimeStepUnit unit) noexcept
         : duration(givenDuration * UnitToDuration(unit))
     {
 
@@ -53,7 +53,7 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    float64 TimeStep::GetDuration(const TimeStepUnit unit) const noexcept
+    f64 TimeStep::GetDuration(const TimeStepUnit unit) const noexcept
     {
         return duration / UnitToDuration(unit);
     }
@@ -66,7 +66,7 @@ namespace Sierra
         {
             const TimeStepUnit unit = static_cast<TimeStepUnit>(i);
 
-            const float64 duration = timeStep.GetDuration(unit);
+            const f64 duration = timeStep.GetDuration(unit);
             if (glm::abs(duration) >= 1.0) return SR_FORMAT("{0:.2f} {1}", duration, SUFFIXES[i]);
         }
 

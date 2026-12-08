@@ -15,8 +15,8 @@ namespace Sierra
         : RenderingInstance(createInfo), MetalResource(createInfo.name)
     {
         /* === Reference: https://support.apple.com/en-us/102894 === */
-        const uint32 systemVersionMajor = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
-        const uint32 systemVersionMinor = NSProcessInfo.processInfo.operatingSystemVersion.minorVersion;
+        const u32 systemVersionMajor = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
+        const u32 systemVersionMinor = NSProcessInfo.processInfo.operatingSystemVersion.minorVersion;
         #if SR_PLATFORM_macOS
             if (systemVersionMajor >= 13 && systemVersionMinor >= 0)       metalVersion = Version({ 3, 0, 0 });
             else if (systemVersionMajor >= 10 && systemVersionMinor >= 11) metalVersion = Version({ 2, 0, 0 });

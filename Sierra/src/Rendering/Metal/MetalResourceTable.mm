@@ -18,7 +18,7 @@ namespace Sierra
         SR_THROW_IF(device->GetMetalDevice().argumentBuffersSupport != MTLArgumentBuffersTier2, UnsupportedFeatureError(SR_FORMAT("Cannot create resource table of device [{0}], as it does not support tier 2 argument buffers", device->GetName())));
 
         // Set up argument descriptors
-        constexpr uint32 ARGUMENT_BUFFER_INDEX_COUNT = 5;
+        constexpr u32 ARGUMENT_BUFFER_INDEX_COUNT = 5;
         NSMutableArray<MTLArgumentDescriptor*>* const argumentDescriptors = [NSMutableArray arrayWithCapacity: ARGUMENT_BUFFER_INDEX_COUNT];
 
         [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];

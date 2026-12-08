@@ -72,13 +72,13 @@ namespace SierraEngine
             }
         }
 
-        const size channelMemorySize = isHDR ? sizeof(float32) : (is16Bit ? sizeof(uint16) : sizeof(uint8));
-        std::vector<uint8> buffer(static_cast<size>(width * height * channelLoadCount) * channelMemorySize);
+        const size channelMemorySize = isHDR ? sizeof(f32) : (is16Bit ? sizeof(u16) : sizeof(u8));
+        std::vector<u8> buffer(static_cast<size>(width * height * channelLoadCount) * channelMemorySize);
         std::memcpy(buffer.data(), stbiBuffer.get(), buffer.size());
 
         LoadedImage image
         {
-            .dimensions = { static_cast<uint32>(width), static_cast<uint32>(height) },
+            .dimensions = { static_cast<u32>(width), static_cast<u32>(height) },
             .format = format,
             .buffer = std::move(buffer)
         };

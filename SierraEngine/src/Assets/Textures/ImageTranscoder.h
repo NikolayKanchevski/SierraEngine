@@ -22,10 +22,10 @@ namespace SierraEngine
     {
         Sierra::Dimensions2D dimensions = { };
 
-        uint32 levelCount = 0;
-        uint32 layerCount = 0;
+        u32 levelCount = 0;
+        u32 layerCount = 0;
 
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API ImageTranscoder

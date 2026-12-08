@@ -46,7 +46,7 @@ namespace Sierra
         VkPipeline pipeline = VK_NULL_HANDLE;
         VkPipelineLayout inputPipelineLayout = VK_NULL_HANDLE; // Only created if its subpass has inputs
         size vertexStride = 0;
-        uint16 pushConstantMemorySize = 0;
+        u16 pushConstantMemorySize = 0;
 
     };
 

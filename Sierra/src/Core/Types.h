@@ -21,84 +21,49 @@
     concept NumericType = std::is_arithmetic_v<T>;
 
     template<typename T>
-    concept SignedType = std::is_signed_v<T>;
-
-    template<typename T>
     concept UnsignedType = std::is_unsigned_v<T>;
 
     template<typename T>
     concept FloatingPointType = std::is_floating_point_v<T>;
-
-    template<typename T>
-    concept ClassType = std::is_class_v<T>;
-
-    template<typename T>
-    concept PointerType = std::is_pointer_v<T>;
-
-    template<typename T>
-    concept ReferenceType = std::is_reference_v<T>;
 #pragma endregion
 
 #pragma region Types
-    using int8 = int8_t;
-    using int16 = int16_t;
-    using int32 = int32_t;
-    using int64 = int64_t;
-    using uint8 = uint8_t;
-    using uint16 = uint16_t;
-    using uint32 = uint32_t;
-    using uint64 = uint64_t;
-    using float32 = float;
-    using float64 = double;
-
-    using uchar = unsigned char;
-    using uint = unsigned int;
-    using ulong = unsigned long;
-    using llong = long long;
-    using ullong = unsigned long long;
-    using ldouble = long double;
+    using i8 = int8_t;
+    using i16 = int16_t;
+    using i32 = int32_t;
+    using i64 = int64_t;
+    using u8 = uint8_t;
+    using u16 = uint16_t;
+    using u32 = uint32_t;
+    using u64 = uint64_t;
+    using f32 = float;
+    using f64 = double;
     using size = size_t;
 
     template<size Length, NumericType Numeric>
     using Vector = glm::vec<Length, Numeric>;
 
-    using Vector2 = Vector<2, float32>;
-    using Vector3 = Vector<3, float32>;
-    using Vector4 = Vector<4, float32>;
-    using Vector2Int = Vector<2, int32>;
-    using Vector3Int = Vector<3, int32>;
-    using Vector4Int = Vector<4, int32>;
-    using Vector2UInt = Vector<2, uint32>;
-    using Vector3UInt = Vector<3, uint32>;
-    using Vector4UInt = Vector<4, uint32>;
+    using f32x2 = Vector<2, f32>;
+    using f32x3 = Vector<3, f32>;
+    using f32x4 = Vector<4, f32>;
+    using f64x2 = Vector<2, f64>;
+    using f64x3 = Vector<3, f64>;
+    using f64x4 = Vector<4, f64>;
+    using i32x2 = Vector<2, i32>;
+    using i32x3 = Vector<3, i32>;
+    using i32x4 = Vector<4, i32>;
+    using u32x2 = Vector<2, u32>;
+    using u32x3 = Vector<3, u32>;
+    using u32x4 = Vector<4, u32>;
 
-    template<size Columns, size Rows, NumericType Numeric>
+    // Rows x columns like Slang, flipped for GLM
+    template<size Rows, size Columns, NumericType Numeric>
     using Matrix = glm::mat<Columns, Rows, Numeric>;
-    using Matrix3x3 = Matrix<3, 3, float32>;
-    using Matrix4x4 = Matrix<4, 4, float32>;
 
-    template<FloatingPointType FloatingPoint>
-    using Quaternion = glm::qua<FloatingPoint>;
-    using Quaternion32 = Quaternion<float32>;
-    using Quaternion64 = Quaternion<float64>;
+    using f32x3x3 = Matrix<3, 3, f32>;
+    using f32x4x4 = Matrix<4, 4, f32>;
 
-    template<size Channels, NumericType Numeric>
-    using Color = glm::vec<Channels, Numeric>;
-
-    using Color32 = Color<4, float32>;
-    using Color64 = Color<4, float64>;
-
-    template<NumericType Numeric = float32>
-    using ColorR = Color<1, Numeric>;
-
-    template<NumericType Numeric = float32>
-    using ColorRG = Color<2, Numeric>;
-
-    template<NumericType Numeric = float32>
-    using ColorRGB = Color<3, Numeric>;
-
-    template<NumericType Numeric = float32>
-    using ColorRGBA = Color<4, Numeric>;
+    using quat = glm::qua<f32>;
 #pragma endregion
 
 #pragma region Math Concepts
@@ -110,31 +75,4 @@
 
     template<typename T>
     concept VectorType = IsVector<T>::value;
-
-    template<typename>
-    struct IsQuaternion : std::false_type { };
-
-    template<FloatingPointType FloatingPoint>
-    struct IsQuaternion<Quaternion<FloatingPoint>> : std::true_type { };
-
-    template<typename T>
-    concept QuaternionType = IsQuaternion<T>::value;
-
-    template<typename>
-    struct IsMatrix : std::false_type { };
-
-    template<size Columns, size Rows, NumericType Numeric>
-    struct IsMatrix<Matrix<Columns, Rows, Numeric>> : std::true_type { };
-
-    template<typename T>
-    concept MatrixType = IsMatrix<T>::value;
-
-    template<typename>
-    struct IsColor : std::false_type { };
-
-    template<size Channels, NumericType Numeric>
-    struct IsColor<Color<Channels, Numeric>> : std::true_type { };
-
-    template<typename T>
-    concept ColorType = IsColor<T>::value;
 #pragma endregion

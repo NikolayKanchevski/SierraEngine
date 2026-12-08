@@ -9,7 +9,7 @@
 namespace SierraEngine
 {
 
-    using RenderGraphImage = Sierra::Handle<uint32, struct RenderGraphImageTag>;
-    using RenderGraphPass = Sierra::Handle<uint32, struct RenderGraphPassTag>;
+    using RenderGraphImage = Sierra::Handle<u32, struct RenderGraphImageTag>;
+    using RenderGraphPass = Sierra::Handle<u32, struct RenderGraphPassTag>;
 
 }

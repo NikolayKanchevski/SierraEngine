@@ -142,7 +142,7 @@ namespace Sierra
             return CommandResult::InvalidRange;
 
         // Copied pixels must start at a whole block (and at a multiple of four bytes for depth)
-        const uint64 offsetAlignment = IsImageFormatDepth(image.GetFormat()) ? 4 : ImageFormatToBlockMemorySize(image.GetFormat());
+        const u64 offsetAlignment = IsImageFormatDepth(image.GetFormat()) ? 4 : ImageFormatToBlockMemorySize(image.GetFormat());
         if (copyInfo.destinationOffset % offsetAlignment != 0)
             return CommandResult::InvalidValue;
 
@@ -166,7 +166,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::PushConstants(const std::span<const uint8> buffer)
+    CommandResult CommandBuffer::PushConstants(const std::span<const u8> buffer)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -222,7 +222,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::SetScissor(const Vector4UInt)
+    CommandResult CommandBuffer::SetScissor(const u32x4)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -247,7 +247,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    CommandResult CommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const u64 offset)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -261,7 +261,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    CommandResult CommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const u64 offset)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -275,7 +275,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::Draw(const uint32 vertexCount, const uint64)
+    CommandResult CommandBuffer::Draw(const u32 vertexCount, const u64)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -290,7 +290,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64)
+    CommandResult CommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -305,7 +305,7 @@ namespace Sierra
             return CommandResult::InvalidValue;
 
         // Indices are always 32-bit
-        if (indexOffset * sizeof(uint32) >= GetCurrentIndexBuffer()->GetMemorySize())
+        if (indexOffset * sizeof(u32) >= GetCurrentIndexBuffer()->GetMemorySize())
             return CommandResult::InvalidRange;
 
         return CommandResult::Success;
@@ -325,7 +325,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    CommandResult CommandBuffer::Dispatch(const u32x3 workGroupSize)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -339,7 +339,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32)
+    CommandResult CommandBuffer::BeginDebugRegion(const std::string_view regionName, const f32x4)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -353,7 +353,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32)
+    CommandResult CommandBuffer::InsertDebugMarker(const std::string_view markerName, const f32x4)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;

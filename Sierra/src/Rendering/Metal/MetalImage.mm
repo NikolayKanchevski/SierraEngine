@@ -11,7 +11,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    MTLTextureType ImageSettingsToTextureType(const ImageType type, const uint32 layerCount, const ImageSampling sampling) noexcept
+    MTLTextureType ImageSettingsToTextureType(const ImageType type, const u32 layerCount, const ImageSampling sampling) noexcept
     {
         switch (type)
         {
@@ -214,21 +214,21 @@ namespace Sierra
     MetalImage::MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo)
         : Image(createInfo), MetalResource(createInfo.name), device(&device), format(createInfo.format)
     {
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.depth > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxLineImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.depth > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxLineImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.width > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.height > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.depth > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.width > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.height > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxPlaneImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.depth > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxPlaneImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.width > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.height > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.depth > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.width > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.height > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxVolumeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.depth > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxVolumeImageDimensions));
 
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.height > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.depth > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, uint32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.height > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxCubeImageDimensions));
+        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.depth > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxCubeImageDimensions));
 
         SR_THROW_IF(!device.IsImageFormatSupported(createInfo.format, createInfo.usage), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported format - use Device::IsImageFormatSupported() to query support", device.GetName(), createInfo.name)));
         SR_THROW_IF(!device.IsImageSamplingSupported(createInfo.sampling), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported sampling - use Device::IsImageSamplingSupported() to query support", device.GetName(), createInfo.name)));
@@ -277,7 +277,7 @@ namespace Sierra
 
     Dimensions3D MetalImage::GetDimensions() const noexcept
     {
-        return { static_cast<uint32>(texture.width), static_cast<uint32>(texture.height), static_cast<uint32>(texture.depth) };
+        return { static_cast<u32>(texture.width), static_cast<u32>(texture.height), static_cast<u32>(texture.depth) };
     }
 
     ImageFormat MetalImage::GetFormat() const noexcept
@@ -285,16 +285,16 @@ namespace Sierra
         return format;
     }
 
-    uint32 MetalImage::GetLevelCount() const noexcept
+    u32 MetalImage::GetLevelCount() const noexcept
     {
-        return static_cast<uint32>(texture.mipmapLevelCount);
+        return static_cast<u32>(texture.mipmapLevelCount);
     }
 
-    uint32 MetalImage::GetLayerCount() const noexcept
+    u32 MetalImage::GetLayerCount() const noexcept
     {
         // Cube textures count each of their six faces as a single array element
         const bool cube = texture.textureType == MTLTextureTypeCube || texture.textureType == MTLTextureTypeCubeArray;
-        return static_cast<uint32>(texture.arrayLength) * (cube ? 6 : 1);
+        return static_cast<u32>(texture.arrayLength) * (cube ? 6 : 1);
     }
 
     ImageSampling MetalImage::GetSampling() const noexcept

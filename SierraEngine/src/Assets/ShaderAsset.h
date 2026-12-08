@@ -20,7 +20,7 @@ namespace SierraEngine
         std::string_view name = { };
         const ShaderProperties& properties;
         Sierra::RenderingBackendType backendType = Sierra::RenderingBackendType::Undefined;
-        std::span<const uint8> buffer = { };
+        std::span<const u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API ShaderAsset final : public Asset

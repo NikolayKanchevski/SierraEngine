@@ -51,7 +51,7 @@ namespace Sierra
         void UnregisterWindow(WaylandWindow& window) noexcept;
 
         /* --- SETTER METHODS --- */
-        void SetCursor(bool visible, uint32 scale) const noexcept;
+        void SetCursor(bool visible, u32 scale) const noexcept;
         void SetToplevelIcon(xdg_toplevel* toplevel) const noexcept;
 
         /* --- GETTER METHODS --- */
@@ -63,7 +63,7 @@ namespace Sierra
         [[nodiscard]] wl_seat* GetSeat() const noexcept { return seat; }
         [[nodiscard]] wl_pointer* GetPointer() const noexcept { return pointer; }
         [[nodiscard]] wl_keyboard* GetKeyboard() const noexcept { return keyboard; }
-        [[nodiscard]] uint32 GetSerial() const noexcept { return serial; }
+        [[nodiscard]] u32 GetSerial() const noexcept { return serial; }
 
         [[nodiscard]] xdg_wm_base* GetWmBase() const noexcept { return wmBase; }
         [[nodiscard]] zxdg_decoration_manager_v1* GetDecorationManager() const noexcept { return decorationManager; }
@@ -112,7 +112,7 @@ namespace Sierra
         xdg_activation_v1* activationManager = nullptr;
 
         xdg_toplevel_icon_manager_v1* toplevelIconManager = nullptr;
-        std::vector<int32> preferredIconSizes = { };
+        std::vector<i32> preferredIconSizes = { };
         std::vector<wl_buffer*> iconBuffers = { };
 
         wp_viewporter* viewporter = nullptr;
@@ -134,14 +134,14 @@ namespace Sierra
         wl_surface* cursorSurface = nullptr;
         wp_cursor_shape_device_v1* cursorShapeDevice = nullptr;
 
-        uint32 serial = 0;
-        uint32 pointerEnterSerial = 0;
-        Vector2 pendingPointerScroll = { 0, 0 };
+        u32 serial = 0;
+        u32 pointerEnterSerial = 0;
+        f32x2 pendingPointerScroll = { 0, 0 };
 
         int keyRepeatTimer = -1;
-        int32 keyRepeatRate = 0;
-        int32 keyRepeatDelay = 0;
-        uint32 keyRepeatScancode = 0;
+        i32 keyRepeatRate = 0;
+        i32 keyRepeatDelay = 0;
+        u32 keyRepeatScancode = 0;
 
         WaylandWindow* pointerFocus = nullptr;
         WaylandWindow* keyboardFocus = nullptr;

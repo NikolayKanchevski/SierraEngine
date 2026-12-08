@@ -41,12 +41,12 @@ namespace SierraEngine
         ~MaterialSerializeWizard() noexcept override = default;
 
     private:
-        enum class MaterialSerializeFormat : uint8
+        enum class MaterialSerializeFormat : u8
         {
             YAML
         };
 
-        uint32 materialFormatIndex = 0;
+        u32 materialFormatIndex = 0;
         MaterialSerializeInfo serializeInfo = { };
 
         void DrawSettingsMenu() noexcept;

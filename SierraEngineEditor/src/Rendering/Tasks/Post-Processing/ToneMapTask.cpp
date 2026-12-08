@@ -13,7 +13,7 @@ namespace SierraEngine
 
         struct alignas(16) PushConstant
         {
-            float32 exposure = 1.0f;
+            f32 exposure = 1.0f;
         };
     }
 
@@ -57,7 +57,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void ToneMapTask::SetExposure(const float32 givenExposure) noexcept
+    void ToneMapTask::SetExposure(const f32 givenExposure) noexcept
     {
         exposure = givenExposure;
     }

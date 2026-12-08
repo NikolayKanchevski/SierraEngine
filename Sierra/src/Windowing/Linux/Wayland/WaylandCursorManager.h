@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.12.26.
+// Created by Nikolay Kanchevski on 12.11.26.
 //
 
 #pragma once
@@ -26,16 +26,16 @@ namespace Sierra
         explicit WaylandCursorManager(const WaylandContext& waylandContext, const WaylandWindow& window);
 
         /* --- POLLING METHODS --- */
-        void RegisterCursorMove(Vector2Int position) override;
+        void RegisterCursorMove(i32x2 position) override;
 
         /* --- SETTER METHODS --- */
         void SetCursorVisibility(bool visible) override;
-        void SetCursorPosition(Vector2Int position) override;
+        void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] Vector2Int GetCursorPosition() const noexcept override;
-        [[nodiscard]] Vector2 GetCursorDelta() const noexcept override;
+        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
+        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
         /* --- COPY SEMANTICS --- */
@@ -55,8 +55,8 @@ namespace Sierra
         const WaylandContext& waylandContext;
         const WaylandWindow& window;
 
-        Vector2Int cursorPosition = { 0, 0 };
-        Vector2Int lastCursorPosition = { 0, 0 };
+        i32x2 cursorPosition = { 0, 0 };
+        i32x2 lastCursorPosition = { 0, 0 };
 
         bool cursorShown = true;
         bool cursorInside = false;
@@ -64,12 +64,12 @@ namespace Sierra
         // A hidden cursor is locked in place, and has its motion reported relatively instead
         zwp_locked_pointer_v1* lockedPointer = nullptr;
         zwp_relative_pointer_v1* relativePointer = nullptr;
-        Vector2 relativeMotion = { 0, 0 };
+        f32x2 relativeMotion = { 0, 0 };
 
         friend class WaylandWindow;
         void Update();
 
-        void RegisterCursorEnter(Vector2Int position);
+        void RegisterCursorEnter(i32x2 position);
         void RegisterCursorLeave();
 
         void ApplyCursor() const noexcept;

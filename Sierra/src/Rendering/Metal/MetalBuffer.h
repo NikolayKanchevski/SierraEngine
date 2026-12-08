@@ -8,7 +8,7 @@
     namespace Sierra
     {
         using MTLBuffer = void;
-        using MTLResourceOptions = ulong;
+        using MTLResourceOptions = unsigned long;
     }
 #endif
 
@@ -30,12 +30,12 @@ namespace Sierra
         MetalBuffer(const MetalDevice& device, const BufferCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        bool Flush(uint64 offset, uint64 memorySize) override;
+        bool Flush(u64 offset, u64 memorySize) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override;
 
-        [[nodiscard]] uint64 GetMemorySize() const noexcept override;
+        [[nodiscard]] u64 GetMemorySize() const noexcept override;
         [[nodiscard]] void* GetMappedMemory() const noexcept override;
 
         [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const noexcept override { return uniformBufferID; }

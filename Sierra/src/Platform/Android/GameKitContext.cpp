@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/7/23.
+// Created by Nikolay Kanchevski on 07.12.23.
 //
 
 #include "GameKitContext.h"
@@ -86,7 +86,7 @@ namespace Sierra
         currentInputBuffer = android_app_swap_input_buffers(app);
     }
 
-    void GameKitContext::AppCmd(android_app* app, const int32 command)
+    void GameKitContext::AppCmd(android_app* app, const i32 command)
     {
         GameKitContext* const context = reinterpret_cast<GameKitContext*>(app->userData);
         switch (command)

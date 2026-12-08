@@ -10,7 +10,7 @@ namespace Sierra
 {
 
 
-    enum class Day : uint8
+    enum class Day : u8
     {
         Monday,
         Tuesday,
@@ -21,7 +21,7 @@ namespace Sierra
         Sunday
     };
 
-    enum class Month : uint8
+    enum class Month : u8
     {
         January,
         February,
@@ -47,15 +47,15 @@ namespace Sierra
         static TimePoint Now() noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint8 GetSecond() const noexcept;
-        [[nodiscard]] uint8 GetMinute() const noexcept;
-        [[nodiscard]] uint8 GetHour() const noexcept;
+        [[nodiscard]] u8 GetSecond() const noexcept;
+        [[nodiscard]] u8 GetMinute() const noexcept;
+        [[nodiscard]] u8 GetHour() const noexcept;
         [[nodiscard]] Month GetMonth() const noexcept;
-        [[nodiscard]] uint8 GetDay() const noexcept;
-        [[nodiscard]] uint16 GetYear() const noexcept;
+        [[nodiscard]] u8 GetDay() const noexcept;
+        [[nodiscard]] u16 GetYear() const noexcept;
 
         [[nodiscard]] Day GetWeekDay() const noexcept;
-        [[nodiscard]] uint16 GetYearDay() const noexcept;
+        [[nodiscard]] u16 GetYearDay() const noexcept;
 
         /* --- OPERATORS --- */
         [[nodiscard]] bool operator==(const TimePoint other) const noexcept { return timePoint == other.timePoint; }

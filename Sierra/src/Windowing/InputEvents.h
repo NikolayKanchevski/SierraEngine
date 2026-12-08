@@ -162,11 +162,11 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit MouseScrollEvent(Vector2 scroll) noexcept;
+        explicit MouseScrollEvent(f32x2 scroll) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] float32 GetHorizontalScroll() const noexcept { return scroll.x; }
-        [[nodiscard]] float32 GetVerticalScroll() const noexcept { return scroll.y; }
+        [[nodiscard]] f32 GetHorizontalScroll() const noexcept { return scroll.x; }
+        [[nodiscard]] f32 GetVerticalScroll() const noexcept { return scroll.y; }
 
         /* --- COPY SEMANTICS --- */
         MouseScrollEvent(const MouseScrollEvent&) = delete;
@@ -180,7 +180,7 @@ namespace Sierra
         ~MouseScrollEvent() noexcept override = default;
 
     private:
-        const Vector2 scroll;
+        const f32x2 scroll;
 
     };
 

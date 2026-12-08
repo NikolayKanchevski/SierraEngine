@@ -68,8 +68,8 @@ namespace SierraEngine
 
             // NOTE: Available region goes negative once the panel is smaller than its padding (such as when the window shrinks), which must not wrap around when converted
             const ImVec2 availableRegion = ImGui::GetContentRegionAvail();
-            const uint32 width = static_cast<uint32>(std::max(availableRegion.x, 0.0f));
-            const uint32 height = static_cast<uint32>(std::max(availableRegion.y, 0.0f));
+            const u32 width = static_cast<u32>(std::max(availableRegion.x, 0.0f));
+            const u32 height = static_cast<u32>(std::max(availableRegion.y, 0.0f));
 
             if (width == 0 || height == 0)
             {
@@ -78,7 +78,7 @@ namespace SierraEngine
             }
             else if (viewport.Resize(commandFrame, { width, height }))
             {
-                ImGui::Image(ImTextureRef(viewport.GetImageID()->GetValue()), { static_cast<float32>(width), static_cast<float32>(height) });
+                ImGui::Image(ImTextureRef(viewport.GetImageID()->GetValue()), { static_cast<f32>(width), static_cast<f32>(height) });
                 const ImVec2 imageMin = ImGui::GetItemRectMin();
                 const ImVec2 imageMax = ImGui::GetItemRectMax();
 
@@ -90,7 +90,7 @@ namespace SierraEngine
                     if (clickBegun && imageHovered && !ImGui::IsMouseDragPastThreshold(ImGuiMouseButton_Left))
                     {
                         const ImVec2 mousePosition = ImGui::GetMousePos();
-                        clickPosition = Vector2((mousePosition.x - imageMin.x) / (imageMax.x - imageMin.x), (mousePosition.y - imageMin.y) / (imageMax.y - imageMin.y));
+                        clickPosition = f32x2((mousePosition.x - imageMin.x) / (imageMax.x - imageMin.x), (mousePosition.y - imageMin.y) / (imageMax.y - imageMin.y));
                     }
                     clickBegun = false;
                 }
@@ -100,17 +100,17 @@ namespace SierraEngine
                 {
                     // Cursor positions are in pixels from the bottom-left corner of the window, while ImGui's are in logical units from its top-left one
                     const ImGuiIO& io = ImGui::GetIO();
-                    const Vector2Int cursorPosition = cursorManager->GetCursorPosition();
-                    const ImVec2 cursor = { static_cast<float32>(cursorPosition.x) / io.DisplayFramebufferScale.x, io.DisplaySize.y - static_cast<float32>(cursorPosition.y) / io.DisplayFramebufferScale.y };
+                    const i32x2 cursorPosition = cursorManager->GetCursorPosition();
+                    const ImVec2 cursor = { static_cast<f32>(cursorPosition.x) / io.DisplayFramebufferScale.x, io.DisplaySize.y - static_cast<f32>(cursorPosition.y) / io.DisplayFramebufferScale.y };
 
                     const bool hovered = cursor.x >= imageMin.x && cursor.x < imageMax.x && cursor.y >= imageMin.y && cursor.y < imageMax.y;
 
                     // A right drag begun over the viewport hides the cursor at its center, where it stays until released, however far the mouse is moved
                     if (!cursorCaptured && hovered && inputManager->IsMouseButtonPressed(Sierra::MouseButton::Right))
                     {
-                        const float32 centerX = (imageMin.x + imageMax.x) * 0.5f;
-                        const float32 centerY = (imageMin.y + imageMax.y) * 0.5f;
-                        cursorManager->SetCursorPosition({ static_cast<int32>(centerX * io.DisplayFramebufferScale.x), static_cast<int32>((io.DisplaySize.y - centerY) * io.DisplayFramebufferScale.y) });
+                        const f32 centerX = (imageMin.x + imageMax.x) * 0.5f;
+                        const f32 centerY = (imageMin.y + imageMax.y) * 0.5f;
+                        cursorManager->SetCursorPosition({ static_cast<i32>(centerX * io.DisplayFramebufferScale.x), static_cast<i32>((io.DisplaySize.y - centerY) * io.DisplayFramebufferScale.y) });
                         cursorManager->SetCursorVisibility(false);
                         cursorCaptured = true;
                     }

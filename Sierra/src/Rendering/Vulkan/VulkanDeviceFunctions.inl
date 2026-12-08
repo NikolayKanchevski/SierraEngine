@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kantchevski on 9/28/26.
+// Created by Nikolay Kanchevski on 28.09.26.
 //
 
 // Every device-level function, expanded through SR_VULKAN_FUNCTION(name), which must be defined before including this file

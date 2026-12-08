@@ -26,7 +26,7 @@ namespace SierraEngine
                     ImGuiDropdownOption { .text = "Orthographic" }
                 };
 
-                if (uint32 modifiedProjectionType = static_cast<uint32>(camera.GetProjectionType()); ImGuiWidgets::Dropdown("##ProjectionTypeDropdown", modifiedProjectionType, { .options = PROJECTION_TYPE_OPTIONS }))
+                if (u32 modifiedProjectionType = static_cast<u32>(camera.GetProjectionType()); ImGuiWidgets::Dropdown("##ProjectionTypeDropdown", modifiedProjectionType, { .options = PROJECTION_TYPE_OPTIONS }))
                 {
                     camera.SetProjectionType(static_cast<ProjectionType>(modifiedProjectionType));
                 }
@@ -35,21 +35,21 @@ namespace SierraEngine
 
             ImGuiWidgets::BeginProperty("Near Clip");
             {
-                float32 modifiedNearClip = camera.GetNearClip();
+                f32 modifiedNearClip = camera.GetNearClip();
                 if (ImGuiWidgets::NumericInput("##NearClip", modifiedNearClip, 0.01f, camera.GetFarClip())) camera.SetNearClip(modifiedNearClip);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Far Clip");
             {
-                float32 modifiedFarClip = camera.GetFarClip();
+                f32 modifiedFarClip = camera.GetFarClip();
                 if (ImGuiWidgets::NumericInput("##FarClipInput", modifiedFarClip, camera.GetNearClip())) camera.SetFarClip(modifiedFarClip);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Field of View");
             {
-                float32 modifiedFieldOfView = camera.GetFieldOfView();
+                f32 modifiedFieldOfView = camera.GetFieldOfView();
                 if (ImGuiWidgets::NumericInput("##FieldOfViewInput", modifiedFieldOfView, 0.0f, 110.0f)) camera.SetFieldOfView(modifiedFieldOfView);
             }
             ImGuiWidgets::EndProperty();
@@ -59,22 +59,22 @@ namespace SierraEngine
         {
             ImGuiWidgets::BeginProperty("Color");
             {
-                ColorRGB modifiedColor = pointLight.GetColor();
+                f32x3 modifiedColor = pointLight.GetColor();
                 if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) pointLight.SetColor(modifiedColor);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Intensity");
             {
-                float32 modifiedIntensity = pointLight.GetIntensity();
-                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) pointLight.SetIntensity(modifiedIntensity);
+                f32 modifiedIntensity = pointLight.GetIntensity();
+                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) pointLight.SetIntensity(modifiedIntensity);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Radius");
             {
-                float32 modifiedRadius = pointLight.GetRadius();
-                if (ImGuiWidgets::NumericInput("##RadiusInput", modifiedRadius, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) pointLight.SetRadius(modifiedRadius);
+                f32 modifiedRadius = pointLight.GetRadius();
+                if (ImGuiWidgets::NumericInput("##RadiusInput", modifiedRadius, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) pointLight.SetRadius(modifiedRadius);
             }
             ImGuiWidgets::EndProperty();
         }
@@ -83,15 +83,15 @@ namespace SierraEngine
         {
             ImGuiWidgets::BeginProperty("Color");
             {
-                ColorRGB modifiedColor = directionalLight.GetColor();
+                f32x3 modifiedColor = directionalLight.GetColor();
                 if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) directionalLight.SetColor(modifiedColor);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Intensity");
             {
-                float32 modifiedIntensity = directionalLight.GetIntensity();
-                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<float32>::max(), 0.1f)) directionalLight.SetIntensity(modifiedIntensity);
+                f32 modifiedIntensity = directionalLight.GetIntensity();
+                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) directionalLight.SetIntensity(modifiedIntensity);
             }
             ImGuiWidgets::EndProperty();
         }
@@ -189,21 +189,21 @@ namespace SierraEngine
         {
             ImGuiWidgets::BeginProperty("Position");
             {
-                Vector3 modifiedPosition = transform.GetPosition();
-                if (ImGuiWidgets::VectorInput<Vector3>("##PositionInput", &modifiedPosition)) transform.SetPosition(modifiedPosition);
+                f32x3 modifiedPosition = transform.GetPosition();
+                if (ImGuiWidgets::VectorInput<f32x3>("##PositionInput", &modifiedPosition)) transform.SetPosition(modifiedPosition);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Rotation");
             {
-                Vector3 modifiedRotation = transform.GetRotation();
+                f32x3 modifiedRotation = transform.GetRotation();
                 if (ImGuiWidgets::VectorInput("##RotationInput", &modifiedRotation)) transform.SetRotation(modifiedRotation);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Scale");
             {
-                Vector3 modifiedScale = transform.GetScale();
+                f32x3 modifiedScale = transform.GetScale();
                 if (ImGuiWidgets::VectorInput("##ScaleInput", &modifiedScale, { 1.0f, 1.0f, 1.0f })) transform.SetScale(modifiedScale);
             }
             ImGuiWidgets::EndProperty();

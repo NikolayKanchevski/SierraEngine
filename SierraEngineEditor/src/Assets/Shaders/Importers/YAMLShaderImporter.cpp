@@ -41,13 +41,13 @@ namespace SierraEngine
                 const std::optional<Sierra::ShaderType> type = YAML::ImportEnum(entryPointNode.find_child("type"), StringToShaderType);
                 if (!type.has_value() || *type == Sierra::ShaderType::Undefined) return { };
 
-                const std::optional<uint64> spirvMemorySize = YAML::ImportNumeric<uint64>(entryPointNode.find_child("spirvMemorySize"));
+                const std::optional<u64> spirvMemorySize = YAML::ImportNumeric<u64>(entryPointNode.find_child("spirvMemorySize"));
                 if (!spirvMemorySize.has_value()) return { };
 
-                const std::optional<uint64> macOSMetalSourceMemorySize = YAML::ImportNumeric<uint64>(entryPointNode.find_child("macOSMetalSourceMemorySize"));
+                const std::optional<u64> macOSMetalSourceMemorySize = YAML::ImportNumeric<u64>(entryPointNode.find_child("macOSMetalSourceMemorySize"));
                 if (!macOSMetalSourceMemorySize.has_value()) return { };
 
-                const std::optional<uint64> iOSMetalSourceMemorySize = YAML::ImportNumeric<uint64>(entryPointNode.find_child("iOSMetalSourceMemorySize"));
+                const std::optional<u64> iOSMetalSourceMemorySize = YAML::ImportNumeric<u64>(entryPointNode.find_child("iOSMetalSourceMemorySize"));
                 if (!iOSMetalSourceMemorySize.has_value()) return { };
 
                 ShaderEntryPoint entryPoint
@@ -162,7 +162,7 @@ namespace SierraEngine
             .metadata = std::move(*metadata),
             .properties = std::move(properties),
             .backendType = importInfo.backendType,
-            .buffer = std::move(buffer.Release())
+            .buffer = buffer.Release()
         };
 
         return shader;

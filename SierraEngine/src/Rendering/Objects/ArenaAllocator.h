@@ -15,8 +15,8 @@ namespace SierraEngine
     struct ArenaAllocatorCreateInfo
     {
         const Sierra::Device& device;
-        uint32 initialVertexBufferCapacity = 4096;
-        uint32 initialIndexBufferCapacity = 8192;
+        u32 initialVertexBufferCapacity = 4096;
+        u32 initialIndexBufferCapacity = 8192;
     };
 
     class SIERRA_ENGINE_API ArenaAllocator final
@@ -28,13 +28,13 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         void Update(const CommandFrame& commandFrame);
         void Bind(const CommandFrame& commandFrame) const;
-        [[nodiscard]] MeshView CreateMesh(std::span<const Vertex> vertices, std::span<const uint32> indices);
+        [[nodiscard]] MeshView CreateMesh(std::span<const Vertex> vertices, std::span<const u32> indices);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetVertexCount() const noexcept { return uploadedVertexCount + static_cast<uint32>(pendingVertices.size()); }
+        [[nodiscard]] u32 GetVertexCount() const noexcept { return uploadedVertexCount + static_cast<u32>(pendingVertices.size()); }
         [[nodiscard]] const Sierra::Buffer& GetVertexBuffer() const noexcept { return *vertexBuffer; }
 
-        [[nodiscard]] uint32 GetIndexCount() const noexcept { return uploadedIndexCount + static_cast<uint32>(pendingIndices.size()); }
+        [[nodiscard]] u32 GetIndexCount() const noexcept { return uploadedIndexCount + static_cast<u32>(pendingIndices.size()); }
         [[nodiscard]] const Sierra::Buffer& GetIndexBuffer() const noexcept { return *indexBuffer; }
 
         /* --- COPY SEMANTICS --- */
@@ -49,12 +49,12 @@ namespace SierraEngine
         ~ArenaAllocator() noexcept = default;
 
     private:
-        uint32 uploadedVertexCount = 0;
+        u32 uploadedVertexCount = 0;
         std::vector<Vertex> pendingVertices = { };
         std::unique_ptr<Sierra::Buffer> vertexBuffer = nullptr;
 
-        uint32 uploadedIndexCount = 0;
-        std::vector<uint32> pendingIndices = { };
+        u32 uploadedIndexCount = 0;
+        std::vector<u32> pendingIndices = { };
         std::unique_ptr<Sierra::Buffer> indexBuffer = nullptr;
 
     };

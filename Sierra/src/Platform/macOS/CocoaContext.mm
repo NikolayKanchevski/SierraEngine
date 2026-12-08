@@ -41,9 +41,9 @@
 
     /* --- CONSTRUCTORS --- */
 
-    - (instancetype) initWithTitle: (const std::string_view) title width: (const uint32) width height: (const uint32) height
+    - (instancetype) initWithTitle: (const std::string_view) title width: (const u32) width height: (const u32) height
     {
-        self = [super initWithContentRect: NSMakeRect(0.0f, 0.0f, static_cast<float32>(width), static_cast<float32>(height)) styleMask: NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing: NSBackingStoreBuffered defer: NO];
+        self = [super initWithContentRect: NSMakeRect(0.0f, 0.0f, static_cast<f32>(width), static_cast<f32>(height)) styleMask: NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing: NSBackingStoreBuffered defer: NO];
         [self setTitle: [NSString stringWithCString: title.data() encoding: NSUTF8StringEncoding]];
         return self;
     }
@@ -144,7 +144,7 @@ namespace Sierra
         }
     }
 
-    NSWindow* CocoaContext::CreateWindow(const std::string_view title, const uint32 width, const uint32 height) const
+    NSWindow* CocoaContext::CreateWindow(const std::string_view title, const u32 width, const u32 height) const
     {
         NSWindow* const window = [[CocoaWindow alloc] initWithTitle: title width: width height: height];
 

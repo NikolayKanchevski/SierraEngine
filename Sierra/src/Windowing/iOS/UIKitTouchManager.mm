@@ -20,7 +20,7 @@ namespace Sierra
         }
     }
 
-    void UIKitTouchManager::RegisterTouchMove(const TouchID ID, const Vector2 position)
+    void UIKitTouchManager::RegisterTouchMove(const TouchID ID, const f32x2 position)
     {
         TouchManager::RegisterTouchMove(ID, position);
         const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });

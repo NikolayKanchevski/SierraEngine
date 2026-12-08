@@ -23,7 +23,7 @@ namespace SierraEngine
         ImGuiInputTextCallback CharacterCallback = nullptr;
         void* userData = nullptr;
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
     enum class ImGuiFilePathInputType : bool
@@ -42,7 +42,7 @@ namespace SierraEngine
         bool allowDirectories = false;
         std::span<const std::string_view> allowedFileExtensions = { };
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
     struct ImGuiFileSaveInputInfo
@@ -54,7 +54,7 @@ namespace SierraEngine
         std::string_view fileName = { };
         std::span<const std::string_view> allowedFileExtensions = { };
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
     struct ImGuiNumericInputInfo
@@ -66,9 +66,9 @@ namespace SierraEngine
         ImGuiSliderFlags dragFlags = ImGuiSliderFlags_None;      // Used by NumericInput()
         ImGuiInputTextFlags enterFlags = ImGuiInputTextFlags_None; // Used by NumericEnterInput()
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
         ImDrawFlags drawFlags = ImDrawFlags_RoundCornersAll;
-        float32 rounding = ImGui::GetStyle().FrameRounding;
+        f32 rounding = ImGui::GetStyle().FrameRounding;
     };
 
     struct ImGuiVectorInputInfo
@@ -79,7 +79,7 @@ namespace SierraEngine
         const void* max = nullptr;
         ImGuiSliderFlags flags = ImGuiSliderFlags_None;
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
     struct ImGuiColorInputInfo
@@ -101,19 +101,19 @@ namespace SierraEngine
         const Sierra::Path* directoryPath = nullptr;
         std::span<const std::string_view> allowedFileExtensions = { };
 
-        uint32 imageWidth = 0;
-        uint32 imageHeight = 0;
+        u32 imageWidth = 0;
+        u32 imageHeight = 0;
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
     struct ImGuiButtonInfo
     {
         ImGuiButtonFlags flags = ImGuiButtonFlags_None;
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
         ImDrawFlags drawFlags = ImDrawFlags_RoundCornersAll;
-        float32 rounding = ImGui::GetStyle().FrameRounding;
+        f32 rounding = ImGui::GetStyle().FrameRounding;
     };
 
     struct ImGuiDropdownOption
@@ -127,13 +127,13 @@ namespace SierraEngine
         std::span<const ImGuiDropdownOption> options = { };
         ImGuiComboFlags flags = ImGuiComboFlags_None;
 
-        float32 width = ImGui::GetContentRegionAvail().x;
+        f32 width = ImGui::GetContentRegionAvail().x;
     };
 
-    using ImGuiListInputLabelCallback = std::function<std::string(uint32 index)>;
+    using ImGuiListInputLabelCallback = std::function<std::string(u32 index)>;
 
     template<typename T>
-    using ImGuiListInputItemCallback = std::function<void(T&, uint32 index)>;
+    using ImGuiListInputItemCallback = std::function<void(T&, u32 index)>;
 
     template<typename T>
     struct ImGuiListInputInfo
@@ -141,36 +141,36 @@ namespace SierraEngine
         bool allowOperations = true;
         bool opened = false;
         const ImGuiListInputItemCallback<T>& ItemCallback;
-        const ImGuiListInputLabelCallback& LabelCallback = [](const uint32 i) -> std::string { return SR_FORMAT("{0}", i); };
+        const ImGuiListInputLabelCallback& LabelCallback = [](const u32 i) -> std::string { return SR_FORMAT("{0}", i); };
     };
 
     template<NumericType Numeric>
     consteval ImGuiDataType NumericTypeToImGuiDataType()
     {
-        if constexpr (std::is_same<Numeric, int8>())    return ImGuiDataType_S8;
-        if constexpr (std::is_same<Numeric, uint8>())   return ImGuiDataType_U8;
-        if constexpr (std::is_same<Numeric, int16>())   return ImGuiDataType_S16;
-        if constexpr (std::is_same<Numeric, uint16>())  return ImGuiDataType_U16;
-        if constexpr (std::is_same<Numeric, int32>())   return ImGuiDataType_S32;
-        if constexpr (std::is_same<Numeric, uint32>())  return ImGuiDataType_U32;
-        if constexpr (std::is_same<Numeric, int64>())   return ImGuiDataType_S64;
-        if constexpr (std::is_same<Numeric, uint64>())  return ImGuiDataType_U64;
-        if constexpr (std::is_same<Numeric, float32>()) return ImGuiDataType_Float;
-        if constexpr (std::is_same<Numeric, float64>()) return ImGuiDataType_Double;
+        if constexpr (std::is_same<Numeric, i8>())    return ImGuiDataType_S8;
+        if constexpr (std::is_same<Numeric, u8>())   return ImGuiDataType_U8;
+        if constexpr (std::is_same<Numeric, i16>())   return ImGuiDataType_S16;
+        if constexpr (std::is_same<Numeric, u16>())  return ImGuiDataType_U16;
+        if constexpr (std::is_same<Numeric, i32>())   return ImGuiDataType_S32;
+        if constexpr (std::is_same<Numeric, u32>())  return ImGuiDataType_U32;
+        if constexpr (std::is_same<Numeric, i64>())   return ImGuiDataType_S64;
+        if constexpr (std::is_same<Numeric, u64>())  return ImGuiDataType_U64;
+        if constexpr (std::is_same<Numeric, f32>()) return ImGuiDataType_Float;
+        if constexpr (std::is_same<Numeric, f64>()) return ImGuiDataType_Double;
         return -1;
     }
 
     namespace ImGuiWidgets
     {
-        [[nodiscard]] std::string TruncateText(float32 fontSize, std::string_view text, float32 maxWidth, ImFont* font = ImGui::GetFont());
+        [[nodiscard]] std::string TruncateText(f32 fontSize, std::string_view text, f32 maxWidth, ImFont* font = ImGui::GetFont());
 
-        void HorizontalIndent(float32 indent = ImGui::GetStyle().IndentSpacing);
-        void VerticalIndent(float32 indent = ImGui::GetStyle().IndentSpacing);
-        void Indent(Vector2 indent = { ImGui::GetStyle().IndentSpacing, ImGui::GetStyle().IndentSpacing });
+        void HorizontalIndent(f32 indent = ImGui::GetStyle().IndentSpacing);
+        void VerticalIndent(f32 indent = ImGui::GetStyle().IndentSpacing);
+        void Indent(f32x2 indent = { ImGui::GetStyle().IndentSpacing, ImGui::GetStyle().IndentSpacing });
 
-        void BeginHorizontalPadding(float32 padding = ImGui::GetStyle().WindowPadding.x);
-        void BeginVerticalPadding(float32 padding = ImGui::GetStyle().WindowPadding.y);
-        void BeginPadding(Vector2 padding = ImGui::GetStyle().WindowPadding);
+        void BeginHorizontalPadding(f32 padding = ImGui::GetStyle().WindowPadding.x);
+        void BeginVerticalPadding(f32 padding = ImGui::GetStyle().WindowPadding.y);
+        void BeginPadding(f32x2 padding = ImGui::GetStyle().WindowPadding);
         void EndPadding();
 
         bool BeginPropertyTable(const ImGuiPropertyTableInfo& tableInfo = { });
@@ -184,12 +184,12 @@ namespace SierraEngine
         bool NumericInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
         bool NumericEnterInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
         bool VectorInput(std::string_view label, void* value, size length, ImGuiDataType dataType, const ImGuiVectorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, ColorRGB<float32>& value, const ImGuiColorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, ColorRGBA<float32>& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(std::string_view label, f32x3& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(std::string_view label, f32x4& value, const ImGuiColorInputInfo& inputInfo = { });
         bool ImageInput(std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo = { });
 
         bool Button(std::string_view label, const ImGuiButtonInfo& buttonInfo = { });
-        bool Dropdown(std::string_view label, uint32& value, const ImGuiDropdownInfo& dropdownInfo);
+        bool Dropdown(std::string_view label, u32& value, const ImGuiDropdownInfo& dropdownInfo);
 
         template<NumericType Numeric>
         bool NumericInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
@@ -284,7 +284,7 @@ namespace SierraEngine
 
                 if (BeginPropertyTable(TABLE_INFO))
                 {
-                    for (uint32 i = 0; i < values.size(); i++)
+                    for (u32 i = 0; i < values.size(); i++)
                     {
                         BeginProperty(inputInfo.LabelCallback(i));
                         {

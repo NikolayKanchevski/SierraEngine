@@ -9,7 +9,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult WriteRange(Sierra::Stream& blob, const std::span<const uint8> buffer, const size offset, const size memorySize)
+        [[nodiscard]] Sierra::StreamResult WriteRange(Sierra::Stream& blob, const std::span<const u8> buffer, const size offset, const size memorySize)
         {
             if (offset > buffer.size() || memorySize > buffer.size() - offset)
                 return Sierra::StreamResult::InvalidRange;

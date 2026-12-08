@@ -32,18 +32,18 @@ namespace SierraEngine
         void ImportTransform(const ryml::ConstNodeRef node, Transform& transform)
         {
             ImportEnabled(node, transform);
-            transform.SetPosition(YAML::ImportVector<Vector3>(node.find_child("position")).value_or(Vector3(0.0f)));
-            transform.SetRotation(YAML::ImportVector<Vector3>(node.find_child("rotation")).value_or(Vector3(0.0f)));
-            transform.SetScale(YAML::ImportVector<Vector3>(node.find_child("scale")).value_or(Vector3(1.0f)));
+            transform.SetPosition(YAML::ImportVector<f32x3>(node.find_child("position")).value_or(f32x3(0.0f)));
+            transform.SetRotation(YAML::ImportVector<f32x3>(node.find_child("rotation")).value_or(f32x3(0.0f)));
+            transform.SetScale(YAML::ImportVector<f32x3>(node.find_child("scale")).value_or(f32x3(1.0f)));
         }
 
         void ImportCamera(const ryml::ConstNodeRef node, Camera& camera)
         {
             ImportEnabled(node, camera);
             camera.SetProjectionType(YAML::ImportEnum(node.find_child("projection"), StringToProjectionType).value_or(camera.GetProjectionType()));
-            camera.SetNearClip(YAML::ImportNumeric<float32>(node.find_child("nearClip")).value_or(camera.GetNearClip()));
-            camera.SetFarClip(YAML::ImportNumeric<float32>(node.find_child("farClip")).value_or(camera.GetFarClip()));
-            camera.SetFieldOfView(YAML::ImportNumeric<float32>(node.find_child("fieldOfView")).value_or(camera.GetFieldOfView()));
+            camera.SetNearClip(YAML::ImportNumeric<f32>(node.find_child("nearClip")).value_or(camera.GetNearClip()));
+            camera.SetFarClip(YAML::ImportNumeric<f32>(node.find_child("farClip")).value_or(camera.GetFarClip()));
+            camera.SetFieldOfView(YAML::ImportNumeric<f32>(node.find_child("fieldOfView")).value_or(camera.GetFieldOfView()));
         }
 
         void ImportMeshRenderer(const ryml::ConstNodeRef node, MeshRenderer& meshRenderer)
@@ -57,16 +57,16 @@ namespace SierraEngine
         void ImportDirectionalLight(const ryml::ConstNodeRef node, DirectionalLight& directionalLight)
         {
             ImportEnabled(node, directionalLight);
-            directionalLight.SetColor(YAML::ImportVector<ColorRGB<float32>>(node.find_child("color")).value_or(directionalLight.GetColor()));
-            directionalLight.SetIntensity(YAML::ImportNumeric<float32>(node.find_child("intensity")).value_or(directionalLight.GetIntensity()));
+            directionalLight.SetColor(YAML::ImportVector<f32x3>(node.find_child("color")).value_or(directionalLight.GetColor()));
+            directionalLight.SetIntensity(YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(directionalLight.GetIntensity()));
         }
 
         void ImportPointLight(const ryml::ConstNodeRef node, PointLight& pointLight)
         {
             ImportEnabled(node, pointLight);
-            pointLight.SetColor(YAML::ImportVector<ColorRGB<float32>>(node.find_child("color")).value_or(pointLight.GetColor()));
-            pointLight.SetIntensity(YAML::ImportNumeric<float32>(node.find_child("intensity")).value_or(pointLight.GetIntensity()));
-            pointLight.SetRadius(YAML::ImportNumeric<float32>(node.find_child("radius")).value_or(pointLight.GetRadius()));
+            pointLight.SetColor(YAML::ImportVector<f32x3>(node.find_child("color")).value_or(pointLight.GetColor()));
+            pointLight.SetIntensity(YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(pointLight.GetIntensity()));
+            pointLight.SetRadius(YAML::ImportNumeric<f32>(node.find_child("radius")).value_or(pointLight.GetRadius()));
         }
 
         bool ImportEntities(const ryml::ConstNodeRef rootNode, Scene& scene)

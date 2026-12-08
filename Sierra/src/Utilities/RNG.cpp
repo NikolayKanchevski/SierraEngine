@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.2.2023.
+// Created by Nikolay Kanchevski on 02.09.23.
 //
 
 #include "RNG.h"
@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    RNG::RNG(const uint64 seed) noexcept
+    RNG::RNG(const u64 seed) noexcept
         : generator(seed)
     {
 
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void RNG::SetSeed(const uint64 seed) noexcept
+    void RNG::SetSeed(const u64 seed) noexcept
     {
         generator.seed(seed);
     }

@@ -19,7 +19,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    StreamResult FoundationFileStream::Read(const std::span<uint8> outMemory)
+    StreamResult FoundationFileStream::Read(const std::span<u8> outMemory)
     {
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
@@ -30,11 +30,11 @@ namespace Sierra
         if (error != nil)
             return StreamResult::Unknown;
 
-        std::memcpy(outMemory.data(), reinterpret_cast<const uint8*>(data.bytes), outMemory.size());
+        std::memcpy(outMemory.data(), reinterpret_cast<const u8*>(data.bytes), outMemory.size());
         return StreamResult::Success;
     }
 
-    StreamResult FoundationFileStream::Write(const std::span<const uint8> memory)
+    StreamResult FoundationFileStream::Write(const std::span<const u8> memory)
     {
         if (const StreamResult result = Stream::Write(memory); result != StreamResult::Success)
             return result;
@@ -70,7 +70,7 @@ namespace Sierra
 
     size FoundationFileStream::GetOffset() const
     {
-        ullong offset = 0;
+        unsigned long long offset = 0;
 
         NSError* error = nil;
         [fileHandle getOffset: &offset error: nil];
@@ -88,7 +88,7 @@ namespace Sierra
     {
         size initialOffset = GetOffset();
 
-        ullong memorySize = 0;
+        unsigned long long memorySize = 0;
         NSError* error = nil;
         [fileHandle seekToEndReturningOffset: &memorySize error: &error];
 

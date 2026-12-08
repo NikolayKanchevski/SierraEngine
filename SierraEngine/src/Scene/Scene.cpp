@@ -23,9 +23,9 @@ namespace SierraEngine
             scene.AddEntityComponent<WorldTransform>(entity);
         }
 
-        void UpdateWorldTransform(Scene& scene, const EntityID entityID, const Matrix4x4& parentWorldMatrix)
+        void UpdateWorldTransform(Scene& scene, const EntityID entityID, const f32x4x4& parentWorldMatrix)
         {
-            const Matrix4x4 worldMatrix = parentWorldMatrix * scene.GetComponent<Transform>(entityID)->GetTransformationMatrix();
+            const f32x4x4 worldMatrix = parentWorldMatrix * scene.GetComponent<Transform>(entityID)->GetTransformationMatrix();
             scene.GetComponent<WorldTransform>(entityID)->SetMatrix(worldMatrix);
 
             const Relationship& relationship = *scene.GetComponent<const Relationship>(entityID);
@@ -50,7 +50,7 @@ namespace SierraEngine
     {
         for (const EntityID rootEntityID : rootEntities)
         {
-            UpdateWorldTransform(*this, rootEntityID, Matrix4x4(1.0f));
+            UpdateWorldTransform(*this, rootEntityID, f32x4x4(1.0f));
         }
     }
 
@@ -121,7 +121,7 @@ namespace SierraEngine
             const EntityID entityID = CreateEntity(node.name);
 
             // Entities hold a single mesh renderer, so nodes with more meshes get a child entity for each
-            for (const uint32 meshIndex : node.meshIndices)
+            for (const u32 meshIndex : node.meshIndices)
             {
                 if (meshIndex >= meshes.size())
                 {

@@ -11,11 +11,11 @@ namespace SierraEngine
 
     struct MeshView
     {
-        uint32 vertexOffset = 0;
-        uint32 vertexCount = 0;
+        u32 vertexOffset = 0;
+        u32 vertexCount = 0;
 
-        uint32 indexOffset = 0;
-        uint32 indexCount = 0;
+        u32 indexOffset = 0;
+        u32 indexCount = 0;
     };
 
 }

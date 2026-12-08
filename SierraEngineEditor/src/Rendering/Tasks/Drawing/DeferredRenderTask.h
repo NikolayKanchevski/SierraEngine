@@ -29,7 +29,7 @@ namespace SierraEngine
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
         /* --- SETTER METHODS --- */
-        void SetAmbientColor(ColorRGB<float32> ambientColor) noexcept;
+        void SetAmbientColor(f32x3 ambientColor) noexcept;
 
         /* --- COPY SEMANTICS --- */
         DeferredRenderTask(const DeferredRenderTask&) = delete;
@@ -54,7 +54,7 @@ namespace SierraEngine
         std::unique_ptr<Sierra::GraphicsPipeline> geometryPipeline = nullptr;
         std::unique_ptr<Sierra::GraphicsPipeline> lightingPipeline = nullptr;
 
-        ColorRGB<float32> ambientColor = { 0.03f, 0.04f, 0.05f };
+        f32x3 ambientColor = { 0.03f, 0.04f, 0.05f };
 
         void RecordGeometry(const RenderGraphPassRecordInfo& recordInfo) const;
         void RecordLighting(const RenderGraphPassRecordInfo& context) const;

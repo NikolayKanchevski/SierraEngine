@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 3.08.24.
+// Created by Nikolay Kanchevski on 03.08.24.
 //
 
 #pragma once
@@ -24,13 +24,13 @@ namespace SierraEngine
     struct EditorCreateInfo
     {
         Sierra::Window& window;
-        uint32 concurrentFrameCount = 0;
+        u32 concurrentFrameCount = 0;
 
         Scene* scene = nullptr;
         EditorTheme theme = EditorTheme::Dark;
     };
 
-    using ViewportID = Sierra::Handle<uint32, struct ViewportIDTag>;
+    using ViewportID = Sierra::Handle<u32, struct ViewportIDTag>;
 
     class Editor final
     {
@@ -85,7 +85,7 @@ namespace SierraEngine
         GizmoOperation gizmoOperation = GizmoOperation::Translate;
         EntityPicker entityPicker;
 
-        std::optional<uint32> fullscreenViewportIndex = std::nullopt; // Index of the viewport covering the whole window, as shown in the title of its panel
+        std::optional<u32> fullscreenViewportIndex = std::nullopt; // Index of the viewport covering the whole window, as shown in the title of its panel
 
         ImGuiStyle style = { };
 

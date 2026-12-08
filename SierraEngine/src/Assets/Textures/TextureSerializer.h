@@ -19,7 +19,7 @@ namespace SierraEngine
         Smooth
     };
 
-    enum class TextureType : uint8
+    enum class TextureType : u8
     {
         Unknown,
         Albedo,
@@ -33,7 +33,7 @@ namespace SierraEngine
         TextureFilter filter = TextureFilter::Smooth;
     };
 
-    enum class TextureCompression : uint8
+    enum class TextureCompression : u8
     {
         None,
         BasisUniversal

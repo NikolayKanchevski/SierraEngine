@@ -9,20 +9,20 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult ImportRawBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<uint32>& outIndices) noexcept
+        [[nodiscard]] Sierra::StreamResult ImportRawBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) noexcept
         {
             outVertices.resize(properties.vertexCount);
-            if (const Sierra::StreamResult result = blob.Read({ reinterpret_cast<uint8*>(outVertices.data()), outVertices.size() * sizeof(Vertex) }); result != Sierra::StreamResult::Success)
+            if (const Sierra::StreamResult result = blob.Read({ reinterpret_cast<u8*>(outVertices.data()), outVertices.size() * sizeof(Vertex) }); result != Sierra::StreamResult::Success)
                 return result;
 
             outIndices.resize(properties.indexCount);
-            if (const Sierra::StreamResult result = blob.Read({ reinterpret_cast<uint8*>(outIndices.data()), outIndices.size() * sizeof(uint32) }); result != Sierra::StreamResult::Success)
+            if (const Sierra::StreamResult result = blob.Read({ reinterpret_cast<u8*>(outIndices.data()), outIndices.size() * sizeof(u32) }); result != Sierra::StreamResult::Success)
                 return result;
 
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream&, const MeshProperties&, std::vector<Vertex>&, std::vector<uint32>&) noexcept
+        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream&, const MeshProperties&, std::vector<Vertex>&, std::vector<u32>&) noexcept
         {
             APP_ERROR("Unimplemented");
             return Sierra::StreamResult::Unknown;
@@ -31,7 +31,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    Sierra::StreamResult MeshImporter::ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<uint32>& outIndices) const
+    Sierra::StreamResult MeshImporter::ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) const
     {
         if (properties.compression == MeshCompression::None)
             return ImportRawBlob(blob, properties, outVertices, outIndices);

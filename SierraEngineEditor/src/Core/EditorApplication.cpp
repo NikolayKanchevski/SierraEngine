@@ -19,8 +19,8 @@ namespace SierraEngine
         constexpr std::string_view APPLICATION_NAME = "Sierra Editor";
         const Sierra::Version APPLICATION_VERSION = Sierra::Version({ 1, 0, 0 });
 
-        constexpr uint32 VIEWPORT_COUNT = 4;
-        constexpr float32 LIGHT_RIG_ROTATION_SPEED = 45.0f; // Degrees per second
+        constexpr u32 VIEWPORT_COUNT = 4;
+        constexpr f32 LIGHT_RIG_ROTATION_SPEED = 45.0f; // Degrees per second
 
         // Shaders may have just one of the entry points, as stages shared between passes (such as the fullscreen triangle) live in shaders of their own
         struct GraphicsShaders

@@ -38,20 +38,20 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
-        void SetPosition(Vector2Int position) override;
+        void SetPosition(i32x2 position) override;
         void SetSize(Dimensions2D size) override;
         void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) override;
-        void SetAspectRatio(uint32 numerator, uint32 denominator) override;
-        void SetOpacity(float32 opacity) override;
+        void SetAspectRatio(u32 numerator, u32 denominator) override;
+        void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] Vector2Int GetPosition() const noexcept override;
-        [[nodiscard]] float32 GetOpacity() const noexcept override;
+        [[nodiscard]] i32x2 GetPosition() const noexcept override;
+        [[nodiscard]] f32 GetOpacity() const noexcept override;
 
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
         [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] float32 GetScaling() const noexcept override;
+        [[nodiscard]] f32 GetScaling() const noexcept override;
 
         [[nodiscard]] bool IsVisible() const noexcept override;
         [[nodiscard]] bool IsTransparent() const noexcept override;
@@ -108,21 +108,21 @@ namespace Sierra
 
         wp_viewport* viewport = nullptr;
         wp_fractional_scale_v1* fractionalScale = nullptr;
-        uint32 fractionalScaleNumerator = 120;
-        int32 bufferScale = 1;
+        u32 fractionalScaleNumerator = 120;
+        i32 bufferScale = 1;
 
-        Vector2UInt size = { 0, 0 };
-        Vector2UInt framebufferSize = { 0, 0 };
-        Vector2UInt floatingSize = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        u32x2 framebufferSize = { 0, 0 };
+        u32x2 floatingSize = { 0, 0 };
 
-        Vector2UInt minimumSize = { 0, 0 };
-        Vector2UInt maximumSize = { 0, 0 };
-        uint32 aspectRatioNumerator = 0;
-        uint32 aspectRatioDenominator = 0;
+        u32x2 minimumSize = { 0, 0 };
+        u32x2 maximumSize = { 0, 0 };
+        u32 aspectRatioNumerator = 0;
+        u32 aspectRatioDenominator = 0;
 
         struct ToplevelState
         {
-            Vector2UInt size = { 0, 0 };
+            u32x2 size = { 0, 0 };
             bool maximized = false;
             bool fullscreen = false;
             bool activated = false;
@@ -140,8 +140,8 @@ namespace Sierra
         void CreateShellObjects();
         void DestroyShellObjects() noexcept;
 
-        void Configure(Vector2UInt newSize, bool newMaximized, bool newFullscreen, bool newActivated);
-        bool Resize(Vector2UInt newSize);
+        void Configure(u32x2 newSize, bool newMaximized, bool newFullscreen, bool newActivated);
+        bool Resize(u32x2 newSize);
         void SetFocused(bool newFocused);
 
         void ApplySizeLimits() const noexcept;
@@ -152,20 +152,20 @@ namespace Sierra
         void UpdateOpaqueRegion() const noexcept;
 
         [[nodiscard]] bool IsFloating() const noexcept { return !maximized && !fullscreen; }
-        [[nodiscard]] Vector2UInt GetAspectRatioFittedSize(Vector2UInt targetSize) const noexcept;
-        [[nodiscard]] Vector2Int SurfaceToCursorPosition(Vector2 surfacePosition) const noexcept;
+        [[nodiscard]] u32x2 GetAspectRatioFittedSize(u32x2 targetSize) const noexcept;
+        [[nodiscard]] i32x2 SurfaceToCursorPosition(f32x2 surfacePosition) const noexcept;
 
         // Input and screens are tracked by the context, which notifies the windows they concern
         friend class WaylandContext;
 
-        void HandlePointerEnter(Vector2 position);
+        void HandlePointerEnter(f32x2 position);
         void HandlePointerLeave();
-        void HandlePointerMotion(Vector2 position);
-        void HandlePointerButton(uint32 buttonCode, bool pressed);
-        void HandlePointerScroll(Vector2 scroll);
+        void HandlePointerMotion(f32x2 position);
+        void HandlePointerButton(u32 buttonCode, bool pressed);
+        void HandlePointerScroll(f32x2 scroll);
 
         void HandleKeyboardLeave();
-        void HandleKey(uint32 scancode, bool pressed);
+        void HandleKey(u32 scancode, bool pressed);
 
         void HandleScreenRemoval(const WaylandScreen& screen);
 

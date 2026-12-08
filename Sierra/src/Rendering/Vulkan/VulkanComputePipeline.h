@@ -37,7 +37,7 @@ namespace Sierra
         const VulkanDevice* device = nullptr;
 
         VkPipeline pipeline = VK_NULL_HANDLE;
-        uint16 pushConstantMemorySize = 0;
+        u16 pushConstantMemorySize = 0;
 
     };
 

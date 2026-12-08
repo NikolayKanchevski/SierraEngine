@@ -175,16 +175,16 @@ namespace SierraEngine
         const std::optional<TextureType> type = YAML::ImportEnum<TextureType>(propertiesNode.find_child("type"), StringToTextureType).value_or(TextureType::Unknown);
         if (!type.has_value()) return std::nullopt;
 
-        const std::optional<uint32> width = YAML::ImportNumeric<uint32>(propertiesNode.find_child("width"));
+        const std::optional<u32> width = YAML::ImportNumeric<u32>(propertiesNode.find_child("width"));
         if (!width.has_value()) return std::nullopt;
 
-        const std::optional<uint32> height = YAML::ImportNumeric<uint32>(propertiesNode.find_child("height"));
+        const std::optional<u32> height = YAML::ImportNumeric<u32>(propertiesNode.find_child("height"));
         if (!height.has_value()) return std::nullopt;
 
-        const std::optional<uint32> levelCount = YAML::ImportNumeric<uint32>(propertiesNode.find_child("levelCount"));
+        const std::optional<u32> levelCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("levelCount"));
         if (!levelCount.has_value()) return std::nullopt;
 
-        const std::optional<uint32> layerCount = YAML::ImportNumeric<uint32>(propertiesNode.find_child("layerCount"));
+        const std::optional<u32> layerCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("layerCount"));
         if (!layerCount.has_value()) return std::nullopt;
 
         const std::optional<Sierra::ImageFormat> format = YAML::ImportEnum(propertiesNode.find_child("format"), StringToImageFormat);
@@ -266,7 +266,7 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
         if (ImportBlob(blob, importInfo.format, *properties, buffer) != Sierra::StreamResult::Success)
         {
             APP_WARNING("Cannot YAML import texture [{0}], as its blob is corrupted", metadata->name);

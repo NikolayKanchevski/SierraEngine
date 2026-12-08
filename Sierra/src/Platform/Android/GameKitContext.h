@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/7/23.
+// Created by Nikolay Kanchevski on 07.12.23.
 //
 
 #pragma once
@@ -26,7 +26,7 @@ namespace Sierra
     {
     public:
         /* --- TYPE DEFINITIONS --- */
-        using WindowCommandCallback = std::function<void(int32, void*)>;
+        using WindowCommandCallback = std::function<void(i32, void*)>;
 
         /* --- CONSTRUCTORS --- */
         explicit GameKitContext(const GameKitContextCreateInfo& createInfo);
@@ -61,8 +61,8 @@ namespace Sierra
         friend class AndroidContext;
         void Update();
 
-        mutable std::queue<uint32> eventQueue;
-        static void AppCmd(android_app* app, int32 command);
+        mutable std::queue<u32> eventQueue;
+        static void AppCmd(android_app* app, i32 command);
 
     };
 

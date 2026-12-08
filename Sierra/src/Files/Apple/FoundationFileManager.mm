@@ -274,8 +274,8 @@ namespace Sierra
         const NSDate* const dateCreated = [attributes objectForKey: NSFileCreationDate];
         const NSDate* const dateModified = [attributes objectForKey: NSFileModificationDate];
 
-        const std::chrono::system_clock::time_point timeCreatedTimePoint(std::chrono::system_clock::time_point(std::chrono::seconds(static_cast<uint64>(dateCreated.timeIntervalSince1970))));
-        const std::chrono::system_clock::time_point timeModifiedTimePoint(std::chrono::system_clock::time_point(std::chrono::seconds(static_cast<uint64>(dateModified.timeIntervalSince1970))));
+        const std::chrono::system_clock::time_point timeCreatedTimePoint(std::chrono::system_clock::time_point(std::chrono::seconds(static_cast<u64>(dateCreated.timeIntervalSince1970))));
+        const std::chrono::system_clock::time_point timeModifiedTimePoint(std::chrono::system_clock::time_point(std::chrono::seconds(static_cast<u64>(dateModified.timeIntervalSince1970))));
 
         outMetadata =
         {

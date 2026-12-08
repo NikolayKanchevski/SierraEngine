@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.26.23.
+// Created by Nikolay Kanchevski on 26.08.23.
 //
 
 #pragma once
@@ -38,20 +38,20 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
-        void SetPosition(Vector2Int position) override;
+        void SetPosition(i32x2 position) override;
         void SetSize(Dimensions2D size) override;
         void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) override;
-        void SetAspectRatio(uint32 numerator, uint32 denominator) override;
-        void SetOpacity(float32 opacity) override;
+        void SetAspectRatio(u32 numerator, u32 denominator) override;
+        void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] Vector2Int GetPosition() const noexcept override;
-        [[nodiscard]] float32 GetOpacity() const noexcept override;
+        [[nodiscard]] i32x2 GetPosition() const noexcept override;
+        [[nodiscard]] f32 GetOpacity() const noexcept override;
 
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
         [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] float32 GetScaling() const noexcept override;
+        [[nodiscard]] f32 GetScaling() const noexcept override;
 
         [[nodiscard]] bool IsVisible() const noexcept override;
         [[nodiscard]] bool IsTransparent() const noexcept override;
@@ -96,20 +96,20 @@ namespace Sierra
         bool resizable = false;
 
         // Decorations, which the window manager draws around the window: [ Left | Right | Top | Bottom ]
-        Vector4Int extents = { 0, 0, 0, 0 };
+        i32x4 extents = { 0, 0, 0, 0 };
 
         // Size of the window's content in physical pixels, which is kept up to date with the server, as it is needed often
-        Vector2UInt size = { 0, 0 };
-        Vector2Int lastPosition = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        i32x2 lastPosition = { 0, 0 };
 
         // Constraints of the window's content in logical units, which the window manager is asked to respect (zero stands for no constraint along that axis)
-        Vector2UInt minimumSize = { 0, 0 };
-        Vector2UInt maximumSize = { 0, 0 };
-        Vector2UInt aspectRatio = { 0, 0 };
+        u32x2 minimumSize = { 0, 0 };
+        u32x2 maximumSize = { 0, 0 };
+        u32x2 aspectRatio = { 0, 0 };
 
         // Geometry to go back to, when restoring a window, which had to be maximized without the help of a window manager (in physical units)
-        Vector2Int unmaximizedPosition = { 0, 0 };
-        Vector2UInt unmaximizedSize = { 0, 0 };
+        i32x2 unmaximizedPosition = { 0, 0 };
+        u32x2 unmaximizedSize = { 0, 0 };
 
         bool closed = false;
         bool mapPending = true;
@@ -119,15 +119,15 @@ namespace Sierra
         bool maximized = false;
         bool attentionRequested = false;
 
-        void SetSizeHints(Vector2UInt fixedSize) const noexcept;
+        void SetSizeHints(u32x2 fixedSize) const noexcept;
         void SetUrgencyHint(bool urgent) const noexcept;
         void ApplyTitle() const noexcept;
         void ReadFrameExtents() noexcept;
         [[nodiscard]] bool ReadMinimized() const noexcept;
         [[nodiscard]] bool ReadMaximized() const noexcept;
         [[nodiscard]] bool IsWindowStateSupported() const noexcept;
-        [[nodiscard]] Vector2Int QueryPosition() const noexcept;
-        [[nodiscard]] Vector2UInt GetConstrainedSize(Vector2UInt targetSize) const noexcept;
+        [[nodiscard]] i32x2 QueryPosition() const noexcept;
+        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const noexcept;
         void Destroy() noexcept;
 
         // Events are read by the context, which routes them to the windows they concern

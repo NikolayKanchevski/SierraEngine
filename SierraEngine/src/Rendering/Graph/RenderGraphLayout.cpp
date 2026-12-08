@@ -9,7 +9,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] bool Contains(const std::span<const uint32> values, const uint32 value) noexcept
+        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value) noexcept
         {
             return std::ranges::find(values, value) != values.end();
         }
@@ -31,7 +31,7 @@ namespace SierraEngine
             .clearValue = addInfo.clearValue
         });
 
-        return RenderGraphImage(static_cast<uint32>(images.size() - 1));
+        return RenderGraphImage(static_cast<u32>(images.size() - 1));
     }
 
     RenderGraphPass RenderGraphLayout::AddPass(const RenderGraphPassAddInfo& addInfo)
@@ -83,7 +83,7 @@ namespace SierraEngine
         }
 
         passes.push_back(std::move(pass));
-        return RenderGraphPass(static_cast<uint32>(passes.size() - 1));
+        return RenderGraphPass(static_cast<u32>(passes.size() - 1));
     }
 
     void RenderGraphLayout::SetOutput(const RenderGraphImage image)

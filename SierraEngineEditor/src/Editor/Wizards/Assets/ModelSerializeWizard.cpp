@@ -222,7 +222,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Zeux" }
                     };
 
-                    if (uint32 meshOptimizationIndex = static_cast<uint32>(meshOptimization); ImGuiWidgets::Dropdown("##MeshOptimizationDropdown", meshOptimizationIndex, { .options = OPTIONS }))
+                    if (u32 meshOptimizationIndex = static_cast<u32>(meshOptimization); ImGuiWidgets::Dropdown("##MeshOptimizationDropdown", meshOptimizationIndex, { .options = OPTIONS }))
                     {
                         meshOptimization = static_cast<MeshOptimization>(meshOptimizationIndex);
                     }
@@ -236,7 +236,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "None" }
                     };
 
-                    if (uint32 meshCompressionIndex = static_cast<uint32>(meshCompressionSettings.compression); ImGuiWidgets::Dropdown("##MeshCompressionDropdown", meshCompressionIndex, { .options = OPTIONS }))
+                    if (u32 meshCompressionIndex = static_cast<u32>(meshCompressionSettings.compression); ImGuiWidgets::Dropdown("##MeshCompressionDropdown", meshCompressionIndex, { .options = OPTIONS }))
                     {
                         meshCompressionSettings.compression = static_cast<MeshCompression>(meshCompressionIndex);
                     }
@@ -251,7 +251,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Basis Universal" }
                     };
 
-                    if (uint32 textureCompressionIndex = static_cast<uint32>(textureCompressionSettings.compression); ImGuiWidgets::Dropdown("##TextureCompressionDropdown", textureCompressionIndex, { .options = OPTIONS }))
+                    if (u32 textureCompressionIndex = static_cast<u32>(textureCompressionSettings.compression); ImGuiWidgets::Dropdown("##TextureCompressionDropdown", textureCompressionIndex, { .options = OPTIONS }))
                     {
                         textureCompressionSettings.compression = static_cast<TextureCompression>(textureCompressionIndex);
                     }
@@ -271,7 +271,7 @@ namespace SierraEngine
 
                     ImGuiWidgets::BeginProperty("Texture Compression Level");
                     {
-                        if (uint32 compressionLevelIndex = static_cast<uint32>(textureCompressionSettings.aggressiveness); ImGuiWidgets::Dropdown("##TextureCompressionAggressivenessDropdown", compressionLevelIndex, { .options = LEVEL_OPTIONS }))
+                        if (u32 compressionLevelIndex = static_cast<u32>(textureCompressionSettings.aggressiveness); ImGuiWidgets::Dropdown("##TextureCompressionAggressivenessDropdown", compressionLevelIndex, { .options = LEVEL_OPTIONS }))
                         {
                             textureCompressionSettings.aggressiveness = static_cast<TextureCompressionAggressiveness>(compressionLevelIndex);
                         }
@@ -280,7 +280,7 @@ namespace SierraEngine
 
                     ImGuiWidgets::BeginProperty("Texture Quality Level");
                     {
-                        if (uint32 qualityLevelIndex = static_cast<uint32>(textureCompressionSettings.quality); ImGuiWidgets::Dropdown("##TextureQualityDropdown", qualityLevelIndex, { .options = LEVEL_OPTIONS }))
+                        if (u32 qualityLevelIndex = static_cast<u32>(textureCompressionSettings.quality); ImGuiWidgets::Dropdown("##TextureQualityDropdown", qualityLevelIndex, { .options = LEVEL_OPTIONS }))
                         {
                             textureCompressionSettings.quality = static_cast<TextureCompressionQuality>(qualityLevelIndex);
                         }

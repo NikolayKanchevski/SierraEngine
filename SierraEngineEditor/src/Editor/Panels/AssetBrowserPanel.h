@@ -16,7 +16,7 @@ namespace SierraEngine
         const Sierra::Path& rootDirectoryPath = { };
     };
 
-    enum class AssetBrowserEntryType : uint8
+    enum class AssetBrowserEntryType : u8
     {
         Unknown,
         Folder,
@@ -91,12 +91,12 @@ namespace SierraEngine
         void UpdateRelativeDirectoryPath(const ApplicationFrame& applicationFrame, const Sierra::Path& relativeDirectoryPath);
         void DrawNavigation(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame);
 
-        uint32 filterIndex = 0;
-        uint32 sortIndex = 0;
+        u32 filterIndex = 0;
+        u32 sortIndex = 0;
         bool sortDescending = false;
         std::string searchText = { };
         bool listView = false;
-        float32 tileSize = 64.0f;
+        f32 tileSize = 64.0f;
         bool showExtensions = false;
         bool showHiddenEntries = false;
         bool showCompanionFiles = false;
@@ -104,7 +104,7 @@ namespace SierraEngine
         void DrawToolBar(const ApplicationFrame& applicationFrame);
 
         bool revealCurrentDirectory = true;
-        void DrawTree(const ApplicationFrame& applicationFrame, float32 height);
+        void DrawTree(const ApplicationFrame& applicationFrame, f32 height);
         bool DrawTreeNode(const ApplicationFrame& applicationFrame, const Sierra::Path& relativeDirectoryPath);
 
         std::vector<AssetBrowserEntry> entries = { };
@@ -112,20 +112,20 @@ namespace SierraEngine
         std::vector<size> selectedEntryIndices = { };
         void AddEntry(const ApplicationFrame& applicationFrame, const Sierra::Path& relativeEntryPath);
         void AddEntry(AssetBrowserEntry&& entry);
-        void DrawEntries(const ApplicationFrame& applicationFrame, Vector2 size);
+        void DrawEntries(const ApplicationFrame& applicationFrame, f32x2 size);
         void DrawEmptyEntries();
         void DrawGridEntries(const ApplicationFrame& applicationFrame);
-        void DrawGridEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry, Vector2 size);
+        void DrawGridEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry, f32x2 size);
         void DrawListEntries(const ApplicationFrame& applicationFrame);
         void DrawListEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry);
         void HandleEntryInteraction(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry);
-        void DrawDetails(float32 height);
+        void DrawDetails(f32 height);
         void DrawFolderDetails();
         void DrawFileEntryDetails(const AssetBrowserEntry& entry);
 
         std::string statusMessage = { };
         Sierra::AlertSeverity statusSeverity = Sierra::AlertSeverity::Info;
-        float64 statusMessageTime = 0.0;
+        f64 statusMessageTime = 0.0;
         void UpdateStatus(const std::string& message, Sierra::AlertSeverity severity);
         void DrawStatusBar();
 

@@ -7,14 +7,6 @@
 namespace SierraEngine
 {
 
-    namespace
-    {
-        constexpr ImGuiPropertyTableInfo PROPERTY_TABLE_INFO
-        {
-            .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner | ImGuiTableFlags_PadOuterX
-        };
-    }
-
     /* --- CONSTRUCTORS --- */
 
     AssetSerializeWizard::AssetSerializeWizard(const AssetSerializeWizardCreateInfo& createInfo) noexcept
@@ -69,7 +61,7 @@ namespace SierraEngine
 
                 ImGuiWidgets::BeginProperty("Tags");
                 {
-                    const std::function ItemCallback = [](std::string& tag, const uint32) -> void
+                    const std::function ItemCallback = [](std::string& tag, const u32) -> void
                     {
                         ImGuiWidgets::TextInput("##TagsItemInput", tag);
                     };

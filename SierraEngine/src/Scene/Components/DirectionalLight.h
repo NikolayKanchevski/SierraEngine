@@ -18,12 +18,12 @@ namespace SierraEngine
         DirectionalLight() noexcept = default;
 
         /* --- SETTER METHODS --- */
-        void SetColor(ColorRGB<float32> color) noexcept;
-        void SetIntensity(float32 intensity) noexcept;
+        void SetColor(f32x3 color) noexcept;
+        void SetIntensity(f32 intensity) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] ColorRGB<float32> GetColor() const noexcept { return color; }
-        [[nodiscard]] float32 GetIntensity() const noexcept { return intensity; }
+        [[nodiscard]] f32x3 GetColor() const noexcept { return color; }
+        [[nodiscard]] f32 GetIntensity() const noexcept { return intensity; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Directional Light"; }
@@ -40,8 +40,8 @@ namespace SierraEngine
         ~DirectionalLight() noexcept = default;
 
     private:
-        ColorRGB<float32> color = { 1.0f, 1.0f, 1.0f };
-        float32 intensity = 1.0f;
+        f32x3 color = { 1.0f, 1.0f, 1.0f };
+        f32 intensity = 1.0f;
 
     };
 

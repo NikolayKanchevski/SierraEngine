@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.25.26.
+// Created by Nikolay Kanchevski on 25.11.26.
 //
 
 #include "SceneRenderer.h"
@@ -41,7 +41,7 @@ namespace SierraEngine
         }
 
         // Add view of camera, which tasks then draw the scene from
-        uint32 viewIndex = 0;
+        u32 viewIndex = 0;
         if (!renderInfo.drawScene.AddView(renderInfo.camera, renderInfo.eye, target->GetDimensions(), viewIndex))
         {
             APP_WARNING("Cannot render with renderer [{0}], as no more views can be added to the draw scene", GetName());

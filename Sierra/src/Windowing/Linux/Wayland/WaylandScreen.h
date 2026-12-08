@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.12.26.
+// Created by Nikolay Kanchevski on 12.11.26.
 //
 
 #pragma once
@@ -20,7 +20,7 @@ namespace Sierra
     struct WaylandScreenCreateInfo
     {
         wl_output* output = nullptr;
-        uint32 registryName = 0;
+        u32 registryName = 0;
     };
 
     class SIERRA_API WaylandScreen final : public Screen
@@ -32,22 +32,22 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return GetWidth() >= GetHeight() ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
-        [[nodiscard]] uint16 GetRefreshRate() const noexcept override { return refreshRate; }
+        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
 
-        [[nodiscard]] Vector2Int GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return rotated ? size.y : size.x; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return rotated ? size.x : size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
+        [[nodiscard]] u32 GetWidth() const noexcept override { return rotated ? size.y : size.x; }
+        [[nodiscard]] u32 GetHeight() const noexcept override { return rotated ? size.x : size.y; }
 
         // NOTE: Wayland does not expose what parts of a screen are reserved by the compositor (panels, docks, etc.), so the work area always spans the whole screen
-        [[nodiscard]] Vector2Int GetWorkAreaOrigin() const noexcept override { return GetOrigin(); }
-        [[nodiscard]] uint32 GetWorkAreaWidth() const noexcept override { return GetWidth(); }
-        [[nodiscard]] uint32 GetWorkAreaHeight() const noexcept override { return GetHeight(); }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return GetOrigin(); }
+        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return GetWidth(); }
+        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return GetHeight(); }
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::Wayland; }
 
         [[nodiscard]] wl_output* GetOutput() const noexcept { return output; }
-        [[nodiscard]] uint32 GetRegistryName() const noexcept { return registryName; }
-        [[nodiscard]] int32 GetScale() const noexcept { return scale; }
+        [[nodiscard]] u32 GetRegistryName() const noexcept { return registryName; }
+        [[nodiscard]] i32 GetScale() const noexcept { return scale; }
 
         /* --- COPY SEMANTICS --- */
         WaylandScreen(const WaylandScreen&) = delete;
@@ -62,14 +62,14 @@ namespace Sierra
 
     private:
         wl_output* output = nullptr;
-        uint32 registryName = 0;
+        u32 registryName = 0;
 
         std::string name = { };
-        Vector2Int origin = { 0, 0 };
-        Vector2UInt size = { 0, 0 };
-        uint16 refreshRate = 0;
+        i32x2 origin = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        u16 refreshRate = 0;
 
-        int32 scale = 1;
+        i32 scale = 1;
         bool rotated = false;
 
         // The compositor describes the screen over time through events, which are handled by the context

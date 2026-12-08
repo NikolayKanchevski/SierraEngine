@@ -42,12 +42,12 @@ namespace SierraEngine
         ~SceneSerializeWizard() noexcept override = default;
 
     private:
-        enum class SceneSerializeFormat : uint8
+        enum class SceneSerializeFormat : u8
         {
             YAML
         };
 
-        uint32 sceneFormatIndex = 0;
+        u32 sceneFormatIndex = 0;
         const Scene* scene = nullptr;
         AssetMetadata metadata = { };
 

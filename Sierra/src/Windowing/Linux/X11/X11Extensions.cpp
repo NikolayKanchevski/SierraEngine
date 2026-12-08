@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.28.23.
+// Created by Nikolay Kanchevski on 28.10.23.
 //
 
 #include "X11Extensions.h"
@@ -190,7 +190,7 @@ namespace Sierra
                 // If mapping failed, try to match key with its alias
                 if (key == Key::Unknown)
                 {
-                    for (uint32 j = keyboardDescription->names->num_key_aliases; j--;)
+                    for (u32 j = keyboardDescription->names->num_key_aliases; j--;)
                     {
                         if (std::strncmp(keyboardDescription->names->key_aliases[j].real, keyboardDescription->names->keys[i].name, XkbKeyNameLength) != 0)
                         {
@@ -223,18 +223,18 @@ namespace Sierra
 
         // Retrieve standard key sym mapping
         int width;
-        std::unique_ptr<KeySym, std::function<void(void*)>> keySyms = { XGetKeyboardMapping(createInfo.display, static_cast<KeyCode>(minKeyCode), maxKeyCode - minKeyCode + 1, &width), XFree };
+        const std::unique_ptr<KeySym, std::function<void(void*)>> keySyms = { XGetKeyboardMapping(createInfo.display, static_cast<KeyCode>(minKeyCode), maxKeyCode - minKeyCode + 1, &width), XFree };
 
         // Translate unmapped entries using regular X11 KeySym lookups
-        for (uint32 scancode = static_cast<uint32>(minKeyCode); scancode <= static_cast<uint32>(glm::min(maxKeyCode, static_cast<int32>(keyTable.size()))); scancode++)
+        for (u32 scancode = static_cast<u32>(minKeyCode); scancode <= static_cast<u32>(glm::min(maxKeyCode, static_cast<i32>(keyTable.size()))); scancode++)
         {
-            if (keyTable[scancode] == Key::Unknown) keyTable[scancode] = TranslateKeySyms(&keySyms.get()[(scancode - static_cast<uint32>(minKeyCode)) * static_cast<uint32>(width)], width);
+            if (keyTable[scancode] == Key::Unknown) keyTable[scancode] = TranslateKeySyms(&keySyms.get()[(scancode - static_cast<u32>(minKeyCode)) * static_cast<u32>(width)], width);
         }
     }
 
     /* --- POLLING METHODS --- */
 
-    Key XkbExtension::TranslateKeySyms(const KeySym* keySyms, const int32 width) const
+    Key XkbExtension::TranslateKeySyms(const KeySym* keySyms, const i32 width) const
     {
         if (width > 1)
         {

@@ -15,9 +15,9 @@ namespace SierraEngine
             ImGuiCol hoveredColor = ImGuiCol_FrameBgHovered;
             ImGuiCol activeColor = ImGuiCol_FrameBgActive;
 
-            float32 width = 0.0f;
+            f32 width = 0.0f;
             ImDrawFlags drawFlags = ImDrawFlags_RoundCornersAll;
-            float32 rounding = 0.0f;
+            f32 rounding = 0.0f;
         };
 
         // Draw item over a frame of its own, as frames ImGui draws can only have all of their corners rounded
@@ -27,7 +27,7 @@ namespace SierraEngine
             const ImU32 hoveredColor = ImGui::GetColorU32(frameInfo.hoveredColor);
             const ImU32 activeColor = ImGui::GetColorU32(frameInfo.activeColor);
             const ImU32 borderColor = ImGui::GetColorU32(ImGuiCol_Border);
-            const float32 borderSize = ImGui::GetStyle().FrameBorderSize;
+            const f32 borderSize = ImGui::GetStyle().FrameBorderSize;
 
             // Frame depends on whether item is hovered or active, so it is drawn after item, into a channel beneath it
             ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -54,20 +54,20 @@ namespace SierraEngine
             return result;
         }
 
-        [[nodiscard]] float32 DataTypeToFloat(const ImGuiDataType dataType, const void* value)
+        [[nodiscard]] f32 DataTypeToFloat(const ImGuiDataType dataType, const void* value)
         {
             switch (dataType)
             {
-                case ImGuiDataType_S8:      return static_cast<float32>(*static_cast<const int8*>(value));
-                case ImGuiDataType_U8:      return static_cast<float32>(*static_cast<const uint8*>(value));
-                case ImGuiDataType_S16:     return static_cast<float32>(*static_cast<const int16*>(value));
-                case ImGuiDataType_U16:     return static_cast<float32>(*static_cast<const uint16*>(value));
-                case ImGuiDataType_S32:     return static_cast<float32>(*static_cast<const int32*>(value));
-                case ImGuiDataType_U32:     return static_cast<float32>(*static_cast<const uint32*>(value));
-                case ImGuiDataType_S64:     return static_cast<float32>(*static_cast<const int64*>(value));
-                case ImGuiDataType_U64:     return static_cast<float32>(*static_cast<const uint64*>(value));
-                case ImGuiDataType_Float:   return *static_cast<const float32*>(value);
-                case ImGuiDataType_Double:  return static_cast<float32>(*static_cast<const float64*>(value));
+                case ImGuiDataType_S8:      return static_cast<f32>(*static_cast<const i8*>(value));
+                case ImGuiDataType_U8:      return static_cast<f32>(*static_cast<const u8*>(value));
+                case ImGuiDataType_S16:     return static_cast<f32>(*static_cast<const i16*>(value));
+                case ImGuiDataType_U16:     return static_cast<f32>(*static_cast<const u16*>(value));
+                case ImGuiDataType_S32:     return static_cast<f32>(*static_cast<const i32*>(value));
+                case ImGuiDataType_U32:     return static_cast<f32>(*static_cast<const u32*>(value));
+                case ImGuiDataType_S64:     return static_cast<f32>(*static_cast<const i64*>(value));
+                case ImGuiDataType_U64:     return static_cast<f32>(*static_cast<const u64*>(value));
+                case ImGuiDataType_Float:   return *static_cast<const f32*>(value);
+                case ImGuiDataType_Double:  return static_cast<f32>(*static_cast<const f64*>(value));
                 default:                    break;
             }
 
@@ -75,13 +75,13 @@ namespace SierraEngine
         }
 
         // Cut off start of text, rather than its end, so it keeps its ending (such as the name of a file at the end of a path)
-        [[nodiscard]] std::string TruncateTextStart(const std::string_view text, const float32 maxWidth)
+        [[nodiscard]] std::string TruncateTextStart(const std::string_view text, const f32 maxWidth)
         {
             if (ImGui::CalcTextSize(text.data(), text.data() + text.size()).x <= maxWidth)
                 return std::string(text);
 
             constexpr std::string_view ELLIPSIS = "...";
-            const float32 ellipsisWidth = ImGui::CalcTextSize(ELLIPSIS.data(), ELLIPSIS.data() + ELLIPSIS.size()).x;
+            const f32 ellipsisWidth = ImGui::CalcTextSize(ELLIPSIS.data(), ELLIPSIS.data() + ELLIPSIS.size()).x;
 
             size start = 0;
             while (start < text.size())
@@ -89,9 +89,9 @@ namespace SierraEngine
                 start++;
 
                 // Step forward to the start of a UTF-8 character
-                while (start < text.size() && (static_cast<uint8>(text[start]) & 0xC0) == 0x80) start++;
+                while (start < text.size() && (static_cast<u8>(text[start]) & 0xC0) == 0x80) start++;
 
-                const float32 width = ImGui::CalcTextSize(text.data() + start, text.data() + text.size()).x + ellipsisWidth;
+                const f32 width = ImGui::CalcTextSize(text.data() + start, text.data() + text.size()).x + ellipsisWidth;
                 if (width <= maxWidth) return std::string(ELLIPSIS) + std::string(text.substr(start));
             }
 
@@ -99,17 +99,17 @@ namespace SierraEngine
         }
 
         // Draw path as read-only text, followed by a button to browse for another, returning whether button was pressed
-        bool FilePathInput(const std::string_view label, const Sierra::Path& value, const float32 width)
+        bool FilePathInput(const std::string_view label, const Sierra::Path& value, const f32 width)
         {
             const ImGuiStyle& style = ImGui::GetStyle();
             ImGui::PushID(label.data(), label.data() + label.size());
 
             constexpr std::string_view BROWSE_BUTTON_LABEL = "Browse";
-            float32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2.0f * style.FramePadding.x;
-            const float32 pathWidth = width - (buttonWidth + style.ItemSpacing.x);
+            f32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2.0f * style.FramePadding.x;
+            const f32 pathWidth = width - (buttonWidth + style.ItemSpacing.x);
 
             // Without room for path, button takes up the whole width
-            constexpr float32 MAX_BUTTON_WIDTH_OVER_PATH = 0.70f;
+            constexpr f32 MAX_BUTTON_WIDTH_OVER_PATH = 0.70f;
             if (buttonWidth > MAX_BUTTON_WIDTH_OVER_PATH * pathWidth)
             {
                 buttonWidth = width;
@@ -133,7 +133,7 @@ namespace SierraEngine
         }
     }
 
-    std::string ImGuiWidgets::TruncateText(const float32 fontSize, const std::string_view text, const float32 maxWidth, ImFont* font)
+    std::string ImGuiWidgets::TruncateText(const f32 fontSize, const std::string_view text, const f32 maxWidth, ImFont* font)
     {
         if (font == nullptr)
             return std::string(text);
@@ -142,7 +142,7 @@ namespace SierraEngine
             return std::string(text);
 
         constexpr std::string_view ELLIPSIS = "...";
-        const float32 ellipsisWidth = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, ELLIPSIS.data(), ELLIPSIS.data() + ELLIPSIS.size()).x;
+        const f32 ellipsisWidth = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, ELLIPSIS.data(), ELLIPSIS.data() + ELLIPSIS.size()).x;
 
         size end = text.size();
         while (end > 0)
@@ -150,46 +150,46 @@ namespace SierraEngine
             end--;
 
             // Step back to the start of a UTF-8 character
-            while (end > 0 && (static_cast<uint8>(text[end]) & 0xC0) == 0x80) end--;
+            while (end > 0 && (static_cast<u8>(text[end]) & 0xC0) == 0x80) end--;
 
-            const float32 width = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.data(), text.data() + end).x + ellipsisWidth;
+            const f32 width = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, text.data(), text.data() + end).x + ellipsisWidth;
             if (width <= maxWidth) return std::string(text.substr(0, end)) + std::string(ELLIPSIS);
         }
 
         return std::string(ELLIPSIS);
     }
 
-    void ImGuiWidgets::HorizontalIndent(const float32 indent)
+    void ImGuiWidgets::HorizontalIndent(const f32 indent)
     {
         ImGui::Dummy({ indent, 0.0f });
     }
 
-    void ImGuiWidgets::VerticalIndent(const float32 indent)
+    void ImGuiWidgets::VerticalIndent(const f32 indent)
     {
         ImGui::Dummy({ 0.0f, indent });
     }
 
-    void ImGuiWidgets::Indent(const Vector2 indent)
+    void ImGuiWidgets::Indent(const f32x2 indent)
     {
         HorizontalIndent(indent.x);
         VerticalIndent(indent.y);
     }
 
-    void ImGuiWidgets::BeginHorizontalPadding(const float32 padding)
+    void ImGuiWidgets::BeginHorizontalPadding(const f32 padding)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { padding, 0 });
         ImGui::BeginChild("##HorizontalPadding", { }, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY);
         ImGui::PopStyleVar();
     }
 
-    void ImGuiWidgets::BeginVerticalPadding(const float32 padding)
+    void ImGuiWidgets::BeginVerticalPadding(const f32 padding)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 0, padding });
         ImGui::BeginChild("##VerticalPadding", { }, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY);
         ImGui::PopStyleVar();
     }
 
-    void ImGuiWidgets::BeginPadding(const Vector2 padding)
+    void ImGuiWidgets::BeginPadding(const f32x2 padding)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, padding);
         ImGui::BeginChild("##Padding", { }, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY);
@@ -304,7 +304,7 @@ namespace SierraEngine
 
     bool ImGuiWidgets::NumericInput(const std::string_view label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
     {
-        const float32 speed = inputInfo.step != nullptr ? DataTypeToFloat(dataType, inputInfo.step) : 1.0f;
+        const f32 speed = inputInfo.step != nullptr ? DataTypeToFloat(dataType, inputInfo.step) : 1.0f;
         const char* format = !inputInfo.format.empty() ? inputInfo.format.data() : nullptr;
 
         return FramedItem({ .width = inputInfo.width, .drawFlags = inputInfo.drawFlags, .rounding = inputInfo.rounding }, [&]() -> bool
@@ -324,15 +324,15 @@ namespace SierraEngine
     bool ImGuiWidgets::VectorInput(const std::string_view label, void* value, const size length, const ImGuiDataType dataType, const ImGuiVectorInputInfo& inputInfo)
     {
         ImGui::PushID(label.data(), label.data() + label.size());
-        const float32 buttonWidth = ImGui::GetFrameHeight();
+        const f32 buttonWidth = ImGui::GetFrameHeight();
 
         ImDrawFlags inputFieldRounding = ImDrawFlags_RoundCornersRight;
-        float32 inputFieldWidth = (inputInfo.width - static_cast<float32>(length - 1) * ImGui::GetStyle().ItemSpacing.x) / static_cast<float32>(length) - buttonWidth;
+        f32 inputFieldWidth = (inputInfo.width - static_cast<f32>(length - 1) * ImGui::GetStyle().ItemSpacing.x) / static_cast<f32>(length) - buttonWidth;
 
         bool drawButtons = true;
         bool splitIntoRows = false;
 
-        constexpr float32 MAX_BUTTON_WIDTH_OVER_INPUT_FIELD = 0.7f;
+        constexpr f32 MAX_BUTTON_WIDTH_OVER_INPUT_FIELD = 0.7f;
         if (buttonWidth > MAX_BUTTON_WIDTH_OVER_INPUT_FIELD * inputFieldWidth)
         {
             if (length != 2 && length % 2 == 0)
@@ -354,7 +354,7 @@ namespace SierraEngine
         std::string_view format = { };
         if (dataType == ImGuiDataType_Float || dataType == ImGuiDataType_Double)
         {
-            const float32 characterWidth = ImGui::CalcTextSize("0").x;
+            const f32 characterWidth = ImGui::CalcTextSize("0").x;
             format = (characterWidth < inputFieldWidth / 7.0f) ? "%.2f" : "%.1f";
         }
 
@@ -388,7 +388,7 @@ namespace SierraEngine
                 const char symbol[2] = { SYMBOLS[i % SYMBOLS.size()], '\0' };
                 if (Button(std::string_view(symbol, 1), { .width = buttonWidth, .drawFlags = ImDrawFlags_RoundCornersLeft }))
                 {
-                    std::memcpy(reinterpret_cast<uint8*>(value) + (i * dataTypeSize), reinterpret_cast<const uint8*>(inputInfo.resetValues) + (i * dataTypeSize), dataTypeSize);
+                    std::memcpy(reinterpret_cast<u8*>(value) + (i * dataTypeSize), reinterpret_cast<const u8*>(inputInfo.resetValues) + (i * dataTypeSize), dataTypeSize);
                     modified = true;
                 }
 
@@ -409,7 +409,7 @@ namespace SierraEngine
 
             ImGui::SetNextItemWidth(inputFieldWidth);
             const char ID[4] = { '#', '#', SYMBOLS[i], '\0' };
-            if (NumericInput(ID, reinterpret_cast<uint8*>(value) + (i * dataTypeSize), dataType, numericInputInfo))
+            if (NumericInput(ID, reinterpret_cast<u8*>(value) + (i * dataTypeSize), dataType, numericInputInfo))
             {
                 modified = true;
             }
@@ -429,12 +429,12 @@ namespace SierraEngine
         return modified;
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGB<float32>& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const std::string_view label, f32x3& value, const ImGuiColorInputInfo& inputInfo)
     {
         return ImGui::ColorEdit3(label.data(), &value[0], inputInfo.flags);
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, ColorRGBA<float32>& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const std::string_view label, f32x4& value, const ImGuiColorInputInfo& inputInfo)
     {
         return ImGui::ColorEdit4(label.data(), &value[0], inputInfo.flags);
     }
@@ -444,7 +444,7 @@ namespace SierraEngine
         const ImGuiWindow* window = ImGui::GetCurrentWindow();
         if (!window || window->SkipItems) return false;
 
-        const float32 size = inputInfo.width;
+        const f32 size = inputInfo.width;
         const ImRect backgroundRect = ImRect(window->DC.CursorPos, window->DC.CursorPos + ImVec2(size, size));
         ImGui::ItemSize(backgroundRect);
 
@@ -454,22 +454,22 @@ namespace SierraEngine
 
         if (inputInfo.previewID.has_value())
         {
-            const float32 scaling = glm::min(
-                size / static_cast<float32>(inputInfo.imageWidth),
-                size / static_cast<float32>(inputInfo.imageHeight)
+            const f32 scaling = glm::min(
+                size / static_cast<f32>(inputInfo.imageWidth),
+                size / static_cast<f32>(inputInfo.imageHeight)
             );
 
             ImRect imageRect = { };
-            constexpr float32 PADDING = 2.0f;
+            constexpr f32 PADDING = 2.0f;
             switch (inputInfo.fitType)
             {
                 case ImGuiImageInputFitType::Fit:
                 {
-                    const float32 width = static_cast<float32>(inputInfo.imageWidth) * scaling;
-                    const float32 height = static_cast<float32>(inputInfo.imageHeight) * scaling;
+                    const f32 width = static_cast<f32>(inputInfo.imageWidth) * scaling;
+                    const f32 height = static_cast<f32>(inputInfo.imageHeight) * scaling;
 
-                    const float32 widthPadding = (size - width) / 2.0f + PADDING;
-                    const float32 heightPadding = (size - height) / 2.0f + PADDING;
+                    const f32 widthPadding = (size - width) / 2.0f + PADDING;
+                    const f32 heightPadding = (size - height) / 2.0f + PADDING;
                     imageRect = ImRect(ImVec2(backgroundRect.Min.x + widthPadding, backgroundRect.Min.y + heightPadding), ImVec2(backgroundRect.Max.x - widthPadding, backgroundRect.Max.y - heightPadding));
 
                     break;
@@ -485,7 +485,7 @@ namespace SierraEngine
         }
 
         constexpr std::string_view BROWSE_BUTTON_LABEL = "Browse";
-        const float32 browseButtonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2 * style.FramePadding.x;
+        const f32 browseButtonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2 * style.FramePadding.x;
 
         ImGuiWidgets::BeginHorizontalPadding((size - browseButtonWidth) / 2.0f);
 
@@ -516,7 +516,7 @@ namespace SierraEngine
         return FramedItem(frameInfo, [&]() -> bool { return ImGui::ButtonEx(label.data(), { buttonInfo.width, 0.0f }, buttonInfo.flags); });
     }
 
-    bool ImGuiWidgets::Dropdown(const std::string_view label, uint32& value, const ImGuiDropdownInfo& dropdownInfo)
+    bool ImGuiWidgets::Dropdown(const std::string_view label, u32& value, const ImGuiDropdownInfo& dropdownInfo)
     {
         bool modified = false;
 
@@ -524,7 +524,7 @@ namespace SierraEngine
         ImGui::SetNextItemWidth(dropdownInfo.width);
         if (ImGui::BeginCombo(label.data(), "", dropdownInfo.flags))
         {
-            for (uint32 i = 0; i < dropdownInfo.options.size(); i++)
+            for (u32 i = 0; i < dropdownInfo.options.size(); i++)
             {
                 const ImGuiDropdownOption& option = dropdownInfo.options[i];
                 const bool selected = value == i;
@@ -546,10 +546,10 @@ namespace SierraEngine
         if (value < dropdownInfo.options.size() && ImGui::BeginComboPreview())
         {
             const std::string_view text = dropdownInfo.options[value].text;
-            const float32 textWidth = ImGui::CalcTextSize(text.data(), text.data() + text.size()).x;
+            const f32 textWidth = ImGui::CalcTextSize(text.data(), text.data() + text.size()).x;
 
-            const float32 padding = ImGui::GetStyle().FramePadding.x;
-            const float32 previewWidth = dropdownInfo.width - ((dropdownInfo.flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : ImGui::GetFrameHeight());
+            const f32 padding = ImGui::GetStyle().FramePadding.x;
+            const f32 previewWidth = dropdownInfo.width - ((dropdownInfo.flags & ImGuiComboFlags_NoArrowButton) ? 0.0f : ImGui::GetFrameHeight());
             const ImVec2 cursor = ImGui::GetCursorScreenPos();
             ImGui::SetCursorScreenPos({ cursor.x - padding + ImMax(padding, (previewWidth - textWidth) * 0.5f), cursor.y });
             ImGui::TextUnformatted(text.data(), text.data() + text.size());

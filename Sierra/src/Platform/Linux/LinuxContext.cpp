@@ -211,16 +211,16 @@ namespace Sierra
         // Read resident pages of process, which follow its total page count
         if (std::ifstream statm("/proc/self/statm"); statm.is_open())
         {
-            uint64 totalPages = 0, residentPages = 0;
-            if (statm >> totalPages >> residentPages) memoryUsage.usedMemorySize = residentPages * static_cast<uint64>(sysconf(_SC_PAGESIZE));
+            u64 totalPages = 0, residentPages = 0;
+            if (statm >> totalPages >> residentPages) memoryUsage.usedMemorySize = residentPages * static_cast<u64>(sysconf(_SC_PAGESIZE));
         }
 
         // Out-of-memory killer terminates process once RAM and swap run out, so it can grow by as much of them as is available
-        uint64 availableMemorySize = 0;
+        u64 availableMemorySize = 0;
         if (std::ifstream memoryInfo("/proc/meminfo"); memoryInfo.is_open())
         {
             std::string key;
-            uint64 kilobytes = 0;
+            u64 kilobytes = 0;
             while (memoryInfo >> key >> kilobytes)
             {
                 if (key == "MemAvailable:" || key == "SwapFree:") availableMemorySize += kilobytes * 1024;
@@ -241,11 +241,11 @@ namespace Sierra
                 std::ifstream currentMemory(directoryPath + "/memory.current");
 
                 std::string maxMemorySize;
-                uint64 currentMemorySize = 0;
+                u64 currentMemorySize = 0;
                 if (!(maxMemory >> maxMemorySize) || maxMemorySize == "max" || !(currentMemory >> currentMemorySize)) break;
 
-                const uint64 limit = std::strtoull(maxMemorySize.c_str(), nullptr, 10);
-                availableMemorySize = std::min<uint64>(availableMemorySize, limit > currentMemorySize ? limit - currentMemorySize : 0);
+                const u64 limit = std::strtoull(maxMemorySize.c_str(), nullptr, 10);
+                availableMemorySize = std::min<u64>(availableMemorySize, limit > currentMemorySize ? limit - currentMemorySize : 0);
                 break;
             }
         }

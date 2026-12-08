@@ -46,7 +46,7 @@ namespace Sierra
         return VK_SAMPLER_ADDRESS_MODE_REPEAT;
     }
 
-    float32 SamplerAnisotropyToFloat32(const SamplerAnisotropy anisotropy) noexcept
+    f32 SamplerAnisotropyToFloat32(const SamplerAnisotropy anisotropy) noexcept
     {
         switch (anisotropy)
         {
@@ -111,7 +111,7 @@ namespace Sierra
             .compareEnable = createInfo.compareOperation != SamplerCompareOperation::None,
             .compareOp = SamplerCompareOperationToVkCompareOp(createInfo.compareOperation),
             .minLod = 0.0f,
-            .maxLod = static_cast<float32>(createInfo.maxSampledLevel),
+            .maxLod = static_cast<f32>(createInfo.maxSampledLevel),
             .borderColor = SamplerBorderColorToVkBorderColor(createInfo.borderColor),
             .unnormalizedCoordinates = VK_FALSE
         };

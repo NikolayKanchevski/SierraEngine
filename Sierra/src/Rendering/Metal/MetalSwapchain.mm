@@ -148,7 +148,7 @@ namespace Sierra
         swapchainImage.emplace(*device, metalDrawable.texture, ImageCreateInfo
         {
             .name = SR_FORMAT("Image of Swapchain [{0}]", GetName()),
-            .dimensions = { static_cast<uint32>(metalLayer.drawableSize.width), static_cast<uint32>(metalLayer.drawableSize.height) },
+            .dimensions = { static_cast<u32>(metalLayer.drawableSize.width), static_cast<u32>(metalLayer.drawableSize.height) },
             .format = SwapchainPixelFormatToImageFormat(metalLayer.pixelFormat),
             .usage = ImageUsage::ColorAttachment,
             .memoryLocation = ImageMemoryLocation::VRAM

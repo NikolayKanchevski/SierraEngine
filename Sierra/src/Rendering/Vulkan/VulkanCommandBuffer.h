@@ -45,26 +45,26 @@ namespace Sierra
         CommandResult CopyImageToBuffer(const Image& image, const Buffer& buffer, const ImageToBufferCopyInfo& copyInfo) override;
         CommandResult GenerateMipMapsForImage(const Image& image) override;
 
-        CommandResult PushConstants(std::span<const uint8> buffer) override;
+        CommandResult PushConstants(std::span<const u8> buffer) override;
 
         CommandResult BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
         CommandResult BeginNextSubpass() override;
         CommandResult EndRenderPass() override;
 
-        CommandResult SetScissor(Vector4UInt scissor) override;
+        CommandResult SetScissor(u32x4 scissor) override;
 
-        CommandResult BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset) override;
-        CommandResult BindIndexBuffer(const Buffer& indexBuffer, uint64 offset) override;
+        CommandResult BindVertexBuffer(const Buffer& vertexBuffer, u64 offset) override;
+        CommandResult BindIndexBuffer(const Buffer& indexBuffer, u64 offset) override;
 
         CommandResult BindPipeline(const GraphicsPipeline& graphicsPipeline) override;
-        CommandResult Draw(uint32 vertexCount, uint64 vertexOffset) override;
-        CommandResult DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset) override;
+        CommandResult Draw(u32 vertexCount, u64 vertexOffset) override;
+        CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset) override;
 
         CommandResult BindPipeline(const ComputePipeline& computePipeline) override;
-        CommandResult Dispatch(Vector3UInt workGroupSize) override;
+        CommandResult Dispatch(u32x3 workGroupSize) override;
 
-        CommandResult BeginDebugRegion(std::string_view regionName, Color32 color) override;
-        CommandResult InsertDebugMarker(std::string_view markerName, Color32 color) override;
+        CommandResult BeginDebugRegion(std::string_view regionName, f32x4 color) override;
+        CommandResult InsertDebugMarker(std::string_view markerName, f32x4 color) override;
         CommandResult EndDebugRegion() override;
 
         CommandResult BeginTimestampRegion(std::string_view regionName) override;
@@ -74,7 +74,7 @@ namespace Sierra
         [[nodiscard]] std::span<const TimestampRegion> GetTimestampRegions() const noexcept override { return timestampRegions; }
 
         [[nodiscard]] VkCommandBuffer GetVulkanCommandBuffer() const noexcept { return commandBuffer; }
-        [[nodiscard]] uint32 GetQueueFamily() const noexcept { return queue->GetFamily(); }
+        [[nodiscard]] u32 GetQueueFamily() const noexcept { return queue->GetFamily(); }
 
         [[nodiscard]] QueueOperations GetOperations() const noexcept { return operations; }
         [[nodiscard]] const VulkanSemaphoreValue& GetCompletionSemaphoreValue() const noexcept { return completionSemaphoreValue; } // Signalled once its last submission completes (none until first submitted)
@@ -98,15 +98,15 @@ namespace Sierra
         bool debugRegionBegan = false;
 
         VkQueryPool timestampQueryPool = VK_NULL_HANDLE; // Only created if the queue supports timestamps
-        float64 timestampPeriod = 0.0; // Nanoseconds per tick
-        uint64 timestampMask = 0; // Bits of a timestamp which are valid
+        f64 timestampPeriod = 0.0; // Nanoseconds per tick
+        u64 timestampMask = 0; // Bits of a timestamp which are valid
 
         bool timestampRegionBegan = false;
         bool timestampRegionStarted = false; // Whether the start of the current region has been written, which happens right before the first pass within it
         std::vector<std::string> timestampRegionNames = { }; // Of every region begun within the current recording, the [i]-th one using queries [2i] and [2i + 1]
         std::vector<TimestampRegion> timestampRegions = { };
 
-        uint32 currentSubpass = 0;
+        u32 currentSubpass = 0;
         const VulkanRenderPass* currentRenderPass = nullptr;
         const VulkanFramebuffer* currentFramebuffer = nullptr;
         std::variant<std::monostate, const VulkanGraphicsPipeline*, const VulkanComputePipeline*> currentPipeline = std::monostate { };
@@ -122,14 +122,14 @@ namespace Sierra
         [[nodiscard]] bool IsRecording() const noexcept override { return recording; }
 
         [[nodiscard]] const RenderPass* GetCurrentRenderPass() const noexcept override { return currentRenderPass; }
-        [[nodiscard]] uint32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
+        [[nodiscard]] u32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
         [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept override { return std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline) : nullptr; }
         [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const noexcept override { return std::holds_alternative<const VulkanComputePipeline*>(currentPipeline) ? std::get<const VulkanComputePipeline*>(currentPipeline) : nullptr; }
         [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const noexcept override { return currentIndexBuffer; }
 
         [[nodiscard]] bool IsWithinDebugRegion() const noexcept override { return debugRegionBegan; }
         [[nodiscard]] bool IsWithinTimestampRegion() const noexcept override { return timestampRegionBegan; }
-        [[nodiscard]] uint32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<uint32>(timestampRegionNames.size()); }
+        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<u32>(timestampRegionNames.size()); }
 
     };
 

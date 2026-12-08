@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.12.26.
+// Created by Nikolay Kanchevski on 12.11.26.
 //
 
 #include "WaylandCursorManager.h"
@@ -19,7 +19,7 @@ namespace Sierra
             if (cursorManager.lockedPointer == nullptr) return;
 
             // NOTE: Wayland uses -Y coordinates
-            cursorManager.relativeMotion += Vector2(wl_fixed_to_double(deltaX), -wl_fixed_to_double(deltaY));
+            cursorManager.relativeMotion += f32x2(wl_fixed_to_double(deltaX), -wl_fixed_to_double(deltaY));
         }
 
         constexpr static zwp_relative_pointer_v1_listener RELATIVE_POINTER_LISTENER
@@ -38,7 +38,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void WaylandCursorManager::RegisterCursorMove(const Vector2Int position)
+    void WaylandCursorManager::RegisterCursorMove(const i32x2 position)
     {
         cursorPosition = position;
         if (cursorShown && cursorPosition != lastCursorPosition) GetCursorMoveDispatcher().DispatchEvent(cursorPosition);
@@ -58,15 +58,15 @@ namespace Sierra
         ApplyCursor();
     }
 
-    void WaylandCursorManager::SetCursorPosition(const Vector2Int position)
+    void WaylandCursorManager::SetCursorPosition(const i32x2 position)
     {
         // NOTE: Wayland does not allow moving the cursor. The only exception is hinting where a locked one is to reappear, once it gets unlocked
         if (lockedPointer == nullptr) return;
 
         // Position is in physical pixels, measured upwards from the bottom, while the hint is in logical units, measured downwards from the top
-        const float32 scaling = window.GetScaling();
-        const float64 hintX = static_cast<float64>(position.x) / static_cast<float64>(scaling);
-        const float64 hintY = (static_cast<float64>(window.GetFramebufferHeight()) - static_cast<float64>(position.y)) / static_cast<float64>(scaling);
+        const f32 scaling = window.GetScaling();
+        const f64 hintX = static_cast<f64>(position.x) / static_cast<f64>(scaling);
+        const f64 hintY = (static_cast<f64>(window.GetFramebufferHeight()) - static_cast<f64>(position.y)) / static_cast<f64>(scaling);
         zwp_locked_pointer_v1_set_cursor_position_hint(lockedPointer, wl_fixed_from_double(hintX), wl_fixed_from_double(hintY));
 
         // Reset mouse delta
@@ -81,12 +81,12 @@ namespace Sierra
         return cursorShown;
     }
 
-    Vector2Int WaylandCursorManager::GetCursorPosition() const noexcept
+    i32x2 WaylandCursorManager::GetCursorPosition() const noexcept
     {
         return cursorPosition;
     }
 
-    Vector2 WaylandCursorManager::GetCursorDelta() const noexcept
+    f32x2 WaylandCursorManager::GetCursorDelta() const noexcept
     {
         // NOTE: Relative motion is reported in logical units, so it is scaled to physical pixels, which positions are measured in
         if (lockedPointer != nullptr) return relativeMotion * window.GetScaling();
@@ -113,7 +113,7 @@ namespace Sierra
         relativeMotion = { 0, 0 };
     }
 
-    void WaylandCursorManager::RegisterCursorEnter(const Vector2Int position)
+    void WaylandCursorManager::RegisterCursorEnter(const i32x2 position)
     {
         cursorInside = true;
 
@@ -135,7 +135,7 @@ namespace Sierra
     {
         // NOTE: Image of the cursor can only be changed, while it is over the window (it is otherwise managed by whatever it is over)
         if (!cursorInside) return;
-        waylandContext.SetCursor(cursorShown, static_cast<uint32>(glm::ceil(window.GetScaling())));
+        waylandContext.SetCursor(cursorShown, static_cast<u32>(glm::ceil(window.GetScaling())));
     }
 
     void WaylandCursorManager::LockPointer()

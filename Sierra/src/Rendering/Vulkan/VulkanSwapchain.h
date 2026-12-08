@@ -25,12 +25,12 @@ namespace Sierra
         void Present(CommandBuffer& commandBuffer) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
-        [[nodiscard]] uint32 GetCurrentImageIndex() const noexcept override { return currentImage; }
-        [[nodiscard]] uint32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
+        [[nodiscard]] u32 GetCurrentFrameIndex() const noexcept override { return currentFrame; }
+        [[nodiscard]] u32 GetCurrentImageIndex() const noexcept override { return currentImage; }
+        [[nodiscard]] u32 GetConcurrentFrameCount() const noexcept override { return concurrentFrameCount; }
 
-        [[nodiscard]] float32 GetScaling() const noexcept override;
-        [[nodiscard]] const Image& GetImage(uint32 frameIndex) const override;
+        [[nodiscard]] f32 GetScaling() const noexcept override;
+        [[nodiscard]] const Image& GetImage(u32 frameIndex) const override;
 
         /* --- COPY SEMANTICS --- */
         VulkanSwapchain(const VulkanSwapchain&) = delete;
@@ -49,7 +49,7 @@ namespace Sierra
         Window* window = nullptr;
 
         VkSurfaceKHR surface = VK_NULL_HANDLE;
-        uint32 presentationQueueFamily = std::numeric_limits<uint32>::max();
+        u32 presentationQueueFamily = std::numeric_limits<u32>::max();
 
         SwapchainPresentationMode preferredPresentationMode = SwapchainPresentationMode::VSync;
         SwapchainBuffering preferredBuffering = SwapchainBuffering::DoubleBuffering;
@@ -65,12 +65,12 @@ namespace Sierra
         // One per image, as presentation can only wait for binary semaphores, and only the image being acquired again guarantees the presentation engine is done waiting for its last one
         std::vector<VkSemaphore> isPresentationCommandBufferFreeSemaphores = { };
 
-        uint32 concurrentFrameCount = 0;
+        u32 concurrentFrameCount = 0;
 
         // Framebuffer of the window the swapchain was last created for, which changes with the window's scale as well as its size
         Dimensions2D requestedFramebufferSize = { 0, 0 };
-        uint32 currentFrame = 0; // On the CPU
-        uint32 currentImage = 0; // On the GPU
+        u32 currentFrame = 0; // On the CPU
+        u32 currentImage = 0; // On the GPU
 
         void CreateSwapchain();
         void CreateSynchronization();

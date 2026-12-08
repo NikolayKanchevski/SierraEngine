@@ -9,7 +9,7 @@
 namespace SierraEngine
 {
 
-    enum class FXAAQuality : uint
+    enum class FXAAQuality : u32
     {
         Low,
         Medium,

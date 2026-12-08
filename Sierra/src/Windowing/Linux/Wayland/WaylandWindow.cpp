@@ -10,11 +10,11 @@ namespace Sierra
     namespace
     {
         // Scales are reported as fractions with this denominator
-        constexpr uint32 FRACTIONAL_SCALE_DENOMINATOR = 120;
+        constexpr u32 FRACTIONAL_SCALE_DENOMINATOR = 120;
 
         constexpr std::chrono::milliseconds CONFIGURE_TIMEOUT = std::chrono::milliseconds(2000);
 
-        void CommitFrameState(libdecor_frame* frame, const Vector2UInt size, libdecor_configuration* configuration = nullptr) noexcept
+        void CommitFrameState(libdecor_frame* frame, const u32x2 size, libdecor_configuration* configuration = nullptr) noexcept
         {
             libdecor_state* const frameState = libdecor_state_new(static_cast<int>(size.x), static_cast<int>(size.y));
             libdecor_frame_commit(frame, frameState, configuration);
@@ -100,10 +100,10 @@ namespace Sierra
 
             int width = 0;
             int height = 0;
-            Vector2UInt size = !maximized && !fullscreen ? window.floatingSize : window.size;
+            u32x2 size = !maximized && !fullscreen ? window.floatingSize : window.size;
             if (libdecor_configuration_get_content_size(configuration, frame, &width, &height) && width > 0 && height > 0)
             {
-                size = { static_cast<uint32>(width), static_cast<uint32>(height) };
+                size = { static_cast<u32>(width), static_cast<u32>(height) };
             }
 
             if (!maximized && !fullscreen) size = window.GetAspectRatioFittedSize(size);
@@ -147,10 +147,10 @@ namespace Sierra
 
             // NOTE: This only describes what window is to become, and is applied upon configuration of surface
             window.pendingToplevelState = { };
-            if (width > 0 && height > 0) window.pendingToplevelState.size = { static_cast<uint32>(width), static_cast<uint32>(height) };
+            if (width > 0 && height > 0) window.pendingToplevelState.size = { static_cast<u32>(width), static_cast<u32>(height) };
 
             const uint32_t* const firstState = static_cast<const uint32_t*>(states->data);
-            for (uint32 i = 0; i < states->size / sizeof(uint32_t); i++)
+            for (u32 i = 0; i < states->size / sizeof(uint32_t); i++)
             {
                 switch (firstState[i])
                 {
@@ -183,7 +183,7 @@ namespace Sierra
             const ToplevelState& state = window.pendingToplevelState;
             const bool floating = !state.maximized && !state.fullscreen;
 
-            Vector2UInt size = state.size;
+            u32x2 size = state.size;
             if (size.x == 0 || size.y == 0) size = floating ? window.floatingSize : window.size;
             if (floating) size = window.GetAspectRatioFittedSize(size);
 
@@ -214,7 +214,7 @@ namespace Sierra
         if (givenWaylandContext.GetFractionalScaleManager() != nullptr && givenWaylandContext.GetViewporter() != nullptr)
         {
             viewport = wp_viewporter_get_viewport(givenWaylandContext.GetViewporter(), surface);
-            wp_viewport_set_destination(viewport, static_cast<int32>(size.x), static_cast<int32>(size.y));
+            wp_viewport_set_destination(viewport, static_cast<i32>(size.x), static_cast<i32>(size.y));
 
             fractionalScale = wp_fractional_scale_manager_v1_get_fractional_scale(givenWaylandContext.GetFractionalScaleManager(), surface);
             wp_fractional_scale_v1_add_listener(fractionalScale, &Callbacks::FRACTIONAL_SCALE_LISTENER, this);
@@ -325,7 +325,7 @@ namespace Sierra
         else if (xdgToplevel != nullptr) xdg_toplevel_set_title(xdgToplevel, title.c_str());
     }
 
-    void WaylandWindow::SetPosition(const Vector2Int)
+    void WaylandWindow::SetPosition(const i32x2)
     {
         // NOTE: Wayland leaves the placement of windows entirely up to the compositor, so they can neither be moved, nor is their position known
     }
@@ -336,7 +336,7 @@ namespace Sierra
         if (closed || !IsFloating()) return;
 
         // NOTE: Compositor only keeps sizes it picks itself within limits, so those picked by the window are limited here (limits of windows, which are not resizable, are their size)
-        Vector2UInt limitedSize(newSize.width, newSize.height);
+        u32x2 limitedSize(newSize.width, newSize.height);
         if (resizable)
         {
             if (minimumSize.x != 0) limitedSize.x = glm::max(limitedSize.x, minimumSize.x);
@@ -354,15 +354,15 @@ namespace Sierra
     void WaylandWindow::SetSizeLimits(const Dimensions2D newMinimumSize, const Dimensions2D newMaximumSize)
     {
         // NOTE: A limit of zero stands for no limit at all
-        minimumSize = Vector2UInt(newMinimumSize.width, newMinimumSize.height);
-        maximumSize = Vector2UInt(newMaximumSize.width, newMaximumSize.height);
+        minimumSize = u32x2(newMinimumSize.width, newMinimumSize.height);
+        maximumSize = u32x2(newMaximumSize.width, newMaximumSize.height);
 
         ApplySizeLimits();
         if (resizable && IsFloating()) SetSize({ size.x, size.y });
         if (libdecorFrame != nullptr && configured) CommitFrameState(libdecorFrame, size);
     }
 
-    void WaylandWindow::SetAspectRatio(const uint32 numerator, const uint32 denominator)
+    void WaylandWindow::SetAspectRatio(const u32 numerator, const u32 denominator)
     {
         // NOTE: A ratio of zero stands for no ratio at all
         aspectRatioNumerator = numerator;
@@ -370,12 +370,12 @@ namespace Sierra
 
         if (IsFloating())
         {
-            const Vector2UInt fittedSize = GetAspectRatioFittedSize(size);
+            const u32x2 fittedSize = GetAspectRatioFittedSize(size);
             SetSize({ fittedSize.x, fittedSize.y });
         }
     }
 
-    void WaylandWindow::SetOpacity(const float32)
+    void WaylandWindow::SetOpacity(const f32)
     {
         SR_WARNING("Wayland: Cannot set opacity of window [{0}], as that is not something Wayland supports", title);
     }
@@ -387,13 +387,13 @@ namespace Sierra
         return title;
     }
 
-    Vector2Int WaylandWindow::GetPosition() const noexcept
+    i32x2 WaylandWindow::GetPosition() const noexcept
     {
         // NOTE: Wayland deliberately never tells windows where they are placed, so there is no position to report
         return { 0, 0 };
     }
 
-    float32 WaylandWindow::GetOpacity() const noexcept
+    f32 WaylandWindow::GetOpacity() const noexcept
     {
         return 1.0f;
     }
@@ -408,10 +408,10 @@ namespace Sierra
         return { framebufferSize.x, framebufferSize.y };
     }
 
-    float32 WaylandWindow::GetScaling() const noexcept
+    f32 WaylandWindow::GetScaling() const noexcept
     {
-        if (fractionalScale != nullptr) return static_cast<float32>(fractionalScaleNumerator) / static_cast<float32>(FRACTIONAL_SCALE_DENOMINATOR);
-        return static_cast<float32>(bufferScale);
+        if (fractionalScale != nullptr) return static_cast<f32>(fractionalScaleNumerator) / static_cast<f32>(FRACTIONAL_SCALE_DENOMINATOR);
+        return static_cast<f32>(bufferScale);
     }
 
     bool WaylandWindow::IsVisible() const noexcept
@@ -568,7 +568,7 @@ namespace Sierra
         configured = false;
     }
 
-    void WaylandWindow::Configure(const Vector2UInt newSize, const bool newMaximized, const bool newFullscreen, const bool newActivated)
+    void WaylandWindow::Configure(const u32x2 newSize, const bool newMaximized, const bool newFullscreen, const bool newActivated)
     {
         const bool wasFloating = IsFloating();
         const bool wasMaximized = maximized;
@@ -586,15 +586,15 @@ namespace Sierra
         SetFocused(newActivated);
     }
 
-    bool WaylandWindow::Resize(Vector2UInt newSize)
+    bool WaylandWindow::Resize(u32x2 newSize)
     {
-        newSize = glm::max(newSize, Vector2UInt(1, 1));
+        newSize = glm::max(newSize, u32x2(1, 1));
         if (IsFloating()) floatingSize = newSize;
 
         if (newSize == size) return false;
         size = newSize;
 
-        if (viewport != nullptr) wp_viewport_set_destination(viewport, static_cast<int32>(size.x), static_cast<int32>(size.y));
+        if (viewport != nullptr) wp_viewport_set_destination(viewport, static_cast<i32>(size.x), static_cast<i32>(size.y));
         UpdateFramebufferSize();
 
         GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { size.x, size.y });
@@ -611,11 +611,11 @@ namespace Sierra
 
     void WaylandWindow::ApplySizeLimits() const noexcept
     {
-        Vector2UInt minimum = minimumSize;
-        Vector2UInt maximum = maximumSize;
+        u32x2 minimum = minimumSize;
+        u32x2 maximum = maximumSize;
 
         // NOTE: Limits are lifted, while window is not floating, as compositor would otherwise be unable to maximize it
-        if (!resizable) minimum = maximum = IsFloating() ? size : Vector2UInt(0, 0);
+        if (!resizable) minimum = maximum = IsFloating() ? size : u32x2(0, 0);
 
         if (libdecorFrame != nullptr)
         {
@@ -624,8 +624,8 @@ namespace Sierra
         }
         else if (xdgToplevel != nullptr)
         {
-            xdg_toplevel_set_min_size(xdgToplevel, static_cast<int32>(minimum.x), static_cast<int32>(minimum.y));
-            xdg_toplevel_set_max_size(xdgToplevel, static_cast<int32>(maximum.x), static_cast<int32>(maximum.y));
+            xdg_toplevel_set_min_size(xdgToplevel, static_cast<i32>(minimum.x), static_cast<i32>(minimum.y));
+            xdg_toplevel_set_max_size(xdgToplevel, static_cast<i32>(maximum.x), static_cast<i32>(maximum.y));
         }
     }
 
@@ -657,7 +657,7 @@ namespace Sierra
         if (fractionalScale != nullptr) return;
 
         // Window is to be sharp on every screen it is on, so the highest scale is used
-        int32 newBufferScale = 1;
+        i32 newBufferScale = 1;
         for (const wl_output* const output : outputs)
         {
             if (const WaylandScreen* const screen = waylandContext.GetScreen(output); screen != nullptr) newBufferScale = glm::max(newBufferScale, screen->GetScale());
@@ -680,7 +680,7 @@ namespace Sierra
         }
         else
         {
-            framebufferSize = size * static_cast<uint32>(bufferScale);
+            framebufferSize = size * static_cast<u32>(bufferScale);
         }
 
         UpdateOpaqueRegion();
@@ -692,32 +692,32 @@ namespace Sierra
         wl_region* const region = wl_compositor_create_region(waylandContext.GetCompositor());
         if (region == nullptr) return;
 
-        wl_region_add(region, 0, 0, static_cast<int32>(size.x), static_cast<int32>(size.y));
+        wl_region_add(region, 0, 0, static_cast<i32>(size.x), static_cast<i32>(size.y));
         wl_surface_set_opaque_region(surface, region);
         wl_region_destroy(region);
     }
 
-    Vector2Int WaylandWindow::SurfaceToCursorPosition(const Vector2 surfacePosition) const noexcept
+    i32x2 WaylandWindow::SurfaceToCursorPosition(const f32x2 surfacePosition) const noexcept
     {
         // NOTE: Compositor reports positions in logical units, measured downwards from the top, while cursor positions are in physical pixels (those of the framebuffer), measured upwards from the bottom, as on the other platforms
-        const Vector2 physicalPosition = surfacePosition * GetScaling();
-        return { static_cast<int32>(physicalPosition.x), static_cast<int32>(framebufferSize.y) - static_cast<int32>(physicalPosition.y) };
+        const f32x2 physicalPosition = surfacePosition * GetScaling();
+        return { static_cast<i32>(physicalPosition.x), static_cast<i32>(framebufferSize.y) - static_cast<i32>(physicalPosition.y) };
     }
 
-    Vector2UInt WaylandWindow::GetAspectRatioFittedSize(Vector2UInt targetSize) const noexcept
+    u32x2 WaylandWindow::GetAspectRatioFittedSize(u32x2 targetSize) const noexcept
     {
         if (aspectRatioNumerator == 0 || aspectRatioDenominator == 0 || targetSize.x == 0 || targetSize.y == 0) return targetSize;
 
-        const float32 aspectRatio = static_cast<float32>(targetSize.x) / static_cast<float32>(targetSize.y);
-        const float32 targetAspectRatio = static_cast<float32>(aspectRatioNumerator) / static_cast<float32>(aspectRatioDenominator);
+        const f32 aspectRatio = static_cast<f32>(targetSize.x) / static_cast<f32>(targetSize.y);
+        const f32 targetAspectRatio = static_cast<f32>(aspectRatioNumerator) / static_cast<f32>(aspectRatioDenominator);
 
-        if (aspectRatio < targetAspectRatio) targetSize.y = static_cast<uint32>(static_cast<float32>(targetSize.x) / targetAspectRatio);
-        else if (aspectRatio > targetAspectRatio) targetSize.x = static_cast<uint32>(static_cast<float32>(targetSize.y) * targetAspectRatio);
+        if (aspectRatio < targetAspectRatio) targetSize.y = static_cast<u32>(static_cast<f32>(targetSize.x) / targetAspectRatio);
+        else if (aspectRatio > targetAspectRatio) targetSize.x = static_cast<u32>(static_cast<f32>(targetSize.y) * targetAspectRatio);
 
         return targetSize;
     }
 
-    void WaylandWindow::HandlePointerEnter(const Vector2 position)
+    void WaylandWindow::HandlePointerEnter(const f32x2 position)
     {
         cursorManager.RegisterCursorEnter(SurfaceToCursorPosition(position));
     }
@@ -727,19 +727,19 @@ namespace Sierra
         cursorManager.RegisterCursorLeave();
     }
 
-    void WaylandWindow::HandlePointerMotion(const Vector2 position)
+    void WaylandWindow::HandlePointerMotion(const f32x2 position)
     {
         cursorManager.RegisterCursorMove(SurfaceToCursorPosition(position));
     }
 
-    void WaylandWindow::HandlePointerButton(const uint32 buttonCode, const bool pressed)
+    void WaylandWindow::HandlePointerButton(const u32 buttonCode, const bool pressed)
     {
         const MouseButton mouseButton = WaylandInputManager::ButtonCodeToMouseButton(buttonCode);
         if (pressed) inputManager.RegisterMouseButtonPress(mouseButton);
         else inputManager.RegisterMouseButtonRelease(mouseButton);
     }
 
-    void WaylandWindow::HandlePointerScroll(const Vector2 scroll)
+    void WaylandWindow::HandlePointerScroll(const f32x2 scroll)
     {
         inputManager.RegisterMouseScroll(scroll);
     }
@@ -751,7 +751,7 @@ namespace Sierra
         inputManager.ReleaseMouseButtons();
     }
 
-    void WaylandWindow::HandleKey(const uint32 scancode, const bool pressed)
+    void WaylandWindow::HandleKey(const u32 scancode, const bool pressed)
     {
         const Key key = WaylandInputManager::ScancodeToKey(scancode);
         if (pressed) inputManager.RegisterKeyPress(key);

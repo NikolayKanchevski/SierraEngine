@@ -12,7 +12,7 @@
 namespace SierraEngine
 {
 
-    enum class LogPanelSeverity : uint8
+    enum class LogPanelSeverity : u8
     {
         Debug,
         Info,
@@ -22,8 +22,8 @@ namespace SierraEngine
 
     struct LogPanelEntry
     {
-        uint64 ID = 0;
-        uint64 count = 1;
+        u64 ID = 0;
+        u64 count = 1;
         Sierra::TimePoint timePoint = { };
         LogPanelSeverity severity = LogPanelSeverity::Info;
         std::string message = { };
@@ -61,8 +61,8 @@ namespace SierraEngine
         std::shared_ptr<LogPanelSink> sink = nullptr;
 
         std::vector<LogPanelEntry> entries = { };
-        uint64 syncedVersion = 0;
-        uint64 selectedId = 0;
+        u64 syncedVersion = 0;
+        u64 selectedId = 0;
 
         std::vector<size> visibleEntryIndices = { };
         static constexpr size SEVERITY_COUNT = static_cast<size>(LogPanelSeverity::Error) + 1;
@@ -80,10 +80,10 @@ namespace SierraEngine
         [[nodiscard]] const LogPanelEntry* FindSelectedEntry() const noexcept;
 
         void DrawToolBar();
-        void DrawEntries(float32 height);
-        void DrawEmptyEntries(float32 height);
+        void DrawEntries(f32 height);
+        void DrawEmptyEntries(f32 height);
         void DrawEntry(const LogPanelEntry& entry);
-        void DrawDetails(const LogPanelEntry& entry, float32 height);
+        void DrawDetails(const LogPanelEntry& entry, f32 height);
         void DrawStatusBar();
 
     };

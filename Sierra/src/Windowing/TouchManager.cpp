@@ -14,7 +14,7 @@ namespace Sierra
         SR_THROW_IF(touch.GetType() != TouchType::Press, InvalidValueError("Cannot register touch press, as type of specified touch differs from [TouchType::Press]"));
     }
 
-    void TouchManager::RegisterTouchMove(const TouchID ID, const Vector2)
+    void TouchManager::RegisterTouchMove(const TouchID ID, const f32x2)
     {
         SR_THROW_IF(!TouchExists(ID), InvalidValueError("Cannot register touch move, as specified touch ID is invalid - use TouchManager::TouchExists() to query existence"));
     }
@@ -29,7 +29,7 @@ namespace Sierra
     bool TouchManager::TouchExists(const TouchID ID) const noexcept
     {
         const std::span<const Touch> touches = GetTouches();
-        auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
+        const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
         return iterator != touches.end();
     }
 

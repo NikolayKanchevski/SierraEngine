@@ -25,18 +25,18 @@ namespace SierraEngine
 
         /* --- SETTER METHODS --- */
         void SetProjectionType(ProjectionType projectionType);
-        void SetNearClip(float32 nearClip);
-        void SetFarClip(float32 farClip);
-        void SetFieldOfView(float32 fieldOfView);
+        void SetNearClip(f32 nearClip);
+        void SetFarClip(f32 farClip);
+        void SetFieldOfView(f32 fieldOfView);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Matrix4x4 GetViewMatrix(const Transform& eye) const noexcept;
-        [[nodiscard]] Matrix4x4 GetProjectionMatrix(float32 width, float32 height) const noexcept;
+        [[nodiscard]] f32x4x4 GetViewMatrix(const Transform& eye) const noexcept;
+        [[nodiscard]] f32x4x4 GetProjectionMatrix(f32 width, f32 height) const noexcept;
 
         [[nodiscard]] ProjectionType GetProjectionType() const noexcept { return projectionType; }
-        [[nodiscard]] float32 GetNearClip() const noexcept { return nearClip; }
-        [[nodiscard]] float32 GetFarClip() const noexcept { return farClip; }
-        [[nodiscard]] float32 GetFieldOfView() const noexcept { return fieldOfView; }
+        [[nodiscard]] f32 GetNearClip() const noexcept { return nearClip; }
+        [[nodiscard]] f32 GetFarClip() const noexcept { return farClip; }
+        [[nodiscard]] f32 GetFieldOfView() const noexcept { return fieldOfView; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Camera"; }
@@ -54,9 +54,9 @@ namespace SierraEngine
 
     private:
         ProjectionType projectionType = ProjectionType::Perspective;
-        float32 nearClip = 0.01f;
-        float32 farClip = 200.0f;
-        float32 fieldOfView = 45.0f;
+        f32 nearClip = 0.01f;
+        f32 farClip = 200.0f;
+        f32 fieldOfView = 45.0f;
 
     };
 

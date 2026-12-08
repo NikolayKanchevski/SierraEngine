@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12.15.2023.
+// Created by Nikolay Kanchevski on 15.12.23.
 //
 
 #include "VulkanWin32Surface.h"

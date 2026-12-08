@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.31.23.
+// Created by Nikolay Kanchevski on 31.10.23.
 //
 
 #pragma once
@@ -22,8 +22,8 @@ namespace Sierra
         XRRScreenResources* screenResources = nullptr;
         XRRCrtcInfo* crtcInfo = nullptr;
         XRROutputInfo* outputInfo = nullptr;
-        const Vector4UInt& workAreaExtents = { 0, 0, 0, 0 };
-        float32 scaling = 1.0f;
+        const u32x4& workAreaExtents = { 0, 0, 0, 0 };
+        f32 scaling = 1.0f;
     };
 
     class SIERRA_API X11Screen final : public Screen
@@ -35,15 +35,15 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const noexcept override { return name; }
         [[nodiscard]] ScreenOrientation GetOrientation() const noexcept override { return size.x >= size.y ? ScreenOrientation::Landscape : ScreenOrientation::Portrait; }
-        [[nodiscard]] uint16 GetRefreshRate() const noexcept override { return refreshRate; }
+        [[nodiscard]] u16 GetRefreshRate() const noexcept override { return refreshRate; }
 
-        [[nodiscard]] Vector2Int GetOrigin() const noexcept override { return origin; }
-        [[nodiscard]] uint32 GetWidth() const noexcept override { return size.x; }
-        [[nodiscard]] uint32 GetHeight() const noexcept override { return size.y; }
+        [[nodiscard]] i32x2 GetOrigin() const noexcept override { return origin; }
+        [[nodiscard]] u32 GetWidth() const noexcept override { return size.x; }
+        [[nodiscard]] u32 GetHeight() const noexcept override { return size.y; }
 
-        [[nodiscard]] Vector2Int GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
-        [[nodiscard]] uint32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
-        [[nodiscard]] uint32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
+        [[nodiscard]] i32x2 GetWorkAreaOrigin() const noexcept override { return workAreaOrigin; }
+        [[nodiscard]] u32 GetWorkAreaWidth() const noexcept override { return workAreaSize.x; }
+        [[nodiscard]] u32 GetWorkAreaHeight() const noexcept override { return workAreaSize.y; }
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override { return WindowingBackendType::X11; }
 
@@ -60,11 +60,11 @@ namespace Sierra
 
     private:
         std::string name = { };
-        Vector2Int origin = { 0, 0 };
-        Vector2UInt size = { 0, 0 };
-        Vector2Int workAreaOrigin = { 0, 0 };
-        Vector2UInt workAreaSize = { 0, 0 };
-        uint16 refreshRate = 0;
+        i32x2 origin = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        i32x2 workAreaOrigin = { 0, 0 };
+        u32x2 workAreaSize = { 0, 0 };
+        u16 refreshRate = 0;
 
     };
 

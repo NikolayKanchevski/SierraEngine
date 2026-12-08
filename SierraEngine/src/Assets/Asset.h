@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 5.07.24.
+// Created by Nikolay Kanchevski on 05.07.24.
 //
 
 #pragma once
@@ -12,7 +12,7 @@
 namespace SierraEngine
 {
 
-    enum class AssetType : uint8
+    enum class AssetType : u8
     {
         Unknown,
         Texture,

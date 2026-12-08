@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.03.24.
+// Created by Nikolay Kanchevski on 09.03.24.
 //
 
 #pragma once
@@ -10,7 +10,7 @@ namespace Sierra
 {
 
     /* --- TYPE DEFINITIONS --- */
-    using DeviceResourceID = uint32;
+    using DeviceResourceID = u32;
 
     using UniformBufferID = Handle<DeviceResourceID, struct UniformBufferIDTag>;
     using StorageBufferID = Handle<DeviceResourceID, struct StorageBufferIDTag>;

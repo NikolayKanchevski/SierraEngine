@@ -16,18 +16,18 @@ namespace SierraEngine
     namespace
     {
         // Must match the bindless layout of Sierra.slang and the resource tables of the Metal backend (MetalResourceTable.h and MetalDevice.h)
-        constexpr uint32 BINDLESS_SET = 0;
-        constexpr uint32 PUSH_CONSTANT_BUFFER_INDEX = 1;
+        constexpr u32 BINDLESS_SET = 0;
+        constexpr u32 PUSH_CONSTANT_BUFFER_INDEX = 1;
 
-        constexpr uint32 UNIFORM_BUFFER_CAPACITY = 8192;
-        constexpr uint32 STORAGE_BUFFER_CAPACITY = 8192;
-        constexpr uint32 SAMPLED_IMAGE_CAPACITY = 8192;
-        constexpr uint32 STORAGE_IMAGE_CAPACITY = 8192;
-        constexpr uint32 SAMPLER_CAPACITY = 1024;
+        constexpr u32 UNIFORM_BUFFER_CAPACITY = 8192;
+        constexpr u32 STORAGE_BUFFER_CAPACITY = 8192;
+        constexpr u32 SAMPLED_IMAGE_CAPACITY = 8192;
+        constexpr u32 STORAGE_IMAGE_CAPACITY = 8192;
+        constexpr u32 SAMPLER_CAPACITY = 1024;
 
         // Must match the input attachment set of Sierra.slang (the Metal backend binds the inputs of a subpass at the texture indices of their order within it)
-        constexpr uint32 INPUT_ATTACHMENT_SET = 1;
-        constexpr uint32 MAX_INPUT_ATTACHMENT_COUNT = 8;
+        constexpr u32 INPUT_ATTACHMENT_SET = 1;
+        constexpr u32 MAX_INPUT_ATTACHMENT_COUNT = 8;
 
         // SPIR-V is optimized with SPIRV-Tools (through slang-glslang), while validating it is left to the validation layers, which already check every shader module created
         // Warning 41012 reports every capability an entry point may use beyond the profile, which is noise, as only those actually used are declared
@@ -131,7 +131,7 @@ namespace SierraEngine
             return options;
         }
 
-        [[nodiscard]] std::optional<std::string> TranslateToMetal(const std::span<const uint32> spirvCode, const MetalPlatform platform, const std::string_view entryPointName, const std::string_view sourceFilePath)
+        [[nodiscard]] std::optional<std::string> TranslateToMetal(const std::span<const u32> spirvCode, const MetalPlatform platform, const std::string_view entryPointName, const std::string_view sourceFilePath)
         {
             try
             {
@@ -141,7 +141,7 @@ namespace SierraEngine
                 const spv::ExecutionModel executionModel = compiler.get_execution_model();
                 compiler.set_argument_buffer_device_address_space(BINDLESS_SET, true);
 
-                uint32 currentIndex = 0;
+                u32 currentIndex = 0;
                 for (spirv_cross::MSLResourceBinding binding : BINDLESS_BINDINGS)
                 {
                     binding.stage = executionModel;
@@ -155,7 +155,7 @@ namespace SierraEngine
 
                 // Metal renders every subpass separately, so inputs are read as plain textures, rather than through framebuffer fetch
                 compiler.add_discrete_descriptor_set(INPUT_ATTACHMENT_SET);
-                for (uint32 i = 0; i < MAX_INPUT_ATTACHMENT_COUNT; i++)
+                for (u32 i = 0; i < MAX_INPUT_ATTACHMENT_COUNT; i++)
                 {
                     spirv_cross::MSLResourceBinding inputBinding = { };
                     inputBinding.basetype = spirv_cross::SPIRType::Image;
@@ -184,7 +184,7 @@ namespace SierraEngine
             }
         }
 
-        [[nodiscard]] bool WriteEntryPoint(const std::span<const uint32> spirvCode, ShaderEntryPoint& entryPoint, const std::string_view sourceFilePath, Sierra::WriteStream& outStream)
+        [[nodiscard]] bool WriteEntryPoint(const std::span<const u32> spirvCode, ShaderEntryPoint& entryPoint, const std::string_view sourceFilePath, Sierra::WriteStream& outStream)
         {
             const std::optional<std::string> macOSMetalCode = TranslateToMetal(spirvCode, MetalPlatform::macOS, entryPoint.name, sourceFilePath);
             if (!macOSMetalCode.has_value()) return false;
@@ -197,17 +197,17 @@ namespace SierraEngine
 
             entryPoint.spirvCodeOffset = outStream.GetOffset();
             entryPoint.spirvCodeMemorySize = spirvCode.size_bytes();
-            if (outStream.Write({ reinterpret_cast<const uint8*>(spirvCode.data()), spirvCode.size_bytes() }) != Sierra::StreamResult::Success)
+            if (outStream.Write({ reinterpret_cast<const u8*>(spirvCode.data()), spirvCode.size_bytes() }) != Sierra::StreamResult::Success)
                 return false;
 
             entryPoint.macOSMetalCodeOffset = outStream.GetOffset();
             entryPoint.macOSMetalCodeMemorySize = macOSMetalCode->size();
-            if (outStream.Write({ reinterpret_cast<const uint8*>(macOSMetalCode->data()), macOSMetalCode->size() }) != Sierra::StreamResult::Success)
+            if (outStream.Write({ reinterpret_cast<const u8*>(macOSMetalCode->data()), macOSMetalCode->size() }) != Sierra::StreamResult::Success)
                 return false;
 
             entryPoint.iOSMetalCodeOffset = outStream.GetOffset();
             entryPoint.iOSMetalCodeMemorySize = iOSMetalCode->size();
-            if (outStream.Write({ reinterpret_cast<const uint8*>(iOSMetalCode->data()), iOSMetalCode->size() }) != Sierra::StreamResult::Success)
+            if (outStream.Write({ reinterpret_cast<const u8*>(iOSMetalCode->data()), iOSMetalCode->size() }) != Sierra::StreamResult::Success)
                 return false;
 
             return true;
@@ -276,7 +276,7 @@ namespace SierraEngine
                     return std::nullopt;
                 }
 
-                const std::span<const uint32> spirvCode = { static_cast<const uint32*>(code->getBufferPointer()), code->getBufferSize() / sizeof(uint32) };
+                const std::span<const u32> spirvCode = { static_cast<const u32*>(code->getBufferPointer()), code->getBufferSize() / sizeof(u32) };
                 if (!WriteEntryPoint(spirvCode, entryPoint, source.filePath, outStream))
                 {
                     APP_ERROR("Could not write compiled code of entry point [{0}] of Slang shader [{1}]", entryPoint.name, source.filePath);
@@ -310,7 +310,7 @@ namespace SierraEngine
             .moduleName = sourceFilePath.GetStem()
         };
 
-        std::vector<uint8> sourceCode = { };
+        std::vector<u8> sourceCode = { };
         if (compileInfo.fileStream.ReadToEnd(sourceCode) != Sierra::StreamResult::Success)
         {
             APP_WARNING("Cannot compile Slang shader [{0}], as no data could be read from its stream", source.filePath);
@@ -351,7 +351,7 @@ namespace SierraEngine
 
         for (const ShaderDefinition definition : compileInfo.definitions)
         {
-            slang::CompilerOptionEntry compilerOption
+            const slang::CompilerOptionEntry compilerOption
             {
                 .name = slang::CompilerOptionName::MacroDefine,
                 .value = {
@@ -366,7 +366,7 @@ namespace SierraEngine
 
         slang::SessionDesc sessionDesc = { };
         sessionDesc.compilerOptionEntries = compilerOptions.data();
-        sessionDesc.compilerOptionEntryCount = static_cast<uint32>(compilerOptions.size());
+        sessionDesc.compilerOptionEntryCount = static_cast<u32>(compilerOptions.size());
         sessionDesc.targets = &targetDesc;
         sessionDesc.targetCount = 1;
         sessionDesc.searchPaths = searchPaths.data();

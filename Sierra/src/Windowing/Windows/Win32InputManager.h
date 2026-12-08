@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.17.2023.
+// Created by Nikolay Kanchevski on 17.10.23.
 //
 
 #pragma once
@@ -17,7 +17,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
     // Translates a virtual key code, which does not tell left and right keys apart (they are distinguished by the window, which knows their scan codes)
-    [[nodiscard]] SIERRA_API Key VirtualKeyCodeToKey(uint32 virtualKeyCode) noexcept;
+    [[nodiscard]] SIERRA_API Key VirtualKeyCodeToKey(u32 virtualKeyCode) noexcept;
 
     class SIERRA_API Win32InputManager final : public InputManager
     {
@@ -31,7 +31,7 @@ namespace Sierra
 
         void RegisterMouseButtonPress(MouseButton mouseButton) override;
         void RegisterMouseButtonRelease(MouseButton mouseButton) override;
-        void RegisterMouseScroll(Vector2 scroll) override;
+        void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
@@ -43,7 +43,7 @@ namespace Sierra
         [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] Vector2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
@@ -65,7 +65,7 @@ namespace Sierra
         std::array<InputAction, MOUSE_BUTTON_COUNT> lastMouseButtonStates { };
         std::array<InputAction, MOUSE_BUTTON_COUNT> mouseButtonStates { };
 
-        Vector2 mouseScroll = { 0, 0 };
+        f32x2 mouseScroll = { 0, 0 };
 
         friend class Win32Window;
         void Update();

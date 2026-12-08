@@ -38,8 +38,8 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept { return dimensions; }
-        [[nodiscard]] uint32 GetWidth() const noexcept { return dimensions.width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
+        [[nodiscard]] u32 GetWidth() const noexcept { return dimensions.width; }
+        [[nodiscard]] u32 GetHeight() const noexcept { return dimensions.height; }
 
         /* --- COPY SEMANTICS --- */
         WindowResizeEvent(const WindowResizeEvent&) = delete;
@@ -61,10 +61,10 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit WindowMoveEvent(Vector2Int position) noexcept;
+        explicit WindowMoveEvent(i32x2 position) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Vector2Int GetPosition() const noexcept { return position; }
+        [[nodiscard]] i32x2 GetPosition() const noexcept { return position; }
 
         /* --- COPY SEMANTICS --- */
         WindowMoveEvent(const WindowMoveEvent&) = delete;
@@ -78,7 +78,7 @@ namespace Sierra
         ~WindowMoveEvent() noexcept override = default;
 
     private:
-        Vector2Int position = { 0, 0 };
+        i32x2 position = { 0, 0 };
 
     };
 

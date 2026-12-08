@@ -23,7 +23,7 @@ namespace SierraEngine
         [[nodiscard]] std::optional<ImportedMaterial> Import(Sierra::Stream& blob) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { 'Y', 'A', 'M', 'T' }; }
+        [[nodiscard]] AssetSignature GetSignature() const noexcept override { return { .format = { 'Y', 'A' }, .type = { 'M', 'T' } }; }
         [[nodiscard]] AssetVersion GetVersion() const noexcept override { return AssetVersion({ 1, 0, 0 }); }
 
         /* --- COPY SEMANTICS --- */

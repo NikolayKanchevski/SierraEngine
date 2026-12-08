@@ -8,7 +8,7 @@
     namespace Sierra
     {
         using MTLCommandBuffer = void;
-        using MTLRenderStages = ulong;
+        using MTLRenderStages = unsigned long;
     }
 #endif
 
@@ -48,26 +48,26 @@ namespace Sierra
         CommandResult CopyImageToBuffer(const Image& sourceImage, const Buffer& destinationBuffer, const ImageToBufferCopyInfo& copyInfo) override;
         CommandResult GenerateMipMapsForImage(const Image& image) override;
 
-        CommandResult PushConstants(std::span<const uint8> buffer) override;
+        CommandResult PushConstants(std::span<const u8> buffer) override;
 
         CommandResult BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer) override;
         CommandResult BeginNextSubpass() override;
         CommandResult EndRenderPass() override;
 
-        CommandResult SetScissor(Vector4UInt scissor) override;
+        CommandResult SetScissor(u32x4 scissor) override;
 
         CommandResult BindPipeline(const GraphicsPipeline& graphicsPipeline) override;
-        CommandResult BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset) override;
-        CommandResult BindIndexBuffer(const Buffer& indexBuffer, uint64 offset) override;
+        CommandResult BindVertexBuffer(const Buffer& vertexBuffer, u64 offset) override;
+        CommandResult BindIndexBuffer(const Buffer& indexBuffer, u64 offset) override;
 
-        CommandResult Draw(uint32 vertexCount, uint64 vertexOffset) override;
-        CommandResult DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset) override;
+        CommandResult Draw(u32 vertexCount, u64 vertexOffset) override;
+        CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset) override;
 
         CommandResult BindPipeline(const ComputePipeline& computePipeline) override;
-        CommandResult Dispatch(Vector3UInt workGroupSize) override;
+        CommandResult Dispatch(u32x3 workGroupSize) override;
 
-        CommandResult BeginDebugRegion(std::string_view regionName, Color32 color) override;
-        CommandResult InsertDebugMarker(std::string_view markerName, Color32 color) override;
+        CommandResult BeginDebugRegion(std::string_view regionName, f32x4 color) override;
+        CommandResult InsertDebugMarker(std::string_view markerName, f32x4 color) override;
         CommandResult EndDebugRegion() override;
 
         CommandResult BeginTimestampRegion(std::string_view regionName) override;
@@ -78,7 +78,7 @@ namespace Sierra
 
         [[nodiscard]] id<MTLCommandBuffer> GetMetalCommandBuffer() const noexcept { return commandBuffer; }
         [[nodiscard]] const MetalQueue& GetQueue() const noexcept { return *queue; }
-        [[nodiscard]] uint64 GetCompletionSemaphoreSignalValue() const noexcept { return completionSemaphoreSignalValue; }
+        [[nodiscard]] u64 GetCompletionSemaphoreSignalValue() const noexcept { return completionSemaphoreSignalValue; }
 
         /* --- COPY SEMANTICS --- */
         MetalCommandBuffer(const MetalCommandBuffer&) = delete;
@@ -98,7 +98,7 @@ namespace Sierra
         bool recording = false;
 
         friend class MetalQueue;
-        mutable uint64 completionSemaphoreSignalValue = 0; // Only ever set by the queue it is submitted to (none until first submitted)
+        mutable u64 completionSemaphoreSignalValue = 0; // Only ever set by the queue it is submitted to (none until first submitted)
 
         #if !defined(__OBJC__)
             using MTLRenderCommandEncoder = void;
@@ -115,38 +115,38 @@ namespace Sierra
 
         // NOTE: Apple GPUs can only sample timestamps at the boundaries of the stages of encoders, so every encoder begun within a region samples its start and end, and the region spans
         // from the earliest to the latest of those samples (the sample buffer is only created if the device supports such sampling, otherwise regions are validated, but never measured)
-        constexpr static uint32 TIMESTAMP_SAMPLE_BUFFER_SIZE = 256;
+        constexpr static u32 TIMESTAMP_SAMPLE_BUFFER_SIZE = 256;
         id<MTLCounterSampleBuffer> timestampSampleBuffer = nil;
-        uint32 timestampSampleCount = 0; // Used within the current recording
+        u32 timestampSampleCount = 0; // Used within the current recording
 
         struct RecordedTimestampRegion
         {
             std::string name = { };
-            uint32 firstSample = 0;
-            uint32 sampleCount = 0;
+            u32 firstSample = 0;
+            u32 sampleCount = 0;
             bool complete = true; // Whether every encoder within it was sampled (it is not measured once samples run out)
         };
         std::vector<RecordedTimestampRegion> recordedTimestampRegions = { };
         bool timestampRegionBegan = false;
 
         // GPU ticks are converted to nanoseconds by comparing how far both clocks advanced from the beginning of a recording to when its samples are read back
-        uint64 recordingBeginCPUTimestamp = 0;
-        uint64 recordingBeginGPUTimestamp = 0;
-        uint64 recordingBeginSemaphoreSignalValue = 0; // Completion value as of beginning, which only changes if the recording was submitted
+        u64 recordingBeginCPUTimestamp = 0;
+        u64 recordingBeginGPUTimestamp = 0;
+        u64 recordingBeginSemaphoreSignalValue = 0; // Completion value as of beginning, which only changes if the recording was submitted
 
         std::vector<TimestampRegion> timestampRegions = { }; // Of the last recording to have finished executing
 
-        uint32 currentSubpass = 0;
+        u32 currentSubpass = 0;
         const MetalRenderPass* currentRenderPass = nullptr;
         const MetalFramebuffer* currentFramebuffer = nullptr;
 
         const MetalGraphicsPipeline* currentGraphicsPipeline = nullptr;
         const MetalComputePipeline* currentComputePipeline = nullptr;
 
-        uint64 initialVertexBufferOffset = 0;
+        u64 initialVertexBufferOffset = 0;
         const MetalBuffer* currentVertexBuffer = nullptr;
 
-        uint64 initialIndexBufferOffset = 0;
+        u64 initialIndexBufferOffset = 0;
         const MetalBuffer* currentIndexBuffer = nullptr;
 
         void UpdateBlitEncoder();
@@ -158,23 +158,23 @@ namespace Sierra
         void EndBlitEncoder();
 
         // Encoders already wait for all encoded before them, so this only orders work within the current one
-        void SynchronizeWithinEncoder(const MTLResource* resource, uint64 afterRenderStages, uint64 beforeRenderStages);
+        void SynchronizeWithinEncoder(const MTLResource* resource, u64 afterRenderStages, u64 beforeRenderStages);
 
         // Reserves consecutive samples for an encoder about to be begun, if it is within a timestamp region (returns whether it should sample at all)
-        [[nodiscard]] bool ReserveTimestampSamples(uint32 sampleCount, uint32& outFirstSample);
+        [[nodiscard]] bool ReserveTimestampSamples(u32 sampleCount, u32& outFirstSample);
         void ReadTimestampRegions();
 
         [[nodiscard]] bool IsRecording() const noexcept override { return recording; }
 
         [[nodiscard]] const RenderPass* GetCurrentRenderPass() const noexcept override { return currentRenderPass; }
-        [[nodiscard]] uint32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
+        [[nodiscard]] u32 GetCurrentSubpass() const noexcept override { return currentSubpass; }
         [[nodiscard]] const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept override { return currentGraphicsPipeline; }
         [[nodiscard]] const ComputePipeline* GetCurrentComputePipeline() const noexcept override { return currentComputePipeline; }
         [[nodiscard]] const Buffer* GetCurrentIndexBuffer() const noexcept override { return currentIndexBuffer; }
 
         [[nodiscard]] bool IsWithinDebugRegion() const noexcept override { return debugRegionBegan; }
         [[nodiscard]] bool IsWithinTimestampRegion() const noexcept override { return timestampRegionBegan; }
-        [[nodiscard]] uint32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<uint32>(recordedTimestampRegions.size()); }
+        [[nodiscard]] u32 GetRecordedTimestampRegionCount() const noexcept override { return static_cast<u32>(recordedTimestampRegions.size()); }
 
     };
 

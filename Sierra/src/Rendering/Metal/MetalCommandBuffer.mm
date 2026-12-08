@@ -220,7 +220,7 @@ namespace Sierra
         [currentBlitEncoder optimizeContentsForGPUAccess: metalDestinationImage.GetMetalTexture() slice: copyInfo.layer level: copyInfo.level];
         [currentBlitEncoder copyFromBuffer: metalSourceBuffer.GetMetalBuffer()
             sourceOffset: copyInfo.sourceOffset
-            sourceBytesPerRow: static_cast<uint64>(static_cast<float32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(destinationImage.GetFormat())) * Sierra::ImageFormatToPixelMemorySize(destinationImage.GetFormat())) // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's
+            sourceBytesPerRow: static_cast<u64>(static_cast<f32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(destinationImage.GetFormat())) * Sierra::ImageFormatToPixelMemorySize(destinationImage.GetFormat())) // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's
             sourceBytesPerImage: 0
             sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
             toTexture: metalDestinationImage.GetMetalTexture()
@@ -248,7 +248,7 @@ namespace Sierra
             sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
             toBuffer: metalDestinationBuffer.GetMetalBuffer()
             destinationOffset: copyInfo.destinationOffset
-            destinationBytesPerRow: static_cast<uint64>(static_cast<float32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(sourceImage.GetFormat())) * ImageFormatToPixelMemorySize(sourceImage.GetFormat())) // Destination rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0)
+            destinationBytesPerRow: static_cast<u64>(static_cast<f32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(sourceImage.GetFormat())) * ImageFormatToPixelMemorySize(sourceImage.GetFormat())) // Destination rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0)
             destinationBytesPerImage: 0
         ];
 
@@ -274,7 +274,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::PushConstants(const std::span<const uint8> buffer)
+    CommandResult MetalCommandBuffer::PushConstants(const std::span<const u8> buffer)
     {
         if (const CommandResult result = CommandBuffer::PushConstants(buffer); result != CommandResult::Success)
             return result;
@@ -372,13 +372,13 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::SetScissor(Vector4UInt scissor)
+    CommandResult MetalCommandBuffer::SetScissor(u32x4 scissor)
     {
         if (const CommandResult result = CommandBuffer::SetScissor(scissor); result != CommandResult::Success)
             return result;
 
-        scissor.z = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth) - scissor.x, scissor.z);
-        scissor.w = glm::min(static_cast<uint32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight) - scissor.y, scissor.w);
+        scissor.z = glm::min(static_cast<u32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetWidth) - scissor.x, scissor.z);
+        scissor.w = glm::min(static_cast<u32>(currentRenderPass->GetSubpassRenderPass(currentSubpass).renderTargetHeight) - scissor.y, scissor.w);
         [currentRenderEncoder setScissorRect: { scissor.x, scissor.y, scissor.z, scissor.w }];
 
         return CommandResult::Success;
@@ -402,7 +402,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const uint64 offset)
+    CommandResult MetalCommandBuffer::BindVertexBuffer(const Buffer& vertexBuffer, const u64 offset)
     {
         if (const CommandResult result = CommandBuffer::BindVertexBuffer(vertexBuffer, offset); result != CommandResult::Success)
             return result;
@@ -418,7 +418,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const uint64 offset)
+    CommandResult MetalCommandBuffer::BindIndexBuffer(const Buffer& indexBuffer, const u64 offset)
     {
         if (const CommandResult result = CommandBuffer::BindIndexBuffer(indexBuffer, offset); result != CommandResult::Success)
             return result;
@@ -429,12 +429,12 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    CommandResult MetalCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset)
     {
         if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
             return result;
 
-        const uint64 vertexBufferOffset = initialVertexBufferOffset + (vertexOffset * currentGraphicsPipeline->GetVertexStride());
+        const u64 vertexBufferOffset = initialVertexBufferOffset + (vertexOffset * currentGraphicsPipeline->GetVertexStride());
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
@@ -445,17 +445,17 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    CommandResult MetalCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset)
     {
         if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
             return result;
 
         // Unlike on Vulkan, the offset the index buffer was bound at is applied here, so it is validated together with the index offset
-        const uint64 indexBufferOffset = initialIndexBufferOffset + indexOffset * sizeof(uint32);
+        const u64 indexBufferOffset = initialIndexBufferOffset + indexOffset * sizeof(u32);
         if (indexBufferOffset >= currentIndexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
-        const uint64 vertexBufferOffset = initialVertexBufferOffset + vertexOffset * currentGraphicsPipeline->GetVertexStride();
+        const u64 vertexBufferOffset = initialVertexBufferOffset + vertexOffset * currentGraphicsPipeline->GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
@@ -483,7 +483,7 @@ namespace Sierra
             MTLComputePassDescriptor* const computePassDescriptor = [MTLComputePassDescriptor computePassDescriptor];
             [computePassDescriptor setDispatchType: MTLDispatchTypeConcurrent];
 
-            uint32 firstTimestampSample = 0;
+            u32 firstTimestampSample = 0;
             if (ReserveTimestampSamples(2, firstTimestampSample))
             {
                 MTLComputePassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[computePassDescriptor sampleBufferAttachments] objectAtIndexedSubscript: 0];
@@ -508,12 +508,12 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::Dispatch(const Vector3UInt workGroupSize)
+    CommandResult MetalCommandBuffer::Dispatch(const u32x3 workGroupSize)
     {
         if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
             return result;
 
-        const Vector3UInt maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
+        const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
         if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
             return CommandResult::LimitExceeded;
 
@@ -523,7 +523,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    CommandResult MetalCommandBuffer::BeginDebugRegion(const std::string_view regionName, const f32x4 color)
     {
         if (const CommandResult result = CommandBuffer::BeginDebugRegion(regionName, color); result != CommandResult::Success)
             return result;
@@ -536,7 +536,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    CommandResult MetalCommandBuffer::InsertDebugMarker(const std::string_view markerName, const f32x4 color)
     {
         if (const CommandResult result = CommandBuffer::InsertDebugMarker(markerName, color); result != CommandResult::Success)
             return result;
@@ -599,7 +599,7 @@ namespace Sierra
         // Set up blit pass descriptor (sampling the start and end of the encoder, if within a timestamp region)
         MTLBlitPassDescriptor* const blitPassDescriptor = [MTLBlitPassDescriptor blitPassDescriptor];
 
-        uint32 firstTimestampSample = 0;
+        u32 firstTimestampSample = 0;
         if (ReserveTimestampSamples(2, firstTimestampSample))
         {
             MTLBlitPassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[blitPassDescriptor sampleBufferAttachments] objectAtIndexedSubscript: 0];
@@ -620,7 +620,7 @@ namespace Sierra
         [subpass setRenderTargetHeight: currentFramebuffer->GetHeight()];
 
         // Sample the start and end of both of its stages, as either may not run (such as vertex stages of subpasses with no draws)
-        uint32 firstTimestampSample = 0;
+        u32 firstTimestampSample = 0;
         const bool sampleTimestamps = ReserveTimestampSamples(4, firstTimestampSample);
         MTLRenderPassSampleBufferAttachmentDescriptor* const sampleBufferAttachment = [[subpass sampleBufferAttachments] objectAtIndexedSubscript: 0];
         if (sampleTimestamps)
@@ -648,7 +648,7 @@ namespace Sierra
         [currentRenderEncoder waitForFence: queue->GetDevice().GetEncoderFence() beforeStages: MTLRenderStageVertex | MTLRenderStageFragment];
 
         // Bind inputs at the texture indices of their order within the subpass, which is where shaders read them from (see SIERRA_INPUT_ATTACHMENT in Sierra.slang)
-        const std::span<const uint32> inputs = currentRenderPass->GetSubpassInputs(currentSubpass);
+        const std::span<const u32> inputs = currentRenderPass->GetSubpassInputs(currentSubpass);
         for (size i = 0; i < inputs.size(); i++)
         {
             const MetalImage& inputImage = static_cast<const MetalImage&>(currentFramebuffer->GetAttachments()[inputs[i]].image);
@@ -660,8 +660,8 @@ namespace Sierra
         {
             .originX = 0.0f,
             .originY = 0.0f,
-            .width = static_cast<float64>(subpass.renderTargetWidth),
-            .height = static_cast<float64>(subpass.renderTargetHeight),
+            .width = static_cast<f64>(subpass.renderTargetWidth),
+            .height = static_cast<f64>(subpass.renderTargetHeight),
             .znear = 0.0f,
             .zfar = 1.0f
         };
@@ -674,8 +674,8 @@ namespace Sierra
         {
             .x = 0,
             .y = 0,
-            .width = static_cast<uint64>(subpass.renderTargetWidth),
-            .height = static_cast<uint64>(subpass.renderTargetHeight)
+            .width = static_cast<u64>(subpass.renderTargetWidth),
+            .height = static_cast<u64>(subpass.renderTargetHeight)
         };
 
         // Set scissor
@@ -719,7 +719,7 @@ namespace Sierra
         currentBlitEncoder = nil;
     }
 
-    void MetalCommandBuffer::SynchronizeWithinEncoder(const MTLResource* resource, const uint64 afterRenderStages, const uint64 beforeRenderStages)
+    void MetalCommandBuffer::SynchronizeWithinEncoder(const MTLResource* resource, const u64 afterRenderStages, const u64 beforeRenderStages)
     {
         const id<MTLResource> metalResource = (__bridge id<MTLResource>) resource;
         if (currentRenderEncoder != nil)
@@ -740,7 +740,7 @@ namespace Sierra
         }
     }
 
-    bool MetalCommandBuffer::ReserveTimestampSamples(const uint32 sampleCount, uint32& outFirstSample)
+    bool MetalCommandBuffer::ReserveTimestampSamples(const u32 sampleCount, u32& outFirstSample)
     {
         if (!timestampRegionBegan || timestampSampleBuffer == nil) return false;
 
@@ -787,18 +787,18 @@ namespace Sierra
         MTLTimestamp currentCPUTimestamp = 0;
         MTLTimestamp currentGPUTimestamp = 0;
         [queue->GetDevice().GetMetalDevice() sampleTimestamps: &currentCPUTimestamp gpuTimestamp: &currentGPUTimestamp];
-        const float64 nanosecondsPerTick = currentGPUTimestamp > recordingBeginGPUTimestamp ? static_cast<float64>(currentCPUTimestamp - recordingBeginCPUTimestamp) / static_cast<float64>(currentGPUTimestamp - recordingBeginGPUTimestamp) : 1.0;
+        const f64 nanosecondsPerTick = currentGPUTimestamp > recordingBeginGPUTimestamp ? static_cast<f64>(currentCPUTimestamp - recordingBeginCPUTimestamp) / static_cast<f64>(currentGPUTimestamp - recordingBeginGPUTimestamp) : 1.0;
 
         for (RecordedTimestampRegion& timestampRegion : recordedTimestampRegions)
         {
             if (!timestampRegion.complete || timestampRegion.sampleCount == 0) continue;
 
             // Stages which did not run are left unsampled (such as vertex stages of subpasses with no draws), so the region spans from its earliest to its latest valid sample
-            uint64 startTimestamp = std::numeric_limits<uint64>::max();
-            uint64 endTimestamp = 0;
+            u64 startTimestamp = std::numeric_limits<u64>::max();
+            u64 endTimestamp = 0;
             for (size i = timestampRegion.firstSample; i < glm::min<size>(timestampRegion.firstSample + timestampRegion.sampleCount, resolvedSampleCount); i++)
             {
-                const uint64 timestamp = samples[i].timestamp;
+                const u64 timestamp = samples[i].timestamp;
                 if (timestamp == 0 || timestamp == MTLCounterErrorValue) continue;
 
                 startTimestamp = std::min(startTimestamp, timestamp);
@@ -806,7 +806,7 @@ namespace Sierra
             }
             if (endTimestamp < startTimestamp) continue;
 
-            timestampRegions.push_back({ .name = std::move(timestampRegion.name), .duration = TimeStep(static_cast<float64>(endTimestamp - startTimestamp) * nanosecondsPerTick, TimeStepUnit::Nanoseconds) });
+            timestampRegions.push_back({ .name = std::move(timestampRegion.name), .duration = TimeStep(static_cast<f64>(endTimestamp - startTimestamp) * nanosecondsPerTick, TimeStepUnit::Nanoseconds) });
         }
 
         recordedTimestampRegions.clear();

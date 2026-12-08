@@ -12,35 +12,35 @@ namespace SierraEngine
 
     struct PlaneGenerateInfo
     {
-        float32 width = 1.0f;
-        float32 length = 1.0f;
+        f32 width = 1.0f;
+        f32 length = 1.0f;
     };
 
     struct CubeGenerateInfo
     {
-        float32 size = 1.0f;
+        f32 size = 1.0f;
     };
 
     struct SphereGenerateInfo
     {
-        float32 radius = 0.5f;
-        uint32 segmentCount = 32;
-        uint32 ringCount = 16;
+        f32 radius = 0.5f;
+        u32 segmentCount = 32;
+        u32 ringCount = 16;
     };
 
     struct CylinderGenerateInfo
     {
-        float32 radius = 0.5f;
-        float32 height = 1.0f;
-        uint32 segmentCount = 32;
+        f32 radius = 0.5f;
+        f32 height = 1.0f;
+        u32 segmentCount = 32;
     };
 
     struct TorusGenerateInfo
     {
-        float32 majorRadius = 0.5f;
-        float32 minorRadius = 0.2f;
-        uint32 majorSegmentCount = 32;
-        uint32 minorSegmentCount = 16;
+        f32 majorRadius = 0.5f;
+        f32 minorRadius = 0.2f;
+        u32 majorSegmentCount = 32;
+        u32 minorSegmentCount = 16;
     };
 
     // Primitives are generated rather than imported, so each has a fixed ID scenes can reference it by

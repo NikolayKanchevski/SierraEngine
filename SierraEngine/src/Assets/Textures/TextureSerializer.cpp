@@ -64,7 +64,7 @@ namespace SierraEngine
     size TextureSerializer::GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const noexcept
     {
         const LoadedImage& image = serializeInfo.levels[0].layers[0];
-        const uint8 pixelMemorySize = Sierra::ImageFormatToBlockMemorySize(image.format);
+        const u8 pixelMemorySize = Sierra::ImageFormatToBlockMemorySize(image.format);
 
         /* === Reference: https://gaim.umbc.edu/2010/05/27/mip-size/ === */
         const size approximatedMemorySize = (4 * (image.dimensions.width * image.dimensions.height * pixelMemorySize) - ((image.dimensions.width >> (serializeInfo.levels.size() - 1)) * (image.dimensions.height >> (serializeInfo.levels.size() - 1)) * pixelMemorySize)) / 3;

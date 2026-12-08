@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 1.01.24.
+// Created by Nikolay Kanchevski on 01.01.24.
 //
 
 #pragma once
@@ -10,9 +10,9 @@
         using MTLRenderPipelineState = void;
         using MTLDepthStencilState = void;
 
-        using MTLCullMode = ulong;
-        using MTLTriangleFillMode = ulong;
-        using MTLWinding = ulong;
+        using MTLCullMode = unsigned long;
+        using MTLTriangleFillMode = unsigned long;
+        using MTLWinding = unsigned long;
     }
 #endif
 
@@ -41,7 +41,7 @@ namespace Sierra
         [[nodiscard]] id<MTLRenderPipelineState> GetRenderPipelineState() const noexcept { return renderPipelineState; }
         [[nodiscard]] id<MTLDepthStencilState> GetDepthStencilState() const noexcept { return depthStencilState; }
 
-        [[nodiscard]] uint32 GetVertexStride() const noexcept { return vertexStride; }
+        [[nodiscard]] u32 GetVertexStride() const noexcept { return vertexStride; }
         [[nodiscard]] bool HasFragmentShader() const noexcept { return hasFragmentShader; }
 
         [[nodiscard]] MTLCullMode GetCullMode() const noexcept { return cullMode; }
@@ -67,7 +67,7 @@ namespace Sierra
         id<MTLRenderPipelineState> renderPipelineState = nil;
         id<MTLDepthStencilState> depthStencilState = nil;
 
-        uint32 vertexStride = 0;
+        u32 vertexStride = 0;
         bool hasFragmentShader = false;
 
 

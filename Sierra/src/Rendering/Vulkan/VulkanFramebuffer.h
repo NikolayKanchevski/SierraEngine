@@ -25,7 +25,7 @@ namespace Sierra
         [[nodiscard]] VkFramebuffer GetVulkanFramebuffer() const noexcept { return framebuffer; }
         [[nodiscard]] std::span<const VkClearValue> GetVulkanClearValues() const noexcept { return clearValues; }
         [[nodiscard]] std::span<const VulkanImage* const> GetSwapchainImages() const noexcept { return swapchainImages; } // Attached ones, whose acquisition rendering to them must wait for
-        [[nodiscard]] VkDescriptorSet GetSubpassInputDescriptorSet(const uint32 subpassIndex) const noexcept { return subpassIndex < inputDescriptorSets.size() ? inputDescriptorSets[subpassIndex] : VK_NULL_HANDLE; } // Null for subpasses without inputs
+        [[nodiscard]] VkDescriptorSet GetSubpassInputDescriptorSet(const u32 subpassIndex) const noexcept { return subpassIndex < inputDescriptorSets.size() ? inputDescriptorSets[subpassIndex] : VK_NULL_HANDLE; } // Null for subpasses without inputs
 
         /* --- COPY SEMANTICS --- */
         VulkanFramebuffer(const VulkanFramebuffer&) = delete;

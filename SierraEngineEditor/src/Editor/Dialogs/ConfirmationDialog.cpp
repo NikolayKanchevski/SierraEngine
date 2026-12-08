@@ -28,9 +28,9 @@ namespace SierraEngine
             ImGui::TextUnformatted(text.data(), text.data() + text.size());
             ImGui::Spacing();
 
-            const float32 availableWidth = ImGui::GetContentRegionAvail().x;
+            const f32 availableWidth = ImGui::GetContentRegionAvail().x;
             const ImGuiStyle& style = ImGui::GetStyle();
-            const float32 buttonWidth = availableWidth / 4 - (2 * style.FramePadding.x + style.ItemSpacing.x);
+            const f32 buttonWidth = availableWidth / 4 - (2 * style.FramePadding.x + style.ItemSpacing.x);
 
             if (destructive)
             {

@@ -43,7 +43,7 @@ namespace Sierra
         /* --- POLLING METHODS --- */
         void ReloadScreens();
 
-        [[nodiscard]] NSWindow* CreateWindow(std::string_view title, uint32 width, uint32 height) const;
+        [[nodiscard]] NSWindow* CreateWindow(std::string_view title, u32 width, u32 height) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] const NSApplication* GetNSApplication() const noexcept { return application; }

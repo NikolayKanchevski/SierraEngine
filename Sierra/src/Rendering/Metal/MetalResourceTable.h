@@ -54,21 +54,21 @@ namespace Sierra
         void BindToComputeEncoder(id<MTLComputeCommandEncoder> computeEncoder) const;
 
         /* --- CONSTANTS --- */
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_INDEX                        = 0;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX         = 0;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX         = 1;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX          = 2;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX          = 3;
-        constexpr static uint32 BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX                = 4;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_INDEX                        = 0;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX         = 0;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX         = 1;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX          = 2;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX          = 3;
+        constexpr static u32 BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX                = 4;
 
-        constexpr static uint32 PUSH_CONSTANT_INDEX = 1;
-        constexpr static uint32 VERTEX_BUFFER_INDEX = 30;
+        constexpr static u32 PUSH_CONSTANT_INDEX = 1;
+        constexpr static u32 VERTEX_BUFFER_INDEX = 30;
 
-        constexpr static uint32 UNIFORM_BUFFER_CAPACITY         = 8192;
-        constexpr static uint32 STORAGE_BUFFER_CAPACITY         = 8192;
-        constexpr static uint32 SAMPLED_IMAGE_CAPACITY          = 8192;
-        constexpr static uint32 STORAGE_IMAGE_CAPACITY          = 8192;
-        constexpr static uint32 SAMPLER_CAPACITY                = 1024;
+        constexpr static u32 UNIFORM_BUFFER_CAPACITY         = 8192;
+        constexpr static u32 STORAGE_BUFFER_CAPACITY         = 8192;
+        constexpr static u32 SAMPLED_IMAGE_CAPACITY          = 8192;
+        constexpr static u32 STORAGE_IMAGE_CAPACITY          = 8192;
+        constexpr static u32 SAMPLER_CAPACITY                = 1024;
 
         /* --- COPY SEMANTICS --- */
         MetalResourceTable(const MetalResourceTable&) = delete;
@@ -82,11 +82,11 @@ namespace Sierra
         ~MetalResourceTable() noexcept;
 
     private:
-        constexpr static uint32 UNIFORM_BUFFER_INDEX        = 0;
-        constexpr static uint32 STORAGE_BUFFER_INDEX        = UNIFORM_BUFFER_INDEX + UNIFORM_BUFFER_CAPACITY;
-        constexpr static uint32 SAMPLED_IMAGE_INDEX         = STORAGE_BUFFER_INDEX + STORAGE_BUFFER_CAPACITY;
-        constexpr static uint32 STORAGE_IMAGE_INDEX         = SAMPLED_IMAGE_INDEX + SAMPLED_IMAGE_CAPACITY;
-        constexpr static uint32 SAMPLER_INDEX               = STORAGE_IMAGE_INDEX + STORAGE_IMAGE_CAPACITY;
+        constexpr static u32 UNIFORM_BUFFER_INDEX        = 0;
+        constexpr static u32 STORAGE_BUFFER_INDEX        = UNIFORM_BUFFER_INDEX + UNIFORM_BUFFER_CAPACITY;
+        constexpr static u32 SAMPLED_IMAGE_INDEX         = STORAGE_BUFFER_INDEX + STORAGE_BUFFER_CAPACITY;
+        constexpr static u32 STORAGE_IMAGE_INDEX         = SAMPLED_IMAGE_INDEX + SAMPLED_IMAGE_CAPACITY;
+        constexpr static u32 SAMPLER_INDEX               = STORAGE_IMAGE_INDEX + STORAGE_IMAGE_CAPACITY;
 
         const MetalDevice* device = nullptr;
 

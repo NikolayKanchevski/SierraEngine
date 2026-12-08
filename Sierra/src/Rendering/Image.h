@@ -11,7 +11,7 @@
 namespace Sierra
 {
 
-    enum class ImageType : uint8
+    enum class ImageType : u8
     {
         Line,
         Plane,
@@ -19,7 +19,7 @@ namespace Sierra
         Cube
     };
 
-    enum class ImageFormat : uint16
+    enum class ImageFormat : u16
     {
         Undefined,
 
@@ -124,12 +124,12 @@ namespace Sierra
     [[nodiscard]] SIERRA_API bool IsImageFormatFloatingPoint(ImageFormat format);
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API float32 ImageFormatToPixelMemorySize(ImageFormat format);
-    [[nodiscard]] SIERRA_API uint8 ImageFormatToChannelCount(ImageFormat format);
-    [[nodiscard]] SIERRA_API float32 ImageFormatToChannelMemorySize(ImageFormat format);
+    [[nodiscard]] SIERRA_API f32 ImageFormatToPixelMemorySize(ImageFormat format);
+    [[nodiscard]] SIERRA_API u8 ImageFormatToChannelCount(ImageFormat format);
+    [[nodiscard]] SIERRA_API f32 ImageFormatToChannelMemorySize(ImageFormat format);
 
-    [[nodiscard]] SIERRA_API uint8 ImageFormatToBlockSize(ImageFormat format);
-    [[nodiscard]] SIERRA_API uint8 ImageFormatToBlockMemorySize(ImageFormat format);
+    [[nodiscard]] SIERRA_API u8 ImageFormatToBlockSize(ImageFormat format);
+    [[nodiscard]] SIERRA_API u8 ImageFormatToBlockMemorySize(ImageFormat format);
 
     enum class ImageMemoryLocation : bool
     {
@@ -137,7 +137,7 @@ namespace Sierra
         Device
     };
 
-    enum class ImageUsage : uint16
+    enum class ImageUsage : u16
     {
         Undefined               = 0x0000,
         SourceMemory            = 0x0001,
@@ -153,7 +153,7 @@ namespace Sierra
     };
     SR_DEFINE_ENUM_FLAG_OPERATORS(ImageUsage);
 
-    enum class ImageSampling : uint8
+    enum class ImageSampling : u8
     {
         x1,
         x2,
@@ -164,7 +164,7 @@ namespace Sierra
         x64
     };
 
-    enum class ImageChannelSwizzling : uint8
+    enum class ImageChannelSwizzling : u8
     {
         Identity,
         Zero,
@@ -191,8 +191,8 @@ namespace Sierra
         ImageType type = ImageType::Plane;
         ImageFormat format = ImageFormat::Undefined;
 
-        uint32 levelCount = 1;
-        uint32 layerCount = 1;
+        u32 levelCount = 1;
+        u32 layerCount = 1;
         ImageUsage usage = ImageUsage::Undefined;
         ImageSwizzling swizzling = { };
 
@@ -206,15 +206,15 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual Dimensions3D GetDimensions() const noexcept = 0;
 
-        [[nodiscard]] uint32 GetWidth() const noexcept;
-        [[nodiscard]] uint32 GetHeight() const noexcept;
-        [[nodiscard]] uint32 GetDepth() const noexcept;
+        [[nodiscard]] u32 GetWidth() const noexcept;
+        [[nodiscard]] u32 GetHeight() const noexcept;
+        [[nodiscard]] u32 GetDepth() const noexcept;
 
         [[nodiscard]] virtual ImageFormat GetFormat() const noexcept = 0;
-        [[nodiscard]] uint64 GetMemorySize() const noexcept;
+        [[nodiscard]] u64 GetMemorySize() const noexcept;
 
-        [[nodiscard]] virtual uint32 GetLevelCount() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetLayerCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetLevelCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetLayerCount() const noexcept = 0;
         [[nodiscard]] virtual ImageSampling GetSampling() const noexcept = 0;
 
         [[nodiscard]] virtual std::optional<SampledImageID> GetSampledID() const noexcept = 0;

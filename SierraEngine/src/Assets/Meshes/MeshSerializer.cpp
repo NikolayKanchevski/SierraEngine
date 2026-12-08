@@ -9,18 +9,18 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult SerializeRawBlob(Sierra::Stream& stream, const std::span<const Vertex> vertices, const std::span<const uint32> indices)
+        [[nodiscard]] Sierra::StreamResult SerializeRawBlob(Sierra::Stream& stream, const std::span<const Vertex> vertices, const std::span<const u32> indices)
         {
-            if (const Sierra::StreamResult result = stream.Write({ reinterpret_cast<const uint8*>(vertices.data()), sizeof(Vertex) * vertices.size() }); result != Sierra::StreamResult::Success)
+            if (const Sierra::StreamResult result = stream.Write({ reinterpret_cast<const u8*>(vertices.data()), sizeof(Vertex) * vertices.size() }); result != Sierra::StreamResult::Success)
                 return result;
 
-            if (const Sierra::StreamResult result = stream.Write({ reinterpret_cast<const uint8*>(indices.data()), sizeof(uint32) * indices.size() }); result != Sierra::StreamResult::Success)
+            if (const Sierra::StreamResult result = stream.Write({ reinterpret_cast<const u8*>(indices.data()), sizeof(u32) * indices.size() }); result != Sierra::StreamResult::Success)
                 return result;
 
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream&, const std::span<const Vertex>, const std::span<const uint32>)
+        [[nodiscard]] Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream&, const std::span<const Vertex>, const std::span<const u32>)
         {
             APP_ERROR("Unimplemented");
             return Sierra::StreamResult::Unknown;
@@ -39,7 +39,7 @@ namespace SierraEngine
         return mesh;
     }
 
-    Sierra::StreamResult MeshSerializer::SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, const std::span<const Vertex> vertices, const std::span<const uint32> indices) const
+    Sierra::StreamResult MeshSerializer::SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, const std::span<const Vertex> vertices, const std::span<const u32> indices) const
     {
         if (serializeInfo.compressionSettings.compression == MeshCompression::None)
             return SerializeRawBlob(blob, vertices, indices);
@@ -49,9 +49,9 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    size MeshSerializer::GetMeshMemorySize(const std::span<const Vertex> vertices, const std::span<const uint32> indices) const noexcept
+    size MeshSerializer::GetMeshMemorySize(const std::span<const Vertex> vertices, const std::span<const u32> indices) const noexcept
     {
-        return (sizeof(Vertex) * vertices.size()) + (sizeof(uint32) * indices.size());
+        return (sizeof(Vertex) * vertices.size()) + (sizeof(u32) * indices.size());
     }
 
 }

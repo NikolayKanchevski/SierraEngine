@@ -29,7 +29,7 @@ namespace Sierra
     void MetalDestructionScheduler::Flush()
     {
         // Destroy resources whose value the semaphore has reached (batches are in the order they were scheduled in, so their values only ever grow)
-        const uint64 currentValue = device->GetSemaphore().signaledValue;
+        const u64 currentValue = device->GetSemaphore().signaledValue;
         while (!scheduledResourceBatches.empty() && scheduledResourceBatches.front().semaphoreValueToWait <= currentValue)
         {
             scheduledResourceBatches.pop_front();

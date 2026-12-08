@@ -18,7 +18,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool Buffer::Flush(const uint64 offset, const uint64 memorySize)
+    bool Buffer::Flush(const u64 offset, const u64 memorySize)
     {
         if (GetMappedMemory() == nullptr || (offset + memorySize > GetMemorySize()))
             return false;
@@ -26,7 +26,7 @@ namespace Sierra
         return true;
     }
 
-    bool Buffer::Invalidate(const uint64 offset, const uint64 memorySize)
+    bool Buffer::Invalidate(const u64 offset, const u64 memorySize)
     {
         if (GetMappedMemory() == nullptr || (offset + memorySize > GetMemorySize()))
             return false;
@@ -34,16 +34,16 @@ namespace Sierra
         return true;
     }
 
-    bool Buffer::Write(const uint64 offset, const std::span<const uint8> buffer)
+    bool Buffer::Write(const u64 offset, const std::span<const u8> buffer)
     {
         if (GetMappedMemory() == nullptr || offset + buffer.size() > GetMemorySize())
             return false;
 
-        std::memcpy(static_cast<uint8*>(GetMappedMemory()) + offset, buffer.data(), buffer.size());
+        std::memcpy(static_cast<u8*>(GetMappedMemory()) + offset, buffer.data(), buffer.size());
         return Flush(offset, buffer.size());
     }
 
-    bool Buffer::Read(const uint64 offset, const uint64 memorySize, std::span<const uint8>& outBuffer)
+    bool Buffer::Read(const u64 offset, const u64 memorySize, std::span<const u8>& outBuffer)
     {
         if (GetMappedMemory() == nullptr || offset + memorySize > GetMemorySize())
             return false;
@@ -52,7 +52,7 @@ namespace Sierra
         if (!Invalidate(offset, memorySize))
             return false;
 
-        outBuffer = { static_cast<const uint8*>(GetMappedMemory()) + offset, memorySize };
+        outBuffer = { static_cast<const u8*>(GetMappedMemory()) + offset, memorySize };
         return true;
     }
 

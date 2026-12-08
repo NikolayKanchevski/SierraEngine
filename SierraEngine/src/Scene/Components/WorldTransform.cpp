@@ -9,7 +9,7 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void WorldTransform::SetMatrix(const Matrix4x4& givenMatrix) noexcept
+    void WorldTransform::SetMatrix(const f32x4x4& givenMatrix) noexcept
     {
         matrix = givenMatrix;
     }

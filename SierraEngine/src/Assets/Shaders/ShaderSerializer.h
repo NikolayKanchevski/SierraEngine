@@ -17,7 +17,7 @@ namespace SierraEngine
         AssetMetadata metadata = { };
 
         std::span<const ShaderEntryPoint> entryPoints = { };
-        std::span<const uint8> buffer = { };
+        std::span<const u8> buffer = { };
     };
 
     using SerializedShader = SerializedAsset;

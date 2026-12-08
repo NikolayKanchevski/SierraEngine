@@ -11,8 +11,8 @@ namespace SierraEngine
 
     namespace ImageAccessor
     {
-        [[nodiscard]] Color64 ReadPixel(const LoadedImage& image, Vector2UInt coordinate);
-        void WritePixel(LoadedImage& image, Vector2UInt coordinate, Color64 color);
+        [[nodiscard]] f64x4 ReadPixel(const LoadedImage& image, u32x2 coordinate);
+        void WritePixel(LoadedImage& image, u32x2 coordinate, f64x4 color);
     }
 
 }

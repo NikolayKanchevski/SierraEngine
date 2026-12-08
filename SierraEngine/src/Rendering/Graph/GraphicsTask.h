@@ -27,7 +27,7 @@ namespace SierraEngine
 
     protected:
         /* --- CONSTANTS --- */
-        constexpr static uint32 FULLSCREEN_TRIANGLE_VERTEX_COUNT = 3;
+        constexpr static u32 FULLSCREEN_TRIANGLE_VERTEX_COUNT = 3;
 
         /* --- CONSTRUCTORS --- */
         explicit GraphicsTask() = default;

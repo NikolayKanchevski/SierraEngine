@@ -28,7 +28,7 @@ namespace SierraEngine
         EditorCameraController() noexcept = default;
 
         /* --- POLLING METHODS --- */
-        static void Rotate(Transform& eye, Vector2 rotation);
+        static void Rotate(Transform& eye, f32x2 rotation);
 
         /* --- MOVE SEMANTICS --- */
         EditorCameraController(EditorCameraController&&) noexcept = default;

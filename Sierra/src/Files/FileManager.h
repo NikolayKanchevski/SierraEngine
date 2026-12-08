@@ -12,7 +12,7 @@
 namespace Sierra
 {
 
-    enum class PathConflictPolicy : uint8
+    enum class PathConflictPolicy : u8
     {
         Overwrite,
         KeepExisting,
@@ -21,7 +21,7 @@ namespace Sierra
 
     struct PathMetadata
     {
-        uint32 itemCount = 0;
+        u32 itemCount = 0;
         size memorySize = 0;
 
         TimePoint timeCreated = { };
@@ -47,8 +47,8 @@ namespace Sierra
         [[nodiscard]] virtual PathResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const = 0;
         virtual PathResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const;
 
-        [[nodiscard]] std::optional<std::variant<PathResult, StreamResult>> WriteFile(const Path& path, std::span<const uint8> memory, PathConflictPolicy conflictPolicy) const;
-        std::optional<std::variant<PathResult, StreamResult>> ReadFile(const Path& filePath, std::vector<uint8>& outMemory) const;
+        [[nodiscard]] std::optional<std::variant<PathResult, StreamResult>> WriteFile(const Path& path, std::span<const u8> memory, PathConflictPolicy conflictPolicy) const;
+        std::optional<std::variant<PathResult, StreamResult>> ReadFile(const Path& filePath, std::vector<u8>& outMemory) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual bool IsFile(const Path& path) const = 0;

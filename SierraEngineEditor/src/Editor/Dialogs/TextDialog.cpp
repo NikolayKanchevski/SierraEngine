@@ -32,7 +32,7 @@ namespace SierraEngine
                 focusInput = false;
             }
 
-            const float32 availableWidth = ImGui::GetContentRegionAvail().x;
+            const f32 availableWidth = ImGui::GetContentRegionAvail().x;
 
             ImGui::SetNextItemWidth(availableWidth);
             const bool submitted = ImGui::InputText("##TextDialogInput", inputBuffer.data(), inputBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue);
@@ -41,7 +41,7 @@ namespace SierraEngine
             if (!error.empty()) ImGui::TextColored(ERROR_COLOR, "%s!", error.c_str());
 
             const ImGuiStyle& style = ImGui::GetStyle();
-            const float32 buttonWidth = availableWidth / 4 - (2 * style.FramePadding.x + style.ItemSpacing.x);
+            const f32 buttonWidth = availableWidth / 4 - (2 * style.FramePadding.x + style.ItemSpacing.x);
 
             const bool confirmed = ImGui::Button(confirmationText.data(), { buttonWidth, 0 }) || submitted;
             ImGui::SameLine();

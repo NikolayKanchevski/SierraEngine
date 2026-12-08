@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/15/23.
+// Created by Nikolay Kanchevski on 15.12.23.
 //
 
 #include "VulkanGameKitSurface.h"
@@ -24,7 +24,7 @@ namespace Sierra
         // Create surface
         VkSurfaceKHR surface = VK_NULL_HANDLE;
         const VkResult result = instance.GetFunctionTable().vkCreateAndroidSurfaceKHR(instance.GetVulkanInstance(), &surfaceCreateInfo, nullptr, &surface);
-        SR_ERROR_IF(result != VK_SUCCESS, "[Vulkan]: Could not create Android surface for window [{0}]! Error code: {1}.", window.GetTitle(), static_cast<int32>(result));
+        SR_ERROR_IF(result != VK_SUCCESS, "[Vulkan]: Could not create Android surface for window [{0}]! Error code: {1}.", window.GetTitle(), static_cast<i32>(result));
 
         return surface;
     }

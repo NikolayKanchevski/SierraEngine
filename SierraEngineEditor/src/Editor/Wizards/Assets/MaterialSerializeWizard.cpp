@@ -68,7 +68,7 @@ namespace SierraEngine
 
                     ImGuiWidgets::BeginProperty("Texture");
                     {
-                        static uint64 ID;
+                        static u64 ID;
                         ImGuiWidgets::NumericInput("##AlbedoTextureInput", ID);
                     }
                     ImGuiWidgets::EndProperty();
@@ -91,7 +91,7 @@ namespace SierraEngine
 
                     ImGuiWidgets::BeginProperty("Texture");
                     {
-                        static uint64 ID;
+                        static u64 ID;
                         ImGuiWidgets::NumericInput("##SpecularTextureInput", ID);
                     }
                     ImGuiWidgets::EndProperty();
@@ -112,7 +112,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Transparent" }
                     };
 
-                    if (uint32 alphaModeIndex = static_cast<uint32>(serializeInfo.settings.alphaMode); ImGuiWidgets::Dropdown("##CullModeDropdown", alphaModeIndex, { .options = OPTIONS }))
+                    if (u32 alphaModeIndex = static_cast<u32>(serializeInfo.settings.alphaMode); ImGuiWidgets::Dropdown("##CullModeDropdown", alphaModeIndex, { .options = OPTIONS }))
                     {
                         serializeInfo.settings.alphaMode = static_cast<AlphaMode>(alphaModeIndex);
                     }
@@ -127,7 +127,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Double Sided" }
                     };
 
-                    if (uint32 cullModeIndex = static_cast<uint32>(serializeInfo.settings.cullMode); ImGuiWidgets::Dropdown("##CullModeDropdown", cullModeIndex, { .options = OPTIONS }))
+                    if (u32 cullModeIndex = static_cast<u32>(serializeInfo.settings.cullMode); ImGuiWidgets::Dropdown("##CullModeDropdown", cullModeIndex, { .options = OPTIONS }))
                     {
                         serializeInfo.settings.cullMode = static_cast<CullMode>(cullModeIndex);
                     }

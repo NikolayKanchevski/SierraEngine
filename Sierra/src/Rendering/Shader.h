@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class ShaderType : uint8
+    enum class ShaderType : u8
     {
         Undefined,
         Vertex,
@@ -21,7 +21,7 @@ namespace Sierra
     {
         std::string_view name = "Shader";
         ShaderType shaderType = ShaderType::Undefined;
-        std::span<const uint8> code = { };
+        std::span<const u8> code = { };
     };
 
     class SIERRA_API Shader : public virtual RenderingResource

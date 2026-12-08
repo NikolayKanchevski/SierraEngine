@@ -23,24 +23,24 @@ namespace Sierra
         VulkanRenderPass(const VulkanDevice& device, const RenderPassCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetSubpassCount() const noexcept override { return static_cast<uint32>(subpasses.size()); }
+        [[nodiscard]] u32 GetSubpassCount() const noexcept override { return static_cast<u32>(subpasses.size()); }
 
-        [[nodiscard]] uint32 GetColorAttachmentCount() const noexcept override { return colorAttachmentCount; }
+        [[nodiscard]] u32 GetColorAttachmentCount() const noexcept override { return colorAttachmentCount; }
         [[nodiscard]] bool HasDepthAttachment() const noexcept override { return hasDepthAttachment; }
 
         [[nodiscard]] VkRenderPass GetVulkanRenderPass() const noexcept { return renderPass; }
         [[nodiscard]] bool WritesToDepthAttachment() const noexcept { return writesToDepthAttachment; }
 
-        [[nodiscard]] uint32 GetSpecifiedAttachmentCount() const noexcept { return static_cast<uint32>(attachments.size()); }
-        [[nodiscard]] ImageSampling GetAttachmentSampling(const uint32 attachmentIndex) const noexcept { return attachments[attachmentIndex].sampling; }
-        [[nodiscard]] bool IsAttachmentResolved(const uint32 attachmentIndex) const noexcept { return attachments[attachmentIndex].resolved; } // Multisampled color attachments, which get rendered to, are resolved into the resolve images framebuffers specify for them
+        [[nodiscard]] u32 GetSpecifiedAttachmentCount() const noexcept { return static_cast<u32>(attachments.size()); }
+        [[nodiscard]] ImageSampling GetAttachmentSampling(const u32 attachmentIndex) const noexcept { return attachments[attachmentIndex].sampling; }
+        [[nodiscard]] bool IsAttachmentResolved(const u32 attachmentIndex) const noexcept { return attachments[attachmentIndex].resolved; } // Multisampled color attachments, which get rendered to, are resolved into the resolve images framebuffers specify for them
 
-        [[nodiscard]] uint32 GetSubpassColorAttachmentCount(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].colorAttachmentCount; }
-        [[nodiscard]] bool SubpassHasDepthAttachment(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].hasDepthAttachment; }
-        [[nodiscard]] bool SubpassWritesDepthAttachment(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].writesDepthAttachment; }
-        [[nodiscard]] std::span<const uint32> GetSubpassInputs(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputs; }
-        [[nodiscard]] std::span<const VkImageLayout> GetSubpassInputLayouts(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputLayouts; }
-        [[nodiscard]] VkDescriptorSetLayout GetSubpassInputDescriptorSetLayout(const uint32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputDescriptorSetLayout; } // Null for subpasses without inputs
+        [[nodiscard]] u32 GetSubpassColorAttachmentCount(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].colorAttachmentCount; }
+        [[nodiscard]] bool SubpassHasDepthAttachment(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].hasDepthAttachment; }
+        [[nodiscard]] bool SubpassWritesDepthAttachment(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].writesDepthAttachment; }
+        [[nodiscard]] std::span<const u32> GetSubpassInputs(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputs; }
+        [[nodiscard]] std::span<const VkImageLayout> GetSubpassInputLayouts(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputLayouts; }
+        [[nodiscard]] VkDescriptorSetLayout GetSubpassInputDescriptorSetLayout(const u32 subpassIndex) const noexcept { return subpasses[subpassIndex].inputDescriptorSetLayout; } // Null for subpasses without inputs
 
         /* --- COPY SEMANTICS --- */
         VulkanRenderPass(const VulkanRenderPass&) = delete;
@@ -57,7 +57,7 @@ namespace Sierra
         const VulkanDevice* device = nullptr;
         VkRenderPass renderPass = VK_NULL_HANDLE;
 
-        uint32 colorAttachmentCount = 0;
+        u32 colorAttachmentCount = 0;
         bool hasDepthAttachment = false;
         bool writesToDepthAttachment = false;
 
@@ -70,11 +70,11 @@ namespace Sierra
 
         struct Subpass
         {
-            uint32 colorAttachmentCount = 0;
+            u32 colorAttachmentCount = 0;
             bool hasDepthAttachment = false;
             bool writesDepthAttachment = false;
 
-            std::vector<uint32> inputs = { };
+            std::vector<u32> inputs = { };
             std::vector<VkImageLayout> inputLayouts = { };
             VkDescriptorSetLayout inputDescriptorSetLayout = VK_NULL_HANDLE;
         };

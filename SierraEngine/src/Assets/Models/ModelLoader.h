@@ -21,27 +21,27 @@ namespace SierraEngine
     struct ModelNode
     {
         std::string name = { };
-        std::vector<uint32> meshIndices = { };
+        std::vector<u32> meshIndices = { };
 
         std::vector<ModelNode> children = { };
     };
 
     struct ModelMesh
     {
-        uint32 vertexOffset = 0;
-        uint32 vertexCount = 0;
+        u32 vertexOffset = 0;
+        u32 vertexCount = 0;
 
-        uint32 indexOffset = 0;
-        uint32 indexCount = 0;
+        u32 indexOffset = 0;
+        u32 indexCount = 0;
 
-        std::optional<uint32> materialIndex = std::nullopt;
+        std::optional<u32> materialIndex = std::nullopt;
     };
 
     struct ModelTexture
     {
         std::string name = { };
 
-        uint32 imageIndex = 0;
+        u32 imageIndex = 0;
         Sierra::SamplerFilter filter = Sierra::SamplerFilter::Linear;
     };
 
@@ -67,7 +67,7 @@ namespace SierraEngine
         std::vector<ModelNode> nodes = { };
 
         std::vector<Vertex> vertices = { };
-        std::vector<uint32> indices = { };
+        std::vector<u32> indices = { };
         std::vector<ModelMesh> meshes = { };
 
         std::vector<LoadedImage> images = { };

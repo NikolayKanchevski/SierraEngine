@@ -143,16 +143,16 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key KeyCodeToKey(const uint32 keyCode) noexcept
+    Key KeyCodeToKey(const u32 keyCode) noexcept
     {
         if (keyCode >= KEY_TABLE.size()) return Key::Unknown;
         return KEY_TABLE[keyCode];
     }
 
-    MouseButton ButtonNumberToMouseButton(const uint32 buttonNumber) noexcept
+    MouseButton ButtonNumberToMouseButton(const u32 buttonNumber) noexcept
     {
         // Button numbers are zero-based, while MouseButton values start after Unknown, so buttons beyond Extra2 are not mapped
-        if (buttonNumber + 1 > static_cast<uint32>(MouseButton::Extra2)) return MouseButton::Unknown;
+        if (buttonNumber + 1 > static_cast<u32>(MouseButton::Extra2)) return MouseButton::Unknown;
         return static_cast<MouseButton>(buttonNumber + 1);
     }
 
@@ -194,7 +194,7 @@ namespace Sierra
         GetMouseButtonReleaseDispatcher().DispatchEvent(mouseButton);
     }
 
-    void CocoaInputManager::RegisterMouseScroll(const Vector2 scroll)
+    void CocoaInputManager::RegisterMouseScroll(const f32x2 scroll)
     {
         mouseScroll += scroll;
     }
@@ -241,7 +241,7 @@ namespace Sierra
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    Vector2 CocoaInputManager::GetMouseScroll() const noexcept
+    f32x2 CocoaInputManager::GetMouseScroll() const noexcept
     {
         return mouseScroll;
     }

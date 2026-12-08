@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.12.26.
+// Created by Nikolay Kanchevski on 12.11.26.
 //
 
 #include "WaylandInputManager.h"
@@ -270,7 +270,7 @@ namespace Sierra
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    Vector2 WaylandInputManager::GetMouseScroll() const noexcept
+    f32x2 WaylandInputManager::GetMouseScroll() const noexcept
     {
         return mouseScroll;
     }
@@ -310,7 +310,7 @@ namespace Sierra
         GetMouseButtonReleaseDispatcher().DispatchEvent(mouseButton);
     }
 
-    void WaylandInputManager::RegisterMouseScroll(const Vector2 scroll)
+    void WaylandInputManager::RegisterMouseScroll(const f32x2 scroll)
     {
         // Compositors may report scrolling multiple times in between two updates (high-resolution wheels, touchpads), so it is accumulated
         mouseScroll += scroll;
@@ -319,12 +319,12 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key WaylandInputManager::ScancodeToKey(const uint32 scancode) noexcept
+    Key WaylandInputManager::ScancodeToKey(const u32 scancode) noexcept
     {
         return scancode < KEY_TABLE.size() ? KEY_TABLE[scancode] : Key::Unknown;
     }
 
-    MouseButton WaylandInputManager::ButtonCodeToMouseButton(const uint32 buttonCode) noexcept
+    MouseButton WaylandInputManager::ButtonCodeToMouseButton(const u32 buttonCode) noexcept
     {
         switch (buttonCode)
         {
@@ -350,7 +350,7 @@ namespace Sierra
 
     void WaylandInputManager::ReleaseKeys()
     {
-        for (uint32 i = 0; i < KEY_COUNT; i++)
+        for (u32 i = 0; i < KEY_COUNT; i++)
         {
             if (keyStates[i] == InputAction::Press) RegisterKeyRelease(static_cast<Key>(i));
         }
@@ -358,7 +358,7 @@ namespace Sierra
 
     void WaylandInputManager::ReleaseMouseButtons()
     {
-        for (uint32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
+        for (u32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
         {
             if (mouseButtonStates[i] == InputAction::Press) RegisterMouseButtonRelease(static_cast<MouseButton>(i));
         }

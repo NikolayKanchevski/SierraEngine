@@ -14,7 +14,7 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
     [[nodiscard]] SIERRA_API VkImageType ImageTypeToVkImageType(ImageType type) noexcept;
-    [[nodiscard]] SIERRA_API VkImageViewType ImageTypeToVkImageViewType(ImageType type, uint32 layerCount) noexcept;
+    [[nodiscard]] SIERRA_API VkImageViewType ImageTypeToVkImageViewType(ImageType type, u32 layerCount) noexcept;
     [[nodiscard]] SIERRA_API VkFormat ImageFormatToVkFormat(ImageFormat format) noexcept;
     [[nodiscard]] SIERRA_API VkImageUsageFlags ImageUsageToVkImageUsageFlags(ImageUsage usage) noexcept;
     [[nodiscard]] SIERRA_API VkSampleCountFlagBits ImageSamplingToVkSampleCountFlags(ImageSampling sampling) noexcept;
@@ -32,8 +32,8 @@ namespace Sierra
         [[nodiscard]] Dimensions3D GetDimensions() const noexcept override { return dimensions; }
         [[nodiscard]] ImageFormat GetFormat() const noexcept override { return format; }
 
-        [[nodiscard]] uint32 GetLevelCount() const noexcept override { return levelCount; }
-        [[nodiscard]] uint32 GetLayerCount() const noexcept override { return layerCount; }
+        [[nodiscard]] u32 GetLevelCount() const noexcept override { return levelCount; }
+        [[nodiscard]] u32 GetLayerCount() const noexcept override { return layerCount; }
         [[nodiscard]] ImageSampling GetSampling() const noexcept override { return sampling; }
 
         [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledID; }
@@ -62,8 +62,8 @@ namespace Sierra
         Dimensions3D dimensions = { };
         ImageFormat format = ImageFormat::Undefined;
 
-        uint32 levelCount = 1;
-        uint32 layerCount = 1;
+        u32 levelCount = 1;
+        u32 layerCount = 1;
         ImageSampling sampling = ImageSampling::x1;
 
         VkImage image = VK_NULL_HANDLE;

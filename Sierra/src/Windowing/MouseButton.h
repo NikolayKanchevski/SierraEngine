@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class MouseButton : uint8
+    enum class MouseButton : u8
     {
         Unknown,
         Left,

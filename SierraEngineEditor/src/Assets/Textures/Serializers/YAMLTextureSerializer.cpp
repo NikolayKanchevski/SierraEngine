@@ -174,8 +174,8 @@ namespace SierraEngine
             YAML::SerializeEnum(propertiesNode["type"], serializeInfo.type, TextureTypeToString);
             YAML::SerializeNumeric(propertiesNode["width"], serializeInfo.levels[0].layers[0].dimensions.width);              // Cost: ~6 chars
             YAML::SerializeNumeric(propertiesNode["height"], serializeInfo.levels[0].layers[0].dimensions.height);            // Cost: ~6 chars
-            YAML::SerializeNumeric(propertiesNode["levelCount"], static_cast<uint32>(serializeInfo.levels.size()));           // Cost: ~2 chars
-            YAML::SerializeNumeric(propertiesNode["layerCount"], static_cast<uint32>(serializeInfo.levels[0].layers.size())); // Cost: ~1 chars
+            YAML::SerializeNumeric(propertiesNode["levelCount"], static_cast<u32>(serializeInfo.levels.size()));           // Cost: ~2 chars
+            YAML::SerializeNumeric(propertiesNode["layerCount"], static_cast<u32>(serializeInfo.levels[0].layers.size())); // Cost: ~1 chars
 
             YAML::SerializeEnum(propertiesNode["format"], serializeInfo.levels[0].layers[0].format, ImageFormatToString);
             YAML::SerializeEnum(propertiesNode["compression"], serializeInfo.compressionSettings.compression, TextureCompressionToString);
@@ -192,7 +192,7 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const uint32 expectedLevelCount = glm::log2(glm::max(serializeInfo.levels[0].layers[0].dimensions.width, serializeInfo.levels[0].layers[0].dimensions.height)) + 1;
+        const u32 expectedLevelCount = glm::log2(glm::max(serializeInfo.levels[0].layers[0].dimensions.width, serializeInfo.levels[0].layers[0].dimensions.height)) + 1;
         if (serializeInfo.levels.size() != 1 && serializeInfo.levels.size() != expectedLevelCount)
         {
             APP_WARNING("Cannot serialize texture, as the count of specified levels must be either [1] or [floor(log2(max(baseWidth, baseHeight))) + 1]");
@@ -237,7 +237,7 @@ namespace SierraEngine
 
         SerializedTexture texture
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = stream.Release()
         };
 

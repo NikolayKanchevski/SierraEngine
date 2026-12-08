@@ -37,7 +37,7 @@ namespace Sierra
             const ResourceBatch& resourceBatch = scheduledResourceBatches.front();
             const bool completed = std::ranges::all_of(resourceBatch.semaphoreValuesToWait, [this](const VulkanSemaphoreValue& semaphoreValue) -> bool
             {
-                uint64 currentValue = 0;
+                u64 currentValue = 0;
                 const VkResult result = device->GetFunctionTable().vkGetSemaphoreCounterValue(device->GetVulkanDevice(), semaphoreValue.semaphore, &currentValue);
                 if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not flush destruction scheduler [{0}], as reading the value of a semaphore failed", GetName()));
 

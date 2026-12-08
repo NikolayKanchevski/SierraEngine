@@ -24,31 +24,31 @@ namespace Sierra
 
     struct DeviceLimits
     {
-        uint64 maxUniformBufferMemorySize = 0;
-        uint32 uniformBufferCapacity = 0;
+        u64 maxUniformBufferMemorySize = 0;
+        u32 uniformBufferCapacity = 0;
 
-        uint64 maxStorageBufferMemorySize = 0;
-        uint32 storageBufferCapacity = 0;
+        u64 maxStorageBufferMemorySize = 0;
+        u32 storageBufferCapacity = 0;
 
-        uint32 maxLineImageDimensions = 0;
-        uint32 maxPlaneImageDimensions = 0;
-        uint32 maxVolumeImageDimensions = 0;
-        uint32 maxCubeImageDimensions = 0;
-        uint32 sampledImageCapacity = 0;
-        uint32 storageImageCapacity = 0;
-        uint32 samplerCapacity = 0;
+        u32 maxLineImageDimensions = 0;
+        u32 maxPlaneImageDimensions = 0;
+        u32 maxVolumeImageDimensions = 0;
+        u32 maxCubeImageDimensions = 0;
+        u32 sampledImageCapacity = 0;
+        u32 storageImageCapacity = 0;
+        u32 samplerCapacity = 0;
 
-        uint32 maxFramebufferWidth = 0;
-        uint32 maxFramebufferHeight = 0;
-        Vector3UInt maxWorkGroupSize = { 0, 0, 0 };
+        u32 maxFramebufferWidth = 0;
+        u32 maxFramebufferHeight = 0;
+        u32x3 maxWorkGroupSize = { 0, 0, 0 };
         ImageSampling highestImageSampling = ImageSampling::x1;
         SamplerAnisotropy highestSamplerAnisotropy = SamplerAnisotropy::x1;
     };
 
     struct DeviceMemoryUsage
     {
-        uint64 usedMemorySize = 0;
-        uint64 budgetMemorySize = 0;
+        u64 usedMemorySize = 0;
+        u64 budgetMemorySize = 0;
     };
 
     struct DeviceRequirements
@@ -62,7 +62,7 @@ namespace Sierra
         DeviceRequirements requirements = { };
     };
 
-    enum class DeviceResult : uint8
+    enum class DeviceResult : u8
     {
         Unknown,
         Success,
@@ -108,7 +108,7 @@ namespace Sierra
         [[nodiscard]] SamplerAnisotropy GetHighestSamplerAnisotropySupported() const noexcept;
 
         /* --- CONSTANTS --- */
-        constexpr static uint8 MAX_PUSH_CONSTANT_SIZE = 128;
+        constexpr static u8 MAX_PUSH_CONSTANT_SIZE = 128;
 
         /* --- COPY SEMANTICS --- */
         Device(const Device&) = delete;

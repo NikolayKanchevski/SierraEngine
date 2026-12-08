@@ -31,14 +31,14 @@ namespace Sierra
         MetalRenderPass(const MetalDevice& device, const RenderPassCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetSubpassCount() const noexcept override { return subpasses.size(); }
+        [[nodiscard]] u32 GetSubpassCount() const noexcept override { return subpasses.size(); }
 
-        [[nodiscard]] uint32 GetColorAttachmentCount() const noexcept override { return colorAttachmentCount; }
+        [[nodiscard]] u32 GetColorAttachmentCount() const noexcept override { return colorAttachmentCount; }
         [[nodiscard]] bool HasDepthAttachment() const noexcept override { return hasDepthAttachment; }
 
         [[nodiscard]] MTLRenderPassDescriptor* GetSubpassRenderPass(size subpassIndex) const;
         [[nodiscard]] size GetSubpassColorAttachmentCount(size subpassIndex) const;
-        [[nodiscard]] std::span<const uint32> GetSubpassInputs(size subpassIndex) const;
+        [[nodiscard]] std::span<const u32> GetSubpassInputs(size subpassIndex) const;
 
         [[nodiscard]] ImageFormat GetSubpassColorAttachmentFormat(size subpassIndex, size attachmentIndex) const;
         [[nodiscard]] ImageFormat GetSubpassDepthAttachmentFormat(size subpassIndex) const;
@@ -65,14 +65,14 @@ namespace Sierra
             std::vector<ImageFormat> colorFormats = { };
             ImageFormat depthFormat = ImageFormat::Undefined;
             bool writesDepthAttachment = false;
-            std::vector<uint32> inputs = { }; // Indices of attachments, in the order shaders read them in
+            std::vector<u32> inputs = { }; // Indices of attachments, in the order shaders read them in
             MTLRenderPassDescriptor* renderPass = nil;
         };
 
         std::vector<MetalSubpass> subpasses = { };
         std::vector<std::vector<MTLRenderPassAttachmentDescriptor*>> attachmentReferences = { };
 
-        uint32 colorAttachmentCount = 0;
+        u32 colorAttachmentCount = 0;
         bool hasDepthAttachment = false;
         bool writesToDepthAttachment = false;
 

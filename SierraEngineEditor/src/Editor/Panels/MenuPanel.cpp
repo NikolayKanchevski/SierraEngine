@@ -126,7 +126,7 @@ namespace SierraEngine
             Sierra::ReadStream blob(serializedScene.blob);
             const AutoSceneImporter importer = AutoSceneImporter(serializedScene.data, blob);
 
-            std::optional<ImportedScene> importedScene = importer.Import();
+            const std::optional<ImportedScene> importedScene = importer.Import();
             if (!importedScene.has_value())
             {
                 APP_WARNING("Could not import scene [{0}]", sceneFilePath.GetString());

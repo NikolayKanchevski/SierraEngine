@@ -51,9 +51,9 @@ namespace SierraEngine
 
                 YAML::SerializeString(child["name"], std::string_view(entryPoint.name));
                 YAML::SerializeEnum(child["type"], entryPoint.type, ShaderTypeToString);
-                YAML::SerializeNumeric(child["spirvMemorySize"], static_cast<uint64>(entryPoint.spirvCodeMemorySize));
-                YAML::SerializeNumeric(child["macOSMetalSourceMemorySize"], static_cast<uint64>(entryPoint.macOSMetalCodeMemorySize));
-                YAML::SerializeNumeric(child["iOSMetalSourceMemorySize"], static_cast<uint64>(entryPoint.iOSMetalCodeMemorySize));
+                YAML::SerializeNumeric(child["spirvMemorySize"], static_cast<u64>(entryPoint.spirvCodeMemorySize));
+                YAML::SerializeNumeric(child["macOSMetalSourceMemorySize"], static_cast<u64>(entryPoint.macOSMetalCodeMemorySize));
+                YAML::SerializeNumeric(child["iOSMetalSourceMemorySize"], static_cast<u64>(entryPoint.iOSMetalCodeMemorySize));
             }
         }
     }
@@ -117,7 +117,7 @@ namespace SierraEngine
 
         SerializedShader shader
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = stream.Release()
         };
 

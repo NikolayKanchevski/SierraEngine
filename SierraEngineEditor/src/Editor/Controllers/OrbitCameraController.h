@@ -11,7 +11,7 @@ namespace SierraEngine
 
     struct OrbitCameraControllerCreateInfo
     {
-        float32 distance = 10.0f;
+        f32 distance = 10.0f;
     };
 
     class OrbitCameraController final : public EditorCameraController
@@ -25,7 +25,7 @@ namespace SierraEngine
         void Control(const ApplicationFrame& applicationFrame, EditorCamera& editorCamera) override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] float32 GetDistance() const noexcept { return distance; }
+        [[nodiscard]] f32 GetDistance() const noexcept { return distance; }
 
         /* --- COPY SEMANTICS --- */
         OrbitCameraController(const OrbitCameraController&) = delete;
@@ -39,7 +39,7 @@ namespace SierraEngine
         ~OrbitCameraController() noexcept override = default;
 
     private:
-        float32 distance = 10.0f;
+        f32 distance = 10.0f;
 
     };
 

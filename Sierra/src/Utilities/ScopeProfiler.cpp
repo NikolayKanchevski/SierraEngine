@@ -22,7 +22,7 @@ namespace Sierra
     ScopeProfiler::~ScopeProfiler() noexcept
     {
         const auto endTime = std::chrono::high_resolution_clock::now();
-        const uint64 duration = static_cast<uint64>(std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count());
+        const u64 duration = static_cast<u64>(std::chrono::duration_cast<std::chrono::milliseconds>(endTime - startTime).count());
         SR_INFO("Scope [{0}] took {1}ms to execute", scopeName, duration);
     }
 

@@ -45,7 +45,7 @@ namespace SierraEngine
             style.TabRounding                 = 4.0f;
             style.TabBorderSize               = 1.0f;
             style.TabBarBorderSize            = 1.0f;
-            style.TableAngledHeadersAngle     = 35.0f * (glm::pi<float32>() / 180.0f);
+            style.TableAngledHeadersAngle     = 35.0f * (glm::pi<f32>() / 180.0f);
             style.TableAngledHeadersTextAlign = ImVec2(0.50f, 0.00f);
             style.ColorButtonPosition         = ImGuiDir_Right;
             style.ButtonTextAlign             = ImVec2(0.50f, 0.50f);

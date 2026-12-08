@@ -132,9 +132,9 @@ namespace SierraEngine
 
         }
 
-        void ReserveBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const uint64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
+        void ReserveBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const u64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
         {
-            const uint64 currentMemorySize = buffer != nullptr ? buffer->GetMemorySize() : 0;
+            const u64 currentMemorySize = buffer != nullptr ? buffer->GetMemorySize() : 0;
             if (requiredMemorySize <= currentMemorySize)
                 return;
 
@@ -157,7 +157,7 @@ namespace SierraEngine
             if (rect.w == 0 || rect.h == 0)
                 return;
 
-            const uint64 rowMemorySize = static_cast<uint64>(rect.w) * static_cast<uint64>(textureData.BytesPerPixel);
+            const u64 rowMemorySize = static_cast<u64>(rect.w) * static_cast<u64>(textureData.BytesPerPixel);
             std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
                 .name = "ImGui Texture Staging Buffer",
                 .memorySize = rowMemorySize * rect.h,
@@ -168,13 +168,13 @@ namespace SierraEngine
             // ImGui keeps every texture's pixels on the CPU, so only the rows of the rectangle are staged, tightly packed
             if (rect.w == textureData.Width)
             {
-                stagingBuffer->Write(0, { static_cast<const uint8*>(textureData.GetPixelsAt(0, rect.y)), rowMemorySize * rect.h });
+                stagingBuffer->Write(0, { static_cast<const u8*>(textureData.GetPixelsAt(0, rect.y)), rowMemorySize * rect.h });
             }
             else
             {
-                for (uint32 row = 0; row < rect.h; row++)
+                for (u32 row = 0; row < rect.h; row++)
                 {
-                    stagingBuffer->Write(row * rowMemorySize, { static_cast<const uint8*>(textureData.GetPixelsAt(rect.x, static_cast<int>(rect.y + row))), rowMemorySize });
+                    stagingBuffer->Write(row * rowMemorySize, { static_cast<const u8*>(textureData.GetPixelsAt(rect.x, static_cast<int>(rect.y + row))), rowMemorySize });
                 }
             }
 
@@ -214,7 +214,7 @@ namespace SierraEngine
         fontConfig.FontDataOwnedByAtlas = false;
         for (const ImGuiFontCreateInfo& fontCreateInfo : createInfo.fontCreateInfos)
         {
-            const ImFont* font = io.Fonts->AddFontFromMemoryTTF(const_cast<uint8*>(fontCreateInfo.ttfBuffer.data()), static_cast<int>(fontCreateInfo.ttfBuffer.size_bytes()), fontCreateInfo.size, &fontConfig);
+            const ImFont* font = io.Fonts->AddFontFromMemoryTTF(const_cast<u8*>(fontCreateInfo.ttfBuffer.data()), static_cast<int>(fontCreateInfo.ttfBuffer.size_bytes()), fontCreateInfo.size, &fontConfig);
             APP_THROW_IF(font == nullptr, Sierra::InvalidValueError("Cannot create ImGui renderer, as a specified font could not be loaded"));
 
             fontConfig.MergeMode = true;
@@ -232,9 +232,9 @@ namespace SierraEngine
             }
         });
 
-        constexpr std::span<const uint8> SHADER_BLOB = IMGUI_RENDERER_SHADER_BLOB;
-        std::span<const uint8> vertexCode = { };
-        std::span<const uint8> fragmentCode = { };
+        constexpr std::span<const u8> SHADER_BLOB = IMGUI_RENDERER_SHADER_BLOB;
+        std::span<const u8> vertexCode = { };
+        std::span<const u8> fragmentCode = { };
 
         switch (createInfo.device.GetBackendType())
         {
@@ -293,24 +293,24 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    void ImGuiRenderer::Update(const ApplicationFrame& applicationFrame, const Vector2UInt framebufferSize, const float32 scaling) const
+    void ImGuiRenderer::Update(const ApplicationFrame& applicationFrame, const u32x2 framebufferSize, const f32 scaling) const
     {
         // UI is laid out in logical units, so it is the same size on every display. The framebuffer is those units scaled up, which is where glyphs get rasterized
-        const float32 width = static_cast<float32>(framebufferSize.x) / scaling;
-        const float32 height = static_cast<float32>(framebufferSize.y) / scaling;
+        const f32 width = static_cast<f32>(framebufferSize.x) / scaling;
+        const f32 height = static_cast<f32>(framebufferSize.y) / scaling;
 
         ImGuiIO& io = ImGui::GetIO();
         io.DisplaySize = { width, height };
         io.DisplayFramebufferScale = { scaling, scaling };
 
         // Times double clicks, key repeat, tooltips and animations (ImGui assumes 1/60 of a second otherwise), and must be positive
-        if (const float32 deltaTime = applicationFrame.timeStep; deltaTime > 0.0f)
+        if (const f32 deltaTime = applicationFrame.timeStep; deltaTime > 0.0f)
         {
             io.DeltaTime = deltaTime;
         }
 
         // Sierra's window coordinates start from the bottom-left corner, while ImGui's start from the top-left one
-        const auto ToImGuiPosition = [scaling, height](const float32 x, const float32 y) -> ImVec2 { return { x / scaling, height - y / scaling }; };
+        const auto ToImGuiPosition = [scaling, height](const f32 x, const f32 y) -> ImVec2 { return { x / scaling, height - y / scaling }; };
 
         if (const Sierra::InputManager* inputManager = applicationFrame.inputManager; inputManager != nullptr)
         {
@@ -327,7 +327,7 @@ namespace SierraEngine
 
             // Sierra has no text input events, so characters are derived from the keys pressed this frame
             const bool shiftHeld = inputManager->IsKeyHeld(Sierra::Key::LeftShift) || inputManager->IsKeyHeld(Sierra::Key::RightShift);
-            for (uint8 keyCode = static_cast<uint8>(Sierra::Key::A); keyCode < static_cast<uint8>(Sierra::Key::RightSystem); keyCode++)
+            for (u8 keyCode = static_cast<u8>(Sierra::Key::A); keyCode < static_cast<u8>(Sierra::Key::RightSystem); keyCode++)
             {
                 const Sierra::Key key = static_cast<Sierra::Key>(keyCode);
                 if (!inputManager->IsKeyPressed(key))
@@ -358,7 +358,7 @@ namespace SierraEngine
             {
                 if (cursorManager->IsCursorVisible())
                 {
-                    const ImVec2 position = ToImGuiPosition(static_cast<float32>(cursorManager->GetCursorPosition().x), static_cast<float32>(cursorManager->GetCursorPosition().y));
+                    const ImVec2 position = ToImGuiPosition(static_cast<f32>(cursorManager->GetCursorPosition().x), static_cast<f32>(cursorManager->GetCursorPosition().y));
                     io.AddMousePosEvent(position.x, position.y);
                 }
                 else
@@ -383,9 +383,9 @@ namespace SierraEngine
     void ImGuiRenderer::Render(const CommandFrame& commandFrame, const Sierra::Framebuffer& framebuffer)
     {
         ImGui::Render();
-        ImDrawData* drawData = ImGui::GetDrawData();
+        const ImDrawData* drawData = ImGui::GetDrawData();
 
-        const uint32 frameIndex = currentFrame;
+        const u32 frameIndex = currentFrame;
         currentFrame = (currentFrame + 1) % concurrentFrameCount;
 
         // Texture requests are honoured even when nothing gets drawn, as ImGui waits for them to be acknowledged
@@ -409,8 +409,8 @@ namespace SierraEngine
 
         std::unique_ptr<Sierra::Buffer>& vertexBuffer = vertexBuffers[frameIndex];
         std::unique_ptr<Sierra::Buffer>& indexBuffer = indexBuffers[frameIndex];
-        ReserveBuffer(commandFrame, vertexBuffer, static_cast<uint64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer");
-        ReserveBuffer(commandFrame, indexBuffer, static_cast<uint64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
+        ReserveBuffer(commandFrame, vertexBuffer, static_cast<u64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer");
+        ReserveBuffer(commandFrame, indexBuffer, static_cast<u64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
 
         commandFrame.commandBuffer.BeginRenderPass(*renderPass, framebuffer);
         {
@@ -424,13 +424,13 @@ namespace SierraEngine
                 .scale = { 2.0f / drawData->DisplaySize.x, -2.0f / drawData->DisplaySize.y }
             };
 
-            uint32 vertexOffset = 0;
-            uint32 indexOffset = 0;
+            u32 vertexOffset = 0;
+            u32 indexOffset = 0;
             for (const ImDrawList* drawList : drawData->CmdLists)
             {
                 // Geometry of all draw lists is packed into this frame's buffers, one after another
-                vertexBuffer->Write(static_cast<uint64>(vertexOffset) * sizeof(ImDrawVert), { reinterpret_cast<const uint8*>(drawList->VtxBuffer.Data), static_cast<size>(drawList->VtxBuffer.size_in_bytes()) });
-                indexBuffer->Write(static_cast<uint64>(indexOffset) * sizeof(ImDrawIdx), { reinterpret_cast<const uint8*>(drawList->IdxBuffer.Data), static_cast<size>(drawList->IdxBuffer.size_in_bytes()) });
+                vertexBuffer->Write(static_cast<u64>(vertexOffset) * sizeof(ImDrawVert), { reinterpret_cast<const u8*>(drawList->VtxBuffer.Data), static_cast<size>(drawList->VtxBuffer.size_in_bytes()) });
+                indexBuffer->Write(static_cast<u64>(indexOffset) * sizeof(ImDrawIdx), { reinterpret_cast<const u8*>(drawList->IdxBuffer.Data), static_cast<size>(drawList->IdxBuffer.size_in_bytes()) });
 
                 for (const ImDrawCmd& drawCommand : drawList->CmdBuffer)
                 {
@@ -447,16 +447,16 @@ namespace SierraEngine
                     if (clipMax.x <= clipMin.x || clipMax.y <= clipMin.y)
                         continue;
 
-                    commandFrame.commandBuffer.SetScissor(Vector4UInt(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
+                    commandFrame.commandBuffer.SetScissor(u32x4(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
 
-                    pushConstant.textureIndex = static_cast<uint32>(drawCommand.GetTexID());
+                    pushConstant.textureIndex = static_cast<u32>(drawCommand.GetTexID());
                     commandFrame.commandBuffer.PushConstantsAs(pushConstant);
 
                     commandFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
                 }
 
-                vertexOffset += static_cast<uint32>(drawList->VtxBuffer.Size);
-                indexOffset += static_cast<uint32>(drawList->IdxBuffer.Size);
+                vertexOffset += static_cast<u32>(drawList->VtxBuffer.Size);
+                indexOffset += static_cast<u32>(drawList->IdxBuffer.Size);
             }
         }
         commandFrame.commandBuffer.EndRenderPass();
@@ -475,7 +475,7 @@ namespace SierraEngine
                 Sierra::ImageCreateInfo imageCreateInfo
                 {
                     .name = "ImGui Texture",
-                    .dimensions = { static_cast<uint32>(textureData.Width), static_cast<uint32>(textureData.Height) },
+                    .dimensions = { static_cast<u32>(textureData.Width), static_cast<u32>(textureData.Height) },
                     .format = alphaOnly ? Sierra::ImageFormat::R8_UNorm : Sierra::ImageFormat::R8G8B8A8_UNorm,
                     .usage = TEXTURE_USAGE,
                     .memoryLocation = Sierra::ImageMemoryLocation::Device

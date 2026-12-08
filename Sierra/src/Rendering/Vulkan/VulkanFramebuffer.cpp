@@ -33,7 +33,7 @@ namespace Sierra
             SR_THROW_IF(attachment.image.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create framebuffer [{0}] using image [{1}] for attachment [{2}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, attachment.image.GetName(), i)));
             const VulkanImage& vulkanImage = static_cast<const VulkanImage&>(attachment.image);
 
-            const uint32 attachmentIndex = static_cast<uint32>(i);
+            const u32 attachmentIndex = static_cast<u32>(i);
             SR_THROW_IF(vulkanImage.GetSampling() != vulkanTemplateRenderPass.GetAttachmentSampling(attachmentIndex), InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}] using image [{1}] for attachment [{2}], as its sampling differs from that of the attachment in template render pass [{3}]", createInfo.name, attachment.image.GetName(), i, vulkanTemplateRenderPass.GetName())));
             SR_THROW_IF(vulkanTemplateRenderPass.IsAttachmentResolved(attachmentIndex) && attachment.resolveImage == nullptr, InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}], as attachment [{1}] is a multisampled color attachment, which template render pass [{2}] renders to, so it must specify a resolve image", createInfo.name, i, vulkanTemplateRenderPass.GetName())));
             SR_THROW_IF(!vulkanTemplateRenderPass.IsAttachmentResolved(attachmentIndex) && attachment.resolveImage != nullptr, InvalidValueError(SR_FORMAT("Cannot create framebuffer [{0}], as attachment [{1}] specifies a resolve image, but only multisampled color attachments, which template render pass [{2}] renders to, can be resolved", createInfo.name, i, vulkanTemplateRenderPass.GetName())));
@@ -79,7 +79,7 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
             .renderPass = vulkanTemplateRenderPass.GetVulkanRenderPass(),
-            .attachmentCount = static_cast<uint32>(attachments.size()),
+            .attachmentCount = static_cast<u32>(attachments.size()),
             .pAttachments = attachments.data(),
             .width = createInfo.dimensions.width,
             .height = createInfo.dimensions.height,
@@ -92,13 +92,13 @@ namespace Sierra
         device->SetResourceName(framebuffer, VK_OBJECT_TYPE_FRAMEBUFFER, createInfo.name);
 
         // Every subpass with inputs reads them through a descriptor set pointing to this framebuffer's attachments
-        uint32 inputSubpassCount = 0;
-        uint32 inputCount = 0;
-        for (uint32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
+        u32 inputSubpassCount = 0;
+        u32 inputCount = 0;
+        for (u32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
         {
             const size subpassInputCount = vulkanTemplateRenderPass.GetSubpassInputs(i).size();
             inputSubpassCount += subpassInputCount != 0;
-            inputCount += static_cast<uint32>(subpassInputCount);
+            inputCount += static_cast<u32>(subpassInputCount);
         }
         if (inputCount == 0) return;
 
@@ -121,9 +121,9 @@ namespace Sierra
         device->SetResourceName(inputDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Input descriptor pool of framebuffer [{0}]", createInfo.name));
 
         inputDescriptorSets.resize(vulkanTemplateRenderPass.GetSubpassCount());
-        for (uint32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
+        for (u32 i = 0; i < vulkanTemplateRenderPass.GetSubpassCount(); i++)
         {
-            const std::span<const uint32> inputs = vulkanTemplateRenderPass.GetSubpassInputs(i);
+            const std::span<const u32> inputs = vulkanTemplateRenderPass.GetSubpassInputs(i);
             if (inputs.empty()) continue;
 
             VkDescriptorSetLayout descriptorSetLayout = vulkanTemplateRenderPass.GetSubpassInputDescriptorSetLayout(i);
@@ -143,7 +143,7 @@ namespace Sierra
             std::vector<VkDescriptorImageInfo> imageInfos(inputs.size());
             for (size j = 0; j < inputs.size(); j++)
             {
-                SR_THROW_IF(inputs[j] >= createInfo.attachments.size(), ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as input [{1}] of subpass [{2}] of its template render pass [{3}] refers to a missing attachment", createInfo.name, j, i, vulkanTemplateRenderPass.GetName()), inputs[j], uint32(0), static_cast<uint32>(createInfo.attachments.size()) - 1));
+                SR_THROW_IF(inputs[j] >= createInfo.attachments.size(), ValueOutOfRangeError(SR_FORMAT("Cannot create framebuffer [{0}], as input [{1}] of subpass [{2}] of its template render pass [{3}] refers to a missing attachment", createInfo.name, j, i, vulkanTemplateRenderPass.GetName()), inputs[j], u32(0), static_cast<u32>(createInfo.attachments.size()) - 1));
                 imageInfos[j] = { .sampler = VK_NULL_HANDLE, .imageView = attachments[inputs[j]], .imageLayout = vulkanTemplateRenderPass.GetSubpassInputLayouts(i)[j] };
             }
 
@@ -153,7 +153,7 @@ namespace Sierra
                 .dstSet = inputDescriptorSets[i],
                 .dstBinding = 0,
                 .dstArrayElement = 0,
-                .descriptorCount = static_cast<uint32>(imageInfos.size()),
+                .descriptorCount = static_cast<u32>(imageInfos.size()),
                 .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT,
                 .pImageInfo = imageInfos.data()
             };

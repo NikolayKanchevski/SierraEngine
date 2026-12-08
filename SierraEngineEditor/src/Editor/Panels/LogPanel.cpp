@@ -20,14 +20,14 @@ namespace SierraEngine
         constexpr std::string_view PANEL_TITLE = "Log";
         constexpr size MAX_DISTINCT_ENTRY_COUNT = 1000;
 
-        constexpr float32 SEARCH_WIDTH = 200.0f;
-        constexpr float32 TIME_COLUMN_WIDTH = 72.0f;
-        constexpr float32 SEVERITY_COLUMN_WIDTH = 80.0f;
-        constexpr float32 ROW_HIGHLIGHT_ALPHA = 0.12f;
+        constexpr f32 SEARCH_WIDTH = 200.0f;
+        constexpr f32 TIME_COLUMN_WIDTH = 72.0f;
+        constexpr f32 SEVERITY_COLUMN_WIDTH = 80.0f;
+        constexpr f32 ROW_HIGHLIGHT_ALPHA = 0.12f;
 
-        constexpr float32 DETAILS_HEIGHT_RATIO = 0.35f;
-        constexpr float32 DETAILS_MIN_HEIGHT = 96.0f;
-        constexpr float32 DETAILS_MAX_HEIGHT = 260.0f;
+        constexpr f32 DETAILS_HEIGHT_RATIO = 0.35f;
+        constexpr f32 DETAILS_MIN_HEIGHT = 96.0f;
+        constexpr f32 DETAILS_MAX_HEIGHT = 260.0f;
 
         constexpr ImColor WARNING_COLOR = { 0.95f, 0.75f, 0.30f, 1.0f };
         constexpr ImColor ERROR_COLOR   = { 0.95f, 0.35f, 0.35f, 1.0f };
@@ -77,7 +77,7 @@ namespace SierraEngine
 
         std::string FormatTime(const Sierra::TimePoint timePoint)
         {
-            return SR_FORMAT("{0:02}:{1:02}:{2:02}", static_cast<uint32>(timePoint.GetHour()), static_cast<uint32>(timePoint.GetMinute()), static_cast<uint32>(timePoint.GetSecond()));
+            return SR_FORMAT("{0:02}:{1:02}:{2:02}", static_cast<u32>(timePoint.GetHour()), static_cast<u32>(timePoint.GetMinute()), static_cast<u32>(timePoint.GetSecond()));
         }
 
         std::string GetSummary(const std::string& message)
@@ -98,7 +98,7 @@ namespace SierraEngine
             return key;
         }
 
-        void DrawCountPill(const uint64 count)
+        void DrawCountPill(const u64 count)
         {
             const ImGuiStyle& style = ImGui::GetStyle();
 
@@ -122,14 +122,14 @@ namespace SierraEngine
         // Draws a cross like the close button of an ImGui window at the cursor, and returns true when it is clicked
         bool DrawCrossButton(const char* ID)
         {
-            const float32 size = ImGui::GetFrameHeight();
+            const f32 size = ImGui::GetFrameHeight();
             const ImVec2 origin = ImGui::GetCursorScreenPos();
 
             const bool clicked = ImGui::InvisibleButton(ID, { size, size });
             const bool hovered = ImGui::IsItemHovered();
 
             const ImVec2 center = { origin.x + size * 0.5f, origin.y + size * 0.5f };
-            const float32 radius = size * 0.25f;
+            const f32 radius = size * 0.25f;
 
             ImDrawList* drawList = ImGui::GetWindowDrawList();
             if (hovered) drawList->AddCircleFilled(center, size * 0.5f, ImGui::GetColorU32(ImGuiCol_ButtonHovered));
@@ -187,7 +187,7 @@ namespace SierraEngine
         }
 
         // Copies the list into the destination if it changed since knownVersion, and updates knownVersion
-        bool CopyIfChanged(uint64& knownVersion, std::vector<LogPanelEntry>& destination) const
+        bool CopyIfChanged(u64& knownVersion, std::vector<LogPanelEntry>& destination) const
         {
             const std::scoped_lock lock(mutex);
             if (knownVersion == version) return false;
@@ -210,8 +210,8 @@ namespace SierraEngine
         mutable std::mutex mutex = { };
         std::list<LogPanelEntry> entries = { };
         std::unordered_map<std::string, std::list<LogPanelEntry>::iterator> index = { };
-        uint64 lastId = 0;
-        uint64 version = 0;
+        u64 lastId = 0;
+        u64 version = 0;
 
     };
 
@@ -269,10 +269,10 @@ namespace SierraEngine
             ImGui::Separator();
 
             const ImGuiStyle& style = ImGui::GetStyle();
-            const float32 statusBarHeight = ImGui::GetTextLineHeightWithSpacing() + style.ItemSpacing.y;
-            const float32 bodyHeight = glm::max(0.0f, ImGui::GetContentRegionAvail().y - statusBarHeight);
+            const f32 statusBarHeight = ImGui::GetTextLineHeightWithSpacing() + style.ItemSpacing.y;
+            const f32 bodyHeight = glm::max(0.0f, ImGui::GetContentRegionAvail().y - statusBarHeight);
             const ImVec2 bodyStart = ImGui::GetCursorScreenPos();
-            const float32 detailsHeight = std::clamp(bodyHeight * DETAILS_HEIGHT_RATIO, DETAILS_MIN_HEIGHT, DETAILS_MAX_HEIGHT);
+            const f32 detailsHeight = std::clamp(bodyHeight * DETAILS_HEIGHT_RATIO, DETAILS_MIN_HEIGHT, DETAILS_MAX_HEIGHT);
 
             if (visibleEntryIndices.empty()) DrawEmptyEntries(bodyHeight);
             else DrawEntries(bodyHeight);
@@ -333,7 +333,7 @@ namespace SierraEngine
     {
         if (selectedId == 0) return nullptr;
 
-        const uint64 ID = selectedId;
+        const u64 ID = selectedId;
         const auto iterator = std::find_if(entries.begin(), entries.end(), [ID](const LogPanelEntry& entry) -> bool
         {
             return entry.ID == ID;
@@ -355,7 +355,7 @@ namespace SierraEngine
         if (ImGuiWidgets::TextInput("##SearchInput", searchText, { .width = SEARCH_WIDTH })) visibleEntriesDirty = true;
 
         std::array<std::string, SEVERITY_COUNT> labels = { };
-        float32 togglesWidth = 0.0f;
+        f32 togglesWidth = 0.0f;
         for (size i = 0; i < SEVERITY_COUNT; i++)
         {
             labels[i] = SR_FORMAT("{0} ({1})##Severity{2}", SeverityToString(static_cast<LogPanelSeverity>(i)), severityCounts[i], i);
@@ -382,7 +382,7 @@ namespace SierraEngine
         }
     }
 
-    void LogPanel::DrawEntries(const float32 height)
+    void LogPanel::DrawEntries(const f32 height)
     {
         constexpr ImGuiTableFlags TABLE_FLAGS = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         if (!ImGui::BeginTable("##LogEntries", 3, TABLE_FLAGS, ImVec2(0.0f, height))) return;
@@ -415,7 +415,7 @@ namespace SierraEngine
         ImGui::EndTable();
     }
 
-    void LogPanel::DrawEmptyEntries(const float32 height)
+    void LogPanel::DrawEmptyEntries(const f32 height)
     {
         if (ImGui::BeginChild("##LogEntries", ImVec2(0.0f, height), ImGuiChildFlags_Borders))
         {
@@ -468,7 +468,7 @@ namespace SierraEngine
         if (entry.count > 1) DrawCountPill(entry.count);
     }
 
-    void LogPanel::DrawDetails(const LogPanelEntry& entry, const float32 height)
+    void LogPanel::DrawDetails(const LogPanelEntry& entry, const f32 height)
     {
         // The details are drawn over the list, so they need an opaque background
         ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
@@ -493,8 +493,8 @@ namespace SierraEngine
             ImGui::TextDisabled("| Logger: %s", loggerName.c_str());
 
             // Copy and Close sit at the right of the line, Close last
-            const float32 copyWidth = ImGui::CalcTextSize("Copy").x + style.FramePadding.x * 2.0f;
-            const float32 closeWidth = ImGui::CalcTextSize("Close").x + style.FramePadding.x * 2.0f;
+            const f32 copyWidth = ImGui::CalcTextSize("Copy").x + style.FramePadding.x * 2.0f;
+            const f32 closeWidth = ImGui::CalcTextSize("Close").x + style.FramePadding.x * 2.0f;
             ImGui::SameLine(std::max(ImGui::GetCursorPosX() + style.ItemSpacing.x, ImGui::GetContentRegionMax().x - (copyWidth + style.ItemSpacing.x + closeWidth)));
             if (ImGui::Button("Copy")) ImGui::SetClipboardText(entry.message.c_str());
             ImGui::SameLine();

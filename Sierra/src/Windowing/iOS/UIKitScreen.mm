@@ -60,25 +60,25 @@ namespace Sierra
         : eventWrapper([[UIKitScreenEventWrapper alloc] initWithScreen: this])
     {
         name = { [UIDevice currentDevice].name.UTF8String, [UIDevice currentDevice].name.length };
-        refreshRate = static_cast<uint32>(createInfo.screen.maximumFramesPerSecond);
+        refreshRate = static_cast<u32>(createInfo.screen.maximumFramesPerSecond);
 
         orientation = UIInterfaceOrientationToScreenOrientation([UIApplication sharedApplication].windows.firstObject.windowScene.interfaceOrientation);
 
-        origin = { static_cast<int32>(createInfo.screen.bounds.origin.x), static_cast<int32>(createInfo.screen.bounds.origin.y) };
-        size = { static_cast<uint32>(createInfo.screen.bounds.size.width), static_cast<uint32>(createInfo.screen.bounds.size.height) };
+        origin = { static_cast<i32>(createInfo.screen.bounds.origin.x), static_cast<i32>(createInfo.screen.bounds.origin.y) };
+        size = { static_cast<u32>(createInfo.screen.bounds.size.width), static_cast<u32>(createInfo.screen.bounds.size.height) };
 
         // Figure out window insets
         const UIEdgeInsets safeAreaInsets = [UIApplication sharedApplication].windows.firstObject.safeAreaInsets;
 
         // Add up extents to get work area origin
         workAreaOrigin = origin;
-        workAreaOrigin.x += static_cast<int32>(safeAreaInsets.left);
-        workAreaOrigin.y += static_cast<int32>(safeAreaInsets.bottom);
+        workAreaOrigin.x += static_cast<i32>(safeAreaInsets.left);
+        workAreaOrigin.y += static_cast<i32>(safeAreaInsets.bottom);
 
         // Add up extents to get work area size
         workAreaSize = size;
-        workAreaSize.x -= static_cast<uint32>(safeAreaInsets.left + safeAreaInsets.right);
-        workAreaSize.y -= static_cast<uint32>(safeAreaInsets.top + safeAreaInsets.bottom);
+        workAreaSize.x -= static_cast<u32>(safeAreaInsets.left + safeAreaInsets.right);
+        workAreaSize.y -= static_cast<u32>(safeAreaInsets.top + safeAreaInsets.bottom);
 
         // Observe events
         [[NSNotificationCenter defaultCenter] addObserver: reinterpret_cast<UIKitScreenEventWrapper*>(eventWrapper) selector: @selector(deviceOrientationDidChange) name: UIDeviceOrientationDidChangeNotification object: nil];

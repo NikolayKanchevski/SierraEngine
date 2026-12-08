@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.19.2023.
+// Created by Nikolay Kanchevski on 19.11.23.
 //
 
 #include "Win32Context.h"
@@ -116,7 +116,7 @@ namespace Sierra
         if (screens.empty())
         {
             const HMONITOR primaryMonitor = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
-            screens.emplace_back(Win32ScreenCreateInfo { .hMonitor = primaryMonitor, .scaling = static_cast<float32>(GetMonitorDPI(primaryMonitor)) / USER_DEFAULT_SCREEN_DPI });
+            screens.emplace_back(Win32ScreenCreateInfo { .hMonitor = primaryMonitor, .scaling = static_cast<f32>(GetMonitorDPI(primaryMonitor)) / USER_DEFAULT_SCREEN_DPI });
         }
     }
 
@@ -303,7 +303,7 @@ namespace Sierra
     BOOL CALLBACK Win32Context::EnumDisplayMonitorsProc(HMONITOR monitor, HDC, LPRECT, const LPARAM data)
     {
         Win32Context* const context = reinterpret_cast<Win32Context*>(data);
-        context->screens.emplace_back(Win32ScreenCreateInfo { .hMonitor = monitor, .scaling = static_cast<float32>(context->GetMonitorDPI(monitor)) / USER_DEFAULT_SCREEN_DPI });
+        context->screens.emplace_back(Win32ScreenCreateInfo { .hMonitor = monitor, .scaling = static_cast<f32>(context->GetMonitorDPI(monitor)) / USER_DEFAULT_SCREEN_DPI });
         return TRUE;
     }
 

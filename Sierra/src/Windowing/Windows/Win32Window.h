@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.21.2023.
+// Created by Nikolay Kanchevski on 21.08.23.
 //
 
 #pragma once
@@ -38,20 +38,20 @@ namespace Sierra
 
         /* --- SETTER METHODS --- */
         void SetTitle(std::string_view title) override;
-        void SetPosition(Vector2Int position) override;
+        void SetPosition(i32x2 position) override;
         void SetSize(Dimensions2D size) override;
         void SetSizeLimits(Dimensions2D minimumSize, Dimensions2D maximumSize) override;
-        void SetAspectRatio(uint32 numerator, uint32 denominator) override;
-        void SetOpacity(float32 opacity) override;
+        void SetAspectRatio(u32 numerator, u32 denominator) override;
+        void SetOpacity(f32 opacity) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string GetTitle() const noexcept override;
-        [[nodiscard]] Vector2Int GetPosition() const noexcept override;
-        [[nodiscard]] float32 GetOpacity() const noexcept override;
+        [[nodiscard]] i32x2 GetPosition() const noexcept override;
+        [[nodiscard]] f32 GetOpacity() const noexcept override;
 
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept override;
         [[nodiscard]] Dimensions2D GetFramebufferDimensions() const noexcept override;
-        [[nodiscard]] float32 GetScaling() const noexcept override;
+        [[nodiscard]] f32 GetScaling() const noexcept override;
 
         [[nodiscard]] bool IsVisible() const noexcept override;
         [[nodiscard]] bool IsTransparent() const noexcept override;
@@ -98,12 +98,12 @@ namespace Sierra
         // DPI of the monitor the window is on, which its logical units get scaled by (96 being an unscaled one)
         UINT dpi = USER_DEFAULT_SCREEN_DPI;
 
-        Vector2UInt size = { 0, 0 };
-        Vector2Int lastPosition = { 0, 0 };
+        u32x2 size = { 0, 0 };
+        i32x2 lastPosition = { 0, 0 };
 
-        Vector2UInt minimumSize = { 0, 0 };
-        Vector2UInt maximumSize = { 0, 0 };
-        Vector2UInt aspectRatio = { 0, 0 };
+        u32x2 minimumSize = { 0, 0 };
+        u32x2 maximumSize = { 0, 0 };
+        u32x2 aspectRatio = { 0, 0 };
 
         bool closed = false;
         bool focused = false;
@@ -112,17 +112,17 @@ namespace Sierra
 
         [[nodiscard]] DWORD GetStyle() const noexcept;
         [[nodiscard]] DWORD GetExStyle() const noexcept;
-        [[nodiscard]] float32 GetDPIScaling() const noexcept;
+        [[nodiscard]] f32 GetDPIScaling() const noexcept;
 
-        [[nodiscard]] Vector2UInt ToPhysicalSize(Vector2UInt logicalSize) const noexcept;
-        [[nodiscard]] Vector2UInt ToLogicalSize(Vector2UInt physicalSize) const noexcept;
-        [[nodiscard]] Vector2Int ToPhysicalPosition(Vector2Int logicalPosition) const noexcept;
-        [[nodiscard]] Vector2Int ToLogicalPosition(Vector2Int physicalPosition) const noexcept;
+        [[nodiscard]] u32x2 ToPhysicalSize(u32x2 logicalSize) const noexcept;
+        [[nodiscard]] u32x2 ToLogicalSize(u32x2 physicalSize) const noexcept;
+        [[nodiscard]] i32x2 ToPhysicalPosition(i32x2 logicalPosition) const noexcept;
+        [[nodiscard]] i32x2 ToLogicalPosition(i32x2 physicalPosition) const noexcept;
 
-        [[nodiscard]] Vector2UInt GetFrameSize(Vector2UInt physicalSize) const noexcept;
-        [[nodiscard]] Vector2UInt GetConstrainedSize(Vector2UInt targetSize) const noexcept;
-        [[nodiscard]] Vector2Int QueryPosition() const noexcept;
-        [[nodiscard]] Vector2UInt QuerySize() const noexcept;
+        [[nodiscard]] u32x2 GetFrameSize(u32x2 physicalSize) const noexcept;
+        [[nodiscard]] u32x2 GetConstrainedSize(u32x2 targetSize) const noexcept;
+        [[nodiscard]] i32x2 QueryPosition() const noexcept;
+        [[nodiscard]] u32x2 QuerySize() const noexcept;
 
         void ApplyAspectRatio(WPARAM edge, RECT& frameRect) const noexcept;
         void ReleaseStuckKeys();

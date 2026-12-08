@@ -57,7 +57,7 @@ namespace SierraEngine
         // Optimize geometry up front, as doing so changes the vertex and index counts that get written out
         const std::optional<Mesh> optimizedMesh = OptimizeGeometry(serializeInfo);
         const std::span<const Vertex> vertices = optimizedMesh.has_value() ? std::span<const Vertex>(optimizedMesh->vertices) : serializeInfo.vertices;
-        const std::span<const uint32> indices = optimizedMesh.has_value() ? std::span<const uint32>(optimizedMesh->indices) : serializeInfo.indices;
+        const std::span<const u32> indices = optimizedMesh.has_value() ? std::span<const u32>(optimizedMesh->indices) : serializeInfo.indices;
 
         ryml::Tree tree(nodeCount, arenaSize);
         outID = MeshID(Sierra::RNG().Random<MeshID::ValueType>());
@@ -92,7 +92,7 @@ namespace SierraEngine
 
         SerializedMesh serializedMesh
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = blob.Release()
         };
 

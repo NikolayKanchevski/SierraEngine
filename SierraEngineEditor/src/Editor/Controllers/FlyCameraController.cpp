@@ -9,9 +9,9 @@ namespace SierraEngine
 
     namespace
     {
-        constexpr float32 MOVE_SPEED = 15.0f; // Units per second
-        constexpr float32 LOOK_SPEED = 0.20f; // Degrees per pixel moved, which is not scaled by time, as the cursor delta already is this frame's movement
-        constexpr float32 ZOOM_SPEED = 0.05f; // Units per unit scrolled
+        constexpr f32 MOVE_SPEED = 15.0f; // Units per second
+        constexpr f32 LOOK_SPEED = 0.20f; // Degrees per pixel moved, which is not scaled by time, as the cursor delta already is this frame's movement
+        constexpr f32 ZOOM_SPEED = 0.05f; // Units per unit scrolled
     }
 
     /* --- POLLING METHODS --- */
@@ -22,14 +22,14 @@ namespace SierraEngine
         if (inputManager == nullptr) return;
 
         Transform& eye = editorCamera.eye;
-        if (const float32 scroll = inputManager->GetMouseScroll().y; scroll != 0.0f) eye.SetPosition(eye.GetPosition() + eye.GetForwardDirection() * scroll * ZOOM_SPEED);
+        if (const f32 scroll = inputManager->GetMouseScroll().y; scroll != 0.0f) eye.SetPosition(eye.GetPosition() + eye.GetForwardDirection() * scroll * ZOOM_SPEED);
 
         const Sierra::CursorManager* cursorManager = applicationFrame.cursorManager;
         if (cursorManager == nullptr || !inputManager->IsMouseButtonHeld(Sierra::MouseButton::Right)) return;
 
         Rotate(eye, cursorManager->GetCursorDelta() * LOOK_SPEED);
 
-        Vector3 direction = { 0.0f, 0.0f, 0.0f };
+        f32x3 direction = { 0.0f, 0.0f, 0.0f };
         if (inputManager->IsKeyHeld(Sierra::Key::W)) direction += eye.GetForwardDirection();
         if (inputManager->IsKeyHeld(Sierra::Key::S)) direction += eye.GetBackwardDirection();
         if (inputManager->IsKeyHeld(Sierra::Key::A)) direction += eye.GetLeftDirection();
@@ -39,7 +39,7 @@ namespace SierraEngine
 
         if (glm::length(direction) == 0.0f) return;
 
-        const float32 moveDistance = MOVE_SPEED * applicationFrame.timeStep;
+        const f32 moveDistance = MOVE_SPEED * applicationFrame.timeStep;
         eye.SetPosition(eye.GetPosition() + glm::normalize(direction) * moveDistance);
     }
 

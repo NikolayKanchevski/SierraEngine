@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.09.23.
+// Created by Nikolay Kanchevski on 09.09.23.
 //
 
 #pragma once
@@ -25,7 +25,7 @@ namespace Sierra
 
     protected:
         /* --- TYPE DEFINITIONS --- */
-        using VkHandle32 = ullong;
+        using VkHandle32 = u64;
         using VkHandle64 = void*;
 
         /* --- CONSTRUCTORS --- */

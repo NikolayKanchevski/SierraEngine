@@ -14,7 +14,7 @@ namespace SierraEngine
     std::optional<Mesh> ZeuxMeshOptimizer::Optimize(const MeshOptimizeInfo& optimizeInfo) const noexcept
     {
         const std::span<const Vertex> vertices = optimizeInfo.vertices;
-        const std::span<const uint32> indices = optimizeInfo.indices;
+        const std::span<const u32> indices = optimizeInfo.indices;
 
         if (vertices.empty() || indices.empty())
         {
@@ -28,20 +28,20 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        if (std::ranges::any_of(indices, [&vertices](const uint32 index) -> bool { return index >= vertices.size(); }))
+        if (std::ranges::any_of(indices, [&vertices](const u32 index) -> bool { return index >= vertices.size(); }))
         {
             APP_WARNING("Could not optimize mesh, as it references vertices outside of its vertex buffer of size [{0}]", vertices.size());
             return std::nullopt;
         }
 
         // Weld duplicate vertices and drop unreferenced ones
-        std::vector<uint32> remap(vertices.size());
+        std::vector<u32> remap(vertices.size());
         const size vertexCount = meshopt_generateVertexRemap(remap.data(), indices.data(), indices.size(), vertices.data(), vertices.size(), sizeof(Vertex));
 
         Mesh optimizedMesh
         {
             .vertices = std::vector<Vertex>(vertexCount),
-            .indices = std::vector<uint32>(indices.size())
+            .indices = std::vector<u32>(indices.size())
         };
 
         meshopt_remapIndexBuffer(optimizedMesh.indices.data(), indices.data(), indices.size(), remap.data());
@@ -51,7 +51,7 @@ namespace SierraEngine
         meshopt_optimizeVertexCache(optimizedMesh.indices.data(), optimizedMesh.indices.data(), optimizedMesh.indices.size(), vertexCount);
 
         // Reduce overdraw
-        constexpr float32 OVERDRAW_THRESHOLD = 1.05f;
+        constexpr f32 OVERDRAW_THRESHOLD = 1.05f;
         meshopt_optimizeOverdraw(optimizedMesh.indices.data(), optimizedMesh.indices.data(), optimizedMesh.indices.size(), reinterpret_cast<const float*>(&optimizedMesh.vertices.data()->position), vertexCount, sizeof(Vertex), OVERDRAW_THRESHOLD);
 
         // Reorder vertices to match the order they are fetched in

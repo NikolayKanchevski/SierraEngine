@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.16.2023.
+// Created by Nikolay Kanchevski on 16.09.23.
 //
 
 #include "InputManager.h"

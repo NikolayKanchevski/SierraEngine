@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 9.19.24.
+// Created by Nikolay Kanchevski on 19.09.24.
 //
 
 #include "UnixFileManager.h"
@@ -271,7 +271,7 @@ namespace Sierra
 
         if (S_ISDIR(status.st_mode))
         {
-            uint32 itemCount = 0;
+            u32 itemCount = 0;
 
             std::error_code errorCode = { };
             std::filesystem::directory_iterator iterator(path.GetStandardPath(), errorCode);

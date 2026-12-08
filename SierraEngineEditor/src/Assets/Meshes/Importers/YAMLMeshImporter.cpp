@@ -35,8 +35,8 @@ namespace SierraEngine
 
             MeshProperties properties
             {
-                .vertexCount = YAML::ImportNumeric<uint32>(propertiesNode.find_child("vertexCount")).value_or(0),
-                .indexCount = YAML::ImportNumeric<uint32>(propertiesNode.find_child("indexCount")).value_or(0),
+                .vertexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("vertexCount")).value_or(0),
+                .indexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("indexCount")).value_or(0),
                 .compression = YAML::ImportEnum(propertiesNode.find_child("compression"), StringToMeshCompression).value_or(MeshCompression::None)
             };
 
@@ -117,7 +117,7 @@ namespace SierraEngine
         }
 
         std::vector<Vertex> vertices = { };
-        std::vector<uint32> indices = { };
+        std::vector<u32> indices = { };
         if (ImportBlob(blob, *properties, vertices, indices) != Sierra::StreamResult::Success)
         {
             APP_WARNING("Could not YAML import mesh [{0}], as its blob is corrupted", metadata->name);

@@ -27,7 +27,7 @@ namespace SierraEngine
 
             ModelNode node = { };
             node.name = YAML::ImportString(nodeNode.find_child("name")).value_or("Node");
-            node.meshIndices = YAML::ImportContainer<uint32>(nodeNode.find_child("meshIndices"), YAML::ImportNumeric<uint32>).value_or(std::vector<uint32>{ });
+            node.meshIndices = YAML::ImportContainer<u32>(nodeNode.find_child("meshIndices"), YAML::ImportNumeric<u32>).value_or(std::vector<u32>{ });
 
             if (const ryml::ConstNodeRef children = nodeNode.find_child("children"); !children.invalid())
             {

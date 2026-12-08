@@ -13,7 +13,7 @@ namespace SierraEngine
 
     namespace
     {
-        constexpr float32 SINGLE_LAYER_PREVIEW_SCALE = 0.35f;
+        constexpr f32 SINGLE_LAYER_PREVIEW_SCALE = 0.35f;
 
         constexpr std::array COMPRESSION_LEVEL_OPTIONS
         {
@@ -26,7 +26,7 @@ namespace SierraEngine
 
         std::optional<LoadedImage> LoadImage(const Sierra::FileManager& fileManager, const Sierra::Path& filePath) noexcept
         {
-            std::vector<uint8> memory = { };
+            std::vector<u8> memory = { };
             static_cast<void>(fileManager.ReadFile(filePath, memory));
 
             if (memory.empty())
@@ -169,10 +169,10 @@ namespace SierraEngine
         {
             // Every other level and layer must match the source's dimensions and format, so the level count is recalculated and layers that no longer fit are dropped
             ResizeLevels(commandFrame);
-            for (uint32 levelIndex = 0; levelIndex < levels.size(); levelIndex++)
+            for (u32 levelIndex = 0; levelIndex < levels.size(); levelIndex++)
             {
                 ImageLevelData& level = levels[levelIndex];
-                for (uint32 layerIndex = (levelIndex == 0 ? 1 : 0); layerIndex < level.layers.size(); layerIndex++)
+                for (u32 layerIndex = (levelIndex == 0 ? 1 : 0); layerIndex < level.layers.size(); layerIndex++)
                 {
                     LoadedImage& layerImage = level.images[layerIndex];
                     if (!HasImage(layerImage) || FitsLevel(layerImage, levelIndex))
@@ -196,7 +196,7 @@ namespace SierraEngine
         FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(givenInputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
     }
 
-    void TextureSerializeWizard::LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, const uint32 levelIndex, const uint32 layerIndex, const Sierra::Path& filePath) noexcept
+    void TextureSerializeWizard::LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex, const u32 layerIndex, const Sierra::Path& filePath) noexcept
     {
         std::optional<LoadedImage> image = LoadImage(applicationFrame.platformContext.GetFileManager(), filePath);
         if (!image.has_value())
@@ -204,7 +204,7 @@ namespace SierraEngine
 
         if (!FitsLevel(*image, levelIndex))
         {
-            const Vector2UInt levelDimensions = GetLevelDimensions(levelIndex);
+            const u32x2 levelDimensions = GetLevelDimensions(levelIndex);
             APP_WARNING("Cannot use image [{0}] as level [{1}] layer [{2}] of texture [{3}], as it must be {4}x{5} and share the format of the source image", filePath.GetString(), levelIndex, layerIndex, serializeInfo.metadata.name, levelDimensions.x, levelDimensions.y);
             return;
         }
@@ -216,7 +216,7 @@ namespace SierraEngine
         layer.previewOutdated = true;
     }
 
-    uint32 TextureSerializeWizard::GetLevelCount() const noexcept
+    u32 TextureSerializeWizard::GetLevelCount() const noexcept
     {
         const LoadedImage& rootImage = GetRootImage();
         if (levelOptions == LevelOptions::None || !HasImage(rootImage))
@@ -226,26 +226,26 @@ namespace SierraEngine
         return glm::log2(glm::max(rootImage.dimensions.width, rootImage.dimensions.height)) + 1;
     }
 
-    Vector2UInt TextureSerializeWizard::GetLevelDimensions(const uint32 levelIndex) const noexcept
+    u32x2 TextureSerializeWizard::GetLevelDimensions(const u32 levelIndex) const noexcept
     {
         const LoadedImage& rootImage = GetRootImage();
         return { glm::max(1U, rootImage.dimensions.width >> levelIndex), glm::max(1U, rootImage.dimensions.height >> levelIndex) };
     }
 
-    bool TextureSerializeWizard::FitsLevel(const LoadedImage& image, const uint32 levelIndex) const noexcept
+    bool TextureSerializeWizard::FitsLevel(const LoadedImage& image, const u32 levelIndex) const noexcept
     {
         // Without a source image there is nothing to compare against yet; once one is loaded, layers that do not fit are dropped
         const LoadedImage& rootImage = GetRootImage();
         if (!HasImage(rootImage))
             return true;
 
-        return Vector2UInt(image.dimensions.width, image.dimensions.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
+        return u32x2(image.dimensions.width, image.dimensions.height) == GetLevelDimensions(levelIndex) && image.format == rootImage.format;
     }
 
     void TextureSerializeWizard::ResizeLevels(const CommandFrame& commandFrame) noexcept
     {
-        const uint32 levelCount = GetLevelCount();
-        for (uint32 levelIndex = levelCount; levelIndex < levels.size(); levelIndex++)
+        const u32 levelCount = GetLevelCount();
+        for (u32 levelIndex = levelCount; levelIndex < levels.size(); levelIndex++)
         {
             for (ImageLayerData& layer : levels[levelIndex].layers)
             {
@@ -256,7 +256,7 @@ namespace SierraEngine
 
         for (ImageLevelData& level : levels)
         {
-            for (uint32 layerIndex = layerCount; layerIndex < level.layers.size(); layerIndex++)
+            for (u32 layerIndex = layerCount; layerIndex < level.layers.size(); layerIndex++)
             {
                 FreePreview(commandFrame, level.layers[layerIndex].preview);
             }
@@ -270,7 +270,7 @@ namespace SierraEngine
     {
         for (ImageLevelData& level : levels)
         {
-            for (uint32 layerIndex = 0; layerIndex < level.layers.size(); layerIndex++)
+            for (u32 layerIndex = 0; layerIndex < level.layers.size(); layerIndex++)
             {
                 ImageLayerData& layer = level.layers[layerIndex];
                 if (!layer.previewOutdated)
@@ -313,10 +313,10 @@ namespace SierraEngine
         std::vector<LoadedImageLevel> serializeLevels = { };
         serializeLevels.reserve(levels.size());
 
-        for (uint32 levelIndex = 0; levelIndex < levels.size(); levelIndex++)
+        for (u32 levelIndex = 0; levelIndex < levels.size(); levelIndex++)
         {
             const ImageLevelData& level = levels[levelIndex];
-            for (uint32 layerIndex = 0; layerIndex < level.images.size(); layerIndex++)
+            for (u32 layerIndex = 0; layerIndex < level.images.size(); layerIndex++)
             {
                 if (!HasImage(level.images[layerIndex]))
                 {
@@ -371,7 +371,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Skybox" }
                     };
 
-                    if (uint32 typeIndex = static_cast<uint32>(serializeInfo.type); ImGuiWidgets::Dropdown("##TypeDropdown", typeIndex, { .options = OPTIONS }))
+                    if (u32 typeIndex = static_cast<u32>(serializeInfo.type); ImGuiWidgets::Dropdown("##TypeDropdown", typeIndex, { .options = OPTIONS }))
                     {
                         serializeInfo.type = static_cast<TextureType>(typeIndex);
                     }
@@ -386,7 +386,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Smooth" }
                     };
 
-                    if (uint32 filterIndex = static_cast<uint32>(serializeInfo.settings.filter); ImGuiWidgets::Dropdown("##FilterDropdown", filterIndex, { .options = OPTIONS }))
+                    if (u32 filterIndex = static_cast<u32>(serializeInfo.settings.filter); ImGuiWidgets::Dropdown("##FilterDropdown", filterIndex, { .options = OPTIONS }))
                     {
                         serializeInfo.settings.filter = static_cast<TextureFilter>(filterIndex);
                     }
@@ -415,7 +415,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Basis Universal" }
                     };
 
-                    if (uint32 compressionIndex = static_cast<uint32>(compressionSettings.compression); ImGuiWidgets::Dropdown("##CompressionDropdown", compressionIndex, { .options = OPTIONS }))
+                    if (u32 compressionIndex = static_cast<u32>(compressionSettings.compression); ImGuiWidgets::Dropdown("##CompressionDropdown", compressionIndex, { .options = OPTIONS }))
                     {
                         compressionSettings.compression = static_cast<TextureCompression>(compressionIndex);
                     }
@@ -426,7 +426,7 @@ namespace SierraEngine
                 {
                     ImGuiWidgets::BeginProperty("Compression Level");
                     {
-                        if (uint32 aggressivenessIndex = static_cast<uint32>(compressionSettings.aggressiveness); ImGuiWidgets::Dropdown("##CompressionAggressivenessDropdown", aggressivenessIndex, { .options = COMPRESSION_LEVEL_OPTIONS }))
+                        if (u32 aggressivenessIndex = static_cast<u32>(compressionSettings.aggressiveness); ImGuiWidgets::Dropdown("##CompressionAggressivenessDropdown", aggressivenessIndex, { .options = COMPRESSION_LEVEL_OPTIONS }))
                         {
                             compressionSettings.aggressiveness = static_cast<TextureCompressionAggressiveness>(aggressivenessIndex);
                         }
@@ -435,7 +435,7 @@ namespace SierraEngine
 
                     ImGuiWidgets::BeginProperty("Quality Level");
                     {
-                        if (uint32 qualityIndex = static_cast<uint32>(compressionSettings.quality); ImGuiWidgets::Dropdown("##QualityDropdown", qualityIndex, { .options = COMPRESSION_LEVEL_OPTIONS }))
+                        if (u32 qualityIndex = static_cast<u32>(compressionSettings.quality); ImGuiWidgets::Dropdown("##QualityDropdown", qualityIndex, { .options = COMPRESSION_LEVEL_OPTIONS }))
                         {
                             compressionSettings.quality = static_cast<TextureCompressionQuality>(qualityIndex);
                         }
@@ -463,7 +463,7 @@ namespace SierraEngine
                         ImGuiDropdownOption { .text = "Load" }
                     };
 
-                    if (uint32 levelOptionsIndex = static_cast<uint32>(levelOptions); ImGuiWidgets::Dropdown("##LevelOptionsDropdown", levelOptionsIndex, { .options = OPTIONS }))
+                    if (u32 levelOptionsIndex = static_cast<u32>(levelOptions); ImGuiWidgets::Dropdown("##LevelOptionsDropdown", levelOptionsIndex, { .options = OPTIONS }))
                     {
                         levelOptions = static_cast<LevelOptions>(levelOptionsIndex);
                         ResizeLevels(commandFrame);
@@ -482,17 +482,17 @@ namespace SierraEngine
 
                 ImGuiWidgets::BeginProperty("Levels");
                 {
-                    const ImGuiListInputItemCallback<ImageLevelData> ItemCallback = [this, &applicationFrame](ImageLevelData& level, const uint32 levelIndex) -> void
+                    const ImGuiListInputItemCallback<ImageLevelData> ItemCallback = [this, &applicationFrame](ImageLevelData& level, const u32 levelIndex) -> void
                     {
                         DrawLevel(applicationFrame, level, levelIndex);
                     };
 
-                    const ImGuiListInputLabelCallback LabelCallback = [this](const uint32 levelIndex) -> std::string
+                    const ImGuiListInputLabelCallback LabelCallback = [this](const u32 levelIndex) -> std::string
                     {
                         if (!HasImage(GetRootImage()))
                             return SR_FORMAT("{0}", levelIndex);
 
-                        const Vector2UInt levelDimensions = GetLevelDimensions(levelIndex);
+                        const u32x2 levelDimensions = GetLevelDimensions(levelIndex);
                         return SR_FORMAT("{0}x{1}:", levelDimensions.x, levelDimensions.y);
                     };
 
@@ -506,13 +506,13 @@ namespace SierraEngine
         }
     }
 
-    void TextureSerializeWizard::DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, const uint32 levelIndex) noexcept
+    void TextureSerializeWizard::DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, const u32 levelIndex) noexcept
     {
-        const uint32 columnCount = glm::min(2U, layerCount);
-        const float32 availableWidth = ImGui::GetContentRegionAvail().x;
-        const float32 imageSize = columnCount == 1
+        const u32 columnCount = glm::min(2U, layerCount);
+        const f32 availableWidth = ImGui::GetContentRegionAvail().x;
+        const f32 imageSize = columnCount == 1
             ? availableWidth * SINGLE_LAYER_PREVIEW_SCALE
-            : (availableWidth - 2.0f * ImGui::GetStyle().CellPadding.x * static_cast<float32>(columnCount)) / static_cast<float32>(columnCount);
+            : (availableWidth - 2.0f * ImGui::GetStyle().CellPadding.x * static_cast<f32>(columnCount)) / static_cast<f32>(columnCount);
 
         // A lone layer is drawn smaller, so it is centered
         if (columnCount == 1)
@@ -522,7 +522,7 @@ namespace SierraEngine
 
         if (ImGui::BeginTable("##LayersTable", static_cast<int>(columnCount)))
         {
-            for (uint32 layerIndex = 0; layerIndex < level.layers.size(); layerIndex++)
+            for (u32 layerIndex = 0; layerIndex < level.layers.size(); layerIndex++)
             {
                 ImGui::TableNextColumn();
                 ImGui::PushID(static_cast<int>(layerIndex));

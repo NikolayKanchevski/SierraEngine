@@ -23,7 +23,7 @@ namespace SierraEngine
         TextureSettings settings = { };
 
         const TextureProperties& properties = { };
-        std::span<const uint8> buffer = { };
+        std::span<const u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API TextureAsset final : public Asset

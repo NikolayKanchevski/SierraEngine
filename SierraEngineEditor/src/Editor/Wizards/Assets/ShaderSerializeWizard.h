@@ -48,7 +48,7 @@ namespace SierraEngine
         void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
 
     private:
-        enum class ShaderSerializeFormat : uint8
+        enum class ShaderSerializeFormat : u8
         {
             YAML
         };
@@ -60,11 +60,11 @@ namespace SierraEngine
         };
 
         AssetMetadata metadata = { };
-        uint32 shaderFormatIndex = 0;
+        u32 shaderFormatIndex = 0;
 
         std::unique_ptr<SlangShaderCompiler> compiler = nullptr;
         std::vector<CompiledEntryPoint> entryPoints = { };
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
 
         std::string statusMessage = { };
         Sierra::AlertSeverity statusSeverity = Sierra::AlertSeverity::Info;

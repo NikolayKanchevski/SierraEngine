@@ -25,7 +25,7 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */        [[nodiscard]] QueueOperations GetOperations() const noexcept override { return description->operations; }
 
-        [[nodiscard]] uint32 GetFamily() const noexcept { return description->family; }
+        [[nodiscard]] u32 GetFamily() const noexcept { return description->family; }
         [[nodiscard]] const VulkanDevice& GetDevice() const noexcept { return *device; }
 
         /* --- OPERATORS --- */

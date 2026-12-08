@@ -31,17 +31,17 @@ namespace Sierra
         explicit CocoaCursorManager(const NSWindow* window);
 
         /* --- POLLING METHODS --- */
-        void RegisterCursorMove(Vector2Int position) override;
-        void RegisterCursorMotion(Vector2 eventDelta);
+        void RegisterCursorMove(i32x2 position) override;
+        void RegisterCursorMotion(f32x2 eventDelta);
 
         /* --- SETTER METHODS --- */
         void SetCursorVisibility(bool visible) override;
-        void SetCursorPosition(Vector2Int position) override;
+        void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] Vector2Int GetCursorPosition() const noexcept override;
-        [[nodiscard]] Vector2 GetCursorDelta() const noexcept override;
+        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
+        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
         /* --- COPY SEMANTICS --- */
@@ -58,11 +58,11 @@ namespace Sierra
     private:
         const NSWindow* window;
 
-        Vector2Int cursorPosition = { 0, 0 };
-        Vector2Int lastCursorPosition = { 0, 0 };
+        i32x2 cursorPosition = { 0, 0 };
+        i32x2 lastCursorPosition = { 0, 0 };
 
-        Vector2 cursorMotion = { 0.0f, 0.0f };
-        Vector2 warpDelta = { 0.0f, 0.0f };
+        f32x2 cursorMotion = { 0.0f, 0.0f };
+        f32x2 warpDelta = { 0.0f, 0.0f };
         bool cursorShown = true;
 
         friend class CocoaWindow;

@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.29.23.
+// Created by Nikolay Kanchevski on 29.10.23.
 //
 
 #include <X11/Xatom.h>
@@ -11,12 +11,12 @@ namespace Sierra
 
     namespace
     {
-        [[nodiscard]] constexpr uint8 GetAtomTypeIndex(const AtomType atomType)
+        [[nodiscard]] constexpr u8 GetAtomTypeIndex(const AtomType atomType)
         {
-            return static_cast<uint32>(atomType);
+            return static_cast<u8>(atomType);
         }
 
-        Atom TryRetrieveAtom(Display* display, const Atom* supportedAtoms, const ulong atomCount, const char* atomName)
+        Atom TryRetrieveAtom(Display* display, const Atom* supportedAtoms, const unsigned long atomCount, const char* atomName)
         {
             // Retrieve atom
             const Atom atom = XInternAtom(display, atomName, False);
@@ -37,15 +37,15 @@ namespace Sierra
     namespace
     {
         // Scale of the desktop is announced through the dpi, which is 96 on an unscaled desktop. Fractional scales are snapped to 1/120th, as they are on Wayland
-        float32 ReadDesktopScaling(Display* display) noexcept
+        f32 ReadDesktopScaling(Display* display) noexcept
         {
-            constexpr float32 BASE_DPI = 96.0f;
-            constexpr float32 SCALE_STEPS = 120.0f;
+            constexpr f32 BASE_DPI = 96.0f;
+            constexpr f32 SCALE_STEPS = 120.0f;
 
             const char* dpiValue = XGetDefault(display, "Xft", "dpi");
             if (dpiValue == nullptr) return 1.0f;
 
-            const float32 dpi = std::strtof(dpiValue, nullptr);
+            const f32 dpi = std::strtof(dpiValue, nullptr);
             if (dpi <= 0.0f) return 1.0f;
 
             // Scales below 1 are not used, as swapchains never report them
@@ -78,12 +78,12 @@ namespace Sierra
         });
 
         // Declare supported atoms
-        ulong supportedAtomCount = 0;
+        unsigned long supportedAtomCount = 0;
         Atom* supportedAtoms = nullptr;
 
         // Retrieve supported atoms
         atomTable[GetAtomTypeIndex(AtomType::NET_SUPPORTED)] = XInternAtom(display, "_NET_SUPPORTED", False);
-        supportedAtomCount = GetWindowProperty(rootWindow, GetAtom(AtomType::NET_SUPPORTED), XA_ATOM, reinterpret_cast<uchar**>(&supportedAtoms));
+        supportedAtomCount = GetWindowProperty(rootWindow, GetAtom(AtomType::NET_SUPPORTED), XA_ATOM, reinterpret_cast<u8**>(&supportedAtoms));
 
         // Query support for each atom, that the application needs
         atomTable[GetAtomTypeIndex(AtomType::NET_SUPPORTING_WM_CHECK)]             = XInternAtom(display, "_NET_SUPPORTING_WM_CHECK", False);
@@ -213,14 +213,14 @@ namespace Sierra
         screens.clear();
 
         // Get work area extents
-        Vector4UInt workAreaExtents = { 0, 0, 0, 0 };
+        u32x4 workAreaExtents = { 0, 0, 0, 0 };
         if (GetAtom(AtomType::NET_WORKAREA))
         {
-            uchar* workAreaExtentData = nullptr;
+            u8* workAreaExtentData = nullptr;
             if (GetWindowProperty(GetRootWindow(), GetAtom(AtomType::NET_WORKAREA), XA_CARDINAL, &workAreaExtentData) >= 4)
             {
-                const ulong* const values = reinterpret_cast<const ulong*>(workAreaExtentData);
-                workAreaExtents = { static_cast<uint32>(values[0]), static_cast<uint32>(values[1]), static_cast<uint32>(values[2]), static_cast<uint32>(values[3]) };
+                const unsigned long* const values = reinterpret_cast<const unsigned long*>(workAreaExtentData);
+                workAreaExtents = { static_cast<u32>(values[0]), static_cast<u32>(values[1]), static_cast<u32>(values[2]), static_cast<u32>(values[3]) };
             }
             if (workAreaExtentData != nullptr) XFree(workAreaExtentData);
         }
@@ -236,7 +236,7 @@ namespace Sierra
                     std::unique_ptr<XRRCrtcInfo, std::function<void(XRRCrtcInfo*)>> crtcInfo = { XRRGetCrtcInfo(GetDisplay(), screenResources.get(), screenResources->crtcs[i]), XRRFreeCrtcInfo };
                     if (crtcInfo == nullptr || crtcInfo->noutput == 0) continue;
 
-                    std::unique_ptr<XRROutputInfo, std::function<void(XRROutputInfo*)>> outputInfo = { XRRGetOutputInfo(GetDisplay(), screenResources.get(), crtcInfo->outputs[0]), XRRFreeOutputInfo };
+                    const std::unique_ptr<XRROutputInfo, std::function<void(XRROutputInfo*)>> outputInfo = { XRRGetOutputInfo(GetDisplay(), screenResources.get(), crtcInfo->outputs[0]), XRRFreeOutputInfo };
                     if (outputInfo == nullptr) continue;
 
                     screens.emplace_back(X11ScreenCreateInfo{ .screenResources = screenResources.get(), .crtcInfo = crtcInfo.get(), .outputInfo = outputInfo.get(), .workAreaExtents = workAreaExtents, .scaling = scaling });
@@ -265,15 +265,15 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    uint32 X11Context::GetWindowProperty(const XID window, const Atom property, const Atom type, uchar** outValues) const noexcept
+    u32 X11Context::GetWindowProperty(const XID window, const Atom property, const Atom type, u8** outValues) const noexcept
     {
         *outValues = nullptr;
 
         Atom actualType = None;
         int actualFormat = 0;
-        ulong itemCount = 0;
-        ulong bytesAfter = 0;
-        uchar* data = nullptr;
+        unsigned long itemCount = 0;
+        unsigned long bytesAfter = 0;
+        u8* data = nullptr;
 
         // Property may be missing, or be of a different type than requested, in which case there is nothing to return
         const int status = XGetWindowProperty(display, window, property, 0, MAX_PROPERTY_LENGTH, False, type, &actualType, &actualFormat, &itemCount, &bytesAfter, &data);
@@ -284,7 +284,7 @@ namespace Sierra
         }
 
         *outValues = data;
-        return static_cast<uint32>(itemCount);
+        return static_cast<u32>(itemCount);
     }
 
     const X11Screen& X11Context::GetWindowScreen(const XID window) const noexcept
@@ -295,12 +295,12 @@ namespace Sierra
         XTranslateCoordinates(display, window, rootWindow, 0, 0, &xPosition, &yPosition, &child);
 
         // Screens are laid out in logical units, so the position of the window is converted to them
-        const Vector2Int position = GetLogicalPosition({ xPosition, yPosition });
+        const i32x2 position = GetLogicalPosition({ xPosition, yPosition });
 
         for (const X11Screen& x11Screen : screens)
         {
-            const Vector2Int screenOrigin = x11Screen.GetOrigin();
-            const Vector2Int screenSize = { x11Screen.GetWidth(), x11Screen.GetHeight() };
+            const i32x2 screenOrigin = x11Screen.GetOrigin();
+            const i32x2 screenSize = { x11Screen.GetWidth(), x11Screen.GetHeight() };
             if (position.x >= screenOrigin.x && position.x <= screenOrigin.x + screenSize.x && position.y >= screenOrigin.y && position.y <= screenOrigin.y + screenSize.y)
             {
                 return x11Screen;

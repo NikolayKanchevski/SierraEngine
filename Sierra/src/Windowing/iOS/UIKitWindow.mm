@@ -68,14 +68,14 @@
         for (const UITouch* rawTouch in touches)
         {
             // Get position within the screen and flip Y coordinate
-            const Vector2 position = { static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<float32>([UIScreen mainScreen].bounds.size.height) - static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
+            const f32x2 position = { static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<f32>([UIScreen mainScreen].bounds.size.height) - static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
 
             // Create touch
             const Sierra::Touch touch = Sierra::Touch({
-                .ID = Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])),
+                .ID = Sierra::TouchID(std::bit_cast<u64>([rawTouch timestamp])),
                 .type = Sierra::TouchType::Press,
                 .tapTime = Sierra::TimePoint::Now(),
-                .force = static_cast<float32>([rawTouch force] / [rawTouch maximumPossibleForce]),
+                .force = static_cast<f32>([rawTouch force] / [rawTouch maximumPossibleForce]),
                 .position = position,
                 .lastPosition = position
             });
@@ -91,8 +91,8 @@
         for (const UITouch* rawTouch in touches)
         {
             // Get position within the screen and flip Y coordinate
-            const Vector2 position = { static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<float32>([UIScreen mainScreen].bounds.size.height) - static_cast<float32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchMove(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])), position);
+            const f32x2 position = { static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<f32>([UIScreen mainScreen].bounds.size.height) - static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchMove(Sierra::TouchID(std::bit_cast<u64>([rawTouch timestamp])), position);
         }
     }
 
@@ -102,7 +102,7 @@
 
         for (const UITouch* rawTouch in touches)
         {
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])));
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<u64>([rawTouch timestamp])));
         }
     }
 
@@ -112,7 +112,7 @@
 
         for (const UITouch* rawTouch in touches)
         {
-            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<uint64>([rawTouch timestamp])));
+            static_cast<Sierra::UIKitTouchManager&>(*window->GetTouchManager()).RegisterTouchRelease(Sierra::TouchID(std::bit_cast<u64>([rawTouch timestamp])));
         }
     }
 
@@ -222,17 +222,17 @@ namespace Sierra
         title = newTitle;
     }
 
-    void UIKitWindow::SetPosition(const Vector2Int position)
+    void UIKitWindow::SetPosition(const i32x2 position)
     {
         // Not applicable
     }
 
-    void UIKitWindow::SetSize(const Vector2UInt size)
+    void UIKitWindow::SetSize(const u32x2 size)
     {
         // Not applicable
     }
 
-    void UIKitWindow::SetOpacity(float32 opacity)
+    void UIKitWindow::SetOpacity(f32 opacity)
     {
         // Not applicable
     }
@@ -244,32 +244,32 @@ namespace Sierra
         return title;
     }
 
-    Vector2Int UIKitWindow::GetPosition() const noexcept
+    i32x2 UIKitWindow::GetPosition() const noexcept
     {
         return { 0, 0 };
     }
 
-    uint32 UIKitWindow::GetWidth() const noexcept
+    u32 UIKitWindow::GetWidth() const noexcept
     {
         return uiKitContext->GetScreen().GetWidth();
     }
 
-    uint32 UIKitWindow::GetHeight() const noexcept
+    u32 UIKitWindow::GetHeight() const noexcept
     {
         return uiKitContext->GetScreen().GetHeight();
     }
 
-    uint32 UIKitWindow::GetFramebufferWidth() const noexcept
+    u32 UIKitWindow::GetFramebufferWidth() const noexcept
     {
-        return GetWidth() * static_cast<uint32>([window contentScaleFactor]);
+        return GetWidth() * static_cast<u32>([window contentScaleFactor]);
     }
 
-    uint32 UIKitWindow::GetFramebufferHeight() const noexcept
+    u32 UIKitWindow::GetFramebufferHeight() const noexcept
     {
-        return GetHeight() * static_cast<uint32>([window contentScaleFactor]);
+        return GetHeight() * static_cast<u32>([window contentScaleFactor]);
     }
 
-    float32 UIKitWindow::GetOpacity() const noexcept
+    f32 UIKitWindow::GetOpacity() const noexcept
     {
         return 1.0f;
     }

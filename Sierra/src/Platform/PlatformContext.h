@@ -10,7 +10,7 @@
 namespace Sierra
 {
 
-    enum class PlatformType : uint8
+    enum class PlatformType : u8
     {
         Windows,
         Linux,
@@ -19,7 +19,7 @@ namespace Sierra
         iOS
     };
 
-    enum class AlertSeverity : uint8
+    enum class AlertSeverity : u8
     {
         Info,
         Question,
@@ -71,8 +71,8 @@ namespace Sierra
 
     struct HostMemoryUsage
     {
-        uint64 usedMemorySize = 0;
-        uint64 budgetMemorySize = 0;
+        u64 usedMemorySize = 0;
+        u64 budgetMemorySize = 0;
     };
 
     class SIERRA_API PlatformContext

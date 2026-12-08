@@ -11,7 +11,7 @@
 namespace Sierra
 {
 
-    enum class QueueOperations : uint8
+    enum class QueueOperations : u8
     {
         None                = 0x0000,
         Graphics            = 0x0001,

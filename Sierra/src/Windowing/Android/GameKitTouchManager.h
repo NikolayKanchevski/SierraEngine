@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/14/23.
+// Created by Nikolay Kanchevski on 14.12.23.
 //
 
 #pragma once
@@ -19,7 +19,7 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         void RegisterTouchPress(const Touch& touch) override;
-        void RegisterTouchMove(TouchID touch, Vector2 position) override;
+        void RegisterTouchMove(TouchID touch, f32x2 position) override;
         void RegisterTouchRelease(TouchID ID) override;
 
         /* --- GETTER METHODS --- */

@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class RenderingBackendType : uint8
+    enum class RenderingBackendType : u8
     {
         Undefined,
         Vulkan,

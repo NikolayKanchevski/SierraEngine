@@ -12,7 +12,7 @@ namespace SierraEngine
 
     struct EntityPickerCreateInfo
     {
-        uint32 concurrentFrameCount = 0;
+        u32 concurrentFrameCount = 0;
     };
 
     struct EntityPick
@@ -29,7 +29,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<EntityPick> Update();
-        void Pick(const CommandFrame& commandFrame, const Sierra::Image& entityIDs, Vector2 position, bool additive);
+        void Pick(const CommandFrame& commandFrame, const Sierra::Image& entityIDs, f32x2 position, bool additive);
 
         /* --- COPY SEMANTICS --- */
         EntityPicker(const EntityPicker&) = delete;
@@ -50,7 +50,7 @@ namespace SierraEngine
             bool additive = false;
         };
         std::vector<std::optional<FramePick>> framePicks = { }; // Pick each concurrent frame copied an ID for, if any
-        uint32 frameIndex = 0;
+        u32 frameIndex = 0;
 
     };
 

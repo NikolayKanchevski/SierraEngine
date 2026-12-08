@@ -9,14 +9,14 @@
 namespace Sierra
 {
 
-    enum class StreamAccess : uint8
+    enum class StreamAccess : u8
     {
         ReadOnly,
         WriteOnly,
         ReadWrite
     };
 
-    enum class StreamResult : uint8
+    enum class StreamResult : u8
     {
         Unknown,
         Success,
@@ -29,16 +29,16 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        virtual StreamResult Read(std::span<uint8> outMemory);
-        virtual StreamResult Write(std::span<const uint8> memory);
+        virtual StreamResult Read(std::span<u8> outMemory);
+        virtual StreamResult Write(std::span<const u8> memory);
 
-        StreamResult ReadToEnd(std::vector<uint8>& outMemory);
-        StreamResult ReadAll(std::vector<uint8>& outMemory);
+        StreamResult ReadToEnd(std::vector<u8>& outMemory);
+        StreamResult ReadAll(std::vector<u8>& outMemory);
 
         template<typename T>
         StreamResult ReadAs(T& outValue)
         {
-            std::vector<uint8> buffer = { };
+            std::vector<u8> buffer = { };
             buffer.resize(sizeof(T));
 
             if (const StreamResult result = Read(buffer); result != StreamResult::Success)
@@ -48,12 +48,12 @@ namespace Sierra
             return StreamResult::Success;
         }
 
-        StreamResult Peek(std::span<uint8> outMemory);
+        StreamResult Peek(std::span<u8> outMemory);
 
         template<typename T>
         StreamResult PeekAs(T& outValue)
         {
-            std::vector<uint8> buffer = { };
+            std::vector<u8> buffer = { };
             buffer.resize(sizeof(T));
 
             if (const StreamResult result = Peek(buffer); result != StreamResult::Success)
@@ -66,7 +66,7 @@ namespace Sierra
         template<typename T>
         [[nodiscard]] StreamResult WriteAs(const T& value)
         {
-            return Write({ reinterpret_cast<const uint8*>(&value), sizeof(T) });
+            return Write({ reinterpret_cast<const u8*>(&value), sizeof(T) });
         }
 
         /* --- SETTER METHODS --- */

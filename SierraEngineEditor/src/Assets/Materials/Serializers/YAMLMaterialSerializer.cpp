@@ -109,7 +109,7 @@ namespace SierraEngine
 
         SerializedMaterial material
         {
-            .data = { reinterpret_cast<const uint8*>(data.data()), reinterpret_cast<const uint8*>(data.data()) + data.size() },
+            .data = { reinterpret_cast<const u8*>(data.data()), reinterpret_cast<const u8*>(data.data()) + data.size() },
             .blob = blob.Release()
         };
 

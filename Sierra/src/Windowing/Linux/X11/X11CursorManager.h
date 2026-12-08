@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.28.23.
+// Created by Nikolay Kanchevski on 28.10.23.
 //
 
 #pragma once
@@ -21,19 +21,19 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit X11CursorManager(const X11Context& x11Context, XID window, Vector2UInt windowSize);
+        explicit X11CursorManager(const X11Context& x11Context, XID window, u32x2 windowSize);
 
         /* --- POLLING METHODS --- */
-        void RegisterCursorMove(Vector2Int position) override;
+        void RegisterCursorMove(i32x2 position) override;
 
         /* --- SETTER METHODS --- */
         void SetCursorVisibility(bool visible) override;
-        void SetCursorPosition(Vector2Int position) override;
+        void SetCursorPosition(i32x2 position) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsCursorVisible() const noexcept override;
-        [[nodiscard]] Vector2Int GetCursorPosition() const noexcept override;
-        [[nodiscard]] Vector2 GetCursorDelta() const noexcept override;
+        [[nodiscard]] i32x2 GetCursorPosition() const noexcept override;
+        [[nodiscard]] f32x2 GetCursorDelta() const noexcept override;
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
         /* --- COPY SEMANTICS --- */
@@ -51,14 +51,14 @@ namespace Sierra
         const X11Context& x11Context;
         const XID window;
 
-        Vector2UInt windowSize = { 0, 0 };
+        u32x2 windowSize = { 0, 0 };
 
-        Vector2Int cursorPosition = { 0, 0 };
-        Vector2Int lastCursorPosition = { 0, 0 };
+        i32x2 cursorPosition = { 0, 0 };
+        i32x2 lastCursorPosition = { 0, 0 };
 
         // Position, which the server last reported, measured downwards from the top of the window (it differs from that of the cursor, while the cursor is hidden)
-        Vector2Int serverCursorPosition = { 0, 0 };
-        Vector2 relativeMotion = { 0, 0 };
+        i32x2 serverCursorPosition = { 0, 0 };
+        f32x2 relativeMotion = { 0, 0 };
 
         bool cursorShown = true;
         bool focused = false;
@@ -69,16 +69,16 @@ namespace Sierra
 
         friend class X11Window;
         void Update();
-        void RegisterServerCursorMove(Vector2Int position);
+        void RegisterServerCursorMove(i32x2 position);
         void SetFocus(bool focus);
-        void SetWindowSize(Vector2UInt size);
+        void SetWindowSize(u32x2 size);
 
         void Capture();
         void Release();
         void Grab();
 
-        [[nodiscard]] Vector2Int GetServerCenter() const noexcept;
-        [[nodiscard]] Vector2Int ToServerPosition(Vector2Int position) const noexcept;
+        [[nodiscard]] i32x2 GetServerCenter() const noexcept;
+        [[nodiscard]] i32x2 ToServerPosition(i32x2 position) const noexcept;
 
     };
 

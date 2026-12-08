@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.25.2023.
+// Created by Nikolay Kanchevski on 25.11.23.
 //
 
 #include "Win32Screen.h"
@@ -21,14 +21,14 @@ namespace Sierra
             return utf8String;
         }
 
-        [[nodiscard]] Vector2Int ToLogicalPosition(const LONG x, const LONG y, const float32 scaling) noexcept
+        [[nodiscard]] i32x2 ToLogicalPosition(const LONG x, const LONG y, const f32 scaling) noexcept
         {
-            return { static_cast<int32>(glm::round(static_cast<float32>(x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(y) / scaling)) };
+            return { static_cast<i32>(glm::round(static_cast<f32>(x) / scaling)), static_cast<i32>(glm::round(static_cast<f32>(y) / scaling)) };
         }
 
-        [[nodiscard]] Vector2UInt ToLogicalSize(const LONG width, const LONG height, const float32 scaling) noexcept
+        [[nodiscard]] u32x2 ToLogicalSize(const LONG width, const LONG height, const f32 scaling) noexcept
         {
-            return { static_cast<uint32>(glm::round(static_cast<float32>(glm::max(width, 0L)) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(glm::max(height, 0L)) / scaling)) };
+            return { static_cast<u32>(glm::round(static_cast<f32>(glm::max(width, 0L)) / scaling)), static_cast<u32>(glm::round(static_cast<f32>(glm::max(height, 0L)) / scaling)) };
         }
     }
 
@@ -58,7 +58,7 @@ namespace Sierra
         displaySettings.dmSize = sizeof(DEVMODEW);
         if (EnumDisplaySettingsW(monitorInfo.szDevice, ENUM_CURRENT_SETTINGS, &displaySettings))
         {
-            refreshRate = static_cast<uint16>(displaySettings.dmDisplayFrequency);
+            refreshRate = static_cast<u16>(displaySettings.dmDisplayFrequency);
         }
 
         // Monitor attached to the display adapter's output carries the name of the device (the output itself is only named after the adapter)

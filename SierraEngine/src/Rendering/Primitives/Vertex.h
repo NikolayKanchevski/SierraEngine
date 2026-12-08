@@ -11,9 +11,9 @@ namespace SierraEngine
 
     struct Vertex
     {
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 normal = { 0.0f, 0.0f, 0.0f };
-        Vector2 UV = { 0.0f, 0.0f };
+        f32x3 position = { 0.0f, 0.0f, 0.0f };
+        f32x3 normal = { 0.0f, 0.0f, 0.0f };
+        f32x2 UV = { 0.0f, 0.0f };
     };
 
 }

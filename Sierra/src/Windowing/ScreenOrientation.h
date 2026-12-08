@@ -9,7 +9,7 @@
 namespace Sierra
 {
 
-    enum class ScreenOrientation : uint8
+    enum class ScreenOrientation : u8
     {
         Unknown                   = 0x0000,
         Portrait                  = 0x0001,

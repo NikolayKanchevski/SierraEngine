@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/14/23.
+// Created by Nikolay Kanchevski on 14.12.23.
 //
 
 #include "GameKitWindow.h"
@@ -65,17 +65,17 @@ namespace Sierra
         title = newTitle;
     }
 
-    void GameKitWindow::SetPosition(const Vector2Int position)
+    void GameKitWindow::SetPosition(const i32x2 position)
     {
         // Not applicable
     }
 
-    void GameKitWindow::SetSize(const Vector2UInt size)
+    void GameKitWindow::SetSize(const u32x2 size)
     {
         // Not applicable
     }
 
-    void GameKitWindow::SetOpacity(float32 opacity)
+    void GameKitWindow::SetOpacity(f32 opacity)
     {
         // Not applicable
     }
@@ -87,32 +87,32 @@ namespace Sierra
         return title;
     }
 
-    Vector2Int GameKitWindow::GetPosition() const noexcept
+    i32x2 GameKitWindow::GetPosition() const noexcept
     {
         return { 0, 0 };
     }
     
-    uint32 GameKitWindow::GetWidth() const noexcept
+    u32 GameKitWindow::GetWidth() const noexcept
     {
         return ANativeWindow_getWidth(window);
     }
 
-    uint32 GameKitWindow::GetHeight() const noexcept
+    u32 GameKitWindow::GetHeight() const noexcept
     {
         return ANativeWindow_getHeight(window);
     }
 
-    uint32 GameKitWindow::GetFramebufferWidth() const noexcept
+    u32 GameKitWindow::GetFramebufferWidth() const noexcept
     {
         return ANativeWindow_getWidth(window);
     }
 
-    uint32 GameKitWindow::GetFramebufferHeight() const noexcept
+    u32 GameKitWindow::GetFramebufferHeight() const noexcept
     {
         return ANativeWindow_getHeight(window);
     }
 
-    float32 GameKitWindow::GetOpacity() const noexcept
+    f32 GameKitWindow::GetOpacity() const noexcept
     {
         return 1.0f;
     }
@@ -156,7 +156,7 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
-    void GameKitWindow::OnCommand(const uint32 command, void* const userData)
+    void GameKitWindow::OnCommand(const u32 command, void* const userData)
     {
         GameKitWindow* const window = reinterpret_cast<GameKitWindow*>(userData);
         if (window == nullptr) return;
@@ -177,8 +177,8 @@ namespace Sierra
             }
             case APP_CMD_WINDOW_RESIZED:
             {
-                const uint32 width = static_cast<uint32>(ANativeWindow_getWidth(window->window));
-                const uint32 height = static_cast<uint32>(ANativeWindow_getHeight(window->window));
+                const u32 width = static_cast<u32>(ANativeWindow_getWidth(window->window));
+                const u32 height = static_cast<u32>(ANativeWindow_getHeight(window->window));
                 window->GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { width, height });
             }
             case APP_CMD_TOUCH_EVENT:
@@ -195,7 +195,7 @@ namespace Sierra
                             case AMOTION_EVENT_ACTION_DOWN:
                             {
                                 // Create touch
-                                const Vector2 position = Vector2(GameActivityPointerAxes_getX(&pointer), static_cast<float32>(window->gameKitContext.GetScreen().GetHeight()) - GameActivityPointerAxes_getY(&pointer));
+                                const f32x2 position = f32x2(GameActivityPointerAxes_getX(&pointer), static_cast<f32>(window->gameKitContext.GetScreen().GetHeight()) - GameActivityPointerAxes_getY(&pointer));
                                 const Touch touch = Touch({
                                     .ID = TouchID(pointer.id),
                                     .type = TouchType::Press,
@@ -209,7 +209,7 @@ namespace Sierra
                             }
                             case AMOTION_EVENT_ACTION_MOVE:
                             {
-                                const Vector2 position = Vector2(GameActivityPointerAxes_getX(&pointer), static_cast<float32>(window->gameKitContext.GetScreen().GetHeight()) - GameActivityPointerAxes_getY(&pointer));
+                                const f32x2 position = f32x2(GameActivityPointerAxes_getX(&pointer), static_cast<f32>(window->gameKitContext.GetScreen().GetHeight()) - GameActivityPointerAxes_getY(&pointer));
                                 window->touchManager.RegisterTouchMove(TouchID(pointer.id), position);
                                 break;
                             }

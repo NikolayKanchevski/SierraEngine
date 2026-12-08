@@ -34,13 +34,13 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit SwapchainResizeEvent(Dimensions2D dimensions, float32 scaling) noexcept;
+        explicit SwapchainResizeEvent(Dimensions2D dimensions, f32 scaling) noexcept;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] Dimensions2D GetDimensions() const noexcept { return dimensions; }
-        [[nodiscard]] uint32 GetWidth() const noexcept { return dimensions.width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
-        [[nodiscard]] float32 GetScaling() const noexcept { return scaling; }
+        [[nodiscard]] u32 GetWidth() const noexcept { return dimensions.width; }
+        [[nodiscard]] u32 GetHeight() const noexcept { return dimensions.height; }
+        [[nodiscard]] f32 GetScaling() const noexcept { return scaling; }
 
         /* --- COPY SEMANTICS --- */
         SwapchainResizeEvent(const SwapchainResizeEvent&) = delete;
@@ -55,7 +55,7 @@ namespace Sierra
 
     private:
         Dimensions2D dimensions = { };
-        float32 scaling = 1.0f;
+        f32 scaling = 1.0f;
 
     };
 

@@ -37,7 +37,7 @@ namespace Sierra
             return { layout, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_ACCESS_NONE };
         }
 
-        void AddSubpassDependency(std::vector<VkSubpassDependency>& dependencies, const uint32 sourceSubpass, const uint32 destinationSubpass, const AttachmentUse& sourceUse, const AttachmentUse& destinationUse)
+        void AddSubpassDependency(std::vector<VkSubpassDependency>& dependencies, const u32 sourceSubpass, const u32 destinationSubpass, const AttachmentUse& sourceUse, const AttachmentUse& destinationUse)
         {
             auto iterator = std::ranges::find_if(dependencies, [sourceSubpass, destinationSubpass](const VkSubpassDependency& dependency) -> bool { return dependency.srcSubpass == sourceSubpass && dependency.dstSubpass == destinationSubpass; });
             if (iterator == dependencies.end())
@@ -83,14 +83,14 @@ namespace Sierra
     VulkanRenderPass::VulkanRenderPass(const VulkanDevice& givenDevice, const RenderPassCreateInfo& createInfo)
         : RenderPass(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
     {
-        const uint32 attachmentCount = static_cast<uint32>(createInfo.attachments.size());
-        const uint32 subpassCount = static_cast<uint32>(createInfo.subpassDescriptions.size());
+        const u32 attachmentCount = static_cast<u32>(createInfo.attachments.size());
+        const u32 subpassCount = static_cast<u32>(createInfo.subpassDescriptions.size());
 
         // Descriptions of resolve images follow those of all attachments, in the order of the attachments they belong to, just like framebuffers order their images
         attachments.resize(attachmentCount);
-        std::vector<uint32> resolveDescriptionIndices(attachmentCount, VK_ATTACHMENT_UNUSED);
-        std::vector<uint32> descriptionAttachmentIndices(attachmentCount);
-        for (uint32 i = 0; i < attachmentCount; i++)
+        std::vector<u32> resolveDescriptionIndices(attachmentCount, VK_ATTACHMENT_UNUSED);
+        std::vector<u32> descriptionAttachmentIndices(attachmentCount);
+        for (u32 i = 0; i < attachmentCount; i++)
         {
             const RenderPassAttachment& attachment = createInfo.attachments[i];
             const bool depthAttachment = IsImageFormatDepth(attachment.format);
@@ -104,24 +104,24 @@ namespace Sierra
             descriptionAttachmentIndices[i] = i;
             if (attachments[i].resolved)
             {
-                resolveDescriptionIndices[i] = static_cast<uint32>(descriptionAttachmentIndices.size());
+                resolveDescriptionIndices[i] = static_cast<u32>(descriptionAttachmentIndices.size());
                 descriptionAttachmentIndices.push_back(i);
             }
         }
-        const uint32 descriptionCount = static_cast<uint32>(descriptionAttachmentIndices.size());
+        const u32 descriptionCount = static_cast<u32>(descriptionAttachmentIndices.size());
 
         // Determine how every subpass uses each attachment description
         std::vector<std::vector<std::optional<AttachmentUse>>> uses(subpassCount, std::vector<std::optional<AttachmentUse>>(descriptionCount));
-        std::vector<std::optional<uint32>> subpassDepthAttachments(subpassCount);
+        std::vector<std::optional<u32>> subpassDepthAttachments(subpassCount);
         subpasses.resize(subpassCount);
 
-        for (uint32 i = 0; i < subpassCount; i++)
+        for (u32 i = 0; i < subpassCount; i++)
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
             Subpass& subpass = subpasses[i];
 
             subpassDepthAttachments[i] = subpassDescription.depthAttachment;
-            for (const uint32 renderTarget : subpassDescription.outputs)
+            for (const u32 renderTarget : subpassDescription.outputs)
             {
                 if (IsImageFormatDepth(createInfo.attachments[renderTarget].format))
                 {
@@ -145,7 +145,7 @@ namespace Sierra
             }
 
             // A read-only depth attachment may also be an input of the same subpass, in which case both references share its layout
-            for (const uint32 input : subpassDescription.inputs)
+            for (const u32 input : subpassDescription.inputs)
             {
                 std::optional<AttachmentUse>& use = uses[i][input];
                 if (!use.has_value()) use = AttachmentUse { .layout = IsImageFormatDepth(createInfo.attachments[input].format) ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
@@ -161,9 +161,9 @@ namespace Sierra
         // Set attachment descriptions, and the dependencies and preserved attachments their uses require
         std::vector<VkAttachmentDescription> attachmentDescriptions(descriptionCount);
         std::vector<VkSubpassDependency> subpassDependencies;
-        std::vector<std::vector<uint32>> preserveAttachments(subpassCount);
+        std::vector<std::vector<u32>> preserveAttachments(subpassCount);
 
-        for (uint32 i = 0; i < descriptionCount; i++)
+        for (u32 i = 0; i < descriptionCount; i++)
         {
             const bool resolveDescription = i >= attachmentCount;
             const RenderPassAttachment& attachment = createInfo.attachments[descriptionAttachmentIndices[i]];
@@ -171,7 +171,7 @@ namespace Sierra
 
             bool used = false;
             bool written = false;
-            for (uint32 j = 0; j < subpassCount; j++)
+            for (u32 j = 0; j < subpassCount; j++)
             {
                 if (!uses[j][i].has_value())
                     continue;
@@ -194,8 +194,8 @@ namespace Sierra
             attachmentDescription.initialLayout = attachmentDescription.loadOp == VK_ATTACHMENT_LOAD_OP_LOAD || !used ? boundaryLayout : VK_IMAGE_LAYOUT_UNDEFINED;
             attachmentDescription.finalLayout = boundaryLayout;
 
-            std::vector<uint32> usingSubpasses;
-            for (uint32 j = 0; j < subpassCount; j++)
+            std::vector<u32> usingSubpasses;
+            for (u32 j = 0; j < subpassCount; j++)
             {
                 if (uses[j][i].has_value()) usingSubpasses.push_back(j);
             }
@@ -237,7 +237,7 @@ namespace Sierra
                 if ((use.access & WRITE_ACCESS) != 0) lastWritingUse = j;
 
                 // Contents are otherwise undefined within subpasses, which do not use the attachment, between ones that do
-                for (uint32 k = usingSubpasses[j - 1] + 1; k < usingSubpasses[j]; k++) preserveAttachments[k].push_back(i);
+                for (u32 k = usingSubpasses[j - 1] + 1; k < usingSubpasses[j]; k++) preserveAttachments[k].push_back(i);
             }
 
             if (!usingSubpasses.empty())
@@ -253,13 +253,13 @@ namespace Sierra
         std::vector<std::vector<VkAttachmentReference>> inputAttachmentReferences(subpassCount);
         std::vector<VkAttachmentReference> depthAttachmentReferences(subpassCount);
 
-        for (uint32 i = 0; i < subpassCount; i++)
+        for (u32 i = 0; i < subpassCount; i++)
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
 
             // Color attachments are referenced in the order the subpass lists them in, which is the one fragment shaders output to
             bool resolvesAttachments = false;
-            for (const uint32 renderTarget : subpassDescription.outputs)
+            for (const u32 renderTarget : subpassDescription.outputs)
             {
                 if (IsImageFormatDepth(createInfo.attachments[renderTarget].format)) continue;
 
@@ -268,7 +268,7 @@ namespace Sierra
                 resolvesAttachments = resolvesAttachments || attachments[renderTarget].resolved;
             }
 
-            for (const uint32 input : subpassDescription.inputs)
+            for (const u32 input : subpassDescription.inputs)
             {
                 inputAttachmentReferences[i].push_back({ .attachment = input, .layout = uses[i][input]->layout });
             }
@@ -280,13 +280,13 @@ namespace Sierra
 
             subpassDescriptions[i] = {
                 .pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
-                .inputAttachmentCount = static_cast<uint32>(inputAttachmentReferences[i].size()),
+                .inputAttachmentCount = static_cast<u32>(inputAttachmentReferences[i].size()),
                 .pInputAttachments = inputAttachmentReferences[i].data(),
-                .colorAttachmentCount = static_cast<uint32>(colorAttachmentReferences[i].size()),
+                .colorAttachmentCount = static_cast<u32>(colorAttachmentReferences[i].size()),
                 .pColorAttachments = colorAttachmentReferences[i].data(),
                 .pResolveAttachments = resolvesAttachments ? resolveAttachmentReferences[i].data() : nullptr,
                 .pDepthStencilAttachment = subpassDepthAttachments[i].has_value() ? &depthAttachmentReferences[i] : nullptr,
-                .preserveAttachmentCount = static_cast<uint32>(preserveAttachments[i].size()),
+                .preserveAttachmentCount = static_cast<u32>(preserveAttachments[i].size()),
                 .pPreserveAttachments = preserveAttachments[i].data()
             };
         }
@@ -295,11 +295,11 @@ namespace Sierra
         const VkRenderPassCreateInfo renderPassCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
-            .attachmentCount = static_cast<uint32>(attachmentDescriptions.size()),
+            .attachmentCount = static_cast<u32>(attachmentDescriptions.size()),
             .pAttachments = attachmentDescriptions.data(),
-            .subpassCount = static_cast<uint32>(subpassDescriptions.size()),
+            .subpassCount = static_cast<u32>(subpassDescriptions.size()),
             .pSubpasses = subpassDescriptions.data(),
-            .dependencyCount = static_cast<uint32>(subpassDependencies.size()),
+            .dependencyCount = static_cast<u32>(subpassDependencies.size()),
             .pDependencies = subpassDependencies.data()
         };
 
@@ -309,13 +309,13 @@ namespace Sierra
         device->SetResourceName(renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
 
         // Inputs of a subpass are read through a descriptor set of their own, with one binding per input, in the order the subpass lists them (framebuffers allocate and write the sets)
-        for (uint32 i = 0; i < subpassCount; i++)
+        for (u32 i = 0; i < subpassCount; i++)
         {
             Subpass& subpass = subpasses[i];
             if (subpass.inputs.empty()) continue;
 
             std::vector<VkDescriptorSetLayoutBinding> inputBindings(subpass.inputs.size());
-            for (uint32 j = 0; j < inputBindings.size(); j++)
+            for (u32 j = 0; j < inputBindings.size(); j++)
             {
                 inputBindings[j] = { .binding = j, .descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT };
             }
@@ -323,7 +323,7 @@ namespace Sierra
             const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo
             {
                 .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-                .bindingCount = static_cast<uint32>(inputBindings.size()),
+                .bindingCount = static_cast<u32>(inputBindings.size()),
                 .pBindings = inputBindings.data()
             };
 

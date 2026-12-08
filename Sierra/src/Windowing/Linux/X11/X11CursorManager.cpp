@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.28.23.
+// Created by Nikolay Kanchevski on 28.10.23.
 //
 
 #include "X11CursorManager.h"
@@ -12,12 +12,12 @@ namespace Sierra
 
     namespace
     {
-        constexpr uint POINTER_GRAB_EVENT_MASK = PointerMotionMask | ButtonPressMask | ButtonReleaseMask;
+        constexpr u32 POINTER_GRAB_EVENT_MASK = PointerMotionMask | ButtonPressMask | ButtonReleaseMask;
     }
 
     /* --- CONSTRUCTORS --- */
 
-    X11CursorManager::X11CursorManager(const X11Context& givenX11Context, const XID givenWindow, const Vector2UInt givenWindowSize)
+    X11CursorManager::X11CursorManager(const X11Context& givenX11Context, const XID givenWindow, const u32x2 givenWindowSize)
         : x11Context(givenX11Context), window(givenWindow), windowSize(givenWindowSize)
     {
         XID rootWindow = None;
@@ -26,14 +26,14 @@ namespace Sierra
         int yRootCursorPosition = 0;
         int xChildCursorPosition = 0;
         int yChildCursorPosition = 0;
-        uint mask = 0;
+        u32 mask = 0;
 
         if (XQueryPointer(givenX11Context.GetDisplay(), givenWindow, &rootWindow, &childWindow, &xRootCursorPosition, &yRootCursorPosition, &xChildCursorPosition, &yChildCursorPosition, &mask))
         {
             serverCursorPosition = { xChildCursorPosition, yChildCursorPosition };
 
             // Cursor's Y coordinate is measured upwards from the bottom of the window
-            cursorPosition = { xChildCursorPosition, static_cast<int32>(givenWindowSize.y) - yChildCursorPosition };
+            cursorPosition = { xChildCursorPosition, static_cast<i32>(givenWindowSize.y) - yChildCursorPosition };
         }
 
         lastCursorPosition = cursorPosition;
@@ -41,7 +41,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    void X11CursorManager::RegisterCursorMove(const Vector2Int position)
+    void X11CursorManager::RegisterCursorMove(const i32x2 position)
     {
         cursorPosition = position;
         if (cursorShown && cursorPosition != lastCursorPosition) GetCursorMoveDispatcher().DispatchEvent(GetCursorPosition());
@@ -69,7 +69,7 @@ namespace Sierra
         }
     }
 
-    void X11CursorManager::SetCursorPosition(const Vector2Int position)
+    void X11CursorManager::SetCursorPosition(const i32x2 position)
     {
         // NOTE: Cursor is only moved while hidden, which sets where it is to reappear, the same way as on Wayland (where visible cursors cannot be moved)
         if (cursorShown) return;
@@ -86,13 +86,13 @@ namespace Sierra
         return cursorShown;
     }
 
-    Vector2Int X11CursorManager::GetCursorPosition() const noexcept
+    i32x2 X11CursorManager::GetCursorPosition() const noexcept
     {
         // NOTE: Server reports positions in physical pixels (those of the framebuffer), which is what cursor positions are measured in on every platform
         return cursorPosition;
     }
 
-    Vector2 X11CursorManager::GetCursorDelta() const noexcept
+    f32x2 X11CursorManager::GetCursorDelta() const noexcept
     {
         // Hidden cursor stays in place, so its motion is tracked separately, as relative motion is on Wayland
         if (!cursorShown) return relativeMotion;
@@ -116,19 +116,19 @@ namespace Sierra
         if (!grabbed) Grab();
 
         // Hidden cursor is kept at the center of the window, so that it never reaches an edge of it, however far it is moved
-        const Vector2Int center = GetServerCenter();
+        const i32x2 center = GetServerCenter();
         if (serverCursorPosition == center) return;
 
         XWarpPointer(x11Context.GetDisplay(), None, window, 0, 0, 0, 0, center.x, center.y);
         XFlush(x11Context.GetDisplay());
     }
 
-    void X11CursorManager::RegisterServerCursorMove(const Vector2Int position)
+    void X11CursorManager::RegisterServerCursorMove(const i32x2 position)
     {
         if (!cursorShown)
         {
             // Moves onto the center are the cursor being re-centered, rather than moved (motion is measured upwards, as positions are)
-            if (captured && position != GetServerCenter()) relativeMotion += Vector2(position.x - serverCursorPosition.x, serverCursorPosition.y - position.y);
+            if (captured && position != GetServerCenter()) relativeMotion += f32x2(position.x - serverCursorPosition.x, serverCursorPosition.y - position.y);
             serverCursorPosition = position;
             return;
         }
@@ -136,7 +136,7 @@ namespace Sierra
         serverCursorPosition = position;
 
         // Cursor's Y coordinate is measured upwards from the bottom of the window
-        RegisterCursorMove({ position.x, static_cast<int32>(windowSize.y) - position.y });
+        RegisterCursorMove({ position.x, static_cast<i32>(windowSize.y) - position.y });
     }
 
     void X11CursorManager::SetFocus(const bool focus)
@@ -149,7 +149,7 @@ namespace Sierra
         else if (!focused && captured) Release();
     }
 
-    void X11CursorManager::SetWindowSize(const Vector2UInt size)
+    void X11CursorManager::SetWindowSize(const u32x2 size)
     {
         windowSize = size;
     }
@@ -173,7 +173,7 @@ namespace Sierra
         Display* const display = x11Context.GetDisplay();
 
         // Cursor is moved back to where it was hidden before it is shown, as XWayland only lets hidden cursors be moved
-        const Vector2Int position = ToServerPosition(cursorPosition);
+        const i32x2 position = ToServerPosition(cursorPosition);
         XWarpPointer(display, None, window, 0, 0, 0, 0, position.x, position.y);
         serverCursorPosition = position;
 
@@ -196,15 +196,15 @@ namespace Sierra
         grabbed = XGrabPointer(x11Context.GetDisplay(), window, True, POINTER_GRAB_EVENT_MASK, GrabModeAsync, GrabModeAsync, window, x11Context.GetInvisibleCursor(), CurrentTime) == GrabSuccess;
     }
 
-    Vector2Int X11CursorManager::GetServerCenter() const noexcept
+    i32x2 X11CursorManager::GetServerCenter() const noexcept
     {
-        return { static_cast<int32>(windowSize.x) / 2, static_cast<int32>(windowSize.y) / 2 };
+        return { static_cast<i32>(windowSize.x) / 2, static_cast<i32>(windowSize.y) / 2 };
     }
 
-    Vector2Int X11CursorManager::ToServerPosition(const Vector2Int position) const noexcept
+    i32x2 X11CursorManager::ToServerPosition(const i32x2 position) const noexcept
     {
         // Position is measured upwards from the bottom of the window, while the server measures it downwards from the top
-        return { position.x, static_cast<int32>(windowSize.y) - position.y };
+        return { position.x, static_cast<i32>(windowSize.y) - position.y };
     }
 
 }

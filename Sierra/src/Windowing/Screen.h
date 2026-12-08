@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.31.23.
+// Created by Nikolay Kanchevski on 31.10.23.
 //
 
 #pragma once
@@ -29,15 +29,15 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual std::string_view GetName() const noexcept = 0;
         [[nodiscard]] virtual ScreenOrientation GetOrientation() const noexcept = 0;
-        [[nodiscard]] virtual uint16 GetRefreshRate() const noexcept = 0;
+        [[nodiscard]] virtual u16 GetRefreshRate() const noexcept = 0;
 
-        [[nodiscard]] virtual Vector2Int GetOrigin() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetWidth() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetHeight() const noexcept = 0;
+        [[nodiscard]] virtual i32x2 GetOrigin() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetWidth() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetHeight() const noexcept = 0;
 
-        [[nodiscard]] virtual Vector2Int GetWorkAreaOrigin() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetWorkAreaWidth() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetWorkAreaHeight() const noexcept = 0;
+        [[nodiscard]] virtual i32x2 GetWorkAreaOrigin() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetWorkAreaWidth() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetWorkAreaHeight() const noexcept = 0;
 
         [[nodiscard]] virtual WindowingBackendType GetBackendType() const noexcept = 0;
 

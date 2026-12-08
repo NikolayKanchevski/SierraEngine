@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.7.2024.
+// Created by Nikolay Kanchevski on 07.08.24.
 //
 
 #include "ThreadPool.h"
@@ -13,7 +13,7 @@ namespace SierraEngine
         : running(true)
     {
         threads.resize(glm::clamp(createInfo.maxThreadCount, 1U, std::thread::hardware_concurrency()));
-        for (uint32 i = 0; i < threads.size(); i++)
+        for (u32 i = 0; i < threads.size(); i++)
         {
             threads[i] = std::thread(&ThreadPool::ThreadLoop, this);
         }

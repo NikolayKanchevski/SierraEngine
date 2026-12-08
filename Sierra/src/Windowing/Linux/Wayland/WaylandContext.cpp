@@ -36,18 +36,18 @@ namespace Sierra
         #undef SR_VERSION_STRING
 
         // Latest versions of the globals, whose events the context is able to handle
-        constexpr uint32 COMPOSITOR_VERSION = 3;
-        constexpr uint32 SEAT_VERSION = 8;
-        constexpr uint32 OUTPUT_VERSION = 4;
+        constexpr u32 COMPOSITOR_VERSION = 3;
+        constexpr u32 SEAT_VERSION = 8;
+        constexpr u32 OUTPUT_VERSION = 4;
 
         constexpr int DEFAULT_CURSOR_SIZE = 24;
-        constexpr uint32 LIBDECOR_INIT_ATTEMPTS = 8;
+        constexpr u32 LIBDECOR_INIT_ATTEMPTS = 8;
 
         // Sizes application icon is provided in, along with those compositor prefers
-        constexpr std::array<int32, 8> DEFAULT_ICON_SIZES = { 16, 22, 24, 32, 48, 64, 128, 256 };
+        constexpr std::array<i32, 8> DEFAULT_ICON_SIZES = { 16, 22, 24, 32, 48, 64, 128, 256 };
 
         template<typename T>
-        [[nodiscard]] T* BindGlobal(wl_registry* registry, const uint32 name, const wl_interface& interface, const uint32 version) noexcept
+        [[nodiscard]] T* BindGlobal(wl_registry* registry, const u32 name, const wl_interface& interface, const u32 version) noexcept
         {
             return static_cast<T*>(wl_registry_bind(registry, name, &interface, version));
         }
@@ -90,8 +90,8 @@ namespace Sierra
             if (screen == nullptr || !(flags & WL_OUTPUT_MODE_CURRENT)) return;
 
             // NOTE: Refresh rate is reported in mHz
-            screen->size = { static_cast<uint32>(width), static_cast<uint32>(height) };
-            screen->refreshRate = static_cast<uint16>(std::lround(static_cast<float64>(refresh) / 1000.0));
+            screen->size = { static_cast<u32>(width), static_cast<u32>(height) };
+            screen->refreshRate = static_cast<u16>(std::lround(static_cast<f64>(refresh) / 1000.0));
         }
 
         static void outputHandleDone(void*, wl_output*)
@@ -183,8 +183,8 @@ namespace Sierra
             if (context.pointerFocus == nullptr) return;
 
             // NOTE: Wayland reports scrolling down as positive, so vertical scroll is inverted to make scrolling up positive, as on other backends. Horizontal scroll is already positive towards the right
-            if (axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL) context.pendingPointerScroll.x += static_cast<float32>(wl_fixed_to_double(value));
-            else if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL) context.pendingPointerScroll.y -= static_cast<float32>(wl_fixed_to_double(value));
+            if (axis == WL_POINTER_AXIS_HORIZONTAL_SCROLL) context.pendingPointerScroll.x += static_cast<f32>(wl_fixed_to_double(value));
+            else if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL) context.pendingPointerScroll.y -= static_cast<f32>(wl_fixed_to_double(value));
 
             // Scrolling along both axes is reported separately, and gets grouped by a frame event (older compositors do not send one)
             if (wl_pointer_get_version(pointer) < WL_POINTER_FRAME_SINCE_VERSION) pointerHandleFrame(userData, pointer);
@@ -193,9 +193,9 @@ namespace Sierra
         static void pointerHandleFrame(void* userData, wl_pointer*)
         {
             WaylandContext& context = *static_cast<WaylandContext*>(userData);
-            if (context.pendingPointerScroll == Vector2(0, 0)) return;
+            if (context.pendingPointerScroll == f32x2(0, 0)) return;
 
-            const Vector2 scroll = context.pendingPointerScroll;
+            const f32x2 scroll = context.pendingPointerScroll;
             context.pendingPointerScroll = { 0, 0 };
             if (context.pointerFocus != nullptr) context.pointerFocus->HandlePointerScroll(scroll);
         }
@@ -613,7 +613,7 @@ namespace Sierra
 
             libdecorReadyCallback = wl_display_sync(display);
             wl_callback_add_listener(libdecorReadyCallback, &Callbacks::LIBDECOR_READY_LISTENER, this);
-            for (uint32 attempt = 0; attempt < LIBDECOR_INIT_ATTEMPTS && !libdecorReady; attempt++)
+            for (u32 attempt = 0; attempt < LIBDECOR_INIT_ATTEMPTS && !libdecorReady; attempt++)
             {
                 if (wl_display_roundtrip(display) == -1) break;
             }
@@ -631,7 +631,7 @@ namespace Sierra
             if (const char* const cursorSizeString = std::getenv("XCURSOR_SIZE"); cursorSizeString != nullptr)
             {
                 const long parsedCursorSize = std::strtol(cursorSizeString, nullptr, 10);
-                if (parsedCursorSize > 0 && parsedCursorSize < std::numeric_limits<int16>::max())
+                if (parsedCursorSize > 0 && parsedCursorSize < std::numeric_limits<i16>::max())
                 {
                     cursorSize = static_cast<int>(parsedCursorSize);
                 }
@@ -708,7 +708,7 @@ namespace Sierra
 
     /* --- SETTER METHODS --- */
 
-    void WaylandContext::SetCursor(const bool visible, const uint32 scale) const noexcept
+    void WaylandContext::SetCursor(const bool visible, const u32 scale) const noexcept
     {
         if (pointer == nullptr) return;
 
@@ -730,7 +730,7 @@ namespace Sierra
         wl_cursor_theme* const theme = useHiDPITheme ? cursorThemeHiDPI : cursorTheme;
         if (theme == nullptr || cursorSurface == nullptr) return;
 
-        wl_cursor* cursor = wl_cursor_theme_get_cursor(theme, "default");
+        const wl_cursor* cursor = wl_cursor_theme_get_cursor(theme, "default");
         if (cursor == nullptr) cursor = wl_cursor_theme_get_cursor(theme, "left_ptr");
         if (cursor == nullptr || cursor->image_count == 0) return;
 
@@ -738,11 +738,11 @@ namespace Sierra
         wl_buffer* const buffer = wl_cursor_image_get_buffer(image);
         if (buffer == nullptr) return;
 
-        const int32 imageScale = useHiDPITheme ? 2 : 1;
-        wl_pointer_set_cursor(pointer, pointerEnterSerial, cursorSurface, static_cast<int32>(image->hotspot_x) / imageScale, static_cast<int32>(image->hotspot_y) / imageScale);
+        const i32 imageScale = useHiDPITheme ? 2 : 1;
+        wl_pointer_set_cursor(pointer, pointerEnterSerial, cursorSurface, static_cast<i32>(image->hotspot_x) / imageScale, static_cast<i32>(image->hotspot_y) / imageScale);
         wl_surface_set_buffer_scale(cursorSurface, imageScale);
         wl_surface_attach(cursorSurface, buffer, 0, 0);
-        wl_surface_damage(cursorSurface, 0, 0, static_cast<int32>(image->width), static_cast<int32>(image->height));
+        wl_surface_damage(cursorSurface, 0, 0, static_cast<i32>(image->width), static_cast<i32>(image->height));
         wl_surface_commit(cursorSurface);
     }
 
@@ -881,7 +881,7 @@ namespace Sierra
         }
 
         // NOTE: Negative file descriptors (key repeat timer could be one, if its creation has failed) are ignored
-        enum : uint8 { DISPLAY_DESCRIPTOR, KEY_REPEAT_DESCRIPTOR, DESCRIPTOR_COUNT };
+        enum : u8 { DISPLAY_DESCRIPTOR, KEY_REPEAT_DESCRIPTOR, DESCRIPTOR_COUNT };
         std::array<pollfd, DESCRIPTOR_COUNT> descriptors = { };
         descriptors[DISPLAY_DESCRIPTOR] = { .fd = wl_display_get_fd(display), .events = POLLIN };
         descriptors[KEY_REPEAT_DESCRIPTOR] = { .fd = keyRepeatTimer, .events = POLLIN };
@@ -908,10 +908,10 @@ namespace Sierra
         if (descriptors[KEY_REPEAT_DESCRIPTOR].revents & POLLIN)
         {
             // Timer reports how many times it has expired since it was last read
-            uint64 repeatCount = 0;
+            u64 repeatCount = 0;
             if (read(keyRepeatTimer, &repeatCount, sizeof(repeatCount)) == sizeof(repeatCount))
             {
-                for (uint64 i = 0; i < repeatCount && keyboardFocus != nullptr; i++)
+                for (u64 i = 0; i < repeatCount && keyboardFocus != nullptr; i++)
                 {
                     keyboardFocus->HandleKey(keyRepeatScancode, true);
                 }
@@ -930,13 +930,13 @@ namespace Sierra
         }
 
         // Collect sizes to provide icon in
-        std::vector<int32> iconSizes(DEFAULT_ICON_SIZES.begin(), DEFAULT_ICON_SIZES.end());
+        std::vector<i32> iconSizes(DEFAULT_ICON_SIZES.begin(), DEFAULT_ICON_SIZES.end());
         iconSizes.insert(iconSizes.end(), preferredIconSizes.begin(), preferredIconSizes.end());
         std::ranges::sort(iconSizes);
         iconSizes.erase(std::ranges::unique(iconSizes).begin(), iconSizes.end());
 
         size_t memorySize = 0;
-        for (const int32 iconSize : iconSizes) memorySize += static_cast<size_t>(iconSize) * static_cast<size_t>(iconSize) * 4;
+        for (const i32 iconSize : iconSizes) memorySize += static_cast<size_t>(iconSize) * static_cast<size_t>(iconSize) * 4;
 
         // Create shared memory
         #if defined(HAVE_MEMFD_CREATE)
@@ -957,20 +957,20 @@ namespace Sierra
         }
 
         // Scale icon to every size, and center it within its buffer (memory starts out transparent)
-        wl_shm_pool* const pool = wl_shm_create_pool(shm, file, static_cast<int32>(memorySize));
+        wl_shm_pool* const pool = wl_shm_create_pool(shm, file, static_cast<i32>(memorySize));
         size_t offset = 0;
-        for (const int32 iconSize : iconSizes)
+        for (const i32 iconSize : iconSizes)
         {
             const QImage scaledImage = image.scaled(iconSize, iconSize, Qt::KeepAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32_Premultiplied);
-            const int32 stride = iconSize * 4;
+            const i32 stride = iconSize * 4;
 
-            uint8* const pixels = static_cast<uint8*>(memory) + offset + static_cast<size_t>((iconSize - scaledImage.height()) / 2 * stride + (iconSize - scaledImage.width()) / 2 * 4);
-            for (int32 row = 0; row < scaledImage.height(); row++)
+            u8* const pixels = static_cast<u8*>(memory) + offset + static_cast<size_t>((iconSize - scaledImage.height()) / 2 * stride + (iconSize - scaledImage.width()) / 2 * 4);
+            for (i32 row = 0; row < scaledImage.height(); row++)
             {
                 std::memcpy(pixels + static_cast<size_t>(row * stride), scaledImage.constScanLine(row), static_cast<size_t>(scaledImage.width()) * 4);
             }
 
-            iconBuffers.emplace_back(wl_shm_pool_create_buffer(pool, static_cast<int32>(offset), iconSize, iconSize, stride, WL_SHM_FORMAT_ARGB8888));
+            iconBuffers.emplace_back(wl_shm_pool_create_buffer(pool, static_cast<i32>(offset), iconSize, iconSize, stride, WL_SHM_FORMAT_ARGB8888));
             offset += static_cast<size_t>(stride) * static_cast<size_t>(iconSize);
         }
 
@@ -996,9 +996,9 @@ namespace Sierra
         #if SR_ENABLE_LOGGING
             if (const int error = wl_display_get_error(display); error == EPROTO)
             {
-                uint32 objectID = 0;
+                u32 objectID = 0;
                 const wl_interface* interface = nullptr;
-                const uint32 code = wl_display_get_protocol_error(display, &interface, &objectID);
+                const u32 code = wl_display_get_protocol_error(display, &interface, &objectID);
                 SR_ERROR("Wayland: Connection to compositor was terminated, due to protocol error [{0}] on object [{1}] of interface [{2}]", code, objectID, interface != nullptr ? interface->name : "unknown");
             }
             else

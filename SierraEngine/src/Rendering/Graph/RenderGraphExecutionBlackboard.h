@@ -15,7 +15,7 @@ namespace SierraEngine
     {
     public:
         /* --- CONSTANTS --- */
-        constexpr static uint32 MAX_ENTRY_COUNT = 8;
+        constexpr static u32 MAX_ENTRY_COUNT = 8;
 
         /* --- CONSTRUCTORS --- */
         RenderGraphExecutionBlackboard() = default;
@@ -75,7 +75,7 @@ namespace SierraEngine
         };
 
         std::array<Entry, MAX_ENTRY_COUNT> entries = { };
-        uint32 entryCount = 0;
+        u32 entryCount = 0;
 
         [[nodiscard]] std::span<Entry> GetEntries() noexcept { return { entries.data(), entryCount }; }
         [[nodiscard]] std::span<const Entry> GetEntries() const noexcept { return { entries.data(), entryCount }; }

@@ -12,7 +12,7 @@
 namespace Sierra
 {
 
-    enum class VertexInput : uint8
+    enum class VertexInput : u8
     {
         Int8,
         UInt8,
@@ -90,7 +90,7 @@ namespace Sierra
         Alpha
     };
 
-    enum class CullMode : uint8
+    enum class CullMode : u8
     {
         None,
         Front,
@@ -111,11 +111,11 @@ namespace Sierra
         const Shader& vertexShader;
         const Shader* fragmentShader = nullptr;
 
-        uint16 pushConstantMemorySize = 0;
+        u16 pushConstantMemorySize = 0;
         ImageSampling sampling = ImageSampling::x1;
 
         const RenderPass& templateRenderPass;
-        uint32 subpassIndex = 0;
+        u32 subpassIndex = 0;
 
         ShadeMode shadeMode = ShadeMode::Fill;
         BlendMode blendMode = BlendMode::None;

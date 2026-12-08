@@ -18,14 +18,14 @@ namespace SierraEngine
         PointLight() noexcept = default;
 
         /* --- SETTER METHODS --- */
-        void SetColor(ColorRGB<float32> color) noexcept;
-        void SetIntensity(float32 intensity) noexcept;
-        void SetRadius(float32 radius) noexcept;
+        void SetColor(f32x3 color) noexcept;
+        void SetIntensity(f32 intensity) noexcept;
+        void SetRadius(f32 radius) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] ColorRGB<float32> GetColor() const noexcept { return color; }
-        [[nodiscard]] float32 GetIntensity() const noexcept { return intensity; }
-        [[nodiscard]] float32 GetRadius() const noexcept { return radius; }
+        [[nodiscard]] f32x3 GetColor() const noexcept { return color; }
+        [[nodiscard]] f32 GetIntensity() const noexcept { return intensity; }
+        [[nodiscard]] f32 GetRadius() const noexcept { return radius; }
 
         /* --- TYPE DATA --- */
         [[nodiscard]] constexpr static std::string_view GetName() { return "Point Light"; }
@@ -42,9 +42,9 @@ namespace SierraEngine
         ~PointLight() noexcept = default;
 
     private:
-        ColorRGB<float32> color = { 1.0f, 1.0f, 1.0f };
-        float32 intensity = 1.0f;
-        float32 radius = 10.0f;
+        f32x3 color = { 1.0f, 1.0f, 1.0f };
+        f32 intensity = 1.0f;
+        f32 radius = 10.0f;
 
     };
 

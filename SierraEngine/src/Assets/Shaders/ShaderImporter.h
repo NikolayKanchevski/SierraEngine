@@ -40,7 +40,7 @@ namespace SierraEngine
 
         ShaderProperties properties = { };
         Sierra::RenderingBackendType backendType = Sierra::RenderingBackendType::Undefined;
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API ShaderImporter : public virtual AssetImporter

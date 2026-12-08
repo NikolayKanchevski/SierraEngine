@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 8.26.23.
+// Created by Nikolay Kanchevski on 26.08.23.
 //
 
 #include "X11Window.h"
@@ -14,29 +14,29 @@ namespace Sierra
     namespace
     {
         // Buttons, which X11 reports scrolling as (Xlib only defines the first five buttons)
-        constexpr uint32 SCROLL_UP_BUTTON = 4;
-        constexpr uint32 SCROLL_DOWN_BUTTON = 5;
-        constexpr uint32 SCROLL_LEFT_BUTTON = 6;
-        constexpr uint32 SCROLL_RIGHT_BUTTON = 7;
+        constexpr u32 SCROLL_UP_BUTTON = 4;
+        constexpr u32 SCROLL_DOWN_BUTTON = 5;
+        constexpr u32 SCROLL_LEFT_BUTTON = 6;
+        constexpr u32 SCROLL_RIGHT_BUTTON = 7;
 
         // Action field of _NET_WM_STATE client messages
         constexpr long NET_WM_STATE_REMOVE = 0;
         constexpr long NET_WM_STATE_ADD = 1;
 
         // Largest size a window can have along an axis, which stands in for axes without a maximum size limit
-        constexpr int MAXIMUM_WINDOW_EXTENT = std::numeric_limits<int16>::max();
+        constexpr int MAXIMUM_WINDOW_EXTENT = std::numeric_limits<i16>::max();
 
         // Source indication of client messages, stating that they come from an application (as opposed to a pager or taskbar)
         constexpr long SOURCE_APPLICATION = 1;
 
         // Scrolling is reported as presses of buttons 4 to 7, which are not buttons of their own
-        [[nodiscard]] bool IsScrollButton(const uint32 button) noexcept
+        [[nodiscard]] bool IsScrollButton(const u32 button) noexcept
         {
             return button >= SCROLL_UP_BUTTON && button <= SCROLL_RIGHT_BUTTON;
         }
 
         // Vertical scroll is positive when scrolling up, and horizontal is positive when scrolling right, as on the other platforms
-        [[nodiscard]] Vector2 GetScrollDelta(const uint32 button) noexcept
+        [[nodiscard]] f32x2 GetScrollDelta(const u32 button) noexcept
         {
             switch (button)
             {
@@ -53,8 +53,8 @@ namespace Sierra
 
     X11Window::X11Window(X11Context& givenX11Context, const XID givenWindow, const WindowCreateInfo& createInfo)
         : Window(createInfo), x11Context(givenX11Context), window(givenWindow),
-            inputManager(givenX11Context.GetXkbExtension()), cursorManager(givenX11Context, givenWindow, givenX11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height))),
-            title(createInfo.title), resizable(createInfo.resizable), size(givenX11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height)))
+            inputManager(givenX11Context.GetXkbExtension()), cursorManager(givenX11Context, givenWindow, givenX11Context.GetPhysicalSize(u32x2(createInfo.dimensions.width, createInfo.dimensions.height))),
+            title(createInfo.title), resizable(createInfo.resizable), size(givenX11Context.GetPhysicalSize(u32x2(createInfo.dimensions.width, createInfo.dimensions.height)))
     {
         Display* const display = givenX11Context.GetDisplay();
 
@@ -66,7 +66,7 @@ namespace Sierra
         if (maximizeRequested && IsWindowStateSupported())
         {
             const std::array<Atom, 2> states = { givenX11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT), givenX11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ) };
-            XChangeProperty(display, givenWindow, givenX11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<const uchar*>(states.data()), static_cast<int>(states.size()));
+            XChangeProperty(display, givenWindow, givenX11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<const u8*>(states.data()), static_cast<int>(states.size()));
         }
 
         // Decorations are announced by the window manager through a property, which is read whenever it changes
@@ -133,8 +133,8 @@ namespace Sierra
             }
 
             const X11Screen& screen = x11Context.GetWindowScreen(window);
-            const Vector2Int physicalOrigin = x11Context.GetPhysicalPosition(screen.GetWorkAreaOrigin());
-            const Vector2UInt physicalSize = x11Context.GetPhysicalSize({ screen.GetWorkAreaWidth(), screen.GetWorkAreaHeight() });
+            const i32x2 physicalOrigin = x11Context.GetPhysicalPosition(screen.GetWorkAreaOrigin());
+            const u32x2 physicalSize = x11Context.GetPhysicalSize({ screen.GetWorkAreaWidth(), screen.GetWorkAreaHeight() });
             XMoveResizeWindow(display, window, physicalOrigin.x, physicalOrigin.y, physicalSize.x, physicalSize.y);
 
             // Nothing else reports the state of such a window, so it is the state set here
@@ -245,12 +245,12 @@ namespace Sierra
         if (!closed) ApplyTitle();
     }
 
-    void X11Window::SetPosition(const Vector2Int position)
+    void X11Window::SetPosition(const i32x2 position)
     {
         if (closed) return;
 
         // Position is that of the window's frame, so the decorations around the content are taken into account
-        const Vector2Int physicalPosition = x11Context.GetPhysicalPosition(position);
+        const i32x2 physicalPosition = x11Context.GetPhysicalPosition(position);
         XMoveWindow(x11Context.GetDisplay(), window, physicalPosition.x + extents.x, physicalPosition.y + extents.z);
         XFlush(x11Context.GetDisplay());
     }
@@ -259,8 +259,8 @@ namespace Sierra
     {
         if (closed) return;
 
-        const Vector2UInt clampedSize = glm::max(Vector2UInt(newSize.width, newSize.height), Vector2UInt(1, 1));
-        const Vector2UInt physicalSize = x11Context.GetPhysicalSize(clampedSize);
+        const u32x2 clampedSize = glm::max(u32x2(newSize.width, newSize.height), u32x2(1, 1));
+        const u32x2 physicalSize = x11Context.GetPhysicalSize(clampedSize);
         SetSizeHints(physicalSize);
 
         XResizeWindow(x11Context.GetDisplay(), window, physicalSize.x, physicalSize.y);
@@ -279,13 +279,13 @@ namespace Sierra
         // Window managers only have to respect limits, once the window gets resized, so it is brought within them right away
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
+            if (const u32x2 constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
 
         XFlush(x11Context.GetDisplay());
     }
 
-    void X11Window::SetAspectRatio(const uint32 numerator, const uint32 denominator)
+    void X11Window::SetAspectRatio(const u32 numerator, const u32 denominator)
     {
         // NOTE: A ratio of zero stands for no ratio at all
         aspectRatio = { numerator, denominator };
@@ -296,18 +296,18 @@ namespace Sierra
         // Window is fitted to the ratio right away, the same way as on Wayland
         if (resizable && !maximized)
         {
-            if (const Vector2UInt constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
+            if (const u32x2 constrainedSize = GetConstrainedSize(x11Context.GetLogicalSize(size)); constrainedSize != x11Context.GetLogicalSize(size)) SetSize({ constrainedSize.x, constrainedSize.y });
         }
 
         XFlush(x11Context.GetDisplay());
     }
 
-    void X11Window::SetOpacity(const float32 opacity)
+    void X11Window::SetOpacity(const f32 opacity)
     {
         if (closed) return;
 
-        CARD32 value = static_cast<CARD32>(std::numeric_limits<uint32>::max() * static_cast<float64>(opacity));
-        XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_OPACITY), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<uchar*>(&value), 1);
+        CARD32 value = static_cast<CARD32>(std::numeric_limits<u32>::max() * static_cast<f64>(opacity));
+        XChangeProperty(x11Context.GetDisplay(), window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_OPACITY), XA_CARDINAL, 32, PropModeReplace, reinterpret_cast<u8*>(&value), 1);
         XFlush(x11Context.GetDisplay());
     }
 
@@ -320,16 +320,16 @@ namespace Sierra
             case ConfigureNotify:
             {
                 // Size is reported directly, while position is relative to the root window, and has to be queried
-                const Vector2UInt newSize = { static_cast<uint32>(event.xconfigure.width), static_cast<uint32>(event.xconfigure.height) };
+                const u32x2 newSize = { static_cast<u32>(event.xconfigure.width), static_cast<u32>(event.xconfigure.height) };
                 if (newSize != size)
                 {
                     size = newSize;
                     cursorManager.SetWindowSize(size);
-                    const Vector2UInt logicalSize = x11Context.GetLogicalSize(size);
+                    const u32x2 logicalSize = x11Context.GetLogicalSize(size);
                     GetWindowResizeDispatcher().DispatchEvent(Dimensions2D { logicalSize.x, logicalSize.y });
                 }
 
-                const Vector2Int newPosition = QueryPosition();
+                const i32x2 newPosition = QueryPosition();
                 if (newPosition != lastPosition)
                 {
                     lastPosition = newPosition;
@@ -493,7 +493,7 @@ namespace Sierra
         return title;
     }
 
-    Vector2Int X11Window::GetPosition() const noexcept
+    i32x2 X11Window::GetPosition() const noexcept
     {
         if (closed) return { 0, 0 };
         return x11Context.GetLogicalPosition(QueryPosition());
@@ -501,7 +501,7 @@ namespace Sierra
 
     Dimensions2D X11Window::GetDimensions() const noexcept
     {
-        const Vector2UInt logicalSize = x11Context.GetLogicalSize(size);
+        const u32x2 logicalSize = x11Context.GetLogicalSize(size);
         return { logicalSize.x, logicalSize.y };
     }
 
@@ -511,21 +511,21 @@ namespace Sierra
         return { size.x, size.y };
     }
 
-    float32 X11Window::GetScaling() const noexcept
+    f32 X11Window::GetScaling() const noexcept
     {
         // X11 has no scale of its own per window, so it is that of the desktop
         return x11Context.GetScaling();
     }
 
-    float32 X11Window::GetOpacity() const noexcept
+    f32 X11Window::GetOpacity() const noexcept
     {
         if (closed) return 1.0f;
 
-        float32 opacity = 1.0f;
-        uchar* data = nullptr;
+        f32 opacity = 1.0f;
+        u8* data = nullptr;
         if (x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_OPACITY), XA_CARDINAL, &data) > 0)
         {
-            opacity = static_cast<float32>(static_cast<float64>(*reinterpret_cast<const ulong*>(data)) / static_cast<float64>(std::numeric_limits<uint32>::max()));
+            opacity = static_cast<f32>(static_cast<f64>(*reinterpret_cast<const unsigned long*>(data)) / static_cast<f64>(std::numeric_limits<u32>::max()));
         }
         if (data != nullptr) XFree(data);
 
@@ -572,7 +572,7 @@ namespace Sierra
 
     /* --- PRIVATE METHODS --- */
 
-    void X11Window::SetSizeHints(const Vector2UInt fixedSize) const noexcept
+    void X11Window::SetSizeHints(const u32x2 fixedSize) const noexcept
     {
         const std::unique_ptr<XSizeHints, std::function<void(void*)>> sizeHints = { XAllocSizeHints(), XFree };
         sizeHints->flags = PWinGravity;
@@ -591,7 +591,7 @@ namespace Sierra
         {
             if (minimumSize.x != 0 || minimumSize.y != 0)
             {
-                const Vector2UInt physicalMinimumSize = x11Context.GetPhysicalSize(minimumSize);
+                const u32x2 physicalMinimumSize = x11Context.GetPhysicalSize(minimumSize);
 
                 sizeHints->flags |= PMinSize;
                 sizeHints->min_width = static_cast<int>(physicalMinimumSize.x);
@@ -600,7 +600,7 @@ namespace Sierra
 
             if (maximumSize.x != 0 || maximumSize.y != 0)
             {
-                const Vector2UInt physicalMaximumSize = x11Context.GetPhysicalSize(maximumSize);
+                const u32x2 physicalMaximumSize = x11Context.GetPhysicalSize(maximumSize);
 
                 sizeHints->flags |= PMaxSize;
                 sizeHints->max_width = maximumSize.x != 0 ? static_cast<int>(physicalMaximumSize.x) : MAXIMUM_WINDOW_EXTENT;
@@ -639,7 +639,7 @@ namespace Sierra
         XStoreName(display, window, title.c_str());
 
         // Window managers prefer the UTF-8 title, which is what allows non-ASCII titles to be displayed
-        XChangeProperty(display, window, x11Context.GetAtom(AtomType::NET_WM_NAME), XInternAtom(display, "UTF8_STRING", False), 8, PropModeReplace, reinterpret_cast<const uchar*>(title.data()), static_cast<int>(title.size()));
+        XChangeProperty(display, window, x11Context.GetAtom(AtomType::NET_WM_NAME), XInternAtom(display, "UTF8_STRING", False), 8, PropModeReplace, reinterpret_cast<const u8*>(title.data()), static_cast<int>(title.size()));
         XFlush(display);
     }
 
@@ -647,11 +647,11 @@ namespace Sierra
     {
         if (x11Context.GetAtom(AtomType::NET_FRAME_EXTENTS) == None) return;
 
-        uchar* data = nullptr;
+        u8* data = nullptr;
         if (x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::NET_FRAME_EXTENTS), XA_CARDINAL, &data) == 4)
         {
-            const ulong* const values = reinterpret_cast<const ulong*>(data);
-            extents = { static_cast<int32>(values[0]), static_cast<int32>(values[1]), static_cast<int32>(values[2]), static_cast<int32>(values[3]) };
+            const unsigned long* const values = reinterpret_cast<const unsigned long*>(data);
+            extents = { static_cast<i32>(values[0]), static_cast<i32>(values[1]), static_cast<i32>(values[2]), static_cast<i32>(values[3]) };
         }
         if (data != nullptr) XFree(data);
     }
@@ -659,11 +659,11 @@ namespace Sierra
     bool X11Window::ReadMinimized() const noexcept
     {
         // WM_STATE is maintained by the window manager, and starts with the state of the window
-        uchar* data = nullptr;
+        u8* data = nullptr;
         bool iconic = false;
         if (x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::WM_STATE), x11Context.GetAtom(AtomType::WM_STATE), &data) >= 1)
         {
-            iconic = reinterpret_cast<const ulong*>(data)[0] == static_cast<ulong>(IconicState);
+            iconic = reinterpret_cast<const unsigned long*>(data)[0] == static_cast<unsigned long>(IconicState);
         }
         if (data != nullptr) XFree(data);
 
@@ -674,14 +674,14 @@ namespace Sierra
     {
         if (!IsWindowStateSupported()) return false;
 
-        uchar* data = nullptr;
-        const uint32 stateCount = x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, &data);
+        u8* data = nullptr;
+        const u32 stateCount = x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, &data);
         const Atom* const states = reinterpret_cast<const Atom*>(data);
 
         // Window is only considered maximized, when it is maximized along both axes
         bool vertical = false;
         bool horizontal = false;
-        for (uint32 i = 0; i < stateCount; i++)
+        for (u32 i = 0; i < stateCount; i++)
         {
             if (states[i] == x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT)) vertical = true;
             else if (states[i] == x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ)) horizontal = true;
@@ -696,7 +696,7 @@ namespace Sierra
         return x11Context.GetAtom(AtomType::NET_WM_STATE) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ) != None;
     }
 
-    Vector2Int X11Window::QueryPosition() const noexcept
+    i32x2 X11Window::QueryPosition() const noexcept
     {
         int xPosition = 0;
         int yPosition = 0;
@@ -707,16 +707,16 @@ namespace Sierra
         return { xPosition - extents.x, yPosition - extents.z };
     }
 
-    Vector2UInt X11Window::GetConstrainedSize(Vector2UInt targetSize) const noexcept
+    u32x2 X11Window::GetConstrainedSize(u32x2 targetSize) const noexcept
     {
         // Ratio is matched by shrinking whichever side is too long, the same way as on Wayland
         if (aspectRatio.x != 0 && aspectRatio.y != 0 && targetSize.x != 0 && targetSize.y != 0)
         {
-            const float32 currentAspectRatio = static_cast<float32>(targetSize.x) / static_cast<float32>(targetSize.y);
-            const float32 targetAspectRatio = static_cast<float32>(aspectRatio.x) / static_cast<float32>(aspectRatio.y);
+            const f32 currentAspectRatio = static_cast<f32>(targetSize.x) / static_cast<f32>(targetSize.y);
+            const f32 targetAspectRatio = static_cast<f32>(aspectRatio.x) / static_cast<f32>(aspectRatio.y);
 
-            if (currentAspectRatio < targetAspectRatio) targetSize.y = static_cast<uint32>(static_cast<float32>(targetSize.x) / targetAspectRatio);
-            else if (currentAspectRatio > targetAspectRatio) targetSize.x = static_cast<uint32>(static_cast<float32>(targetSize.y) * targetAspectRatio);
+            if (currentAspectRatio < targetAspectRatio) targetSize.y = static_cast<u32>(static_cast<f32>(targetSize.x) / targetAspectRatio);
+            else if (currentAspectRatio > targetAspectRatio) targetSize.x = static_cast<u32>(static_cast<f32>(targetSize.y) * targetAspectRatio);
         }
 
         // Limits take precedence over the ratio, when the two cannot both be met
@@ -725,7 +725,7 @@ namespace Sierra
         if (maximumSize.x != 0) targetSize.x = glm::min(targetSize.x, maximumSize.x);
         if (maximumSize.y != 0) targetSize.y = glm::min(targetSize.y, maximumSize.y);
 
-        return glm::max(targetSize, Vector2UInt(1, 1));
+        return glm::max(targetSize, u32x2(1, 1));
     }
 
     void X11Window::Destroy() noexcept

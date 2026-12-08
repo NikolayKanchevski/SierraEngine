@@ -11,7 +11,7 @@ namespace Sierra
 
     [[nodiscard]] SIERRA_API bool IsPathNameValid(std::string_view name) noexcept;
 
-    enum class PathResult : uint8
+    enum class PathResult : u8
     {
         Unknown,
         Success,

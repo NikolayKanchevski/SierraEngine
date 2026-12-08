@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.28.23.
+// Created by Nikolay Kanchevski on 28.10.23.
 //
 
 #pragma once
@@ -30,13 +30,13 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsAutoRepeatDetectable() const { return autoRepeatDetectable; }
-        [[nodiscard]] Key XKeyCodeToKey(const uint keyCode) const { return keyCode < keyTable.size() ? keyTable[keyCode] : Key::Unknown; }
+        [[nodiscard]] Key XKeyCodeToKey(const u32 keyCode) const { return keyCode < keyTable.size() ? keyTable[keyCode] : Key::Unknown; }
 
     private:
         bool autoRepeatDetectable = false;
         std::array<Key, 256> keyTable = { };
 
-        [[nodiscard]] Key TranslateKeySyms(const KeySym* keySyms, int32 width) const;
+        [[nodiscard]] Key TranslateKeySyms(const KeySym* keySyms, i32 width) const;
 
     };
 

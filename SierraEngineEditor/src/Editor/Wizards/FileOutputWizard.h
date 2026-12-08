@@ -35,7 +35,7 @@ namespace SierraEngine
         explicit FileOutputWizard(const FileOutputWizardCreateInfo& createInfo) noexcept;
 
         /* --- POLLING METHODS --- */
-        bool DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, uint32& formatIndex, std::span<const ImGuiDropdownOption> formatOptions) noexcept;
+        bool DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, u32& formatIndex, std::span<const ImGuiDropdownOption> formatOptions) noexcept;
 
         /* --- SETTER METHODS --- */
         virtual void SetOutputFilePath(const Sierra::Path& inputFilePath) noexcept;

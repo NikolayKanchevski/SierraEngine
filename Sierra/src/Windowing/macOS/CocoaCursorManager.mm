@@ -14,26 +14,26 @@ namespace Sierra
     {
         // Mouse location is in points, so we convert to pixels
         const NSPoint mouseLocation = [givenWindow convertPointToBacking: [givenWindow mouseLocationOutsideOfEventStream]];
-        cursorPosition = { static_cast<int32>(mouseLocation.x), static_cast<int32>(mouseLocation.y) };
+        cursorPosition = { static_cast<i32>(mouseLocation.x), static_cast<i32>(mouseLocation.y) };
         lastCursorPosition = cursorPosition;
     }
 
     /* --- POLLING METHODS --- */
 
-    void CocoaCursorManager::RegisterCursorMove(const Vector2Int position)
+    void CocoaCursorManager::RegisterCursorMove(const i32x2 position)
     {
         cursorPosition = position;
         if (cursorShown) GetCursorMoveDispatcher().DispatchEvent(position);
     }
 
-    void CocoaCursorManager::RegisterCursorMotion(const Vector2 eventDelta)
+    void CocoaCursorManager::RegisterCursorMotion(const f32x2 eventDelta)
     {
         // The first event after moving the cursor also reports the distance it was moved by, which is not movement of the mouse
-        const Vector2 motion = eventDelta - warpDelta;
+        const f32x2 motion = eventDelta - warpDelta;
         warpDelta = { 0.0f, 0.0f };
 
         // Events are in points, and downwards for positive values, while positions are in pixels, and upwards
-        cursorMotion += Vector2(motion.x, -motion.y) * static_cast<float32>([window backingScaleFactor]);
+        cursorMotion += f32x2(motion.x, -motion.y) * static_cast<f32>([window backingScaleFactor]);
     }
 
     /* --- SETTER METHODS --- */
@@ -50,14 +50,14 @@ namespace Sierra
         CGAssociateMouseAndMouseCursorPosition(cursorShown);
     }
 
-    void CocoaCursorManager::SetCursorPosition(const Vector2Int position)
+    void CocoaCursorManager::SetCursorPosition(const i32x2 position)
     {
         // Convert position from backing pixels to points, relative to the bottom left corner of the window
         const NSPoint windowPosition = [window convertPointFromBacking: NSMakePoint(position.x, position.y)];
 
         // Kept in the same units and direction as event deltas, as it is removed from that of the next event (see RegisterCursorMotion())
         const NSPoint currentWindowPosition = [window mouseLocationOutsideOfEventStream];
-        warpDelta += Vector2(windowPosition.x - currentWindowPosition.x, currentWindowPosition.y - windowPosition.y);
+        warpDelta += f32x2(windowPosition.x - currentWindowPosition.x, currentWindowPosition.y - windowPosition.y);
 
         // Set mouse position (CoreGraphics takes Y coordinates from the top of the primary screen, which is not necessarily the screen of this window)
         const CGFloat primaryScreenHeight = CGDisplayBounds(CGMainDisplayID()).size.height;
@@ -78,16 +78,16 @@ namespace Sierra
         return cursorShown;
     }
 
-    Vector2Int CocoaCursorManager::GetCursorPosition() const noexcept
+    i32x2 CocoaCursorManager::GetCursorPosition() const noexcept
     {
         return cursorPosition;
     }
 
-    Vector2 CocoaCursorManager::GetCursorDelta() const noexcept
+    f32x2 CocoaCursorManager::GetCursorDelta() const noexcept
     {
         // A hidden cursor does not move, so movement of the mouse is used instead
         if (!cursorShown) return cursorMotion;
-        return -Vector2(lastCursorPosition.x - cursorPosition.x, lastCursorPosition.y - cursorPosition.y);
+        return -f32x2(lastCursorPosition.x - cursorPosition.x, lastCursorPosition.y - cursorPosition.y);
     }
 
     WindowingBackendType CocoaCursorManager::GetBackendType() const noexcept

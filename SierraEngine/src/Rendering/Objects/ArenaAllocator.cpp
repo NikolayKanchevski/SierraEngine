@@ -18,7 +18,7 @@ namespace SierraEngine
         };
 
         constexpr Sierra::BufferUsage BUFFER_USAGE = Sierra::BufferUsage::SourceMemory | Sierra::BufferUsage::DestinationMemory;
-        constexpr float64 BUFFER_GROWTH_FACTOR = 1.8;
+        constexpr f64 BUFFER_GROWTH_FACTOR = 1.8;
 
         constexpr ArenaBufferInfo VERTEX_BUFFER_INFO
         {
@@ -36,17 +36,17 @@ namespace SierraEngine
             .readUsage = Sierra::BufferCommandUsage::IndexRead
         };
 
-        void AppendToBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const ArenaBufferInfo& bufferInfo, const uint64 usedMemorySize, const std::span<const uint8> data)
+        void AppendToBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const ArenaBufferInfo& bufferInfo, const u64 usedMemorySize, const std::span<const u8> data)
         {
-            const uint64 endOffset = usedMemorySize + data.size();
-            uint64 synchronizeOffset = usedMemorySize;
+            const u64 endOffset = usedMemorySize + data.size();
+            u64 synchronizeOffset = usedMemorySize;
 
             if (endOffset > buffer->GetMemorySize())
             {
                 // Create a larger buffer
                 std::unique_ptr<Sierra::Buffer> grownBuffer = commandFrame.device.CreateBuffer({
                     .name = bufferInfo.name,
-                    .memorySize = glm::max(endOffset, static_cast<uint64>(static_cast<float64>(buffer->GetMemorySize()) * BUFFER_GROWTH_FACTOR)),
+                    .memorySize = glm::max(endOffset, static_cast<u64>(static_cast<f64>(buffer->GetMemorySize()) * BUFFER_GROWTH_FACTOR)),
                     .usage = bufferInfo.usage,
                     .memoryLocation = Sierra::BufferMemoryLocation::Device
                 });
@@ -97,7 +97,7 @@ namespace SierraEngine
 
         indexBuffer = createInfo.device.CreateBuffer({
             .name = INDEX_BUFFER_INFO.name,
-            .memorySize = createInfo.initialIndexBufferCapacity * sizeof(uint32),
+            .memorySize = createInfo.initialIndexBufferCapacity * sizeof(u32),
             .usage = INDEX_BUFFER_INFO.usage,
             .memoryLocation = Sierra::BufferMemoryLocation::Device
         });
@@ -110,16 +110,16 @@ namespace SierraEngine
         // Upload vertices of meshes created since last update
         if (!pendingVertices.empty())
         {
-            AppendToBuffer(commandFrame, vertexBuffer, VERTEX_BUFFER_INFO, static_cast<uint64>(uploadedVertexCount) * sizeof(Vertex), { reinterpret_cast<const uint8*>(pendingVertices.data()), pendingVertices.size() * sizeof(Vertex) });
-            uploadedVertexCount += static_cast<uint32>(pendingVertices.size());
+            AppendToBuffer(commandFrame, vertexBuffer, VERTEX_BUFFER_INFO, static_cast<u64>(uploadedVertexCount) * sizeof(Vertex), { reinterpret_cast<const u8*>(pendingVertices.data()), pendingVertices.size() * sizeof(Vertex) });
+            uploadedVertexCount += static_cast<u32>(pendingVertices.size());
             pendingVertices.clear();
         }
 
         // Upload their indices
         if (!pendingIndices.empty())
         {
-            AppendToBuffer(commandFrame, indexBuffer, INDEX_BUFFER_INFO, static_cast<uint64>(uploadedIndexCount) * sizeof(uint32), { reinterpret_cast<const uint8*>(pendingIndices.data()), pendingIndices.size() * sizeof(uint32) });
-            uploadedIndexCount += static_cast<uint32>(pendingIndices.size());
+            AppendToBuffer(commandFrame, indexBuffer, INDEX_BUFFER_INFO, static_cast<u64>(uploadedIndexCount) * sizeof(u32), { reinterpret_cast<const u8*>(pendingIndices.data()), pendingIndices.size() * sizeof(u32) });
+            uploadedIndexCount += static_cast<u32>(pendingIndices.size());
             pendingIndices.clear();
         }
     }
@@ -130,7 +130,7 @@ namespace SierraEngine
         commandFrame.commandBuffer.BindIndexBuffer(*indexBuffer, 0);
     }
 
-    MeshView ArenaAllocator::CreateMesh(const std::span<const Vertex> vertices, const std::span<const uint32> indices)
+    MeshView ArenaAllocator::CreateMesh(const std::span<const Vertex> vertices, const std::span<const u32> indices)
     {
         if (vertices.empty() || indices.empty())
             return { };
@@ -138,9 +138,9 @@ namespace SierraEngine
         const MeshView mesh
         {
             .vertexOffset = GetVertexCount(),
-            .vertexCount = static_cast<uint32>(vertices.size()),
+            .vertexCount = static_cast<u32>(vertices.size()),
             .indexOffset = GetIndexCount(),
-            .indexCount = static_cast<uint32>(indices.size())
+            .indexCount = static_cast<u32>(indices.size())
         };
 
         // Queue data for upload on next update

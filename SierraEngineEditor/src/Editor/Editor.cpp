@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 3.08.24.
+// Created by Nikolay Kanchevski on 03.08.24.
 //
 
 #include "Editor.h"
@@ -76,11 +76,11 @@ namespace SierraEngine
             logPanel.Draw();
         }
 
-        uint32 i = 0;
-        std::optional<uint32> nextFullscreenViewportIndex = fullscreenViewportIndex;
+        u32 i = 0;
+        std::optional<u32> nextFullscreenViewportIndex = fullscreenViewportIndex;
         viewportPanels.ForEach([this, dockID, viewportFullscreen, &i, &nextFullscreenViewportIndex, &applicationFrame, &commandFrame](ViewportPanel& viewportPanel) -> void
         {
-            const uint32 index = i++;
+            const u32 index = i++;
             const bool fullscreen = fullscreenViewportIndex == index;
             if (viewportFullscreen && !fullscreen)
             {
@@ -145,10 +145,10 @@ namespace SierraEngine
     {
         if (!HasScene()) return;
 
-        uint32 viewportIndex = 0;
+        u32 viewportIndex = 0;
         viewportPanels.ForEach([this, &commandFrame, &drawScene, &viewportIndex](ViewportPanel& viewportPanel) -> void
         {
-            const uint32 index = viewportIndex++;
+            const u32 index = viewportIndex++;
             Viewport& viewport = viewportPanel.GetViewport();
             if (viewport.IsHidden()) return;
 
@@ -157,7 +157,7 @@ namespace SierraEngine
             commandFrame.commandBuffer.EndTimestampRegion();
 
             // Pick entity where viewport was clicked, now that its entity IDs are drawn
-            const std::optional<Vector2> clickPosition = viewportPanel.GetClickPosition();
+            const std::optional<f32x2> clickPosition = viewportPanel.GetClickPosition();
             const std::optional<RenderTargetID> renderTarget = viewport.GetRenderTarget();
             if (!clickPosition.has_value() || !renderTarget.has_value()) return;
 

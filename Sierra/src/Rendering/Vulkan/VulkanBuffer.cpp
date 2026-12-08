@@ -40,8 +40,8 @@ namespace Sierra
     VulkanBuffer::VulkanBuffer(const VulkanDevice& givenDevice, const BufferCreateInfo& createInfo)
         : Buffer(createInfo), VulkanResource(createInfo.name), device(&givenDevice), memorySize(createInfo.memorySize)
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device->GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxUniformBufferMemorySize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device->GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<uint64>(0), device->GetLimits().maxStorageBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device->GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<u64>(0), device->GetLimits().maxUniformBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device->GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<u64>(0), device->GetLimits().maxStorageBufferMemorySize));
 
         // Set up buffer create info
         const VkBufferCreateInfo bufferCreateInfo
@@ -57,7 +57,7 @@ namespace Sierra
         {
             .flags = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT,
             .usage = BufferMemoryLocationToVmaMemoryUsage(createInfo.memoryLocation),
-            .memoryTypeBits = std::numeric_limits<uint32>::max(),
+            .memoryTypeBits = std::numeric_limits<u32>::max(),
             .priority = 0.5f
         };
 
@@ -81,7 +81,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool VulkanBuffer::Flush(const uint64 offset, const uint64 givenMemorySize)
+    bool VulkanBuffer::Flush(const u64 offset, const u64 givenMemorySize)
     {
         if (!Buffer::Flush(offset, givenMemorySize))
             return false;
@@ -90,7 +90,7 @@ namespace Sierra
         return result == VK_SUCCESS;
     }
 
-    bool VulkanBuffer::Invalidate(const uint64 offset, const uint64 givenMemorySize)
+    bool VulkanBuffer::Invalidate(const u64 offset, const u64 givenMemorySize)
     {
         if (!Buffer::Invalidate(offset, givenMemorySize))
             return false;

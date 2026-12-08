@@ -85,7 +85,7 @@ namespace Sierra
         return PathResult::Success;
     }
 
-    std::optional<std::variant<PathResult, StreamResult>> FileManager::WriteFile(const Path& filePath, const std::span<const uint8> memory, const PathConflictPolicy conflictPolicy) const
+    std::optional<std::variant<PathResult, StreamResult>> FileManager::WriteFile(const Path& filePath, const std::span<const u8> memory, const PathConflictPolicy conflictPolicy) const
     {
         Path resolvedFilePath = filePath;
         if (const PathResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != PathResult::Success)
@@ -105,7 +105,7 @@ namespace Sierra
         return std::nullopt;
     }
 
-    std::optional<std::variant<PathResult, StreamResult>> FileManager::ReadFile(const Path& filePath, std::vector<uint8>& outMemory) const
+    std::optional<std::variant<PathResult, StreamResult>> FileManager::ReadFile(const Path& filePath, std::vector<u8>& outMemory) const
     {
         std::unique_ptr<FileStream> stream = nullptr;
         if (const PathResult result = OpenFileStream({ .filePath = filePath, .access = StreamAccess::ReadOnly }, stream); result != PathResult::Success)
@@ -140,7 +140,7 @@ namespace Sierra
                 const std::string stem = path.GetStem();
                 const std::string extension = path.GetExtension();
 
-                uint32 copyIndex = 0;
+                u32 copyIndex = 0;
                 do
                 {
                     outResolvedPath.ChangeFileName(SR_FORMAT("{0}_{1}{2}", stem, copyIndex, extension));

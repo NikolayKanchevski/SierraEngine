@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 12/14/23.
+// Created by Nikolay Kanchevski on 14.12.23.
 //
 
 #include "GameKitTouchManager.h"
@@ -21,7 +21,7 @@ namespace Sierra
         }
     }
 
-    void GameKitTouchManager::RegisterTouchMove(const TouchID ID, const Vector2 position)
+    void GameKitTouchManager::RegisterTouchMove(const TouchID ID, const f32x2 position)
     {
         TouchManager::RegisterTouchMove(ID, position);
         const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });

@@ -17,7 +17,7 @@ namespace SierraEngine
     {
         const Sierra::Device& device;
         const AssetManager& assetManager;
-        uint32 concurrentFrameCount = 0;
+        u32 concurrentFrameCount = 0;
     };
 
     class SIERRA_ENGINE_API DrawScene final
@@ -29,7 +29,7 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         void Update(const Scene& scene);
 
-        [[nodiscard]] bool AddView(const Camera& camera, const Transform& eye, Sierra::Dimensions2D dimensions, uint32& outIndex);
+        [[nodiscard]] bool AddView(const Camera& camera, const Transform& eye, Sierra::Dimensions2D dimensions, u32& outIndex);
 
         /* --- SETTER METHODS --- */
         void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID) noexcept;
@@ -52,13 +52,13 @@ namespace SierraEngine
         ~DrawScene() noexcept = default;
 
     private:
-        uint32 currentFrame = 0;
+        u32 currentFrame = 0;
         std::vector<std::unique_ptr<Sierra::Buffer>> storageBuffers = { };
 
         const AssetManager* assetManager = nullptr; // Provides geometry, materials and textures, which are shared between scenes
 
         std::vector<MeshView> meshes = { };
-        std::unordered_map<MaterialID, uint32> materialIndices = { };
+        std::unordered_map<MaterialID, u32> materialIndices = { };
         std::unique_ptr<Sierra::Sampler> materialSampler = nullptr;
 
         std::optional<Sierra::SampledImageID> skyboxImageID = std::nullopt; // Equirectangular image
@@ -70,7 +70,7 @@ namespace SierraEngine
     struct DrawSceneView
     {
         const DrawScene& drawScene;
-        uint32 viewIndex = 0;
+        u32 viewIndex = 0;
     };
 
 }

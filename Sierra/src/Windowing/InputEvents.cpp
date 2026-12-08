@@ -57,7 +57,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MouseScrollEvent::MouseScrollEvent(const Vector2 givenScroll) noexcept
+    MouseScrollEvent::MouseScrollEvent(const f32x2 givenScroll) noexcept
         : scroll(givenScroll)
     {
 

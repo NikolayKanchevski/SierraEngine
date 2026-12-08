@@ -13,7 +13,7 @@ namespace SierraEngine
 
     struct ThreadPoolCreateInfo
     {
-        uint32 maxThreadCount = 0;
+        u32 maxThreadCount = 0;
     };
 
     class SIERRA_ENGINE_API ThreadPool final
@@ -26,12 +26,12 @@ namespace SierraEngine
         explicit ThreadPool(const ThreadPoolCreateInfo& createInfo) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] uint32 GetThreadCount() const noexcept { return static_cast<uint32>(threads.size()); }
+        [[nodiscard]] u32 GetThreadCount() const noexcept { return static_cast<u32>(threads.size()); }
         [[nodiscard]] bool IsPaused() const noexcept { return paused; }
 
-        [[nodiscard]] uint32 GetQueuedTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return static_cast<uint32>(taskQueue.size()); }
-        [[nodiscard]] uint32 GetRunningTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return totalTaskCount - static_cast<uint32>(taskQueue.size()); }
-        [[nodiscard]] uint32 GetTotalTaskCount() const noexcept { return totalTaskCount; }
+        [[nodiscard]] u32 GetQueuedTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return static_cast<u32>(taskQueue.size()); }
+        [[nodiscard]] u32 GetRunningTaskCount() const noexcept { const std::lock_guard taskLock(taskMutex); return totalTaskCount - static_cast<u32>(taskQueue.size()); }
+        [[nodiscard]] u32 GetTotalTaskCount() const noexcept { return totalTaskCount; }
 
         /* --- POLLING METHODS --- */
         void Pause() noexcept;
@@ -103,7 +103,7 @@ namespace SierraEngine
         std::atomic<bool> waiting = false;
 
         std::queue<Task> taskQueue = { };
-        std::atomic<uint32> totalTaskCount = 0;
+        std::atomic<u32> totalTaskCount = 0;
 
         mutable std::mutex taskMutex = { };
         std::condition_variable taskAvailable = { };

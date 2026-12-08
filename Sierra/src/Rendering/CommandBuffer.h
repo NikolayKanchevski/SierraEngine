@@ -16,7 +16,7 @@
 namespace Sierra
 {
 
-    enum class CommandResult : uint8
+    enum class CommandResult : u8
     {
         Unknown,
         Success,
@@ -35,7 +35,7 @@ namespace Sierra
         InsufficientVRAM
     };
 
-    enum class BufferCommandUsage : uint8
+    enum class BufferCommandUsage : u8
     {
         None,
         DeviceRead,
@@ -50,7 +50,7 @@ namespace Sierra
         HostWrite
     };
 
-    enum class ImageCommandUsage : uint8
+    enum class ImageCommandUsage : u8
     {
         None,
         MemoryRead,
@@ -76,8 +76,8 @@ namespace Sierra
         BufferCommandUsage previousUsage = BufferCommandUsage::None;
         BufferCommandUsage nextUsage = BufferCommandUsage::None;
 
-        uint64 offset = 0;
-        uint64 memorySize = 0;
+        u64 offset = 0;
+        u64 memorySize = 0;
     };
 
     struct ImageSynchronizeInfo
@@ -85,37 +85,37 @@ namespace Sierra
         ImageCommandUsage previousUsage = ImageCommandUsage::None;
         ImageCommandUsage nextUsage = ImageCommandUsage::None;
 
-        uint32 baseLevel = 0;
-        uint32 levelCount = 1;
+        u32 baseLevel = 0;
+        u32 levelCount = 1;
 
-        uint32 baseLayer = 0;
-        uint32 layerCount = 1;
+        u32 baseLayer = 0;
+        u32 layerCount = 1;
     };
 
     struct BufferToBufferCopyInfo
     {
-        uint64 sourceOffset = 0;
-        uint64 destinationOffset = 0;
-        uint64 memorySize = 0;
+        u64 sourceOffset = 0;
+        u64 destinationOffset = 0;
+        u64 memorySize = 0;
     };
 
     struct BufferToImageCopyInfo
     {
-        uint64 sourceOffset = 0;
-        uint32 level = 0;
-        uint32 layer = 0;
-        Vector3UInt destinationPixelOffset = { 0, 0, 0 };
+        u64 sourceOffset = 0;
+        u32 level = 0;
+        u32 layer = 0;
+        u32x3 destinationPixelOffset = { 0, 0, 0 };
         Dimensions3D pixelRange = { 0, 1, 1 };
     };
 
     struct ImageToBufferCopyInfo
     {
-        uint32 level = 0;
-        uint32 layer = 0;
-        Vector3UInt pixelOffset = { 0, 0, 0 };
+        u32 level = 0;
+        u32 layer = 0;
+        u32x3 pixelOffset = { 0, 0, 0 };
         Dimensions3D pixelRange = { 0, 1, 1 };
 
-        uint64 destinationOffset = 0;
+        u64 destinationOffset = 0;
     };
 
     struct TimestampRegion
@@ -139,32 +139,32 @@ namespace Sierra
         virtual CommandResult CopyImageToBuffer(const Image& image, const Buffer& buffer, const ImageToBufferCopyInfo& copyInfo);
         virtual CommandResult GenerateMipMapsForImage(const Image& image);
 
-        virtual CommandResult PushConstants(std::span<const uint8> buffer);
+        virtual CommandResult PushConstants(std::span<const u8> buffer);
 
         template<typename T>
         CommandResult PushConstantsAs(const T& t)
         {
-            return PushConstants({ reinterpret_cast<const uint8*>(&t), sizeof(T) });
+            return PushConstants({ reinterpret_cast<const u8*>(&t), sizeof(T) });
         }
 
         virtual CommandResult BeginRenderPass(const RenderPass& renderPass, const Framebuffer& framebuffer);
         virtual CommandResult BeginNextSubpass();
         virtual CommandResult EndRenderPass();
 
-        virtual CommandResult SetScissor(Vector4UInt scissor);
+        virtual CommandResult SetScissor(u32x4 scissor);
 
         virtual CommandResult BindPipeline(const GraphicsPipeline& graphicsPipeline);
-        virtual CommandResult BindVertexBuffer(const Buffer& vertexBuffer, uint64 offset);
-        virtual CommandResult BindIndexBuffer(const Buffer& indexBuffer, uint64 offset);
+        virtual CommandResult BindVertexBuffer(const Buffer& vertexBuffer, u64 offset);
+        virtual CommandResult BindIndexBuffer(const Buffer& indexBuffer, u64 offset);
 
-        virtual CommandResult Draw(uint32 vertexCount, uint64 vertexOffset);
-        virtual CommandResult DrawIndexed(uint32 indexCount, uint64 indexOffset, uint64 vertexOffset);
+        virtual CommandResult Draw(u32 vertexCount, u64 vertexOffset);
+        virtual CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset);
 
         virtual CommandResult BindPipeline(const ComputePipeline& computePipeline);
-        virtual CommandResult Dispatch(Vector3UInt workGroupSize);
+        virtual CommandResult Dispatch(u32x3 workGroupSize);
 
-        virtual CommandResult BeginDebugRegion(std::string_view regionName, Color32 color);
-        virtual CommandResult InsertDebugMarker(std::string_view markerName, Color32 color);
+        virtual CommandResult BeginDebugRegion(std::string_view regionName, f32x4 color);
+        virtual CommandResult InsertDebugMarker(std::string_view markerName, f32x4 color);
         virtual CommandResult EndDebugRegion();
 
         virtual CommandResult BeginTimestampRegion(std::string_view regionName);
@@ -182,8 +182,8 @@ namespace Sierra
 
     protected:
         /* --- CONSTANTS --- */
-        constexpr static uint32 MAX_TIMESTAMP_REGION_COUNT = 16;
-        constexpr static uint32 MAX_TIMESTAMP_QUERY_COUNT = MAX_TIMESTAMP_REGION_COUNT * 2;
+        constexpr static u32 MAX_TIMESTAMP_REGION_COUNT = 16;
+        constexpr static u32 MAX_TIMESTAMP_QUERY_COUNT = MAX_TIMESTAMP_REGION_COUNT * 2;
 
         /* --- CONSTRUCTORS --- */
         explicit CommandBuffer(const CommandBufferCreateInfo& createInfo);
@@ -196,7 +196,7 @@ namespace Sierra
         [[nodiscard]] virtual bool IsRecording() const noexcept = 0;
 
         [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const noexcept = 0;
-        [[nodiscard]] virtual uint32 GetCurrentSubpass() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetCurrentSubpass() const noexcept = 0;
         [[nodiscard]] virtual const GraphicsPipeline* GetCurrentGraphicsPipeline() const noexcept = 0;
         [[nodiscard]] virtual const ComputePipeline* GetCurrentComputePipeline() const noexcept = 0;
         [[nodiscard]] virtual const Buffer* GetCurrentIndexBuffer() const noexcept = 0;
@@ -204,7 +204,7 @@ namespace Sierra
         [[nodiscard]] virtual bool IsWithinDebugRegion() const noexcept = 0;
         [[nodiscard]] virtual bool IsWithinTimestampRegion() const noexcept = 0;
 
-        [[nodiscard]] virtual uint32 GetRecordedTimestampRegionCount() const noexcept = 0;
+        [[nodiscard]] virtual u32 GetRecordedTimestampRegionCount() const noexcept = 0;
 
     };
 

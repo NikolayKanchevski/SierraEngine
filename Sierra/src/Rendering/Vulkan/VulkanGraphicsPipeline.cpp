@@ -59,7 +59,7 @@ namespace Sierra
         SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with template render pass [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
 
-        SR_THROW_IF(createInfo.subpassIndex >= vulkanRenderPass.GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot create graphics pipeline [{0}] for invalid subpass [{1}] of template render pass [{2}]", createInfo.name, createInfo.subpassIndex, vulkanRenderPass.GetName()), createInfo.subpassIndex, uint32(0), vulkanRenderPass.GetSubpassCount() - 1));
+        SR_THROW_IF(createInfo.subpassIndex >= vulkanRenderPass.GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot create graphics pipeline [{0}] for invalid subpass [{1}] of template render pass [{2}]", createInfo.name, createInfo.subpassIndex, vulkanRenderPass.GetName()), createInfo.subpassIndex, u32(0), vulkanRenderPass.GetSubpassCount() - 1));
         const bool hasDepthAttachment = vulkanRenderPass.SubpassHasDepthAttachment(createInfo.subpassIndex);
 
         // Pipelines of subpasses with inputs bind them as a second set, after the bindless one, so they need a layout of their own (push constants are laid out as in the device's ones)
@@ -79,7 +79,7 @@ namespace Sierra
             const VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
             {
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-                .setLayoutCount = static_cast<uint32>(descriptorSetLayouts.size()),
+                .setLayoutCount = static_cast<u32>(descriptorSetLayouts.size()),
                 .pSetLayouts = descriptorSetLayouts.data(),
                 .pushConstantRangeCount = createInfo.pushConstantMemorySize != 0,
                 .pPushConstantRanges = createInfo.pushConstantMemorySize != 0 ? &pushConstantRange : nullptr
@@ -112,8 +112,8 @@ namespace Sierra
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
             vertexInputAttributes[i].binding = 0;
-            vertexInputAttributes[i].location = static_cast<uint32>(i);
-            vertexInputAttributes[i].offset = static_cast<uint32>(vertexStride);
+            vertexInputAttributes[i].location = static_cast<u32>(i);
+            vertexInputAttributes[i].offset = static_cast<u32>(vertexStride);
             switch (createInfo.vertexInputs[i])
             {
                 case VertexInput::Int8:          { vertexInputAttributes[i].format = VK_FORMAT_R8_SINT;    vertexStride += 1 * 1; break; }
@@ -174,7 +174,7 @@ namespace Sierra
         const VkVertexInputBindingDescription vertexInputBinding
         {
             .binding = 0,
-            .stride = static_cast<uint32>(vertexStride),
+            .stride = static_cast<u32>(vertexStride),
             .inputRate = VK_VERTEX_INPUT_RATE_VERTEX
         };
 
@@ -184,7 +184,7 @@ namespace Sierra
             .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
             .vertexBindingDescriptionCount = !createInfo.vertexInputs.empty(),
             .pVertexBindingDescriptions = &vertexInputBinding,
-            .vertexAttributeDescriptionCount = static_cast<uint32>(vertexInputAttributes.size()),
+            .vertexAttributeDescriptionCount = static_cast<u32>(vertexInputAttributes.size()),
             .pVertexAttributeDescriptions = vertexInputAttributes.data()
         };
 
@@ -220,7 +220,7 @@ namespace Sierra
         };
 
         // Set up multisampling state
-        bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && device->GetPhysicalDeviceFeatures().sampleRateShading;
+        const bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && device->GetPhysicalDeviceFeatures().sampleRateShading;
         const VkPipelineMultisampleStateCreateInfo multisampleStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -265,7 +265,7 @@ namespace Sierra
             .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
             .logicOpEnable = VK_FALSE,
             .logicOp = VK_LOGIC_OP_COPY,
-            .attachmentCount = static_cast<uint32>(colorAttachmentStates.size()),
+            .attachmentCount = static_cast<u32>(colorAttachmentStates.size()),
             .pAttachments = colorAttachmentStates.data()
         };
 
@@ -280,7 +280,7 @@ namespace Sierra
         const VkPipelineDynamicStateCreateInfo dynamicStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-            .dynamicStateCount = static_cast<uint32>(dynamicStates.size()),
+            .dynamicStateCount = static_cast<u32>(dynamicStates.size()),
             .pDynamicStates = dynamicStates.data()
         };
 
@@ -288,7 +288,7 @@ namespace Sierra
         const VkGraphicsPipelineCreateInfo graphicsPipelineCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-            .stageCount = static_cast<uint32>(shaderStages.size()),
+            .stageCount = static_cast<u32>(shaderStages.size()),
             .pStages = shaderStages.data(),
             .pVertexInputState = &vertexInputStateCreateInfo,
             .pInputAssemblyState = &inputAssemblyStateCreateInfo,

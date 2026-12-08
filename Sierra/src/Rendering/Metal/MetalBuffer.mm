@@ -27,8 +27,8 @@ namespace Sierra
     MetalBuffer::MetalBuffer(const MetalDevice& device, const BufferCreateInfo& createInfo)
         : Buffer(createInfo), MetalResource(createInfo.name), device(&device)
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device.GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxUniformBufferMemorySize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device.GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<uint64>(0), device.GetLimits().maxStorageBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device.GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<u64>(0), device.GetLimits().maxUniformBufferMemorySize));
+        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device.GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<u64>(0), device.GetLimits().maxStorageBufferMemorySize));
 
         // Create buffer
         buffer = [device.GetMetalDevice() newBufferWithLength: createInfo.memorySize options: BufferMemoryLocationToResourceOptions(createInfo.memoryLocation)];
@@ -45,7 +45,7 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    bool MetalBuffer::Flush(const uint64 offset, const uint64 memorySize)
+    bool MetalBuffer::Flush(const u64 offset, const u64 memorySize)
     {
         if (!Buffer::Flush(offset, memorySize))
             return false;
@@ -61,7 +61,7 @@ namespace Sierra
         return { buffer.label.UTF8String, buffer.label.length };
     }
 
-    uint64 MetalBuffer::GetMemorySize() const noexcept
+    u64 MetalBuffer::GetMemorySize() const noexcept
     {
         return buffer.length;
     }

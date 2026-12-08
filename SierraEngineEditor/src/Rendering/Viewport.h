@@ -35,8 +35,8 @@ namespace SierraEngine
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsHidden() const noexcept { return dimensions.width == 0 || dimensions.height == 0; }
 
-        [[nodiscard]] uint32 GetWidth() const noexcept { return dimensions.width; }
-        [[nodiscard]] uint32 GetHeight() const noexcept { return dimensions.height; }
+        [[nodiscard]] u32 GetWidth() const noexcept { return dimensions.width; }
+        [[nodiscard]] u32 GetHeight() const noexcept { return dimensions.height; }
         [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const noexcept;
 
         [[nodiscard]] SceneRenderer& GetRenderer() const noexcept { return *renderer; }

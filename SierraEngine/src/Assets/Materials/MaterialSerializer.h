@@ -26,13 +26,13 @@ namespace SierraEngine
 
     struct MaterialAlbedo
     {
-        ColorRGB<float32> tint = { 1.0f, 1.0f, 1.0f };
+        f32x3 tint = { 1.0f, 1.0f, 1.0f };
         std::optional<TextureID> texture = std::nullopt;
     };
 
     struct MaterialSpecular
     {
-        float32 shininess = 32.0f;
+        f32 shininess = 32.0f;
         std::optional<TextureID> texture = std::nullopt;
     };
 

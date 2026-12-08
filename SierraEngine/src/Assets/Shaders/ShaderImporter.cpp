@@ -50,7 +50,7 @@ namespace SierraEngine
             if (const Sierra::StreamResult result = blob.SetOffset(sizeof(AssetHeader) + codeOffset); result != Sierra::StreamResult::Success)
                 return result;
 
-            std::vector<uint8> code(properties.codeMemorySize);
+            std::vector<u8> code(properties.codeMemorySize);
             if (const Sierra::StreamResult result = blob.Read(code); result != Sierra::StreamResult::Success)
                 return result;
 

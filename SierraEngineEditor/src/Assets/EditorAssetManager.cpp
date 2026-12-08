@@ -487,7 +487,7 @@ namespace SierraEngine
         const TextureAsset* texture = GetTexture(textureID);
         if (texture == nullptr) return samplers[0]->GetID();
 
-        const size index = static_cast<uint8>(texture->GetSettings().filter);
+        const size index = static_cast<u8>(texture->GetSettings().filter);
         return samplers[index]->GetID();
     }
 

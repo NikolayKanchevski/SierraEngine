@@ -40,7 +40,7 @@ namespace SierraEngine
         [[nodiscard]] Viewport& GetViewport() noexcept { return viewport; }
         [[nodiscard]] const Viewport& GetViewport() const noexcept { return viewport; }
 
-        [[nodiscard]] std::optional<Vector2> GetClickPosition() const noexcept { return clickPosition; }
+        [[nodiscard]] std::optional<f32x2> GetClickPosition() const noexcept { return clickPosition; }
 
         /* --- COPY SEMANTICS --- */
         ViewportPanel(const ViewportPanel&) = delete;
@@ -59,7 +59,7 @@ namespace SierraEngine
 
         // Where image was drawn this frame, for gizmo overlay to be drawn over it afterwards
         ImGuiWindow* imageWindow = nullptr;
-        Vector2 imagePosition = { };
+        f32x2 imagePosition = { };
         Sierra::Dimensions2D imageDimensions = { };
 
         FlyCameraController flyCameraController = { };
@@ -67,7 +67,7 @@ namespace SierraEngine
         bool cursorCaptured = false;
 
         bool clickBegun = false;                             // Whether left mouse button was pressed over image, so releasing it there clicks it
-        std::optional<Vector2> clickPosition = std::nullopt; // Where image was clicked this frame, from [0, 0] at its top-left corner to [1, 1] at its bottom-right one
+        std::optional<f32x2> clickPosition = std::nullopt; // Where image was clicked this frame, from [0, 0] at its top-left corner to [1, 1] at its bottom-right one
 
         void ReleaseCursor(const ApplicationFrame& applicationFrame);
 

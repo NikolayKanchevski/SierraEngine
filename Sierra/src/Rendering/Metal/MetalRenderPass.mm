@@ -49,23 +49,23 @@ namespace Sierra
         for (size i = 0; i < createInfo.subpassDescriptions.size(); i++)
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
-            const auto UseAttachment = [&firstUses, &lastUses, i](const uint32 attachmentIndex) -> void
+            const auto UseAttachment = [&firstUses, &lastUses, i](const u32 attachmentIndex) -> void
             {
                 firstUses[attachmentIndex] = std::min(firstUses[attachmentIndex], i);
                 lastUses[attachmentIndex] = std::max(lastUses[attachmentIndex], i);
             };
 
-            for (const uint32 output : subpassDescription.outputs) UseAttachment(renderTarget);
-            for (const uint32 input : subpassDescription.inputs) UseAttachment(input);
+            for (const u32 output : subpassDescription.outputs) UseAttachment(renderTarget);
+            for (const u32 input : subpassDescription.inputs) UseAttachment(input);
             if (subpassDescription.depthAttachment.has_value()) UseAttachment(*subpassDescription.depthAttachment);
         }
 
         // Only apply load and store operations of attachments within their first and last subpass, as every subpass is encoded on its own, and must otherwise keep their contents
-        const auto GetLoadAction = [&createInfo, &firstUses](const uint32 attachmentIndex, const size subpassIndex) -> MTLLoadAction
+        const auto GetLoadAction = [&createInfo, &firstUses](const u32 attachmentIndex, const size subpassIndex) -> MTLLoadAction
         {
             return subpassIndex == firstUses[attachmentIndex] ? AttachmentLoadOperationToLoadAction(createInfo.attachments[attachmentIndex].loadOperation) : MTLLoadActionLoad;
         };
-        const auto GetStoreAction = [&createInfo, &lastUses](const uint32 attachmentIndex, const size subpassIndex) -> MTLStoreAction
+        const auto GetStoreAction = [&createInfo, &lastUses](const u32 attachmentIndex, const size subpassIndex) -> MTLStoreAction
         {
             return subpassIndex == lastUses[attachmentIndex] ? AttachmentStoreOperationToStoreAction(createInfo.attachments[attachmentIndex].storeOperation) : MTLStoreActionStore;
         };
@@ -78,7 +78,7 @@ namespace Sierra
 
             // Configure a dedicated render pass for every subpass, because Metal lacks support for them
             MTLRenderPassDescriptor* const subpassDescriptor = subpass.renderPass = [[MTLRenderPassDescriptor alloc] init];
-            for (const uint32 renderTargetIndex : subpassDescription.renderTargets)
+            for (const u32 renderTargetIndex : subpassDescription.renderTargets)
             {
                 const RenderPassAttachment& renderTarget = createInfo.attachments[renderTargetIndex];
 
@@ -151,7 +151,7 @@ namespace Sierra
         return subpasses[subpassIndex].colorFormats.size();
     }
 
-    std::span<const uint32> MetalRenderPass::GetSubpassInputs(const size subpassIndex) const
+    std::span<const u32> MetalRenderPass::GetSubpassInputs(const size subpassIndex) const
     {
         SR_THROW_IF(subpassIndex >= subpasses.size(), ValueOutOfRangeError(SR_FORMAT("Cannot get inputs of invalid subpass [{0}] of Metal render pass [{1}]", subpassIndex, GetName()), subpassIndex, size(0), subpasses.size() - 1));
         return subpasses[subpassIndex].inputs;

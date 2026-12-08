@@ -50,9 +50,9 @@ namespace SierraEngine
         void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
 
     private:
-        constexpr static uint32 MAX_LAYER_COUNT = 16;
+        constexpr static u32 MAX_LAYER_COUNT = 16;
 
-        enum class TextureSerializeFormat : uint8
+        enum class TextureSerializeFormat : u8
         {
             YAML
         };
@@ -77,20 +77,20 @@ namespace SierraEngine
         };
 
         TextureSerializeInfo serializeInfo = { };
-        uint32 textureFormatIndex = 0;
+        u32 textureFormatIndex = 0;
 
-        uint32 layerCount = 1;
+        u32 layerCount = 1;
         LevelOptions levelOptions = LevelOptions::None;
         std::vector<ImageLevelData> levels = { };
 
         std::optional<Sierra::Path> pendingInputFilePath = std::nullopt;
         void LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath) noexcept;
-        void LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, uint32 levelIndex, uint32 layerIndex, const Sierra::Path& filePath) noexcept;
+        void LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex, u32 layerIndex, const Sierra::Path& filePath) noexcept;
 
         [[nodiscard]] const LoadedImage& GetRootImage() const noexcept { return levels.front().images.front(); }
-        [[nodiscard]] uint32 GetLevelCount() const noexcept;
-        [[nodiscard]] Vector2UInt GetLevelDimensions(uint32 levelIndex) const noexcept;
-        [[nodiscard]] bool FitsLevel(const LoadedImage& image, uint32 levelIndex) const noexcept;
+        [[nodiscard]] u32 GetLevelCount() const noexcept;
+        [[nodiscard]] u32x2 GetLevelDimensions(u32 levelIndex) const noexcept;
+        [[nodiscard]] bool FitsLevel(const LoadedImage& image, u32 levelIndex) const noexcept;
 
         void ResizeLevels(const CommandFrame& commandFrame) noexcept;
         void UpdatePreviews(const CommandFrame& commandFrame) noexcept;
@@ -100,7 +100,7 @@ namespace SierraEngine
         void DrawSettingsMenu() noexcept;
         void DrawSerializeInfoMenu() noexcept;
         void DrawExtrasMenu(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame) noexcept;
-        void DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, uint32 levelIndex) noexcept;
+        void DrawLevel(const ApplicationFrame& applicationFrame, ImageLevelData& level, u32 levelIndex) noexcept;
 
     };
 

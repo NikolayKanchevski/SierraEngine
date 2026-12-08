@@ -8,12 +8,12 @@
     namespace Sierra
     {
         using MTLTexture = void;
-        using MTLTextureType = ulong;
-        using MTLPixelFormat = ulong;
-        using MTLTextureUsage = ulong;
-        using NSUInteger = ulong;
-        using MTLStorageMode = ulong;
-        using MTLCPUCacheMode = ulong;
+        using MTLTextureType = unsigned long;
+        using MTLPixelFormat = unsigned long;
+        using MTLTextureUsage = unsigned long;
+        using NSUInteger = unsigned long;
+        using MTLStorageMode = unsigned long;
+        using MTLCPUCacheMode = unsigned long;
     }
 #endif
 
@@ -26,7 +26,7 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API MTLTextureType ImageSettingsToTextureType(ImageType type, uint32 layerCount, ImageSampling sampling) noexcept;
+    [[nodiscard]] SIERRA_API MTLTextureType ImageSettingsToTextureType(ImageType type, u32 layerCount, ImageSampling sampling) noexcept;
     [[nodiscard]] SIERRA_API MTLPixelFormat ImageFormatToPixelFormat(ImageFormat format) noexcept;
     [[nodiscard]] SIERRA_API MTLTextureUsage ImageUsageToTextureUsage(ImageUsage usage) noexcept;
     [[nodiscard]] SIERRA_API NSUInteger ImageSamplingToUInteger(ImageSampling sampling) noexcept;
@@ -47,8 +47,8 @@ namespace Sierra
         [[nodiscard]] Dimensions3D GetDimensions() const noexcept override;
         [[nodiscard]] ImageFormat GetFormat() const noexcept override;
 
-        [[nodiscard]] uint32 GetLevelCount() const noexcept override;
-        [[nodiscard]] uint32 GetLayerCount() const noexcept override;
+        [[nodiscard]] u32 GetLevelCount() const noexcept override;
+        [[nodiscard]] u32 GetLayerCount() const noexcept override;
         [[nodiscard]] ImageSampling GetSampling() const noexcept override;
 
         [[nodiscard]] std::optional<SampledImageID> GetSampledID() const noexcept override { return sampledImageID; }

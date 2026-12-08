@@ -26,7 +26,7 @@ namespace SierraEngine
         void Build(const Sierra::Device& device, const RenderGraph& graph) override;
 
         /* --- SETTER METHODS --- */
-        void SetExposure(float32 exposure) noexcept;
+        void SetExposure(f32 exposure) noexcept;
 
         /* --- COPY SEMANTICS --- */
         ToneMapTask(const ToneMapTask&) = delete;
@@ -46,7 +46,7 @@ namespace SierraEngine
         RenderGraphPass pass = { };
         std::unique_ptr<Sierra::GraphicsPipeline> pipeline = nullptr;
 
-        float32 exposure = 1.0f;
+        f32 exposure = 1.0f;
 
         void Record(const RenderGraphPassRecordInfo& recordInfo) const;
 

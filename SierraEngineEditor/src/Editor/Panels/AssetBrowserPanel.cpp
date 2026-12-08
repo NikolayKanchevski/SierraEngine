@@ -50,26 +50,26 @@ namespace SierraEngine
             constexpr Sierra::KeyCombination DELETE_SHORTCUT = { Sierra::Key::Backspace };
         #endif
 
-        constexpr float32 MIN_TILE_SIZE = 56.0f;
-        constexpr float32 MAX_TILE_SIZE = 200.0f;
-        constexpr float32 TILE_PADDING = 8.0f;
-        constexpr float32 TILE_ROUNDING = 8.0f;
+        constexpr f32 MIN_TILE_SIZE = 56.0f;
+        constexpr f32 MAX_TILE_SIZE = 200.0f;
+        constexpr f32 TILE_PADDING = 8.0f;
+        constexpr f32 TILE_ROUNDING = 8.0f;
 
-        constexpr float32 TREE_WIDTH = 200.0f;
+        constexpr f32 TREE_WIDTH = 200.0f;
 
-        constexpr float32 DETAILS_WIDTH = 270.0f;
-        constexpr float32 DETAILS_PREVIEW_SIZE = 230.0f;
-        constexpr float32 DETAILS_LABEL_WIDTH = 92.0f;
+        constexpr f32 DETAILS_WIDTH = 270.0f;
+        constexpr f32 DETAILS_PREVIEW_SIZE = 230.0f;
+        constexpr f32 DETAILS_LABEL_WIDTH = 92.0f;
 
-        constexpr float32 LIST_ICON_SIZE = 18.0f;
-        constexpr float32 LIST_ROW_HEIGHT = 24.0f;
+        constexpr f32 LIST_ICON_SIZE = 18.0f;
+        constexpr f32 LIST_ROW_HEIGHT = 24.0f;
 
-        constexpr float64 STATUS_MESSAGE_DURATION = 6.0;
+        constexpr f64 STATUS_MESSAGE_DURATION = 6.0;
         constexpr ImColor INFO_COLOR    = { 0.40f, 0.80f, 0.45f, 1.0f };
         constexpr ImColor WARNING_COLOR = { 0.95f, 0.75f, 0.30f, 1.0f };
         constexpr ImColor ERROR_COLOR   = { 0.95f, 0.35f, 0.35f, 1.0f };
 
-        enum class FilterType : uint8
+        enum class FilterType : u8
         {
             None,
             Folders,
@@ -93,7 +93,7 @@ namespace SierraEngine
             ImGuiDropdownOption { .text = "Other" }
         };
 
-        enum class SortType : uint8
+        enum class SortType : u8
         {
             Name,
             Type,
@@ -176,7 +176,7 @@ namespace SierraEngine
             return directoryPaths;
         }
 
-        ImU32 WithAlpha(const ImU32 color, const uint32 alpha) noexcept
+        ImU32 WithAlpha(const ImU32 color, const u32 alpha) noexcept
         {
             return (color & 0x00FFFFFFu) | (alpha << 24);
         }
@@ -201,7 +201,7 @@ namespace SierraEngine
         // TODO: Replace these AI-generated glyphs with a texture map
         void DrawItemGlyph(ImDrawList* drawList, const ImVec2 min, const ImVec2 max, const AssetBrowserEntryType type)
         {
-            const float32 extent = max.x - min.x;
+            const f32 extent = max.x - min.x;
             const ImVec2 center = { (min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f };
             const ImU32 color = GetTypeColor(type);
 
@@ -221,12 +221,12 @@ namespace SierraEngine
             {
                 case AssetBrowserEntryType::Texture:
                 {
-                    const float32 cell = extent * 0.2f;
-                    for (uint32 row = 0; row < 2; row++)
+                    const f32 cell = extent * 0.2f;
+                    for (u32 row = 0; row < 2; row++)
                     {
-                        for (uint32 column = 0; column < 2; column++)
+                        for (u32 column = 0; column < 2; column++)
                         {
-                            const ImVec2 cellMin = { center.x - cell + static_cast<float32>(column) * cell, center.y - cell + static_cast<float32>(row) * cell };
+                            const ImVec2 cellMin = { center.x - cell + static_cast<f32>(column) * cell, center.y - cell + static_cast<f32>(row) * cell };
                             const ImU32 cellColor = (row + column) % 2 == 0 ? color : WithAlpha(color, 110);
                             drawList->AddRectFilled(cellMin, { cellMin.x + cell, cellMin.y + cell }, cellColor);
                         }
@@ -286,9 +286,9 @@ namespace SierraEngine
                     const ImVec2 pageMin = { center.x - extent * 0.2f, center.y - extent * 0.27f };
                     const ImVec2 pageMax = { center.x + extent * 0.2f, center.y + extent * 0.27f };
                     drawList->AddRect(pageMin, pageMax, color, 2.0f, 0, 2.0f);
-                    for (uint32 line = 0; line < 3; line++)
+                    for (u32 line = 0; line < 3; line++)
                     {
-                        const float32 y = pageMin.y + extent * (0.14f + 0.1f * static_cast<float32>(line));
+                        const f32 y = pageMin.y + extent * (0.14f + 0.1f * static_cast<f32>(line));
                         drawList->AddLine({ pageMin.x + extent * 0.07f, y }, { pageMax.x - extent * 0.07f, y }, color, 1.5f);
                     }
                     break;
@@ -352,11 +352,11 @@ namespace SierraEngine
             ImGui::Separator();
 
             const ImGuiStyle& style = ImGui::GetStyle();
-            const float32 statusBarHeight = ImGui::GetTextLineHeightWithSpacing() + style.ItemSpacing.y;
-            const float32 bodyHeight = glm::max(0.0f, ImGui::GetContentRegionAvail().y - statusBarHeight);
+            const f32 statusBarHeight = ImGui::GetTextLineHeightWithSpacing() + style.ItemSpacing.y;
+            const f32 bodyHeight = glm::max(0.0f, ImGui::GetContentRegionAvail().y - statusBarHeight);
 
-            const float32 detailsSpace = showDetails ? style.ItemSpacing.x + DETAILS_WIDTH : 0.0f;
-            const float32 entriesWidth = glm::max(0.0f, ImGui::GetContentRegionAvail().x - TREE_WIDTH - style.ItemSpacing.x - detailsSpace);
+            const f32 detailsSpace = showDetails ? style.ItemSpacing.x + DETAILS_WIDTH : 0.0f;
+            const f32 entriesWidth = glm::max(0.0f, ImGui::GetContentRegionAvail().x - TREE_WIDTH - style.ItemSpacing.x - detailsSpace);
 
             DrawTree(applicationFrame, bodyHeight);
             ImGui::SameLine();
@@ -540,7 +540,7 @@ namespace SierraEngine
             deletedCount++;
         }
 
-        bool success = deletedCount == selectedEntryIndices.size();
+        const bool success = deletedCount == selectedEntryIndices.size();
         const std::string message = SR_FORMAT("Deleted [{0}] of [{1}] item{2}", deletedCount, selectedEntryIndices.size(), deletedCount == 0 ? "" : "s");
         UpdateStatus(message, success ? Sierra::AlertSeverity::Info : Sierra::AlertSeverity::Warning);
 
@@ -578,7 +578,7 @@ namespace SierraEngine
                 const Sierra::Path absolutePath = rootDirectoryPath / relativeDirectoryPath / name;
                 if (const Sierra::PathResult result = applicationFrame.platformContext.GetFileManager().CreateDirectory(absolutePath, Sierra::PathConflictPolicy::Overwrite); result != Sierra::PathResult::Success)
                 {
-                    APP_WARNING("Could not create folder [{0}] due to Sierra::PathOperationResult error code [{1}]", name, static_cast<uint32>(result));
+                    APP_WARNING("Could not create folder [{0}] due to Sierra::PathOperationResult error code [{1}]", name, static_cast<u32>(result));
                     return false;
                 }
 
@@ -626,7 +626,7 @@ namespace SierraEngine
                 const std::string newName = std::string(name);
                 if (const Sierra::PathResult result = applicationFrame.platformContext.GetFileManager().RenamePath(absolutePath, newName); result != Sierra::PathResult::Success)
                 {
-                    APP_WARNING("Could not rename [{0}] to [{1}] due to Sierra::PathOperationResult error code [{2}]", absolutePath.GetString(), name, static_cast<uint32>(result));
+                    APP_WARNING("Could not rename [{0}] to [{1}] due to Sierra::PathOperationResult error code [{2}]", absolutePath.GetString(), name, static_cast<u32>(result));
                     return false;
                 }
 
@@ -754,14 +754,14 @@ namespace SierraEngine
 
     void AssetBrowserPanel::RefreshEntryOrder()
     {
-        const auto Compare = [this](const AssetBrowserEntry& left, const AssetBrowserEntry& right) -> int32
+        const auto Compare = [this](const AssetBrowserEntry& left, const AssetBrowserEntry& right) -> i32
         {
-            int32 comparison = 0;
+            i32 comparison = 0;
             switch (static_cast<SortType>(sortIndex))
             {
                 case SortType::Type:
                 {
-                    comparison = static_cast<int32>(left.type) - static_cast<int32>(right.type);
+                    comparison = static_cast<i32>(left.type) - static_cast<i32>(right.type);
                     break;
                 }
                 case SortType::Modified:
@@ -796,7 +796,7 @@ namespace SierraEngine
             const bool rightFolder = rightEntry.type == AssetBrowserEntryType::Folder;
             if (leftFolder != rightFolder) return leftFolder;
 
-            const int32 comparison = Compare(leftEntry, rightEntry);
+            const i32 comparison = Compare(leftEntry, rightEntry);
             return sortDescending ? comparison > 0 : comparison < 0;
         });
     }
@@ -865,7 +865,7 @@ namespace SierraEngine
         // Breadcrumbs, where every folder of the current path can be opened
         ImGui::SameLine(0.0f, style.ItemSpacing.x * 2.0f);
 
-        int32 i = 0;
+        i32 i = 0;
         const std::string rootDirectoryName = rootDirectoryPath.GetStem();
         if (DrawBreadcrumb(i, rootDirectoryName, true))
         {
@@ -894,8 +894,8 @@ namespace SierraEngine
         }
 
         // Actions, aligned to the right
-        const auto ButtonWidth = [&style](const char* label) -> float32 { return ImGui::CalcTextSize(label).x + style.FramePadding.x * 2.0f; };
-        const float32 actionsWidth = ButtonWidth("New Folder") + ButtonWidth("Refresh") + style.ItemSpacing.x * 2.0f;
+        const auto ButtonWidth = [&style](const char* label) -> f32 { return ImGui::CalcTextSize(label).x + style.FramePadding.x * 2.0f; };
+        const f32 actionsWidth = ButtonWidth("New Folder") + ButtonWidth("Refresh") + style.ItemSpacing.x * 2.0f;
 
         ImGui::SameLine(std::max(ImGui::GetCursorPosX() + style.ItemSpacing.x, ImGui::GetContentRegionMax().x - actionsWidth));
         if (ImGui::Button("New Folder")) OpenNewFolderDialog(applicationFrame, editorFrame);
@@ -911,7 +911,7 @@ namespace SierraEngine
     {
         const ImGuiStyle& style = ImGui::GetStyle();
 
-        uint32 modifiedFilterIndex = filterIndex;
+        u32 modifiedFilterIndex = filterIndex;
         if (ImGuiWidgets::Dropdown("##FilterDropdown", modifiedFilterIndex, { .options = FILTER_OPTIONS, .width = 112.0f }))
         {
             filterIndex = modifiedFilterIndex;
@@ -921,7 +921,7 @@ namespace SierraEngine
         bool sortChanged = false;
 
         ImGui::SameLine();
-        uint32 modifiedSortIndex = sortIndex;
+        u32 modifiedSortIndex = sortIndex;
         if (ImGuiWidgets::Dropdown("##SortDropdown", modifiedSortIndex, { .options = SORT_OPTIONS, .width = 96.0f }))
         {
             sortChanged = modifiedSortIndex != sortIndex;
@@ -966,8 +966,8 @@ namespace SierraEngine
         }
 
         // Details and options, aligned to the right
-        const float32 optionsWidth = ImGui::CalcTextSize("Options").x + style.FramePadding.x * 2.0f;
-        const float32 detailsWidth = ImGui::CalcTextSize("Details").x + style.FramePadding.x * 2.0f + style.ItemInnerSpacing.x + ImGui::GetFrameHeight();
+        const f32 optionsWidth = ImGui::CalcTextSize("Options").x + style.FramePadding.x * 2.0f;
+        const f32 detailsWidth = ImGui::CalcTextSize("Details").x + style.FramePadding.x * 2.0f + style.ItemInnerSpacing.x + ImGui::GetFrameHeight();
         ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetContentRegionMax().x - optionsWidth - detailsWidth));
 
         ImGui::Checkbox("Details", &showDetails);
@@ -983,7 +983,7 @@ namespace SierraEngine
         }
     }
 
-    void AssetBrowserPanel::DrawTree(const ApplicationFrame& applicationFrame, const float32 height)
+    void AssetBrowserPanel::DrawTree(const ApplicationFrame& applicationFrame, const f32 height)
     {
         if (ImGui::BeginChild("##Tree", ImVec2(TREE_WIDTH, height), ImGuiChildFlags_Borders))
         {
@@ -1064,7 +1064,7 @@ namespace SierraEngine
         entries.emplace_back(std::move(entry));
     }
 
-    void AssetBrowserPanel::DrawEntries(const ApplicationFrame& applicationFrame, const Vector2 size)
+    void AssetBrowserPanel::DrawEntries(const ApplicationFrame& applicationFrame, const f32x2 size)
     {
         if (ImGui::BeginChild("##AssetEntries", size, ImGuiChildFlags_Borders))
         {
@@ -1108,11 +1108,11 @@ namespace SierraEngine
 
     void AssetBrowserPanel::DrawGridEntries(const ApplicationFrame& applicationFrame)
     {
-        const float32 fontSize = ImGui::GetFontSize();
-        const float32 spacing = ImGui::GetStyle().ItemSpacing.x;
+        const f32 fontSize = ImGui::GetFontSize();
+        const f32 spacing = ImGui::GetStyle().ItemSpacing.x;
         const ImVec2 tileSizeVector = { tileSize + 2.0f * TILE_PADDING, TILE_PADDING + tileSize + 6.0f + fontSize * 2.0f + 3.0f + TILE_PADDING };
 
-        const float32 availableWidth = ImGui::GetContentRegionAvail().x;
+        const f32 availableWidth = ImGui::GetContentRegionAvail().x;
         const size columns = glm::max<size>(1, static_cast<size>((availableWidth + spacing) / (tileSizeVector.x + spacing)));
 
         for (size i = 0; i < visibleEntryIndices.size(); i++)
@@ -1131,7 +1131,7 @@ namespace SierraEngine
         }
     }
 
-    void AssetBrowserPanel::DrawGridEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry, const Vector2 size)
+    void AssetBrowserPanel::DrawGridEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry, const f32x2 size)
     {
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         ImGui::InvisibleButton("##Tile", size);
@@ -1159,8 +1159,8 @@ namespace SierraEngine
         DrawItemGlyph(drawList, thumbnailMin, thumbnailMax, entry.type);
 
         ImFont* font = ImGui::GetFont();
-        const float32 fontSize = ImGui::GetFontSize();
-        const float32 textWidth = size.x - 2.0f * TILE_PADDING;
+        const f32 fontSize = ImGui::GetFontSize();
+        const f32 textWidth = size.x - 2.0f * TILE_PADDING;
 
         const ImVec2 namePosition = { origin.x + TILE_PADDING, thumbnailMax.y + 6.0f };
 
@@ -1205,7 +1205,7 @@ namespace SierraEngine
     void AssetBrowserPanel::DrawListEntry(const ApplicationFrame& applicationFrame, const AssetBrowserEntry& entry)
     {
         ImFont* font = ImGui::GetFont();
-        const float32 fontSize = ImGui::GetFontSize();
+        const f32 fontSize = ImGui::GetFontSize();
 
         ImGui::TableNextRow(0, LIST_ROW_HEIGHT);
         ImGui::TableSetColumnIndex(0);
@@ -1221,11 +1221,11 @@ namespace SierraEngine
         if (visible)
         {
             ImDrawList* drawList = ImGui::GetWindowDrawList();
-            const float32 iconTop = rowMin.y + (LIST_ROW_HEIGHT - LIST_ICON_SIZE) * 0.5f;
+            const f32 iconTop = rowMin.y + (LIST_ROW_HEIGHT - LIST_ICON_SIZE) * 0.5f;
             DrawItemGlyph(drawList, { rowMin.x + 4.0f, iconTop }, { rowMin.x + 4.0f + LIST_ICON_SIZE, iconTop + LIST_ICON_SIZE }, entry.type);
 
-            const float32 textLeft = rowMin.x + 4.0f + LIST_ICON_SIZE + 8.0f;
-            const float32 textWidth = rowMax.x - textLeft - 8.0f;
+            const f32 textLeft = rowMin.x + 4.0f + LIST_ICON_SIZE + 8.0f;
+            const f32 textWidth = rowMax.x - textLeft - 8.0f;
 
             const std::string name = ImGuiWidgets::TruncateText(fontSize, showExtensions ? entry.name : Sierra::Path(entry.name).RemoveExtension().GetString(), textWidth, font);
             drawList->AddText(font, fontSize, { textLeft, rowMin.y + (LIST_ROW_HEIGHT - fontSize) * 0.5f }, ImGui::GetColorU32(ImGuiCol_Text), name.c_str());
@@ -1270,7 +1270,7 @@ namespace SierraEngine
         }
     }
 
-    void AssetBrowserPanel::DrawDetails(const float32 height)
+    void AssetBrowserPanel::DrawDetails(const f32 height)
     {
         if (ImGui::BeginChild("##AssetDetails", ImVec2(DETAILS_WIDTH, height), ImGuiChildFlags_Borders))
         {

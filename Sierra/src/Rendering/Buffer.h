@@ -10,7 +10,7 @@
 namespace Sierra
 {
 
-    enum class BufferUsage : uint8
+    enum class BufferUsage : u8
     {
         Undefined             = 0x0000,
         SourceMemory          = 0x0001,
@@ -31,7 +31,7 @@ namespace Sierra
     struct BufferCreateInfo
     {
         std::string_view name = "Buffer";
-        uint64 memorySize = 0;
+        u64 memorySize = 0;
         BufferUsage usage = BufferUsage::Undefined;
         BufferMemoryLocation memoryLocation = BufferMemoryLocation::Device;
     };
@@ -40,22 +40,22 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        virtual bool Flush(uint64 offset, uint64 memorySize);
-        virtual bool Invalidate(uint64 offset, uint64 memorySize);
+        virtual bool Flush(u64 offset, u64 memorySize);
+        virtual bool Invalidate(u64 offset, u64 memorySize);
 
-        bool Write(uint64 offset, std::span<const uint8> buffer);
-        bool Read(uint64 offset, uint64 memorySize, std::span<const uint8>& outBuffer);
+        bool Write(u64 offset, std::span<const u8> buffer);
+        bool Read(u64 offset, u64 memorySize, std::span<const u8>& outBuffer);
 
         template<typename T>
-        bool WriteAs(const uint64 offset, const T& value)
+        bool WriteAs(const u64 offset, const T& value)
         {
-            return Write(offset, { reinterpret_cast<const uint8*>(&value), sizeof(T) });
+            return Write(offset, { reinterpret_cast<const u8*>(&value), sizeof(T) });
         }
 
         template<typename T>
-        bool ReadAs(const uint64 offset, T*& outValue)
+        bool ReadAs(const u64 offset, T*& outValue)
         {
-            std::span<const uint8> buffer = { };
+            std::span<const u8> buffer = { };
             const bool result = Read(offset, sizeof(T), buffer);
 
             outValue = reinterpret_cast<T*>(buffer.data());
@@ -63,7 +63,7 @@ namespace Sierra
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual uint64 GetMemorySize() const noexcept = 0;
+        [[nodiscard]] virtual u64 GetMemorySize() const noexcept = 0;
         [[nodiscard]] virtual void* GetMappedMemory() const noexcept = 0;
 
         template<typename T>

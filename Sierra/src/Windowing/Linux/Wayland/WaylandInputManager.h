@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 11.12.26.
+// Created by Nikolay Kanchevski on 12.11.26.
 //
 
 #pragma once
@@ -27,7 +27,7 @@ namespace Sierra
 
         void RegisterMouseButtonPress(MouseButton mouseButton) override;
         void RegisterMouseButtonRelease(MouseButton mouseButton) override;
-        void RegisterMouseScroll(Vector2 scroll) override;
+        void RegisterMouseScroll(f32x2 scroll) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsKeyPressed(Key key) const noexcept override;
@@ -39,13 +39,13 @@ namespace Sierra
         [[nodiscard]] bool IsMouseButtonHeld(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonReleased(MouseButton mouseButton) const noexcept override;
         [[nodiscard]] bool IsMouseButtonResting(MouseButton mouseButton) const noexcept override;
-        [[nodiscard]] Vector2 GetMouseScroll() const noexcept override;
+        [[nodiscard]] f32x2 GetMouseScroll() const noexcept override;
 
         [[nodiscard]] WindowingBackendType GetBackendType() const noexcept override;
 
         /* --- CONVERSIONS --- */
-        [[nodiscard]] static Key ScancodeToKey(uint32 scancode) noexcept;
-        [[nodiscard]] static MouseButton ButtonCodeToMouseButton(uint32 buttonCode) noexcept;
+        [[nodiscard]] static Key ScancodeToKey(u32 scancode) noexcept;
+        [[nodiscard]] static MouseButton ButtonCodeToMouseButton(u32 buttonCode) noexcept;
 
         /* --- COPY SEMANTICS --- */
         WaylandInputManager(const WaylandInputManager&) = delete;
@@ -65,7 +65,7 @@ namespace Sierra
         std::array<InputAction, MOUSE_BUTTON_COUNT> lastMouseButtonStates { };
         std::array<InputAction, MOUSE_BUTTON_COUNT> mouseButtonStates { };
 
-        Vector2 mouseScroll = { 0, 0 };
+        f32x2 mouseScroll = { 0, 0 };
 
         friend class WaylandWindow;
         void Update();

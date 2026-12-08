@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 1.01.24.
+// Created by Nikolay Kanchevski on 01.01.24.
 //
 
 #include "MetalGraphicsPipeline.h"

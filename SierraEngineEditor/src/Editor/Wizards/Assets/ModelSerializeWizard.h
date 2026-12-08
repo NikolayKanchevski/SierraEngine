@@ -50,18 +50,18 @@ namespace SierraEngine
         void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
 
     private:
-        enum class ModelSerializeFormat : uint8
+        enum class ModelSerializeFormat : u8
         {
             YAML
         };
 
-        enum class MeshOptimization : uint8
+        enum class MeshOptimization : u8
         {
             None,
             Zeux
         };
 
-        uint32 modelFormatIndex = 0;
+        u32 modelFormatIndex = 0;
         std::optional<LoadedModel> model = std::nullopt;
 
         // NOTE: Serialize info cannot be stored directly, as it references the loaded model

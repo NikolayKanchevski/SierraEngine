@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.31.23.
+// Created by Nikolay Kanchevski on 31.10.23.
 //
 
 #include "Screen.h"

@@ -1,5 +1,5 @@
 //
-// Created by Nikolay Kanchevski on 10.17.2023.
+// Created by Nikolay Kanchevski on 17.10.23.
 //
 
 #include "Win32InputManager.h"
@@ -17,13 +17,13 @@ namespace Sierra
 
     /* --- CONVERSIONS --- */
 
-    Key VirtualKeyCodeToKey(const uint32 virtualKeyCode) noexcept
+    Key VirtualKeyCodeToKey(const u32 virtualKeyCode) noexcept
     {
         /* === Reference: https://learn.microsoft.com/en-us/windows/win32/inputdev/virtual-key-codes === */
-        if (virtualKeyCode >= 'A' && virtualKeyCode <= 'Z') return static_cast<Key>(static_cast<uint32>(Key::A) + (virtualKeyCode - 'A'));
-        if (virtualKeyCode >= '0' && virtualKeyCode <= '9') return static_cast<Key>(static_cast<uint32>(Key::Number0) + (virtualKeyCode - '0'));
-        if (virtualKeyCode >= VK_NUMPAD0 && virtualKeyCode <= VK_NUMPAD9) return static_cast<Key>(static_cast<uint32>(Key::KeypadNumber0) + (virtualKeyCode - VK_NUMPAD0));
-        if (virtualKeyCode >= VK_F1 && virtualKeyCode <= VK_F24) return static_cast<Key>(static_cast<uint32>(Key::F1) + (virtualKeyCode - VK_F1));
+        if (virtualKeyCode >= 'A' && virtualKeyCode <= 'Z') return static_cast<Key>(static_cast<u32>(Key::A) + (virtualKeyCode - 'A'));
+        if (virtualKeyCode >= '0' && virtualKeyCode <= '9') return static_cast<Key>(static_cast<u32>(Key::Number0) + (virtualKeyCode - '0'));
+        if (virtualKeyCode >= VK_NUMPAD0 && virtualKeyCode <= VK_NUMPAD9) return static_cast<Key>(static_cast<u32>(Key::KeypadNumber0) + (virtualKeyCode - VK_NUMPAD0));
+        if (virtualKeyCode >= VK_F1 && virtualKeyCode <= VK_F24) return static_cast<Key>(static_cast<u32>(Key::F1) + (virtualKeyCode - VK_F1));
 
         switch (virtualKeyCode)
         {
@@ -113,7 +113,7 @@ namespace Sierra
         GetMouseButtonReleaseDispatcher().DispatchEvent(mouseButton);
     }
 
-    void Win32InputManager::RegisterMouseScroll(const Vector2 scroll)
+    void Win32InputManager::RegisterMouseScroll(const f32x2 scroll)
     {
         // Several scroll steps may happen between two updates (such as with high-resolution wheels and touchpads), so they are accumulated
         mouseScroll += scroll;
@@ -162,7 +162,7 @@ namespace Sierra
         return lastMouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release && mouseButtonStates[GetMouseButtonIndex(mouseButton)] == InputAction::Release;
     }
 
-    Vector2 Win32InputManager::GetMouseScroll() const noexcept
+    f32x2 Win32InputManager::GetMouseScroll() const noexcept
     {
         return mouseScroll;
     }
@@ -183,7 +183,7 @@ namespace Sierra
 
     void Win32InputManager::ReleaseKeys()
     {
-        for (uint32 i = 0; i < KEY_COUNT; i++)
+        for (u32 i = 0; i < KEY_COUNT; i++)
         {
             if (keyStates[i] == InputAction::Press) RegisterKeyRelease(static_cast<Key>(i));
         }
@@ -191,7 +191,7 @@ namespace Sierra
 
     void Win32InputManager::ReleaseMouseButtons()
     {
-        for (uint32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
+        for (u32 i = 0; i < MOUSE_BUTTON_COUNT; i++)
         {
             if (mouseButtonStates[i] == InputAction::Press) RegisterMouseButtonRelease(static_cast<MouseButton>(i));
         }

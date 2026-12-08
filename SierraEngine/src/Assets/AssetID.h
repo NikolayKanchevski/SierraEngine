@@ -10,7 +10,7 @@ namespace SierraEngine
 {
 
     /* --- TYPE DEFINITIONS --- */
-    using AssetID = uint64;
+    using AssetID = u64;
 
     using TextureID = Sierra::Handle<AssetID, struct TextureIDTag>;
     using ShaderID = Sierra::Handle<AssetID, struct ShaderIDTag>;

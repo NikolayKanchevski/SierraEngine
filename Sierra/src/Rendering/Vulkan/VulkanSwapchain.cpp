@@ -68,18 +68,18 @@ namespace Sierra
                 .pValues = &previousAcquisition.value
             };
 
-            const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<uint64>::max());
+            const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max());
             if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for its previous acquisition failed", GetName()));
         }
 
         // Acquire next image (a suboptimal swapchain can still be presented to, and is recreated after presenting)
-        VkResult result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<uint64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
+        VkResult result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<u64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
         if (result == VK_ERROR_OUT_OF_DATE_KHR)
         {
             Recreate();
 
             // Try to re-acquire next image
-            result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<uint64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
+            result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<u64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
         }
         if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}]", GetName()));
 
@@ -135,7 +135,7 @@ namespace Sierra
 
         if (result != VK_SUCCESS)
         {
-            HandleVulkanError(result, SR_FORMAT("Could not present swapchain [{0}]! Error: {1}", GetName(), static_cast<int32>(result)));
+            HandleVulkanError(result, SR_FORMAT("Could not present swapchain [{0}]! Error: {1}", GetName(), static_cast<i32>(result)));
         }
 
         // Increment currentFrame
@@ -144,14 +144,14 @@ namespace Sierra
 
     /* --- GETTER METHODS --- */
 
-    float32 VulkanSwapchain::GetScaling() const noexcept
+    f32 VulkanSwapchain::GetScaling() const noexcept
     {
-        return glm::max(1.0f, static_cast<float32>(swapchainImages[currentImage].GetWidth()) / static_cast<float32>(window->GetWidth()));
+        return glm::max(1.0f, static_cast<f32>(swapchainImages[currentImage].GetWidth()) / static_cast<f32>(window->GetWidth()));
     }
 
-    const Image& VulkanSwapchain::GetImage(const uint32 frameIndex) const
+    const Image& VulkanSwapchain::GetImage(const u32 frameIndex) const
     {
-        SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, static_cast<uint32>(0), GetConcurrentFrameCount() - 1));
+        SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, static_cast<u32>(0), GetConcurrentFrameCount() - 1));
         return swapchainImages[frameIndex];
     }
 
@@ -160,20 +160,20 @@ namespace Sierra
     void VulkanSwapchain::CreateSwapchain()
     {
         // Find a family the device has a queue of, which supports presentation to the surface (preferably one that also supports graphics, as that is where rendering to it most likely happens)
-        presentationQueueFamily = std::numeric_limits<uint32>::max();
+        presentationQueueFamily = std::numeric_limits<u32>::max();
         for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
         {
             VkBool32 presentationSupported = VK_FALSE;
             instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceSupportKHR(device->GetVulkanPhysicalDevice(), queueDescription->family, surface, &presentationSupported);
             if (presentationSupported == VK_FALSE) continue;
 
-            if (presentationQueueFamily == std::numeric_limits<uint32>::max() || queueDescription->operations & QueueOperations::Graphics) presentationQueueFamily = queueDescription->family;
+            if (presentationQueueFamily == std::numeric_limits<u32>::max() || queueDescription->operations & QueueOperations::Graphics) presentationQueueFamily = queueDescription->family;
             if (queueDescription->operations & QueueOperations::Graphics) break;
         }
-        SR_THROW_IF(presentationQueueFamily == std::numeric_limits<uint32>::max(), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create swapchain [{1}], as it does not support presentation", GetName(), device->GetName())));
+        SR_THROW_IF(presentationQueueFamily == std::numeric_limits<u32>::max(), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create swapchain [{1}], as it does not support presentation", GetName(), device->GetName())));
 
         // Retrieve supported format count
-        uint32 supportedFormatCount = 0;
+        u32 supportedFormatCount = 0;
         instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceFormatsKHR(device->GetVulkanPhysicalDevice(), surface, &supportedFormatCount, nullptr);
         SR_THROW_IF(supportedFormatCount == 0, UnsupportedFeatureError(SR_FORMAT("Cannot create swapchain [{0}], as it does not support any valid surface formats", GetName())));
 
@@ -204,7 +204,7 @@ namespace Sierra
         }
 
         // Retrieve supported present mode count
-        uint32 supportedPresentModeCount = 0;
+        u32 supportedPresentModeCount = 0;
         instance->GetFunctionTable().vkGetPhysicalDeviceSurfacePresentModesKHR(device->GetVulkanPhysicalDevice(), surface, &supportedPresentModeCount, nullptr);
 
         // Retrieve supported present modes
@@ -233,7 +233,7 @@ namespace Sierra
         instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device->GetVulkanPhysicalDevice(), surface, &surfaceCapabilities);
 
         // Determine concurrent image count in regard to requested
-        uint32 preferredConcurrentFrameCount = 0;
+        u32 preferredConcurrentFrameCount = 0;
         switch (preferredBuffering)
         {
             case SwapchainBuffering::DoubleBuffering:       { preferredConcurrentFrameCount = 2; break; }
@@ -245,7 +245,7 @@ namespace Sierra
         requestedFramebufferSize = window->GetFramebufferDimensions();
 
         // Images are shared by every family the device has queues of, as rendering to them may happen on a different one than presenting them does, which would otherwise require transferring their ownership in between
-        std::vector<uint32> queueFamilies = { };
+        std::vector<u32> queueFamilies = { };
         for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
         {
             if (std::ranges::find(queueFamilies, queueDescription->family) == queueFamilies.end()) queueFamilies.emplace_back(queueDescription->family);
@@ -266,7 +266,7 @@ namespace Sierra
             .imageArrayLayers = 1,
             .imageUsage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
             .imageSharingMode = queueFamilies.size() > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE,
-            .queueFamilyIndexCount = queueFamilies.size() > 1 ? static_cast<uint32>(queueFamilies.size()) : 0,
+            .queueFamilyIndexCount = queueFamilies.size() > 1 ? static_cast<u32>(queueFamilies.size()) : 0,
             .pQueueFamilyIndices = queueFamilies.size() > 1 ? queueFamilies.data() : nullptr,
             .preTransform = surfaceCapabilities.currentTransform,
             .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
@@ -371,8 +371,8 @@ namespace Sierra
         CreateSynchronization();
         currentFrame = 0;
 
-        const uint32 width = swapchainImages[0].GetWidth();
-        const uint32 height = swapchainImages[0].GetHeight();
+        const u32 width = swapchainImages[0].GetWidth();
+        const u32 height = swapchainImages[0].GetHeight();
         GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { width, height }, GetScaling());
     }
 

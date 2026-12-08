@@ -44,7 +44,7 @@ namespace SierraEngine
     struct CompiledShader
     {
         std::vector<ShaderEntryPoint> entryPoints = { };
-        std::vector<uint8> buffer = { };
+        std::vector<u8> buffer = { };
     };
 
     class SIERRA_ENGINE_API ShaderCompiler
