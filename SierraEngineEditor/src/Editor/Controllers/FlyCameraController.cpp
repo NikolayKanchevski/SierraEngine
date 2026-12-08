@@ -22,7 +22,7 @@ namespace SierraEngine
         if (inputManager == nullptr) return;
 
         Transform& eye = editorCamera.eye;
-        if (const f32 scroll = inputManager->GetMouseScroll().y; scroll != 0.0f) eye.SetPosition(eye.GetPosition() + eye.GetForwardDirection() * scroll * ZOOM_SPEED);
+        if (const f32 scroll = inputManager->GetMouseScroll().y; scroll != 0.0f) eye.position += eye.GetForwardDirection() * scroll * ZOOM_SPEED;
 
         const Sierra::CursorManager* cursorManager = applicationFrame.cursorManager;
         if (cursorManager == nullptr || !inputManager->IsMouseButtonHeld(Sierra::MouseButton::Right)) return;
@@ -40,7 +40,7 @@ namespace SierraEngine
         if (glm::length(direction) == 0.0f) return;
 
         const f32 moveDistance = MOVE_SPEED * applicationFrame.timeStep;
-        eye.SetPosition(eye.GetPosition() + glm::normalize(direction) * moveDistance);
+        eye.position += glm::normalize(direction) * moveDistance;
     }
 
 }

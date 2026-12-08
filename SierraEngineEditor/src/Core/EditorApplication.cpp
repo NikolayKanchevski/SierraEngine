@@ -5,6 +5,7 @@
 #include "EditorApplication.h"
 
 #include <Sierra/src/Memory/ReadStream.h>
+#include <SierraEngine/src/Scene/Components/Transform.h>
 
 #include "../Assets/Shaders/Compilers/SlangShaderCompiler.h"
 #include "../Assets/Shaders/Importers/AutoShaderImporter.h"
@@ -105,8 +106,8 @@ namespace SierraEngine
             if (const std::optional<EntityID> entity = editor->GetScene()->SpawnModel(assetManager, modelID); entity.has_value())
             {
                 Transform& transform = *editor->GetScene()->GetComponent<Transform>(*entity);
-                transform.SetPosition({ 0.0f, 0.0f, 6.0f });
-                transform.SetRotation({ 210.0f, 270.0f, 0.0f });
+                transform.position = { 0.0f, 0.0f, 6.0f };
+                transform.rotation = WrapDegrees({ 210.0f, 270.0f, 0.0f });
             }
         }
         else
@@ -145,8 +146,8 @@ namespace SierraEngine
         {
             ViewportID viewportID;
             Viewport& viewport = editor->CreateViewport(viewportID, { .renderer = sceneRenderer });
-            viewport.GetEditorCamera().eye.SetPosition({ 0.0f, 5.5f, -3.5f });
-            viewport.GetEditorCamera().eye.SetRotation({ 0.0f, -20.0f * 1.5f, 0.0f });
+            viewport.GetEditorCamera().eye.position = { 0.0f, 5.5f, -3.5f };
+            viewport.GetEditorCamera().eye.rotation = { 0.0f, -20.0f * 1.5f, 0.0f };
         }
 
         commandBuffers.resize(surface->GetConcurrentFrameCount());
@@ -181,7 +182,8 @@ namespace SierraEngine
         {
             if (Transform* lightRigTransform = scene->GetComponent<Transform>(lightRig); lightRigTransform != nullptr)
             {
-                lightRigTransform->SetRotationX(lightRigTransform->GetRotationX() + LIGHT_RIG_ROTATION_SPEED * applicationFrame.timeStep);
+                lightRigTransform->rotation.x += LIGHT_RIG_ROTATION_SPEED * applicationFrame.timeStep;
+                lightRigTransform->rotation = WrapDegrees(lightRigTransform->rotation);
             }
 
             scene->Update();

@@ -397,8 +397,8 @@ namespace SierraEngine
         std::vector<MaterialID> materialIDs = { };
         const Scene::ComponentCallback<const MeshRenderer> CollectDependencies = [&meshIDs, &materialIDs](const MeshRenderer& meshRenderer) -> bool
         {
-            meshIDs.push_back(meshRenderer.GetMesh());
-            if (const std::optional<MaterialID> material = meshRenderer.GetMaterial(); material.has_value()) materialIDs.push_back(*material);
+            meshIDs.push_back(meshRenderer.mesh);
+            if (const std::optional<MaterialID> material = meshRenderer.material; material.has_value()) materialIDs.push_back(*material);
             return false;
         };
         scene.scene.ForEachComponent(CollectDependencies);

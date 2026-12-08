@@ -4,6 +4,8 @@
 
 #include "EditorCameraController.h"
 
+#include <SierraEngine/src/Scene/Components/Transform.h>
+
 namespace SierraEngine
 {
 
@@ -16,12 +18,9 @@ namespace SierraEngine
 
     void EditorCameraController::Rotate(Transform& eye, const f32x2 rotation)
     {
-        f32x3 eyeRotation = eye.GetRotation() + f32x3(rotation, 0.0f);
-
-        // Rotations are kept within [0, 360), so pitch is brought back to [-180, 180) before being clamped short of straight up or down, past which the view would flip
-        const f32 pitch = eyeRotation.y >= 180.0f ? eyeRotation.y - 360.0f : eyeRotation.y;
-        eyeRotation.y = glm::clamp(pitch, -MAX_PITCH, MAX_PITCH);
-        eye.SetRotation(eyeRotation);
+        // Clamp pitch short of straight up or down, past which the view would flip
+        eye.rotation = WrapDegrees(eye.rotation + f32x3(rotation, 0.0f));
+        eye.rotation.y = glm::clamp(eye.rotation.y, -MAX_PITCH, MAX_PITCH);
     }
 
 }

@@ -5,6 +5,7 @@
 #include "GizmoOverlay.h"
 
 #include <ImGuizmo.h>
+#include <SierraEngine/src/Scene/Components/Transform.h>
 
 namespace SierraEngine
 {
@@ -114,24 +115,23 @@ namespace SierraEngine
             const f32x3 target = f32x3(cameraMatrix[3]) + forward * distance;
 
             // Keep heading when looking almost straight up or down, as forward then has too little of one to tell
-            f32 yaw = eye.GetRotationX();
+            f32 yaw = eye.rotation.x;
             const f32x2 heading = { forward.x, forward.z };
             if (glm::length(heading) >= MIN_HEADING_LENGTH) yaw = glm::degrees(glm::atan(-heading.x, heading.y));
 
             const f32 pitch = glm::clamp(glm::degrees(glm::asin(glm::clamp(forward.y, -1.0f, 1.0f))), -MAX_PITCH, MAX_PITCH);
-            eye.SetRotation({ yaw, pitch, eye.GetRotationZ() });
-            eye.SetPosition(target - eye.GetForwardDirection() * distance);
+            eye.rotation = WrapDegrees({ yaw, pitch, eye.rotation.z });
+            eye.position = target - eye.GetForwardDirection() * distance;
         }
 
         // Turn eye around the same target by mouse movement, stopping short of straight up or down
         void OrbitView(const f32x2 delta, const f32 distance, Transform& eye)
         {
-            const f32x3 target = eye.GetPosition() + eye.GetForwardDirection() * distance;
+            const f32x3 target = eye.position + eye.GetForwardDirection() * distance;
 
-            // Rotations are kept within [0, 360), so pitch is brought back to [-180, 180) before being clamped
-            const f32 pitch = eye.GetRotationY() >= 180.0f ? eye.GetRotationY() - 360.0f : eye.GetRotationY();
-            eye.SetRotation({ eye.GetRotationX() + delta.x * VIEW_CUBE_DRAG_SPEED, glm::clamp(pitch - delta.y * VIEW_CUBE_DRAG_SPEED, -MAX_PITCH, MAX_PITCH), eye.GetRotationZ() });
-            eye.SetPosition(target - eye.GetForwardDirection() * distance);
+            eye.rotation = WrapDegrees(eye.rotation + f32x3(delta.x, -delta.y, 0.0f) * VIEW_CUBE_DRAG_SPEED);
+            eye.rotation.y = glm::clamp(eye.rotation.y, -MAX_PITCH, MAX_PITCH);
+            eye.position = target - eye.GetForwardDirection() * distance;
         }
     }
 
@@ -149,7 +149,7 @@ namespace SierraEngine
         ImGuizmo::Enable(true);
         ImGuizmo::SetImGuiContext(ImGui::GetCurrentContext());
 
-        ImGuizmo::SetOrthographic(drawInfo.camera.GetProjectionType() == ProjectionType::Orthographic);
+        ImGuizmo::SetOrthographic(drawInfo.camera.projectionType == ProjectionType::Orthographic);
         ImGuizmo::SetRect(drawInfo.position.x, drawInfo.position.y, width, height);
 
         ImDrawList* drawList = ImGui::GetCurrentWindow()->DrawList;
@@ -175,7 +175,7 @@ namespace SierraEngine
         {
             const f32x4x4 view = drawInfo.camera.GetViewMatrix(drawInfo.eye);
             f32x4x4 modifiedView = view;
-            f32x4x4 cubeMatrix = drawInfo.worldTransform != nullptr ? drawInfo.worldTransform->GetMatrix() : f32x4x4(1.0f);
+            f32x4x4 cubeMatrix = drawInfo.worldTransform != nullptr ? drawInfo.worldTransform->matrix : f32x4x4(1.0f);
 
             // Cube is held while its button, submitted below, is active
             const bool cubeHeld = ImGui::GetActiveID() == ImGui::GetID("##ViewCube");
@@ -201,7 +201,7 @@ namespace SierraEngine
 
             // View is taken after view cube, which may have turned camera
             const f32x4x4 view = drawInfo.camera.GetViewMatrix(drawInfo.eye);
-            const f32x4x4 worldMatrix = drawInfo.worldTransform->GetMatrix();
+            const f32x4x4 worldMatrix = drawInfo.worldTransform->matrix;
             f32x4x4 modifiedWorldMatrix = worldMatrix;
 
             // Snap by whichever handle is being dragged, while Shift is held
@@ -234,9 +234,9 @@ namespace SierraEngine
 
                 // Only apply what dragged handle changes, so the rest does not pick up floating-point error
                 const GizmoType handle = GetGizmoHandle(ImGuizmo::GetActiveHandleType());
-                if ((handle == GizmoType::None || handle == GizmoType::Translation) && IsFinite(position)) transform.SetPosition(position);
-                if ((handle == GizmoType::None || handle == GizmoType::Rotation) && IsFinite(rotation)) transform.SetRotation(rotation);
-                if ((handle == GizmoType::None || handle == GizmoType::Scale) && IsFinite(scale)) transform.SetScale(scale);
+                if ((handle == GizmoType::None || handle == GizmoType::Translation) && IsFinite(position)) transform.position = position;
+                if ((handle == GizmoType::None || handle == GizmoType::Rotation) && IsFinite(rotation)) transform.rotation = WrapDegrees(rotation);
+                if ((handle == GizmoType::None || handle == GizmoType::Scale) && IsFinite(scale)) transform.scale = scale;
             }
         }
 

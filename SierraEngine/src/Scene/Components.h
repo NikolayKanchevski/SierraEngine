@@ -16,14 +16,15 @@
 namespace SierraEngine
 {
 
-    template<ComponentType... Components>
+    template<typename... Components>
     struct ComponentGroup
     {
-        template<ComponentType Component>
-        constexpr static bool Contains = (std::is_same_v<Component, Components> || ...);
+        // Ignore const, so read-only views and lookups match too
+        template<typename T>
+        constexpr static bool Contains = (std::is_same_v<std::remove_cv_t<T>, Components> || ...);
     };
 
-    using AllComponents = ComponentGroup<Tag, Transform, Camera, MeshRenderer, DirectionalLight, PointLight>;
-    using RequiredComponents = ComponentGroup<Relationship, Tag, Transform, WorldTransform>;
+    using AllComponents = ComponentGroup<Tag, Relationship, Transform, WorldTransform, Camera, MeshRenderer, DirectionalLight, PointLight>;
+    template<typename T> concept ComponentType = AllComponents::Contains<T>;
 
 }

@@ -209,11 +209,11 @@ namespace SierraEngine
 
             const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &storageBufferData, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
             {
-                if (!meshRenderer.IsEnabled())
+                if (!meshRenderer.enabled)
                     return false;
 
                 // Meshes not imported yet are skipped until they are
-                const MeshAsset* mesh = assetManager->GetMesh(meshRenderer.GetMesh());
+                const MeshAsset* mesh = assetManager->GetMesh(meshRenderer.mesh);
                 if (mesh == nullptr)
                     return false;
 
@@ -225,9 +225,9 @@ namespace SierraEngine
 
                 MeshData& meshData = storageBufferData.meshes[storageBufferData.meshCount];
                 meshData = {
-                    .model = worldTransform.GetMatrix(),
+                    .model = worldTransform.matrix,
                     .ID = ID.GetValue(),
-                    .materialIndex = GetMaterialIndex(meshRenderer.GetMaterial())
+                    .materialIndex = GetMaterialIndex(meshRenderer.material)
                 };
                 meshes.push_back(mesh->GetView());
 
@@ -238,7 +238,7 @@ namespace SierraEngine
 
             const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&storageBufferData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
             {
-                if (!directionalLight.IsEnabled() || directionalLight.GetIntensity() < MINIMUM_LIGHT_INTENSITY)
+                if (!directionalLight.enabled || directionalLight.intensity < MINIMUM_LIGHT_INTENSITY)
                     return false;
 
                 if (storageBufferData.directionalLightCount >= MAX_DIRECTIONAL_LIGHT_COUNT)
@@ -250,8 +250,8 @@ namespace SierraEngine
                 DirectionalLightData& directionalLightData = storageBufferData.directionalLights[storageBufferData.directionalLightCount];
                 directionalLightData = {
                     .direction = worldTransform.GetForwardDirection(),
-                    .intensity = directionalLight.GetIntensity(),
-                    .color = directionalLight.GetColor()
+                    .intensity = directionalLight.intensity,
+                    .color = directionalLight.color
                 };
 
                 storageBufferData.directionalLightCount++;
@@ -261,7 +261,7 @@ namespace SierraEngine
 
             const Scene::ComponentCallback<const WorldTransform, const PointLight> ProcessPointLights = [&storageBufferData](const WorldTransform& worldTransform, const PointLight& pointLight) -> bool
             {
-                if (!pointLight.IsEnabled() || pointLight.GetIntensity() < MINIMUM_LIGHT_INTENSITY || pointLight.GetRadius() < MINIMUM_POINT_LIGHT_RADIUS)
+                if (!pointLight.enabled || pointLight.intensity < MINIMUM_LIGHT_INTENSITY || pointLight.radius < MINIMUM_POINT_LIGHT_RADIUS)
                     return false;
 
                 if (storageBufferData.pointLightCount >= MAX_POINT_LIGHT_COUNT)
@@ -273,9 +273,9 @@ namespace SierraEngine
                 PointLightData& pointLightData = storageBufferData.pointLights[storageBufferData.pointLightCount];
                 pointLightData = {
                     .position = worldTransform.GetPosition(),
-                    .radius = pointLight.GetRadius(),
-                    .color = pointLight.GetColor(),
-                    .intensity = pointLight.GetIntensity()
+                    .radius = pointLight.radius,
+                    .color = pointLight.color,
+                    .intensity = pointLight.intensity
                 };
 
                 storageBufferData.pointLightCount++;
@@ -307,7 +307,7 @@ namespace SierraEngine
         viewData.texelWidth = 1.0f / static_cast<f32>(dimensions.width);
         viewData.texelHeight = 1.0f / static_cast<f32>(dimensions.height);
 
-        viewData.position = eye.GetPosition();
+        viewData.position = eye.position;
 
         outIndex = storageBufferData.viewCount;
         storageBufferData.viewCount++;

@@ -35,13 +35,13 @@ namespace SierraEngine
 
         // The target is not stored, but kept [distance] in front of the eye, so that wherever the eye is moved, it orbits around what is in front of it
         Transform& eye = editorCamera.eye;
-        const f32x3 target = eye.GetPosition() + eye.GetForwardDirection() * distance;
+        const f32x3 target = eye.position + eye.GetForwardDirection() * distance;
 
         if (orbiting) Rotate(eye, applicationFrame.cursorManager->GetCursorDelta() * ORBIT_SPEED);
 
         // Zooming scales the distance, so that it slows down when close to the target
         distance = glm::max(distance * glm::exp(-scroll * ZOOM_SPEED), MIN_DISTANCE);
-        eye.SetPosition(target - eye.GetForwardDirection() * distance);
+        eye.position = target - eye.GetForwardDirection() * distance;
     }
 
 }

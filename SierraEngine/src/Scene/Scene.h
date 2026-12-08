@@ -5,7 +5,7 @@
 #pragma once
 
 #include "EntityID.h"
-#include "Component.h"
+#include "Components.h"
 #include "../Assets/AssetManager.h"
 
 namespace SierraEngine

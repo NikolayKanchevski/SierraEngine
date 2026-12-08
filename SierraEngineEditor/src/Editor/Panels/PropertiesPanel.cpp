@@ -4,6 +4,7 @@
 
 #include "PropertiesPanel.h"
 
+#include <SierraEngine/src/Scene/Components/Transform.h>
 #include <SierraEngine/src/Scene/Components.h>
 
 #include "../Widgets/ImGuiWidgets.h"
@@ -14,9 +15,13 @@ namespace SierraEngine
     namespace
     {
         template<ComponentType Component>
-        void DrawComponentProperties(Component&, const PropertiesPanelDrawInfo&) { }
+        struct ComponentDrawInfo
+        {
+            bool removable = true;
+            void(*DrawProperties)(Component&, const PropertiesPanelDrawInfo&) = nullptr;
+        };
 
-        template<> void DrawComponentProperties(Camera& camera, const PropertiesPanelDrawInfo&)
+        void DrawCamera(Camera& camera, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Projection Type");
             {
@@ -26,72 +31,64 @@ namespace SierraEngine
                     ImGuiDropdownOption { .text = "Orthographic" }
                 };
 
-                if (u32 modifiedProjectionType = static_cast<u32>(camera.GetProjectionType()); ImGuiWidgets::Dropdown("##ProjectionTypeDropdown", modifiedProjectionType, { .options = PROJECTION_TYPE_OPTIONS }))
+                if (u32 modifiedProjectionType = static_cast<u32>(camera.projectionType); ImGuiWidgets::Dropdown("##ProjectionTypeDropdown", modifiedProjectionType, { .options = PROJECTION_TYPE_OPTIONS }))
                 {
-                    camera.SetProjectionType(static_cast<ProjectionType>(modifiedProjectionType));
+                    camera.projectionType = static_cast<ProjectionType>(modifiedProjectionType);
                 }
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Near Clip");
             {
-                f32 modifiedNearClip = camera.GetNearClip();
-                if (ImGuiWidgets::NumericInput("##NearClip", modifiedNearClip, 0.01f, camera.GetFarClip())) camera.SetNearClip(modifiedNearClip);
+                ImGuiWidgets::NumericInput("##NearClip", camera.nearClip, 0.01f, camera.farClip);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Far Clip");
             {
-                f32 modifiedFarClip = camera.GetFarClip();
-                if (ImGuiWidgets::NumericInput("##FarClipInput", modifiedFarClip, camera.GetNearClip())) camera.SetFarClip(modifiedFarClip);
+                ImGuiWidgets::NumericInput("##FarClipInput", camera.farClip, camera.nearClip);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Field of View");
             {
-                f32 modifiedFieldOfView = camera.GetFieldOfView();
-                if (ImGuiWidgets::NumericInput("##FieldOfViewInput", modifiedFieldOfView, 0.0f, 110.0f)) camera.SetFieldOfView(modifiedFieldOfView);
+                ImGuiWidgets::NumericInput("##FieldOfViewInput", camera.fieldOfView, 0.0f, 110.0f);
             }
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(PointLight& pointLight, const PropertiesPanelDrawInfo&)
+        void DrawPointLight(PointLight& pointLight, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Color");
             {
-                f32x3 modifiedColor = pointLight.GetColor();
-                if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) pointLight.SetColor(modifiedColor);
+                ImGuiWidgets::ColorInput("##ColorInput", pointLight.color);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Intensity");
             {
-                f32 modifiedIntensity = pointLight.GetIntensity();
-                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) pointLight.SetIntensity(modifiedIntensity);
+                ImGuiWidgets::NumericInput("##IntensityInput", pointLight.intensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Radius");
             {
-                f32 modifiedRadius = pointLight.GetRadius();
-                if (ImGuiWidgets::NumericInput("##RadiusInput", modifiedRadius, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) pointLight.SetRadius(modifiedRadius);
+                ImGuiWidgets::NumericInput("##RadiusInput", pointLight.radius, 0.0f, std::numeric_limits<f32>::max(), 0.1f);
             }
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(DirectionalLight& directionalLight, const PropertiesPanelDrawInfo&)
+        void DrawDirectionalLight(DirectionalLight& directionalLight, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Color");
             {
-                f32x3 modifiedColor = directionalLight.GetColor();
-                if (ImGuiWidgets::ColorInput("##ColorInput", modifiedColor)) directionalLight.SetColor(modifiedColor);
+                ImGuiWidgets::ColorInput("##ColorInput", directionalLight.color);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Intensity");
             {
-                f32 modifiedIntensity = directionalLight.GetIntensity();
-                if (ImGuiWidgets::NumericInput("##IntensityInput", modifiedIntensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f)) directionalLight.SetIntensity(modifiedIntensity);
+                ImGuiWidgets::NumericInput("##IntensityInput", directionalLight.intensity, 0.0f, std::numeric_limits<f32>::max(), 0.1f);
             }
             ImGuiWidgets::EndProperty();
         }
@@ -149,14 +146,14 @@ namespace SierraEngine
             return modified;
         }
 
-        template<> void DrawComponentProperties(MeshRenderer& meshRenderer, const PropertiesPanelDrawInfo& drawInfo)
+        void DrawMeshRenderer(MeshRenderer& meshRenderer, const PropertiesPanelDrawInfo& drawInfo)
         {
             ImGuiWidgets::BeginProperty("Mesh");
             {
                 // Import picked mesh, so it is drawn right away
-                if (std::optional<AssetID> modifiedMesh = meshRenderer.GetMesh().GetValue(); AssetDropdown("##MeshDropdown", modifiedMesh, AssetType::Mesh, drawInfo.assetManager, false))
+                if (std::optional<AssetID> modifiedMesh = meshRenderer.mesh.GetValue(); AssetDropdown("##MeshDropdown", modifiedMesh, AssetType::Mesh, drawInfo.assetManager, false))
                 {
-                    if (drawInfo.assetManager.ImportMesh(MeshID(*modifiedMesh))) meshRenderer.SetMesh(MeshID(*modifiedMesh));
+                    if (drawInfo.assetManager.ImportMesh(MeshID(*modifiedMesh))) meshRenderer.mesh = MeshID(*modifiedMesh);
                     else APP_WARNING("Could not import mesh [{0}]", *modifiedMesh);
                 }
             }
@@ -164,64 +161,59 @@ namespace SierraEngine
 
             ImGuiWidgets::BeginProperty("Material");
             {
-                const std::optional<MaterialID> material = meshRenderer.GetMaterial();
+                const std::optional<MaterialID> material = meshRenderer.material;
                 if (std::optional<AssetID> modifiedMaterial = material.has_value() ? std::optional(material->GetValue()) : std::nullopt; AssetDropdown("##MaterialDropdown", modifiedMaterial, AssetType::Material, drawInfo.assetManager, true))
                 {
-                    if (!modifiedMaterial.has_value()) meshRenderer.SetMaterial(std::nullopt);
-                    else if (drawInfo.assetManager.ImportMaterial(MaterialID(*modifiedMaterial))) meshRenderer.SetMaterial(MaterialID(*modifiedMaterial));
+                    if (!modifiedMaterial.has_value()) meshRenderer.material = std::nullopt;
+                    else if (drawInfo.assetManager.ImportMaterial(MaterialID(*modifiedMaterial))) meshRenderer.material = MaterialID(*modifiedMaterial);
                     else APP_WARNING("Could not import material [{0}]", *modifiedMaterial);
                 }
             }
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(Tag& tag, const PropertiesPanelDrawInfo&)
+        void DrawTag(Tag& tag, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Tag");
             {
-                std::string modifiedTag = std::string(tag.GetTag());
-                if (ImGuiWidgets::TextInput("##TagInput", modifiedTag)) tag.SetTag(modifiedTag);
+                ImGuiWidgets::TextInput("##TagInput", tag.tag);
             }
             ImGuiWidgets::EndProperty();
         }
 
-        template<> void DrawComponentProperties(Transform& transform, const PropertiesPanelDrawInfo&)
+        void DrawTransform(Transform& transform, const PropertiesPanelDrawInfo&)
         {
             ImGuiWidgets::BeginProperty("Position");
             {
-                f32x3 modifiedPosition = transform.GetPosition();
-                if (ImGuiWidgets::VectorInput<f32x3>("##PositionInput", &modifiedPosition)) transform.SetPosition(modifiedPosition);
+                ImGuiWidgets::VectorInput<f32x3>("##PositionInput", &transform.position);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Rotation");
             {
-                f32x3 modifiedRotation = transform.GetRotation();
-                if (ImGuiWidgets::VectorInput("##RotationInput", &modifiedRotation)) transform.SetRotation(modifiedRotation);
+                if (ImGuiWidgets::VectorInput("##RotationInput", &transform.rotation)) transform.rotation = WrapDegrees(transform.rotation);
             }
             ImGuiWidgets::EndProperty();
 
             ImGuiWidgets::BeginProperty("Scale");
             {
-                f32x3 modifiedScale = transform.GetScale();
-                if (ImGuiWidgets::VectorInput("##ScaleInput", &modifiedScale, { 1.0f, 1.0f, 1.0f })) transform.SetScale(modifiedScale);
+                ImGuiWidgets::VectorInput("##ScaleInput", &transform.scale, { 1.0f, 1.0f, 1.0f });
             }
             ImGuiWidgets::EndProperty();
         }
 
         template<ComponentType Component>
-        void DrawComponent(const EntityID entityID, const PropertiesPanelDrawInfo& drawInfo)
+        void DrawComponent(const EntityID entityID, const std::string_view name, const ComponentDrawInfo<Component>& componentDrawInfo, const PropertiesPanelDrawInfo& drawInfo)
         {
             Scene& scene = drawInfo.scene;
-            Component* component = scene.GetComponent<Component>(entityID);
-            if (component == nullptr) return;
+            if (!scene.EntityHasComponent<Component>(entityID)) return;
 
             const ImGuiStyle style = ImGui::GetStyle();
-            ImGui::PushID(Component::GetName().data(), Component::GetName().data() + Component::GetName().size());
+            ImGui::PushID(name.data(), name.data() + name.size());
 
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { style.FramePadding.x * 1.5f, style.FramePadding.y * 1.5f });
             constexpr ImGuiTreeNodeFlags TREE_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_FramePadding;
-            const bool open = ImGui::TreeNodeEx(Component::GetName().data(), TREE_FLAGS);
+            const bool open = ImGui::TreeNodeEx(name.data(), TREE_FLAGS);
             ImGui::PopStyleVar();
 
             constexpr std::string_view COMPONENT_SETTINGS_ID = "ComponentSettings";
@@ -230,7 +222,7 @@ namespace SierraEngine
             bool removeComponent = false;
             if (ImGui::BeginPopup(COMPONENT_SETTINGS_ID.data()))
             {
-                removeComponent = ImGui::MenuItem("Remove component", nullptr, false, !RequiredComponents::Contains<Component>);
+                removeComponent = ImGui::MenuItem("Remove component", nullptr, false, componentDrawInfo.removable);
                 ImGui::EndPopup();
             }
 
@@ -243,7 +235,7 @@ namespace SierraEngine
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, style.CellPadding * 2.0f);
                 if (ImGuiWidgets::BeginPropertyTable({ .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner }))
                 {
-                    DrawComponentProperties(*component, drawInfo);
+                    if (componentDrawInfo.DrawProperties != nullptr) componentDrawInfo.DrawProperties(*scene.GetComponent<Component>(entityID), drawInfo);
                     ImGuiWidgets::EndPropertyTable();
                 }
                 ImGui::PopStyleVar();
@@ -256,15 +248,6 @@ namespace SierraEngine
 
             ImGui::PopID();
         }
-
-        template<ComponentType... Components>
-        void DrawComponents(const EntityID entityID, const PropertiesPanelDrawInfo& drawInfo, const ComponentGroup<Components...>)
-        {
-            ([&]() -> void
-            {
-                DrawComponent<Components>(entityID, drawInfo);
-            }(), ...);
-        }
     }
 
     /* --- POLLING METHODS --- */
@@ -275,7 +258,13 @@ namespace SierraEngine
         {
             if (drawInfo.selectedEntity.has_value())
             {
-                DrawComponents(*drawInfo.selectedEntity, drawInfo, AllComponents());
+                const EntityID entityID = *drawInfo.selectedEntity;
+                DrawComponent<Tag>(entityID, "Tag", { .removable = false, .DrawProperties = DrawTag }, drawInfo);
+                DrawComponent<Transform>(entityID, "Transform", { .removable = false, .DrawProperties = DrawTransform }, drawInfo);
+                DrawComponent<Camera>(entityID, "Camera", { .DrawProperties = DrawCamera }, drawInfo);
+                DrawComponent<MeshRenderer>(entityID, "Mesh Renderer", { .DrawProperties = DrawMeshRenderer }, drawInfo);
+                DrawComponent<DirectionalLight>(entityID, "Directional Light", { .DrawProperties = DrawDirectionalLight }, drawInfo);
+                DrawComponent<PointLight>(entityID, "Point Light", { .DrawProperties = DrawPointLight }, drawInfo);
             }
         }
         ImGui::End();

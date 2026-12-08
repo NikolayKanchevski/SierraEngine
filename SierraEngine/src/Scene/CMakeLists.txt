@@ -4,8 +4,6 @@ SierraAddVendorLibrary(NAME EnTT DIRECTORY ../../vendor/entt TARGETS EnTT INCLUD
 target_compile_definitions(SierraEngine PUBLIC "ENTT_ID_TYPE=std::uint32_t")
 
 target_sources(SierraEngine PRIVATE
-    Component.cpp
-    Component.h
     Components.h
     EntityID.h
     Scene.cpp

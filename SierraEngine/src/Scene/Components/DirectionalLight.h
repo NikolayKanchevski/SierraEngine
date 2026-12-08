@@ -6,32 +6,14 @@
 
 #include <Sierra/src/Core/Base.h>
 
-#include "../Component.h"
-
 namespace SierraEngine
 {
 
-    class SIERRA_ENGINE_API DirectionalLight final : public Component
+    struct DirectionalLight
     {
-    public:
-        /* --- CONSTRUCTORS --- */
-        DirectionalLight() = default;
-
-        /* --- SETTER METHODS --- */
-        void SetColor(f32x3 color);
-        void SetIntensity(f32 intensity);
-
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] f32x3 GetColor() const { return color; }
-        [[nodiscard]] f32 GetIntensity() const { return intensity; }
-
-        /* --- TYPE DATA --- */
-        [[nodiscard]] constexpr static std::string_view GetName() { return "Directional Light"; }
-
-    private:
         f32x3 color = { 1.0f, 1.0f, 1.0f };
         f32 intensity = 1.0f;
-
+        bool enabled = true;
     };
 
 }

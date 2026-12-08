@@ -7,33 +7,11 @@
 namespace SierraEngine
 {
 
-    /* --- SETTER METHODS --- */
-
-    void Camera::SetProjectionType(const ProjectionType givenProjectionType)
-    {
-        projectionType = givenProjectionType;
-    }
-
-    void Camera::SetNearClip(const f32 givenNearClip)
-    {
-        nearClip = givenNearClip;
-    }
-
-    void Camera::SetFarClip(const f32 givenFarClip)
-    {
-        farClip = givenFarClip;
-    }
-
-    void Camera::SetFieldOfView(const f32 givenFieldOfView)
-    {
-        fieldOfView = givenFieldOfView;
-    }
-
-    /* --- SETTER METHODS --- */
+    /* --- GETTER METHODS --- */
 
     f32x4x4 Camera::GetViewMatrix(const Transform& eye) const
     {
-        return glm::lookAt(eye.GetPosition(), eye.GetPosition() + eye.GetForwardDirection(), Transform::UP_DIRECTION);
+        return glm::lookAt(eye.position, eye.position + eye.GetForwardDirection(), Transform::UP_DIRECTION);
     }
 
     f32x4x4 Camera::GetProjectionMatrix(const f32 width, const f32 height) const

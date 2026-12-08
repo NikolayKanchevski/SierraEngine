@@ -4,12 +4,6 @@
 
 #include "Scene.h"
 
-#include "Components/Tag.h"
-#include "Components/Transform.h"
-#include "Components/MeshRenderer.h"
-#include "Components/Relationship.h"
-#include "Components/WorldTransform.h"
-
 namespace SierraEngine
 {
 
@@ -17,7 +11,7 @@ namespace SierraEngine
     {
         void AddRequiredComponents(Scene& scene, const EntityID entity, const std::string_view tag)
         {
-            scene.AddEntityComponent<Tag>(entity, tag);
+            scene.AddEntityComponent<Tag>(entity, Tag { .tag = std::string(tag) });
             scene.AddEntityComponent<Relationship>(entity);
             scene.AddEntityComponent<Transform>(entity);
             scene.AddEntityComponent<WorldTransform>(entity);
@@ -26,10 +20,10 @@ namespace SierraEngine
         void UpdateWorldTransform(Scene& scene, const EntityID entityID, const f32x4x4& parentWorldMatrix)
         {
             const f32x4x4 worldMatrix = parentWorldMatrix * scene.GetComponent<Transform>(entityID)->GetTransformationMatrix();
-            scene.GetComponent<WorldTransform>(entityID)->SetMatrix(worldMatrix);
+            scene.GetComponent<WorldTransform>(entityID)->matrix = worldMatrix;
 
             const Relationship& relationship = *scene.GetComponent<const Relationship>(entityID);
-            for (const EntityID child : relationship.GetChildren())
+            for (const EntityID child : relationship.children)
             {
                 UpdateWorldTransform(scene, child, worldMatrix);
             }
@@ -90,7 +84,7 @@ namespace SierraEngine
         RemoveEntityParent(entity);
 
         const Relationship& relationship = *GetComponent<const Relationship>(entity);
-        for (const EntityID childID : relationship.GetChildren())
+        for (const EntityID childID : relationship.children)
         {
             RemoveEntityChild(entity, childID);
         }
@@ -137,8 +131,7 @@ namespace SierraEngine
                     AddEntityChild(entityID, meshEntityID);
                 }
 
-                MeshRenderer& meshRenderer = AddEntityComponent<MeshRenderer>(meshEntityID, mesh.mesh);
-                meshRenderer.SetMaterial(mesh.material);
+                AddEntityComponent<MeshRenderer>(meshEntityID, MeshRenderer { .mesh = mesh.mesh, .material = mesh.material });
             }
 
             for (const ModelNode& child : node.children)
@@ -173,21 +166,20 @@ namespace SierraEngine
 
         if (!EntityExists(parentID))
         {
-            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetComponent<Tag>(entityID)->GetTag());
+            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 
         Relationship* relationship = GetComponent<Relationship>(entityID);
         Relationship* newParentRelationship = GetComponent<Relationship>(parentID);
 
-        if (relationship->HasParent())
+        if (relationship->parent.has_value())
         {
-            Relationship* const currentParentRelationship = GetComponent<Relationship>(*relationship->GetParent());
-            currentParentRelationship->RemoveChild(entityID);
+            std::erase(GetComponent<Relationship>(*relationship->parent)->children, entityID);
         }
 
-        relationship->SetParent(parentID);
-        newParentRelationship->AddChild(entityID);
+        relationship->parent = parentID;
+        newParentRelationship->children.push_back(entityID);
 
         const auto iterator = std::ranges::find(rootEntities, entityID);
         if (iterator != rootEntities.end()) rootEntities.erase(iterator);
@@ -204,12 +196,10 @@ namespace SierraEngine
         }
 
         Relationship* const relationship = GetComponent<Relationship>(entityID);
-        if (!relationship->HasParent()) return false;
+        if (!relationship->parent.has_value()) return false;
 
-        Relationship* const parentRelationship = GetComponent<Relationship>(*relationship->GetParent());
-
-        relationship->RemoveParent();
-        parentRelationship->RemoveChild(entityID);
+        std::erase(GetComponent<Relationship>(*relationship->parent)->children, entityID);
+        relationship->parent = std::nullopt;
 
         rootEntities.push_back(entityID);
         return true;
@@ -225,17 +215,16 @@ namespace SierraEngine
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->GetTag());
+            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 
         Relationship& relationship = *GetComponent<Relationship>(entityID);
         Relationship& childRelationship = *GetComponent<Relationship>(childID);
 
-        if (childRelationship.HasParent())
+        if (childRelationship.parent.has_value())
         {
-            Relationship* const parentRelationship = GetComponent<Relationship>(*childRelationship.GetParent());
-            parentRelationship->RemoveChild(childID);
+            std::erase(GetComponent<Relationship>(*childRelationship.parent)->children, childID);
         }
         else
         {
@@ -243,8 +232,8 @@ namespace SierraEngine
             if (iterator != rootEntities.end()) rootEntities.erase(iterator);
         }
 
-        relationship.AddChild(childID);
-        childRelationship.SetParent(entityID);
+        relationship.children.push_back(childID);
+        childRelationship.parent = entityID;
 
         return true;
     }
@@ -259,15 +248,15 @@ namespace SierraEngine
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot remove invalid child [{0}] from entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->GetTag());
+            APP_WARNING("Cannot remove invalid child [{0}] from entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 
         Relationship* const relationship = GetComponent<Relationship>(entityID);
         Relationship* const childRelationship = GetComponent<Relationship>(childID);
 
-        relationship->RemoveChild(childID);
-        childRelationship->RemoveParent();
+        std::erase(relationship->children, childID);
+        childRelationship->parent = std::nullopt;
 
         rootEntities.push_back(childID);
         return true;

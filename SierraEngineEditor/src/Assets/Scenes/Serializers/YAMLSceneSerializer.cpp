@@ -52,12 +52,12 @@ namespace SierraEngine
             }
         }
 
-        ryml::NodeRef SerializeComponent(ryml::NodeRef entityNode, const ryml::csubstr key, const Component& component)
+        ryml::NodeRef SerializeComponent(ryml::NodeRef entityNode, const ryml::csubstr key, const bool enabled)
         {
             ryml::NodeRef componentNode = entityNode[key];
             componentNode.set_map();
 
-            YAML::SerializeNumeric(componentNode["enabled"], component.IsEnabled());
+            YAML::SerializeNumeric(componentNode["enabled"], enabled);
             return componentNode;
         }
 
@@ -69,54 +69,54 @@ namespace SierraEngine
             YAML::SerializeNumeric(entityNode["ID"], entity.GetValue());
             if (parentID.has_value()) YAML::SerializeNumeric(entityNode["parent"], parentID->GetValue());
 
-            YAML::SerializeString(entityNode["tag"], scene.GetComponent<Tag>(entity)->GetTag());
+            YAML::SerializeString(entityNode["tag"], scene.GetComponent<Tag>(entity)->tag);
             entityNode["tag"].set_val_style(ryml::VAL_DQUO);
 
             if (const Transform* transform = scene.GetComponent<Transform>(entity); transform != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "transform", *transform);
-                SerializeFloatVector(node["position"], transform->GetPosition());
-                SerializeFloatVector(node["rotation"], transform->GetRotation());
-                SerializeFloatVector(node["scale"], transform->GetScale());
+                ryml::NodeRef node = SerializeComponent(entityNode, "transform", transform->enabled);
+                SerializeFloatVector(node["position"], transform->position);
+                SerializeFloatVector(node["rotation"], transform->rotation);
+                SerializeFloatVector(node["scale"], transform->scale);
             }
 
             if (const Camera* camera = scene.GetComponent<Camera>(entity); camera != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "camera", *camera);
-                YAML::SerializeEnum(node["projection"], camera->GetProjectionType(), ProjectionTypeToString);
-                SerializeFloat(node["nearClip"], camera->GetNearClip());
-                SerializeFloat(node["farClip"], camera->GetFarClip());
-                SerializeFloat(node["fieldOfView"], camera->GetFieldOfView());
+                ryml::NodeRef node = SerializeComponent(entityNode, "camera", camera->enabled);
+                YAML::SerializeEnum(node["projection"], camera->projectionType, ProjectionTypeToString);
+                SerializeFloat(node["nearClip"], camera->nearClip);
+                SerializeFloat(node["farClip"], camera->farClip);
+                SerializeFloat(node["fieldOfView"], camera->fieldOfView);
             }
 
             if (const MeshRenderer* meshRenderer = scene.GetComponent<MeshRenderer>(entity); meshRenderer != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "meshRenderer", *meshRenderer);
+                ryml::NodeRef node = SerializeComponent(entityNode, "meshRenderer", meshRenderer->enabled);
 
-                YAML::SerializeNumeric(node["mesh"], meshRenderer->GetMesh().GetValue());
+                YAML::SerializeNumeric(node["mesh"], meshRenderer->mesh.GetValue());
 
                 // Meshes without a material leave it out, so default material is used for them
-                if (const std::optional<MaterialID> material = meshRenderer->GetMaterial(); material.has_value()) YAML::SerializeNumeric(node["material"], material->GetValue());
+                if (const std::optional<MaterialID> material = meshRenderer->material; material.has_value()) YAML::SerializeNumeric(node["material"], material->GetValue());
             }
 
             if (const DirectionalLight* directionalLight = scene.GetComponent<DirectionalLight>(entity); directionalLight != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "directionalLight", *directionalLight);
-                SerializeFloatVector(node["color"], directionalLight->GetColor());
-                SerializeFloat(node["intensity"], directionalLight->GetIntensity());
+                ryml::NodeRef node = SerializeComponent(entityNode, "directionalLight", directionalLight->enabled);
+                SerializeFloatVector(node["color"], directionalLight->color);
+                SerializeFloat(node["intensity"], directionalLight->intensity);
             }
 
             if (const PointLight* pointLight = scene.GetComponent<PointLight>(entity); pointLight != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "pointLight", *pointLight);
-                SerializeFloatVector(node["color"], pointLight->GetColor());
-                SerializeFloat(node["intensity"], pointLight->GetIntensity());
-                SerializeFloat(node["radius"], pointLight->GetRadius());
+                ryml::NodeRef node = SerializeComponent(entityNode, "pointLight", pointLight->enabled);
+                SerializeFloatVector(node["color"], pointLight->color);
+                SerializeFloat(node["intensity"], pointLight->intensity);
+                SerializeFloat(node["radius"], pointLight->radius);
             }
 
             // Parents come before their children, so importing them in order can parent every entity as it is created
             const Relationship& relationship = *scene.GetComponent<const Relationship>(entity);
-            for (const EntityID child : relationship.GetChildren())
+            for (const EntityID child : relationship.children)
             {
                 SerializeEntity(entitiesNode, scene, child, entity);
             }

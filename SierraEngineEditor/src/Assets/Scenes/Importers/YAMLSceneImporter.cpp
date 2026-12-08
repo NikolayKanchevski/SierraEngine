@@ -8,6 +8,7 @@
 #include <SierraEngine/src/Scene/Components/DirectionalLight.h>
 #include <SierraEngine/src/Scene/Components/MeshRenderer.h>
 #include <SierraEngine/src/Scene/Components/PointLight.h>
+#include <SierraEngine/src/Scene/Components/Transform.h>
 
 #include "../../Formats/YAML.h"
 
@@ -24,49 +25,49 @@ namespace SierraEngine
             return ProjectionType::Perspective;
         }
 
-        void ImportEnabled(const ryml::ConstNodeRef componentNode, Component& component)
+        bool ImportEnabled(const ryml::ConstNodeRef componentNode)
         {
-            component.SetEnabled(YAML::ImportNumeric<bool>(componentNode.find_child("enabled")).value_or(true));
+            return YAML::ImportNumeric<bool>(componentNode.find_child("enabled")).value_or(true);
         }
 
         void ImportTransform(const ryml::ConstNodeRef node, Transform& transform)
         {
-            ImportEnabled(node, transform);
-            transform.SetPosition(YAML::ImportVector<f32x3>(node.find_child("position")).value_or(f32x3(0.0f)));
-            transform.SetRotation(YAML::ImportVector<f32x3>(node.find_child("rotation")).value_or(f32x3(0.0f)));
-            transform.SetScale(YAML::ImportVector<f32x3>(node.find_child("scale")).value_or(f32x3(1.0f)));
+            transform.enabled = ImportEnabled(node);
+            transform.position = YAML::ImportVector<f32x3>(node.find_child("position")).value_or(f32x3(0.0f));
+            transform.rotation = WrapDegrees(YAML::ImportVector<f32x3>(node.find_child("rotation")).value_or(f32x3(0.0f)));
+            transform.scale = YAML::ImportVector<f32x3>(node.find_child("scale")).value_or(f32x3(1.0f));
         }
 
         void ImportCamera(const ryml::ConstNodeRef node, Camera& camera)
         {
-            ImportEnabled(node, camera);
-            camera.SetProjectionType(YAML::ImportEnum(node.find_child("projection"), StringToProjectionType).value_or(camera.GetProjectionType()));
-            camera.SetNearClip(YAML::ImportNumeric<f32>(node.find_child("nearClip")).value_or(camera.GetNearClip()));
-            camera.SetFarClip(YAML::ImportNumeric<f32>(node.find_child("farClip")).value_or(camera.GetFarClip()));
-            camera.SetFieldOfView(YAML::ImportNumeric<f32>(node.find_child("fieldOfView")).value_or(camera.GetFieldOfView()));
+            camera.enabled = ImportEnabled(node);
+            camera.projectionType = YAML::ImportEnum(node.find_child("projection"), StringToProjectionType).value_or(camera.projectionType);
+            camera.nearClip = YAML::ImportNumeric<f32>(node.find_child("nearClip")).value_or(camera.nearClip);
+            camera.farClip = YAML::ImportNumeric<f32>(node.find_child("farClip")).value_or(camera.farClip);
+            camera.fieldOfView = YAML::ImportNumeric<f32>(node.find_child("fieldOfView")).value_or(camera.fieldOfView);
         }
 
         void ImportMeshRenderer(const ryml::ConstNodeRef node, MeshRenderer& meshRenderer)
         {
-            ImportEnabled(node, meshRenderer);
+            meshRenderer.enabled = ImportEnabled(node);
 
             const std::optional<AssetID> material = YAML::ImportNumeric<AssetID>(node.find_child("material"));
-            meshRenderer.SetMaterial(material.has_value() ? std::optional(MaterialID(*material)) : std::nullopt);
+            meshRenderer.material = material.has_value() ? std::optional(MaterialID(*material)) : std::nullopt;
         }
 
         void ImportDirectionalLight(const ryml::ConstNodeRef node, DirectionalLight& directionalLight)
         {
-            ImportEnabled(node, directionalLight);
-            directionalLight.SetColor(YAML::ImportVector<f32x3>(node.find_child("color")).value_or(directionalLight.GetColor()));
-            directionalLight.SetIntensity(YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(directionalLight.GetIntensity()));
+            directionalLight.enabled = ImportEnabled(node);
+            directionalLight.color = YAML::ImportVector<f32x3>(node.find_child("color")).value_or(directionalLight.color);
+            directionalLight.intensity = YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(directionalLight.intensity);
         }
 
         void ImportPointLight(const ryml::ConstNodeRef node, PointLight& pointLight)
         {
-            ImportEnabled(node, pointLight);
-            pointLight.SetColor(YAML::ImportVector<f32x3>(node.find_child("color")).value_or(pointLight.GetColor()));
-            pointLight.SetIntensity(YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(pointLight.GetIntensity()));
-            pointLight.SetRadius(YAML::ImportNumeric<f32>(node.find_child("radius")).value_or(pointLight.GetRadius()));
+            pointLight.enabled = ImportEnabled(node);
+            pointLight.color = YAML::ImportVector<f32x3>(node.find_child("color")).value_or(pointLight.color);
+            pointLight.intensity = YAML::ImportNumeric<f32>(node.find_child("intensity")).value_or(pointLight.intensity);
+            pointLight.radius = YAML::ImportNumeric<f32>(node.find_child("radius")).value_or(pointLight.radius);
         }
 
         bool ImportEntities(const ryml::ConstNodeRef rootNode, Scene& scene)
@@ -101,7 +102,7 @@ namespace SierraEngine
                 {
                     // Mesh renderers without a mesh have nothing to draw, so they are left out
                     const std::optional<AssetID> mesh = YAML::ImportNumeric<AssetID>(node.find_child("mesh"));
-                    if (mesh.has_value()) ImportMeshRenderer(node, scene.AddEntityComponent<MeshRenderer>(entityID, MeshID(*mesh)));
+                    if (mesh.has_value()) ImportMeshRenderer(node, scene.AddEntityComponent<MeshRenderer>(entityID, MeshRenderer { .mesh = MeshID(*mesh) }));
                     else APP_WARNING("Skipped mesh renderer of entity [{0}] while importing scene [{1}], as it has no valid mesh", entityID.GetValue(), scene.GetName());
                 }
                 if (const ryml::ConstNodeRef node = entityNode.find_child("directionalLight"); !node.invalid()) ImportDirectionalLight(node, scene.AddEntityComponent<DirectionalLight>(entityID));

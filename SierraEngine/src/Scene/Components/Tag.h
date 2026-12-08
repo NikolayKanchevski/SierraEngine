@@ -4,30 +4,13 @@
 
 #pragma once
 
-#include "../Component.h"
-
 namespace SierraEngine
 {
 
-    class SIERRA_ENGINE_API Tag final : public Component
+    struct Tag
     {
-    public:
-        /* --- CONSTRUCTORS --- */
-        Tag() = default;
-        explicit Tag(std::string_view tag);
-
-        /* --- SETTER METHODS --- */
-        void SetTag(std::string_view tag);
-
-        /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetTag() const { return tag; }
-
-        /* --- TYPE DATA --- */
-        [[nodiscard]] constexpr static std::string_view GetName() { return "Tag"; }
-
-    private:
         std::string tag = { };
-
+        bool enabled = true;
     };
 
 }

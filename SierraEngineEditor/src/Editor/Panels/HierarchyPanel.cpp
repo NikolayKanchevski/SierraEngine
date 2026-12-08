@@ -14,7 +14,7 @@ namespace SierraEngine
     {
         [[nodiscard]] bool IsAncestor(const Scene& scene, const EntityID entity, EntityID descendant)
         {
-            while (const std::optional<EntityID> parent = scene.GetComponent<const Relationship>(descendant)->GetParent())
+            while (const std::optional<EntityID> parent = scene.GetComponent<const Relationship>(descendant)->parent)
             {
                 if (*parent == entity) return true;
                 descendant = *parent;
@@ -83,8 +83,8 @@ namespace SierraEngine
         // Open parents of entity to reveal, so it is drawn
         if (revealedEntity.has_value() && IsAncestor(scene, entity, *revealedEntity)) ImGui::SetNextItemOpen(true);
 
-        const std::span<const EntityID> children = scene.GetComponent<const Relationship>(entity)->GetChildren();
-        const bool opened = ImGui::TreeNodeEx(std::to_string(entity.GetValue()).data(), ImGuiTreeNodeFlags_DrawLinesToNodes | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | (selected * ImGuiTreeNodeFlags_Selected) | (children.empty() * ImGuiTreeNodeFlags_Leaf), "%s", scene.GetComponent<Tag>(entity)->GetTag().data());
+        const std::span<const EntityID> children = scene.GetComponent<const Relationship>(entity)->children;
+        const bool opened = ImGui::TreeNodeEx(std::to_string(entity.GetValue()).data(), ImGuiTreeNodeFlags_DrawLinesToNodes | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | (selected * ImGuiTreeNodeFlags_Selected) | (children.empty() * ImGuiTreeNodeFlags_Leaf), "%s", scene.GetComponent<Tag>(entity)->tag.c_str());
         if (revealedEntity == entity) ImGui::SetScrollHereY();
 
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
