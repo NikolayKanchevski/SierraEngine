@@ -113,7 +113,7 @@ namespace Sierra
 
     bool Path::IsWithinHiddenPath() const noexcept
     {
-        return std::ranges::any_of(path.parent_path(), [](const std::filesystem::path& path) -> bool { return IsHiddenName(path.native()); });
+        return std::ranges::any_of(path.parent_path(), [](const std::filesystem::path& component) -> bool { return IsHiddenName(component.native()); });
     }
 
     std::string Path::GetString() const

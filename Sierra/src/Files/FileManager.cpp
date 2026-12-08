@@ -38,12 +38,12 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    PathResult FileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
+    PathResult FileManager::CreateFile(const Path&, const PathConflictPolicy) const
     {
         return PathResult::Success;
     }
 
-    PathResult FileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
+    PathResult FileManager::CreateDirectory(const Path&, const PathConflictPolicy) const
     {
         return PathResult::Success;
     }
@@ -77,7 +77,7 @@ namespace Sierra
         return PathResult::Success;
     }
 
-    PathResult FileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
+    PathResult FileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate&) const
     {
         if (!PathExists(path))
             return PathResult::NotFound;

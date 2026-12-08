@@ -14,7 +14,6 @@ namespace SierraEngine
 
     struct ModelSerializeWizardCreateInfo
     {
-        const Sierra::PlatformContext& platformContext;
         const Sierra::Path* inputFilePath = nullptr;
         const Sierra::Path* outputDirectoryPath = nullptr;
     };
@@ -46,6 +45,10 @@ namespace SierraEngine
         /* --- DESTRUCTOR --- */
         ~ModelSerializeWizard() noexcept override = default;
 
+    protected:
+        /* --- SETTER METHODS --- */
+        void SetInputFilePath(const Sierra::Path& inputFilePath) noexcept override;
+
     private:
         enum class ModelSerializeFormat : uint8
         {
@@ -68,7 +71,9 @@ namespace SierraEngine
         MeshCompressionSettings meshCompressionSettings = { };
         MeshOptimization meshOptimization = MeshOptimization::Zeux;
 
-        void SetInputFilePath(const Sierra::PlatformContext& platformContext, const Sierra::Path& inputFilePath) noexcept;
+        std::optional<Sierra::Path> pendingInputFilePath = std::nullopt;
+        void LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& inputFilePath) noexcept;
+
         bool Serialize(const ApplicationFrame& applicationFrame) noexcept;
         void DrawSerializeInfoMenu() noexcept;
 

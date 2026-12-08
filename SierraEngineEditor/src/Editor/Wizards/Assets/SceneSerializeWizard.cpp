@@ -24,7 +24,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool SceneSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
+    bool SceneSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
         bool open = BeginWizard("Scene Serialize Wizard");
         if (open)

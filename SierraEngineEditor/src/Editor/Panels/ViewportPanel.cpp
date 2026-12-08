@@ -96,7 +96,6 @@ namespace SierraEngine
                 }
 
                 Sierra::CursorManager* cursorManager = applicationFrame.cursorManager;
-                const Sierra::InputManager* inputManager = applicationFrame.inputManager;
                 if (cursorManager != nullptr && inputManager != nullptr)
                 {
                     // Cursor positions are in pixels from the bottom-left corner of the window, while ImGui's are in logical units from its top-left one

@@ -127,7 +127,7 @@ namespace SierraEngine
                 .templateRenderPass = *renderPass,
                 .attachments = {{
                     Sierra::FramebufferAttachment {
-                        .image = swapchain->GetImage(i)
+                        .image = swapchain->GetImage(static_cast<uint32>(i))
                     }
                 }}
             });

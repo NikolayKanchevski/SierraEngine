@@ -157,7 +157,7 @@ namespace SierraEngine
             if (rect.w == 0 || rect.h == 0)
                 return;
 
-            const uint64 rowMemorySize = static_cast<uint64>(rect.w) * textureData.BytesPerPixel;
+            const uint64 rowMemorySize = static_cast<uint64>(rect.w) * static_cast<uint64>(textureData.BytesPerPixel);
             std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
                 .name = "ImGui Texture Staging Buffer",
                 .memorySize = rowMemorySize * rect.h,
@@ -174,7 +174,7 @@ namespace SierraEngine
             {
                 for (uint32 row = 0; row < rect.h; row++)
                 {
-                    stagingBuffer->Write(row * rowMemorySize, { static_cast<const uint8*>(textureData.GetPixelsAt(rect.x, rect.y + row)), rowMemorySize });
+                    stagingBuffer->Write(row * rowMemorySize, { static_cast<const uint8*>(textureData.GetPixelsAt(rect.x, static_cast<int>(rect.y + row))), rowMemorySize });
                 }
             }
 
@@ -314,7 +314,7 @@ namespace SierraEngine
 
         if (const Sierra::InputManager* inputManager = applicationFrame.inputManager; inputManager != nullptr)
         {
-            for (const auto [key, imGuiKey] : KEY_MAP)
+            for (const auto& [key, imGuiKey] : KEY_MAP)
             {
                 io.AddKeyEvent(imGuiKey, inputManager->IsKeyHeld(key));
             }
@@ -335,7 +335,7 @@ namespace SierraEngine
 
                 if (const char character = Sierra::KeyToCharacter(key); character != '\0')
                 {
-                    io.AddInputCharacter(shiftHeld ? std::toupper(character) : character);
+                    io.AddInputCharacter(static_cast<unsigned int>(shiftHeld ? std::toupper(character) : character));
                 }
             }
         }
@@ -455,8 +455,8 @@ namespace SierraEngine
                     commandFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
                 }
 
-                vertexOffset += drawList->VtxBuffer.Size;
-                indexOffset += drawList->IdxBuffer.Size;
+                vertexOffset += static_cast<uint32>(drawList->VtxBuffer.Size);
+                indexOffset += static_cast<uint32>(drawList->IdxBuffer.Size);
             }
         }
         commandFrame.commandBuffer.EndRenderPass();

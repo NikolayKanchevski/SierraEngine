@@ -1,5 +1,5 @@
 # === CMAKE SETTINGS === #
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.25)
 
 # === OPTIONS === #
 set(SIERRA_ENGINE_APPLICATION_NAME ${PROJECT_NAME} CACHE STRING "Name of the application (used for the binary and code signing).")
@@ -60,11 +60,8 @@ set_target_properties(SierraEngine PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY ${SIERRA_ENGINE_LIBRARY_OUTPUT_PATH}
     LIBRARY_OUTPUT_DIRECTORY ${SIERRA_ENGINE_LIBRARY_OUTPUT_PATH}
     RUNTIME_OUTPUT_DIRECTORY ${SIERRA_ENGINE_LIBRARY_OUTPUT_PATH}
-    COMPILE_WARNING_AS_ERROR ON
 )
-
-# Disable run-time type information
-target_compile_options(SierraEngine PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)
+SierraSetTargetOptions(SierraEngine)
 
 function(SierraEngineBuildApplication SOURCE_FILES)
     # Create executable

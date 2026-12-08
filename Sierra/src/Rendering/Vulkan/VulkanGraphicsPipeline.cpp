@@ -112,8 +112,8 @@ namespace Sierra
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
             vertexInputAttributes[i].binding = 0;
-            vertexInputAttributes[i].location = i;
-            vertexInputAttributes[i].offset = vertexStride;
+            vertexInputAttributes[i].location = static_cast<uint32>(i);
+            vertexInputAttributes[i].offset = static_cast<uint32>(vertexStride);
             switch (createInfo.vertexInputs[i])
             {
                 case VertexInput::Int8:          { vertexInputAttributes[i].format = VK_FORMAT_R8_SINT;    vertexStride += 1 * 1; break; }

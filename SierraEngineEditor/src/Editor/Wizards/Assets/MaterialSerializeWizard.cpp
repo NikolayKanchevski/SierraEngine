@@ -24,7 +24,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool MaterialSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
+    bool MaterialSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
         bool open = BeginWizard("Material Serialize Wizard");
         if (open)

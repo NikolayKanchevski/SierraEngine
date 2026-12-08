@@ -1,0 +1,14 @@
+# Make everything const unless it is changed, so that whatever is not const stands out as mutable
+Checks: >
+  -*,
+  misc-const-correctness,
+  readability-make-member-function-const
+
+CheckOptions:
+  misc-const-correctness.AnalyzeValues: true
+  misc-const-correctness.AnalyzeReferences: true
+  misc-const-correctness.WarnPointersAsValues: false
+  misc-const-correctness.TransformPointersAsValues: false
+
+# Only check our own headers, as vendor libraries live outside of src/ and include/
+HeaderFilterRegex: '.*/(Sierra|SierraEngine|SierraEngineEditor)/(src|include)/.*'

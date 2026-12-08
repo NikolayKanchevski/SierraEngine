@@ -1,7 +1,4 @@
-set(ENTT_DIRECTORY_PATH ../../vendor/entt)
-add_subdirectory(${ENTT_DIRECTORY_PATH} ${ENTT_DIRECTORY_PATH})
-target_link_libraries(SierraEngine PRIVATE EnTT)
-target_include_directories(SierraEngine PUBLIC ${ENTT_DIRECTORY_PATH}/single_include/)
+SierraAddVendorLibrary(NAME EnTT DIRECTORY ../../vendor/entt TARGETS EnTT INCLUDE_DIRECTORIES single_include CONSUMER SierraEngine PUBLIC)
 
 # Configure EnTT for every target that includes it, so precompiled and regular includes agree
 target_compile_definitions(SierraEngine PUBLIC "ENTT_ID_TYPE=std::uint32_t")

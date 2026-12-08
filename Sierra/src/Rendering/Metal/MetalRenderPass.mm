@@ -38,7 +38,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalRenderPass::MetalRenderPass(const MetalDevice& device, const RenderPassCreateInfo& createInfo)
-        : MetalResource(createInfo.name), RenderPass(createInfo)
+        : RenderPass(createInfo), MetalResource(createInfo.name)
     {
         attachmentReferences.resize(createInfo.attachments.size());
         subpasses.resize(createInfo.subpassDescriptions.size());

@@ -17,7 +17,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit RNG(uint64 seed = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()) noexcept;
+        explicit RNG(uint64 seed = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count())) noexcept;
 
         /* --- SETTER METHODS --- */
         void SetSeed(uint64 seed) noexcept;

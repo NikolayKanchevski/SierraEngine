@@ -12,7 +12,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalInstance::MetalInstance(const RenderingInstanceCreateInfo& createInfo)
-        : MetalResource(createInfo.name), RenderingInstance(createInfo)
+        : RenderingInstance(createInfo), MetalResource(createInfo.name)
     {
         /* === Reference: https://support.apple.com/en-us/102894 === */
         const uint32 systemVersionMajor = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;

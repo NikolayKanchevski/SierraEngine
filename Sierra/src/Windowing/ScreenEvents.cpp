@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    ScreenReorientEvent::ScreenReorientEvent(const ScreenOrientation orientation) noexcept
-        : orientation(orientation)
+    ScreenReorientEvent::ScreenReorientEvent(const ScreenOrientation givenOrientation) noexcept
+        : orientation(givenOrientation)
     {
 
     }

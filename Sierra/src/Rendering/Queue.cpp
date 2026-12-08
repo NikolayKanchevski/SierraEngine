@@ -22,12 +22,12 @@ namespace Sierra
         SubmitCommandBuffer(commandBuffer, { });
     }
 
-    void Queue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, const std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWaitFor) const
+    void Queue::SubmitCommandBuffer(const CommandBuffer&, const std::span<const std::reference_wrapper<const CommandBuffer>>) const
     {
 
     }
 
-    void Queue::WaitForCommandBuffer(const CommandBuffer& commandBuffer) const
+    void Queue::WaitForCommandBuffer(const CommandBuffer&) const
     {
 
     }

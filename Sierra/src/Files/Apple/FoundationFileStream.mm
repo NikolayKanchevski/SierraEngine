@@ -11,10 +11,10 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    FoundationFileStream::FoundationFileStream(NSFileHandle* fileHandle, const FileStreamOpenInfo& openInfo)
-        : FileStream(openInfo), fileHandle(fileHandle), access(openInfo.access), filePath(openInfo.filePath)
+    FoundationFileStream::FoundationFileStream(NSFileHandle* givenFileHandle, const FileStreamOpenInfo& openInfo)
+        : FileStream(openInfo), fileHandle(givenFileHandle), access(openInfo.access), filePath(openInfo.filePath)
     {
-        SR_THROW_IF(fileHandle == nil, InvalidValueError("File handle must not be nil"));
+        SR_THROW_IF(givenFileHandle == nil, InvalidValueError("File handle must not be nil"));
     }
 
     /* --- POLLING METHODS --- */

@@ -46,7 +46,7 @@ namespace Sierra
         return StreamResult::Success;
     }
 
-    StreamResult Stream::Write(const std::span<const uint8> memory)
+    StreamResult Stream::Write(const std::span<const uint8>)
     {
         // NOTE: Unlike reads, writes are allowed to go past the end, as that is how streams grow
         if (GetAccess() == StreamAccess::ReadOnly)

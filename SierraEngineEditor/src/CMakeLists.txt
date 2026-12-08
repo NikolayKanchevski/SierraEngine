@@ -7,5 +7,5 @@ add_subdirectory(Rendering)
 # Link precompiled headers
 target_precompile_headers(SierraEngineEditor PRIVATE pch.h)
 
-set(EASY_ARGS_DIRECTORY_PATH "../vendor/easy-args")
-target_include_directories(SierraEngineEditor PRIVATE ${EASY_ARGS_DIRECTORY_PATH}/includes/)
+# Link easy-args
+SierraAddVendorLibrary(NAME easy-args DIRECTORY ../vendor/easy-args INCLUDE_DIRECTORIES includes CONSUMER SierraEngineEditor PRIVATE)

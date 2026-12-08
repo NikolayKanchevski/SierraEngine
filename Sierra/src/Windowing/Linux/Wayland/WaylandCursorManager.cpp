@@ -30,8 +30,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WaylandCursorManager::WaylandCursorManager(const WaylandContext& waylandContext, const WaylandWindow& window)
-        : waylandContext(waylandContext), window(window)
+    WaylandCursorManager::WaylandCursorManager(const WaylandContext& givenWaylandContext, const WaylandWindow& givenWindow)
+        : waylandContext(givenWaylandContext), window(givenWindow)
     {
 
     }
@@ -65,8 +65,8 @@ namespace Sierra
 
         // Position is in physical pixels, measured upwards from the bottom, while the hint is in logical units, measured downwards from the top
         const float32 scaling = window.GetScaling();
-        const float64 hintX = static_cast<float64>(position.x) / scaling;
-        const float64 hintY = (static_cast<float64>(window.GetFramebufferHeight()) - static_cast<float64>(position.y)) / scaling;
+        const float64 hintX = static_cast<float64>(position.x) / static_cast<float64>(scaling);
+        const float64 hintY = (static_cast<float64>(window.GetFramebufferHeight()) - static_cast<float64>(position.y)) / static_cast<float64>(scaling);
         zwp_locked_pointer_v1_set_cursor_position_hint(lockedPointer, wl_fixed_from_double(hintX), wl_fixed_from_double(hintY));
 
         // Reset mouse delta

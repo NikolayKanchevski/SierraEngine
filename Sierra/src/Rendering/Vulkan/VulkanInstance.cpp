@@ -246,7 +246,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanInstance::VulkanInstance(const RenderingInstanceCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), RenderingInstance(createInfo), vulkanVersion(GetVulkanVersion())
+        : RenderingInstance(createInfo), VulkanResource(createInfo.name), vulkanVersion(GetVulkanVersion())
     {
         // Optional MoltenVK features must be explicitly enabled prior to performing any API calls
         #if SR_PLATFORM_APPLE

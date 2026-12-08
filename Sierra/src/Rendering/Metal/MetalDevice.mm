@@ -24,7 +24,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalDevice::MetalDevice(const MetalInstance& givenContext, const id<MTLDevice> device, const DeviceCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Device(createInfo), context(&givenContext), device(device)
+        : Device(createInfo), MetalResource(createInfo.name), context(&givenContext), device(device)
     {
         SR_THROW_IF(device == nil, InvalidValueError(SR_FORMAT("Cannot create Metal device [{0}], as specified device must not be null", createInfo.name)));
 

@@ -297,13 +297,13 @@ namespace Sierra
         // Screens are laid out in logical units, so the position of the window is converted to them
         const Vector2Int position = GetLogicalPosition({ xPosition, yPosition });
 
-        for (const X11Screen& screen : screens)
+        for (const X11Screen& x11Screen : screens)
         {
-            const Vector2Int screenOrigin = screen.GetOrigin();
-            const Vector2Int screenSize = { screen.GetWidth(), screen.GetHeight() };
+            const Vector2Int screenOrigin = x11Screen.GetOrigin();
+            const Vector2Int screenSize = { x11Screen.GetWidth(), x11Screen.GetHeight() };
             if (position.x >= screenOrigin.x && position.x <= screenOrigin.x + screenSize.x && position.y >= screenOrigin.y && position.y <= screenOrigin.y + screenSize.y)
             {
-                return screen;
+                return x11Screen;
             }
         }
 

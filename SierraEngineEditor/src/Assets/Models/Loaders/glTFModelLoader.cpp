@@ -108,8 +108,8 @@ namespace SierraEngine
                         });
                     }
 
-                    mesh.vertexCount = vertexBuffer.size() - mesh.vertexOffset;
-                    mesh.indexCount = indexBuffer.size() - mesh.indexOffset;
+                    mesh.vertexCount = static_cast<uint32>(vertexBuffer.size() - mesh.vertexOffset);
+                    mesh.indexCount = static_cast<uint32>(indexBuffer.size() - mesh.indexOffset);
 
                     const auto normalAttribute = primitive.findAttribute("NORMAL");
                     if (normalAttribute != primitive.attributes.end())
@@ -210,7 +210,7 @@ namespace SierraEngine
                 ModelTexture& texture = textures.emplace_back();
                 texture.name = !textureInfo.name.empty() ? std::string(textureInfo.name) : SR_FORMAT("Texture_[{0}]", textures.size());
 
-                texture.imageIndex = *textureInfo.imageIndex;
+                texture.imageIndex = static_cast<uint32>(*textureInfo.imageIndex);
                 if (const auto samplerIndex = textureInfo.samplerIndex; samplerIndex.has_value())
                 {
                     const fastgltf::Sampler& sampler = asset.samplers[*samplerIndex];

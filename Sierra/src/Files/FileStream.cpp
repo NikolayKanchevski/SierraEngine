@@ -9,7 +9,7 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    FileStream::FileStream(const FileStreamOpenInfo& openInfo) noexcept
+    FileStream::FileStream(const FileStreamOpenInfo&) noexcept
     {
 
     }

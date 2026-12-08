@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalResource::MetalResource(const std::string_view name)
-        : name(name)
+    MetalResource::MetalResource(const std::string_view givenName)
+        : name(givenName)
     {
 
     }

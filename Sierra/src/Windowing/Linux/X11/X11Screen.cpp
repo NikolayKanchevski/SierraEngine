@@ -12,7 +12,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     X11Screen::X11Screen(const X11ScreenCreateInfo& createInfo)
-        : name(createInfo.outputInfo->name, createInfo.outputInfo->nameLen), origin(createInfo.crtcInfo->x, createInfo.crtcInfo->y)
+        : name(createInfo.outputInfo->name, static_cast<std::string::size_type>(createInfo.outputInfo->nameLen)), origin(createInfo.crtcInfo->x, createInfo.crtcInfo->y)
     {
         // Save size, while taking rotation into account
         if (createInfo.crtcInfo->rotation & RR_Rotate_90 || createInfo.crtcInfo->rotation & RR_Rotate_270)
@@ -59,10 +59,10 @@ namespace Sierra
 
         // Desktop is laid out in logical units, which are the physical ones divided by its scale
         const float32 scaling = createInfo.scaling;
-        origin = { static_cast<int32>(glm::round(origin.x / scaling)), static_cast<int32>(glm::round(origin.y / scaling)) };
-        size = { static_cast<uint32>(glm::round(size.x / scaling)), static_cast<uint32>(glm::round(size.y / scaling)) };
-        workAreaOrigin = { static_cast<int32>(glm::round(workAreaOrigin.x / scaling)), static_cast<int32>(glm::round(workAreaOrigin.y / scaling)) };
-        workAreaSize = { static_cast<uint32>(glm::round(workAreaSize.x / scaling)), static_cast<uint32>(glm::round(workAreaSize.y / scaling)) };
+        origin = { static_cast<int32>(glm::round(static_cast<float32>(origin.x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(origin.y) / scaling)) };
+        size = { static_cast<uint32>(glm::round(static_cast<float32>(size.x) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(size.y) / scaling)) };
+        workAreaOrigin = { static_cast<int32>(glm::round(static_cast<float32>(workAreaOrigin.x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(workAreaOrigin.y) / scaling)) };
+        workAreaSize = { static_cast<uint32>(glm::round(static_cast<float32>(workAreaSize.x) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(workAreaSize.y) / scaling)) };
     }
 
 }

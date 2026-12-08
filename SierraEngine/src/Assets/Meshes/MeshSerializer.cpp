@@ -20,7 +20,7 @@ namespace SierraEngine
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream& stream, const std::span<const Vertex> vertices, const std::span<const uint32> indices)
+        [[nodiscard]] Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream&, const std::span<const Vertex>, const std::span<const uint32>)
         {
             APP_ERROR("Unimplemented");
             return Sierra::StreamResult::Unknown;

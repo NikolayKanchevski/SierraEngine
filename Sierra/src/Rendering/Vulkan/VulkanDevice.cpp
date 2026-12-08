@@ -4,15 +4,6 @@
 
 #include "VulkanDevice.h"
 
-#define VMA_IMPLEMENTATION
-#ifdef VMA_STATS_STRING_ENABLED
-    #undef VMA_STATS_STRING_ENABLED
-    #define VMA_STATS_STRING_ENABLED 0
-#endif
-#define VMA_STATIC_VULKAN_FUNCTIONS 0
-#define VMA_DYNAMIC_VULKAN_FUNCTIONS 0
-#include <vk_mem_alloc.h>
-
 #include "VulkanImage.h"
 #include "VulkanQueue.h"
 #include "VulkanBuffer.h"
@@ -32,10 +23,10 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanDevice::VulkanDevice(const VulkanInstance& givenInstance, VkPhysicalDevice physicalDevice, const std::span<const char*> extensions, std::span<const VulkanQueueDescription> givenQueueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo)
-        : Device(createInfo), VulkanResource(createInfo.name), instance(&givenInstance), physicalDevice(physicalDevice)
+    VulkanDevice::VulkanDevice(const VulkanInstance& givenInstance, VkPhysicalDevice givenPhysicalDevice, const std::span<const char*> extensions, std::span<const VulkanQueueDescription> givenQueueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo)
+        : Device(createInfo), VulkanResource(createInfo.name), instance(&givenInstance), physicalDevice(givenPhysicalDevice)
     {
-        SR_THROW_IF(physicalDevice == VK_NULL_HANDLE, InvalidValueError(SR_FORMAT("Cannot create Vulkan device [{0}], as specified physical device must not be null", createInfo.name)));
+        SR_THROW_IF(givenPhysicalDevice == VK_NULL_HANDLE, InvalidValueError(SR_FORMAT("Cannot create Vulkan device [{0}], as specified physical device must not be null", createInfo.name)));
 
         // Define queue data
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos = { };
@@ -209,7 +200,7 @@ namespace Sierra
             pipelineLayoutCreateInfo.pPushConstantRanges = &pushConstantRange;
             for (size i = 0; i < pipelineLayouts.size(); i++)
             {
-                pushConstantRange.size = i * PUSH_CONSTANT_ALIGNMENT;
+                pushConstantRange.size = static_cast<uint32>(i * PUSH_CONSTANT_ALIGNMENT);
                 pipelineLayoutCreateInfo.pushConstantRangeCount = i != 0;
                 pipelineLayoutCreateInfo.pPushConstantRanges = i != 0 ? &pushConstantRange : nullptr;
 
@@ -349,7 +340,7 @@ namespace Sierra
     bool VulkanDevice::IsImageSamplingSupported(const ImageSampling sampling) const noexcept
     {
         const VkPhysicalDeviceProperties physicalDeviceProperties = GetPhysicalDeviceProperties();
-        return physicalDeviceProperties.limits.framebufferDepthSampleCounts & ImageSamplingToVkSampleCountFlags(sampling) && physicalDeviceProperties.limits.sampledImageDepthSampleCounts & ImageSamplingToVkSampleCountFlags(sampling);
+        return physicalDeviceProperties.limits.framebufferDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling)) && physicalDeviceProperties.limits.sampledImageDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling));
     }
 
     bool VulkanDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const noexcept
@@ -524,8 +515,7 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
             .objectType = type,
-            // ReSharper disable once CppCStyleCast
-            .objectHandle = (uint64) object, // We use a C-style cast, as VkObject can be different things on different platforms
+            .objectHandle = static_cast<uint64>(object),
             .pObjectName = resourceName.data()
         };
 

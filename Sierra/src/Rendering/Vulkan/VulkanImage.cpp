@@ -293,14 +293,14 @@ namespace Sierra
         if (createInfo.usage & ImageUsage::Sample) sampledID = device->GetResourceTable().AddSampledImage(imageView);
         if (createInfo.usage & ImageUsage::Storage) storageID = device->GetResourceTable().AddStorageImage(imageView);
     }
-    VulkanImage::VulkanImage(const VulkanDevice& givenDevice, VkImage image, const ImageCreateInfo& createInfo)
-        : Image(createInfo), VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), image(image)
+    VulkanImage::VulkanImage(const VulkanDevice& givenDevice, VkImage givenImage, const ImageCreateInfo& createInfo)
+        : Image(createInfo), VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), image(givenImage)
     {
         // Set up image view create info
         const VkImageViewCreateInfo imageViewCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .image = image,
+            .image = givenImage,
             .viewType = ImageTypeToVkImageViewType(createInfo.type, createInfo.layerCount),
             .format = ImageFormatToVkFormat(createInfo.format),
             .components = {
@@ -322,7 +322,7 @@ namespace Sierra
         if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create image [{0}], as creation of image view failed", createInfo.name));
 
         // Set object names
-        device->SetResourceName(image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
+        device->SetResourceName(givenImage, VK_OBJECT_TYPE_IMAGE, createInfo.name);
         device->SetResourceName(imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
     }
 

@@ -9,11 +9,11 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    CocoaCursorManager::CocoaCursorManager(const NSWindow* window)
-        : window(window)
+    CocoaCursorManager::CocoaCursorManager(const NSWindow* givenWindow)
+        : window(givenWindow)
     {
         // Mouse location is in points, so we convert to pixels
-        const NSPoint mouseLocation = [window convertPointToBacking: [window mouseLocationOutsideOfEventStream]];
+        const NSPoint mouseLocation = [givenWindow convertPointToBacking: [givenWindow mouseLocationOutsideOfEventStream]];
         cursorPosition = { static_cast<int32>(mouseLocation.x), static_cast<int32>(mouseLocation.y) };
         lastCursorPosition = cursorPosition;
     }

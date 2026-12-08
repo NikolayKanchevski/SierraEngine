@@ -22,7 +22,7 @@ namespace SierraEngine
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<uint32>& outIndices) noexcept
+        [[nodiscard]] Sierra::StreamResult ImportCompressedBlob(Sierra::Stream&, const MeshProperties&, std::vector<Vertex>&, std::vector<uint32>&) noexcept
         {
             APP_ERROR("Unimplemented");
             return Sierra::StreamResult::Unknown;

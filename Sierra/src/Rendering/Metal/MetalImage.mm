@@ -212,7 +212,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalImage::MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Image(createInfo), device(&device), format(createInfo.format)
+        : Image(createInfo), MetalResource(createInfo.name), device(&device), format(createInfo.format)
     {
         SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, uint32(0), device.GetLimits().maxLineImageDimensions));
         SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, uint32(0), device.GetLimits().maxLineImageDimensions));
@@ -262,7 +262,7 @@ namespace Sierra
     }
 
     MetalImage::MetalImage(const MetalDevice& device, const id<MTLTexture> texture, const ImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Image(createInfo), texture(texture), device(&device), format(createInfo.format)
+        : Image(createInfo), MetalResource(createInfo.name), texture(texture), device(&device), format(createInfo.format)
     {
         SR_THROW_IF(texture == nil, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified texture must not be nil", createInfo.name)));
         device.SetResourceName(texture, createInfo.name);

@@ -439,7 +439,7 @@ namespace SierraEngine
         return ImGui::ColorEdit4(label.data(), &value[0], inputInfo.flags);
     }
 
-    bool ImGuiWidgets::ImageInput(const std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo)
+    bool ImGuiWidgets::ImageInput(const std::string_view, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo)
     {
         const ImGuiWindow* window = ImGui::GetCurrentWindow();
         if (!window || window->SkipItems) return false;

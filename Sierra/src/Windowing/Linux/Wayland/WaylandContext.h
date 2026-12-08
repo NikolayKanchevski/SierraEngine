@@ -15,15 +15,15 @@
 #include <xkbcommon/xkbcommon.h>
 #include <libdecor-0/libdecor.h>
 
-#include "protocols/xdg-shell-client-protocol.h"
-#include "protocols/viewporter-client-protocol.h"
-#include "protocols/xdg-activation-v1-client-protocol.h"
-#include "protocols/fractional-scale-v1-client-protocol.h"
-#include "protocols/cursor-shape-v1-client-protocol.h"
-#include "protocols/xdg-decoration-unstable-v1-client-protocol.h"
-#include "protocols/xdg-toplevel-icon-v1-client-protocol.h"
-#include "protocols/relative-pointer-unstable-v1-client-protocol.h"
-#include "protocols/pointer-constraints-unstable-v1-client-protocol.h"
+#include <xdg-shell-client-protocol.h>
+#include <viewporter-client-protocol.h>
+#include <xdg-activation-v1-client-protocol.h>
+#include <fractional-scale-v1-client-protocol.h>
+#include <cursor-shape-v1-client-protocol.h>
+#include <xdg-decoration-unstable-v1-client-protocol.h>
+#include <xdg-toplevel-icon-v1-client-protocol.h>
+#include <relative-pointer-unstable-v1-client-protocol.h>
+#include <pointer-constraints-unstable-v1-client-protocol.h>
 
 #include "WaylandScreen.h"
 

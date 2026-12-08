@@ -11,8 +11,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanResource::VulkanResource(const std::string_view name)
-        : name(name)
+    VulkanResource::VulkanResource(const std::string_view givenName)
+        : name(givenName)
     {
 
     }

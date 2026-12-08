@@ -149,7 +149,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     VulkanCommandBuffer::VulkanCommandBuffer(const VulkanQueue& givenQueue, const CommandBufferCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), CommandBuffer(createInfo), queue(&givenQueue)
+        : CommandBuffer(createInfo), VulkanResource(createInfo.name), queue(&givenQueue)
     {
         // Set up pool create info
         const VkCommandPoolCreateInfo commandPoolCreateInfo
@@ -508,7 +508,7 @@ namespace Sierra
             return result;
 
         const VkPipelineLayout pipelineLayout = std::holds_alternative<const VulkanGraphicsPipeline*>(currentPipeline) ? std::get<const VulkanGraphicsPipeline*>(currentPipeline)->GetVulkanPipelineLayout() : std::get<const VulkanComputePipeline*>(currentPipeline)->GetVulkanPipelineLayout();
-        queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, buffer.size(), buffer.data());
+        queue->GetDevice().GetFunctionTable().vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, 0, static_cast<uint32>(buffer.size()), buffer.data());
 
         return CommandResult::Success;
     }
@@ -703,7 +703,7 @@ namespace Sierra
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
-        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, vertexOffset, 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<uint32>(vertexOffset), 0);
         return CommandResult::Success;
     }
 
@@ -717,7 +717,7 @@ namespace Sierra
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return CommandResult::InvalidRange;
 
-        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, indexOffset, static_cast<int32>(vertexOffset), 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<uint32>(indexOffset), static_cast<int32>(vertexOffset), 0);
         return CommandResult::Success;
     }
 
@@ -769,11 +769,11 @@ namespace Sierra
         }
 
         // Set up marker info (with a copy of the name, as views need not be null-terminated)
-        const std::string name = std::string(regionName);
+        const std::string regionNameCopy = std::string(regionName);
         const VkDebugMarkerMarkerInfoEXT markerInfo
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT,
-            .pMarkerName = name.c_str(),
+            .pMarkerName = regionNameCopy.c_str(),
             .color = { color.r, color.g, color.b, color.a }
         };
 
@@ -793,11 +793,11 @@ namespace Sierra
         }
 
         // Set up marker info (with a copy of the name, as views need not be null-terminated)
-        const std::string name = std::string(markerName);
+        const std::string markerNameCopy = std::string(markerName);
         const VkDebugMarkerMarkerInfoEXT markerInfo
         {
             .sType = VK_STRUCTURE_TYPE_DEBUG_MARKER_MARKER_INFO_EXT,
-            .pMarkerName = name.c_str(),
+            .pMarkerName = markerNameCopy.c_str(),
             .color = { color.r, color.g, color.b, color.a }
         };
 

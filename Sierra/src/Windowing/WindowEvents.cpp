@@ -9,24 +9,24 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WindowResizeEvent::WindowResizeEvent(const Dimensions2D dimensions) noexcept
-        : dimensions(dimensions)
+    WindowResizeEvent::WindowResizeEvent(const Dimensions2D givenDimensions) noexcept
+        : dimensions(givenDimensions)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    WindowMoveEvent::WindowMoveEvent(const Vector2Int position) noexcept
-        : position(position)
+    WindowMoveEvent::WindowMoveEvent(const Vector2Int givenPosition) noexcept
+        : position(givenPosition)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    WindowFocusEvent::WindowFocusEvent(const bool focused) noexcept
-        : focused(focused)
+    WindowFocusEvent::WindowFocusEvent(const bool givenFocused) noexcept
+        : focused(givenFocused)
     {
 
     }

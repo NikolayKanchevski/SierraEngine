@@ -83,9 +83,9 @@ namespace SierraEngine
     bool ShaderSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
         const Sierra::FileManager& fileManager = applicationFrame.platformContext.GetFileManager();
-        if (const std::optional<Sierra::Path> inputFilePath = std::exchange(pendingInputFilePath, std::nullopt); inputFilePath.has_value())
+        if (const std::optional<Sierra::Path> newInputFilePath = std::exchange(pendingInputFilePath, std::nullopt); newInputFilePath.has_value())
         {
-            LoadInputFile(fileManager, *inputFilePath);
+            LoadInputFile(fileManager, *newInputFilePath);
         }
 
         bool open = BeginWizard("Shader Serialize Wizard");
@@ -114,21 +114,21 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void ShaderSerializeWizard::SetInputFilePath(const Sierra::Path& inputFilePath) noexcept
+    void ShaderSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
     {
-        pendingInputFilePath = inputFilePath;
+        pendingInputFilePath = givenInputFilePath;
     }
 
     /* --- PRIVATE METHODS --- */
 
-    void ShaderSerializeWizard::LoadInputFile(const Sierra::FileManager& fileManager, const Sierra::Path& inputFilePath)
+    void ShaderSerializeWizard::LoadInputFile(const Sierra::FileManager& fileManager, const Sierra::Path& givenInputFilePath)
     {
-        FileInputWizard::SetInputFilePath(inputFilePath);
-        metadata.name = inputFilePath.GetStem();
+        FileInputWizard::SetInputFilePath(givenInputFilePath);
+        metadata.name = givenInputFilePath.GetStem();
 
-        const Sierra::Path& outputFilePath = GetOutputFilePath();
-        const Sierra::Path outputDirectoryPath = !outputFilePath.IsEmpty() ? outputFilePath.GetParentPath() : inputFilePath.GetParentPath();
-        FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(inputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
+        const Sierra::Path& currentOutputFilePath = GetOutputFilePath();
+        const Sierra::Path outputDirectoryPath = !currentOutputFilePath.IsEmpty() ? currentOutputFilePath.GetParentPath() : givenInputFilePath.GetParentPath();
+        FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(givenInputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
 
         entryPoints.clear();
         buffer.clear();
@@ -187,8 +187,8 @@ namespace SierraEngine
             return false;
         }
 
-        const Sierra::Path& outputFilePath = GetOutputFilePath();
-        if (outputFilePath.IsEmpty())
+        const Sierra::Path& shaderOutputFilePath = GetOutputFilePath();
+        if (shaderOutputFilePath.IsEmpty())
         {
             UpdateStatus(SR_FORMAT("Cannot serialize shader [{0}], as no output location has been specified", metadata.name), Sierra::AlertSeverity::Error);
             return false;
@@ -246,13 +246,13 @@ namespace SierraEngine
             return false;
         }
 
-        if (!WriteAssetFiles(fileManager, outputFilePath, *serializedShader))
+        if (!WriteAssetFiles(fileManager, shaderOutputFilePath, *serializedShader))
         {
-            UpdateStatus(SR_FORMAT("Could not write serialized shader [{0}] to [{1}]", metadata.name, outputFilePath.GetString()), Sierra::AlertSeverity::Error);
+            UpdateStatus(SR_FORMAT("Could not write serialized shader [{0}] to [{1}]", metadata.name, shaderOutputFilePath.GetString()), Sierra::AlertSeverity::Error);
             return false;
         }
 
-        APP_INFO("Serialized shader [{0}] with [{1}] entry point{2} to [{3}]", metadata.name, includedEntryPoints.size(), includedEntryPoints.size() == 1 ? "" : "s", outputFilePath.GetString());
+        APP_INFO("Serialized shader [{0}] with [{1}] entry point{2} to [{3}]", metadata.name, includedEntryPoints.size(), includedEntryPoints.size() == 1 ? "" : "s", shaderOutputFilePath.GetString());
         return true;
     }
 

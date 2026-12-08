@@ -34,7 +34,6 @@ namespace SierraEngine
 
     bool FileOutputWizard::DrawFileOutputFooter(const Sierra::PlatformContext& platformContext, uint32& formatIndex, const std::span<const ImGuiDropdownOption> formatOptions) noexcept
     {
-        const ImGuiStyle& style = ImGui::GetStyle();
         const float32 buttonHeight = ImGui::GetFrameHeight() * 1.35f;
 
         if (ImGuiWidgets::BeginPropertyTable(PROPERTY_TABLE_INFO))

@@ -12,7 +12,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalShader::MetalShader(const MetalDevice& device, const ShaderCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Shader(createInfo)
+        : Shader(createInfo), MetalResource(createInfo.name)
     {
         // Compile library from source (the version must match the one the source was translated to)
         NSString* const source = [[NSString alloc] initWithBytes: createInfo.code.data() length: createInfo.code.size() encoding: NSUTF8StringEncoding];

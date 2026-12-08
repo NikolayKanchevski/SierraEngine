@@ -1,5 +1,5 @@
 # === PROJECT SETTINGS === #
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.25)
 project(SierraEngineEditor)
 
 # === CONFIGURE SIERRA ENGINE === #
@@ -7,7 +7,6 @@ set(SIERRA_ENGINE_ENABLE_LOGGING ON)
 set(SIERRA_ENGINE_BUILD_SHARED_LIBRARY ON)
 
 # === INCLUDE SIERRA ENGINE === #
-set(CMAKE_CXX_STANDARD 20)
 include(../SierraEngine/SierraEngine.cmake)
 
 # === BUILD APPLICATION === #
@@ -67,7 +66,4 @@ if(WIN32)
 endif()
 
 # === SET FLAGS === #
-set_property(TARGET SierraEngineEditor PROPERTY COMPILE_WARNING_AS_ERROR ON)
-
-# Disable run-time type information
-target_compile_options(SierraEngineEditor PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/GR-,-fno-rtti>)
+SierraSetTargetOptions(SierraEngineEditor)

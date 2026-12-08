@@ -11,8 +11,8 @@ namespace Sierra
 {
     /* --- CONSTRUCTORS --- */
 
-    X11InputManager::X11InputManager(const XkbExtension& xkbExtension)
-        : xkbExtension(xkbExtension)
+    X11InputManager::X11InputManager(const XkbExtension& givenXkbExtension)
+        : xkbExtension(givenXkbExtension)
     {
 
     }

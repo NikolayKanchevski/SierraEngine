@@ -52,15 +52,6 @@ namespace SierraEngine
             return "Unknown";
         }
 
-        [[nodiscard]] std::string_view ShaderTypeToString(const Sierra::ShaderType shaderType) noexcept
-        {
-            if (shaderType == Sierra::ShaderType::Vertex) return "Vertex";
-            if (shaderType == Sierra::ShaderType::Fragment) return "Fragment";
-            if (shaderType == Sierra::ShaderType::Compute) return "Compute";
-
-            return "Undefined";
-        }
-
         [[nodiscard]] bool ReadAsset(const Sierra::FileManager& fileManager, const Sierra::Path& assetFilePath, SerializedAssetData& outData, std::unique_ptr<Sierra::FileStream>& outBlob)
         {
             std::unique_ptr<Sierra::FileStream> data = nullptr;

@@ -31,8 +31,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TimePoint::TimePoint(const std::chrono::system_clock::time_point timePoint) noexcept
-        : timePoint(timePoint)
+    TimePoint::TimePoint(const std::chrono::system_clock::time_point givenTimePoint) noexcept
+        : timePoint(givenTimePoint)
     {
 
     }

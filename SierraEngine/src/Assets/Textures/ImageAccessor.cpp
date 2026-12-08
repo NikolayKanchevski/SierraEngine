@@ -38,7 +38,7 @@ namespace SierraEngine
                 const uint32 b = ConvertFloatBitsToUInt(value) + 0x00001000;
                 const uint32 e = (b & 0x7F800000) >> 23;
                 const uint32 m = b & 0x007FFFFF;
-                return (b & 0x80000000) >> 16 | (e > 112) * ((((e - 112) << 10) &  0x7C00) | m >> 13) | ((e < 113) & (e > 101)) * ((((0x007FF000 + m) >> (125 - e)) + 1) >> 1) | (e > 143) * 0x7FFF;
+                return static_cast<uint16>((b & 0x80000000) >> 16 | (e > 112) * ((((e - 112) << 10) &  0x7C00) | m >> 13) | ((e < 113) & (e > 101)) * ((((0x007FF000 + m) >> (125 - e)) + 1) >> 1) | (e > 143) * 0x7FFF);
             }
 
             template<NumericType Numeric>

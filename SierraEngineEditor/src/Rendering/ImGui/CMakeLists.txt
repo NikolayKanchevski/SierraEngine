@@ -1,20 +1,13 @@
-set(IMGUI_DIRECTORY_PATH ../../../vendor/imgui)
-set(IMGUI_SOURCE_FILES
-    ${IMGUI_DIRECTORY_PATH}/imgui.h
-    ${IMGUI_DIRECTORY_PATH}/imgui.cpp
-    ${IMGUI_DIRECTORY_PATH}/imgui_demo.cpp
-    ${IMGUI_DIRECTORY_PATH}/imgui_internal.h
-    ${IMGUI_DIRECTORY_PATH}/imgui_draw.cpp
-    ${IMGUI_DIRECTORY_PATH}/imgui_tables.cpp
-    ${IMGUI_DIRECTORY_PATH}/imgui_widgets.cpp
-    ${IMGUI_DIRECTORY_PATH}/imstb_rectpack.h
-    ${IMGUI_DIRECTORY_PATH}/imstb_truetype.h
-    ${IMGUI_DIRECTORY_PATH}/misc/cpp/imgui_stdlib.cpp
-    ${IMGUI_DIRECTORY_PATH}/misc/cpp/imgui_stdlib.h
+# Link ImGui, whose configuration uses Sierra's types
+SierraAddVendorLibrary(
+    NAME imgui
+    DIRECTORY ../../../vendor/imgui
+    SOURCES imgui.cpp imgui_demo.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp misc/cpp/imgui_stdlib.cpp
+    INCLUDE_DIRECTORIES . misc/cpp
+    DEFINITIONS "IMGUI_USER_CONFIG=\"../../src/Rendering/ImGui/ImGuiConfiguration.h\""
+    LINK_LIBRARIES Sierra
+    CONSUMER SierraEngineEditor PRIVATE
 )
-target_sources(SierraEngineEditor PRIVATE ${IMGUI_SOURCE_FILES})
-target_include_directories(SierraEngineEditor PRIVATE ${IMGUI_DIRECTORY_PATH} ${IMGUI_DIRECTORY_PATH}/misc/cpp)
-target_compile_definitions(SierraEngineEditor PRIVATE "IMGUI_USER_CONFIG=\"../../src/Rendering/ImGui/ImGuiConfiguration.h\"")
 
 target_sources(SierraEngineEditor PRIVATE
     ImGuiConfiguration.h

@@ -51,12 +51,12 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    X11Window::X11Window(X11Context& x11Context, const XID window, const WindowCreateInfo& createInfo)
-        : Window(createInfo), x11Context(x11Context), window(window),
-            inputManager(x11Context.GetXkbExtension()), cursorManager(x11Context, window, x11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height))),
-            title(createInfo.title), resizable(createInfo.resizable), size(x11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height)))
+    X11Window::X11Window(X11Context& givenX11Context, const XID givenWindow, const WindowCreateInfo& createInfo)
+        : Window(createInfo), x11Context(givenX11Context), window(givenWindow),
+            inputManager(givenX11Context.GetXkbExtension()), cursorManager(givenX11Context, givenWindow, givenX11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height))),
+            title(createInfo.title), resizable(createInfo.resizable), size(givenX11Context.GetPhysicalSize(Vector2UInt(createInfo.dimensions.width, createInfo.dimensions.height)))
     {
-        Display* const display = x11Context.GetDisplay();
+        Display* const display = givenX11Context.GetDisplay();
 
         SetSizeHints(size);
         ApplyTitle();
@@ -65,16 +65,16 @@ namespace Sierra
         const bool maximizeRequested = createInfo.maximize && resizable;
         if (maximizeRequested && IsWindowStateSupported())
         {
-            const std::array<Atom, 2> states = { x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT), x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ) };
-            XChangeProperty(display, window, x11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<const uchar*>(states.data()), static_cast<int>(states.size()));
+            const std::array<Atom, 2> states = { givenX11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT), givenX11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ) };
+            XChangeProperty(display, givenWindow, givenX11Context.GetAtom(AtomType::NET_WM_STATE), XA_ATOM, 32, PropModeReplace, reinterpret_cast<const uchar*>(states.data()), static_cast<int>(states.size()));
         }
 
         // Decorations are announced by the window manager through a property, which is read whenever it changes
         ReadFrameExtents();
-        if (x11Context.GetAtom(AtomType::NET_REQUEST_FRAME_EXTENTS)) x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_REQUEST_FRAME_EXTENTS));
+        if (givenX11Context.GetAtom(AtomType::NET_REQUEST_FRAME_EXTENTS)) givenX11Context.RegisterWindowEvent(givenWindow, givenX11Context.GetAtom(AtomType::NET_REQUEST_FRAME_EXTENTS));
 
         // Events are routed to this instance from now on, which is done before mapping, so that none of them are missed
-        XSaveContext(display, window, x11Context.GetContext(), reinterpret_cast<XPointer>(this));
+        XSaveContext(display, givenWindow, givenX11Context.GetContext(), reinterpret_cast<XPointer>(this));
 
         // NOTE: Window is only mapped upon its first update (which follows the first frame presented to it), so it never shows without content, the same way as on Wayland
         XFlush(display);
@@ -121,7 +121,7 @@ namespace Sierra
         if (IsWindowStateSupported())
         {
             // Window manager resizes and moves the window itself, and the outcome is reported through the state of the window
-            x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_ADD, x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT), x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ), SOURCE_APPLICATION);
+            x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_ADD, static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT)), static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ)), SOURCE_APPLICATION);
         }
         else
         {
@@ -163,7 +163,7 @@ namespace Sierra
             if (IsWindowStateSupported())
             {
                 // Window manager returns the window to its previous geometry itself, and the outcome is reported through the state of the window
-                x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_REMOVE, x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT), x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ), SOURCE_APPLICATION);
+                x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_REMOVE, static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_VERT)), static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_MAXIMIZED_HORZ)), SOURCE_APPLICATION);
             }
             else
             {
@@ -200,7 +200,7 @@ namespace Sierra
         // Window manager highlights the window (such as in the taskbar), without taking focus away from the user
         if (x11Context.GetAtom(AtomType::NET_WM_STATE) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION) != None)
         {
-            x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_ADD, x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION), 0, SOURCE_APPLICATION);
+            x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_ADD, static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION)), 0, SOURCE_APPLICATION);
         }
 
         // Critical requests are also marked as urgent, which window managers keep signaling (such as by flashing), until the window is focused
@@ -410,7 +410,7 @@ namespace Sierra
                 {
                     if (x11Context.GetAtom(AtomType::NET_WM_STATE) != None && x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION) != None)
                     {
-                        x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_REMOVE, x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION), 0, SOURCE_APPLICATION);
+                        x11Context.RegisterWindowEvent(window, x11Context.GetAtom(AtomType::NET_WM_STATE), NET_WM_STATE_REMOVE, static_cast<long>(x11Context.GetAtom(AtomType::NET_WM_STATE_DEMANDS_ATTENTION)), 0, SOURCE_APPLICATION);
                     }
 
                     SetUrgencyHint(false);
@@ -525,7 +525,7 @@ namespace Sierra
         uchar* data = nullptr;
         if (x11Context.GetWindowProperty(window, x11Context.GetAtom(AtomType::NET_WM_WINDOW_OPACITY), XA_CARDINAL, &data) > 0)
         {
-            opacity = static_cast<float32>(*reinterpret_cast<const ulong*>(data) / static_cast<float64>(std::numeric_limits<uint32>::max()));
+            opacity = static_cast<float32>(static_cast<float64>(*reinterpret_cast<const ulong*>(data)) / static_cast<float64>(std::numeric_limits<uint32>::max()));
         }
         if (data != nullptr) XFree(data);
 

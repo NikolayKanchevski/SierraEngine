@@ -11,17 +11,17 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AutoMaterialImporter::AutoMaterialImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
-        : blob(&blob)
+    AutoMaterialImporter::AutoMaterialImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+        : blob(&givenBlob)
     {
-        if (blob.GetSize() < sizeof(AssetSignature))
+        if (givenBlob.GetSize() < sizeof(AssetSignature))
         {
             APP_WARNING("Cannot automatically import serialized material, as its blob is too small to contain an asset signature");
             return;
         }
 
         AssetHeader header = { };
-        blob.PeekAs(header);
+        givenBlob.PeekAs(header);
 
         if (header.signature.type != MaterialImporter::TYPE_SIGNATURE)
         {

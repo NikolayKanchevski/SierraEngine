@@ -35,7 +35,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalSwapchain::MetalSwapchain(const MetalDevice& givenDevice, const SwapchainCreateInfo& createInfo)
-        : MetalResource(createInfo.name), Swapchain(createInfo), device(&givenDevice), window(&createInfo.window)
+        : Swapchain(createInfo), MetalResource(createInfo.name), device(&givenDevice), window(&createInfo.window)
     {
         #if SR_PLATFORM_macOS
             SR_THROW_IF(window->GetBackendType() != WindowingBackendType::Cocoa, UnexpectedTypeError(SR_FORMAT("Cannot create swapchain [{0}] using window [{1}], as its platform backend differs from [PlatformBackendType::Cocoa]", GetName(), window->GetTitle())));

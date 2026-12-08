@@ -12,8 +12,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanDestructionScheduler::VulkanDestructionScheduler(const VulkanDevice& device, const DestructionSchedulerCreateInfo& createInfo)
-        : DestructionScheduler(createInfo), VulkanResource(createInfo.name), device(&device)
+    VulkanDestructionScheduler::VulkanDestructionScheduler(const VulkanDevice& givenDevice, const DestructionSchedulerCreateInfo& createInfo)
+        : DestructionScheduler(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
     {
 
     }

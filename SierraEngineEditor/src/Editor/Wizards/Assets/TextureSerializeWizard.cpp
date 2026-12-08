@@ -99,9 +99,9 @@ namespace SierraEngine
 
     bool TextureSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
     {
-        if (const std::optional<Sierra::Path> inputFilePath = std::exchange(pendingInputFilePath, std::nullopt); inputFilePath.has_value())
+        if (const std::optional<Sierra::Path> newInputFilePath = std::exchange(pendingInputFilePath, std::nullopt); newInputFilePath.has_value())
         {
-            LoadInputFile(applicationFrame, commandFrame, *inputFilePath);
+            LoadInputFile(applicationFrame, commandFrame, *newInputFilePath);
         }
         UpdatePreviews(commandFrame);
 
@@ -138,20 +138,20 @@ namespace SierraEngine
 
     /* --- SETTER METHODS --- */
 
-    void TextureSerializeWizard::SetInputFilePath(const Sierra::Path& inputFilePath) noexcept
+    void TextureSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
     {
         // Loading needs the current frame (for the file manager and to create previews), so it is deferred to the start of the next draw
-        pendingInputFilePath = inputFilePath;
+        pendingInputFilePath = givenInputFilePath;
     }
 
     /* --- PRIVATE METHODS --- */
 
-    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& inputFilePath) noexcept
+    void TextureSerializeWizard::LoadInputFile(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame, const Sierra::Path& givenInputFilePath) noexcept
     {
         LoadedImage& rootImage = levels.front().images.front();
         ImageLayerData& rootLayer = levels.front().layers.front();
 
-        std::optional<LoadedImage> image = LoadImage(applicationFrame.platformContext.GetFileManager(), inputFilePath);
+        std::optional<LoadedImage> image = LoadImage(applicationFrame.platformContext.GetFileManager(), givenInputFilePath);
         if (!image.has_value())
         {
             // Keep showing the source that is actually loaded
@@ -162,7 +162,7 @@ namespace SierraEngine
         const bool layoutChanged = image->dimensions != rootImage.dimensions || image->format != rootImage.format;
 
         rootImage = std::move(*image);
-        rootLayer.filePath = inputFilePath;
+        rootLayer.filePath = givenInputFilePath;
         rootLayer.previewOutdated = true;
 
         if (layoutChanged)
@@ -187,13 +187,13 @@ namespace SierraEngine
             }
         }
 
-        FileInputWizard::SetInputFilePath(inputFilePath);
-        serializeInfo.metadata.name = inputFilePath.GetStem();
+        FileInputWizard::SetInputFilePath(givenInputFilePath);
+        serializeInfo.metadata.name = givenInputFilePath.GetStem();
 
         // The output stays in its directory (which may have been picked by the user or the wizard's creator), but follows the source's name
-        const Sierra::Path& outputFilePath = GetOutputFilePath();
-        const Sierra::Path outputDirectoryPath = !outputFilePath.IsEmpty() ? outputFilePath.GetParentPath() : inputFilePath.GetParentPath();
-        FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(inputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
+        const Sierra::Path& currentOutputFilePath = GetOutputFilePath();
+        const Sierra::Path outputDirectoryPath = !currentOutputFilePath.IsEmpty() ? currentOutputFilePath.GetParentPath() : givenInputFilePath.GetParentPath();
+        FileOutputWizard::SetOutputFilePath(outputDirectoryPath / Sierra::Path(givenInputFilePath.GetFileName()).ChangeExtension(OUTPUT_FILE_EXTENSION));
     }
 
     void TextureSerializeWizard::LoadLayer(const ApplicationFrame& applicationFrame, ImageLevelData& level, const uint32 levelIndex, const uint32 layerIndex, const Sierra::Path& filePath) noexcept
@@ -303,8 +303,8 @@ namespace SierraEngine
 
     bool TextureSerializeWizard::Serialize(const ApplicationFrame& applicationFrame) const noexcept
     {
-        const Sierra::Path& outputFilePath = GetOutputFilePath();
-        if (outputFilePath.IsEmpty())
+        const Sierra::Path& textureOutputFilePath = GetOutputFilePath();
+        if (textureOutputFilePath.IsEmpty())
         {
             APP_WARNING("Cannot serialize texture [{0}], as no output location has been specified", serializeInfo.metadata.name);
             return false;
@@ -345,9 +345,9 @@ namespace SierraEngine
             return false;
         }
 
-        if (!WriteAssetFiles(applicationFrame.platformContext.GetFileManager(), outputFilePath, *serializedTexture))
+        if (!WriteAssetFiles(applicationFrame.platformContext.GetFileManager(), textureOutputFilePath, *serializedTexture))
         {
-            APP_WARNING("Failed to write serialized texture [{0}] to [{1}]", serializeInfo.metadata.name, outputFilePath.GetString());
+            APP_WARNING("Failed to write serialized texture [{0}] to [{1}]", serializeInfo.metadata.name, textureOutputFilePath.GetString());
             return false;
         }
 

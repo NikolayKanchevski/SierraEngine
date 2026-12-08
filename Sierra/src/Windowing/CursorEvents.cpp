@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    CursorMoveEvent::CursorMoveEvent(const Vector2Int position) noexcept
-        : position(position)
+    CursorMoveEvent::CursorMoveEvent(const Vector2Int givenPosition) noexcept
+        : position(givenPosition)
     {
 
     }

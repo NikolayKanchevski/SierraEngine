@@ -67,14 +67,14 @@ namespace SierraEngine
         if (ImGui::Begin("Frame Info", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNav))
         {
             const uint32 framesPerSecond = frameMilliseconds > 0.0f ? static_cast<uint32>(1000.0f / frameMilliseconds) : 0U;
-            ImGui::Text("CPU Frame Time: %.3f ms (%u FPS)", frameMilliseconds, framesPerSecond);
+            ImGui::Text("CPU Frame Time: %.3f ms (%u FPS)", static_cast<double>(frameMilliseconds), framesPerSecond);
             DrawGraph("##FrameTimeGraph", frameTimeSamples, currentSampleIndex, true);
 
             ImGui::Separator();
 
             if (drawInfo.drawTime.has_value())
             {
-                ImGui::Text("GPU Draw Time: %.3f ms", drawMilliseconds);
+                ImGui::Text("GPU Draw Time: %.3f ms", static_cast<double>(drawMilliseconds));
                 DrawGraph("##DrawTimeGraph", drawTimeSamples, currentSampleIndex);
             }
             else

@@ -222,7 +222,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::SetScissor(const Vector4UInt scissor)
+    CommandResult CommandBuffer::SetScissor(const Vector4UInt)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -275,7 +275,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::Draw(const uint32 vertexCount, const uint64 vertexOffset)
+    CommandResult CommandBuffer::Draw(const uint32 vertexCount, const uint64)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -290,7 +290,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64 vertexOffset)
+    CommandResult CommandBuffer::DrawIndexed(const uint32 indexCount, const uint64 indexOffset, const uint64)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -339,7 +339,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32 color)
+    CommandResult CommandBuffer::BeginDebugRegion(const std::string_view regionName, const Color32)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;
@@ -353,7 +353,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32 color)
+    CommandResult CommandBuffer::InsertDebugMarker(const std::string_view markerName, const Color32)
     {
         if (!IsRecording())
             return CommandResult::NotRecording;

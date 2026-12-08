@@ -9,32 +9,32 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    TouchEvent::TouchEvent(const Touch& touch) noexcept
-        : touch(touch)
+    TouchEvent::TouchEvent(const Touch& givenTouch) noexcept
+        : touch(givenTouch)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    TouchPressEvent::TouchPressEvent(const Touch& touch) noexcept
-        : TouchEvent(touch)
+    TouchPressEvent::TouchPressEvent(const Touch& givenTouch) noexcept
+        : TouchEvent(givenTouch)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    TouchMoveEvent::TouchMoveEvent(const Touch& touch) noexcept
-        : TouchEvent(touch)
+    TouchMoveEvent::TouchMoveEvent(const Touch& givenTouch) noexcept
+        : TouchEvent(givenTouch)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    TouchReleaseEvent::TouchReleaseEvent(const Touch& touch) noexcept
-        : TouchEvent(touch)
+    TouchReleaseEvent::TouchReleaseEvent(const Touch& givenTouch) noexcept
+        : TouchEvent(givenTouch)
     {
 
     }

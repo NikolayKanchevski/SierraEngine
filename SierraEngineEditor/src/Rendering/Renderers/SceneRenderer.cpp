@@ -57,10 +57,10 @@ namespace SierraEngine
             .viewIndex = viewIndex
         };
 
-        RenderGraphExecutionBlackboard blackboard = { };
-        blackboard.Set(view);
+        RenderGraphExecutionBlackboard executionBlackboard = { };
+        executionBlackboard.Set(view);
 
-        GetGraph().Execute(commandFrame.commandBuffer, *target, blackboard);
+        GetGraph().Execute(commandFrame.commandBuffer, *target, executionBlackboard);
     }
 
     /* --- GETTER METHODS --- */

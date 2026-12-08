@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    SwapchainResizeEvent::SwapchainResizeEvent(const Dimensions2D dimensions, const float32 scaling) noexcept
-        : dimensions(dimensions), scaling(scaling)
+    SwapchainResizeEvent::SwapchainResizeEvent(const Dimensions2D givenDimensions, const float32 givenScaling) noexcept
+        : dimensions(givenDimensions), scaling(givenScaling)
     {
 
     }

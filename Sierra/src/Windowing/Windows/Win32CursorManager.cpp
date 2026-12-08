@@ -9,14 +9,14 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    Win32CursorManager::Win32CursorManager(HWND window, const Vector2UInt windowSize)
-        : window(window), windowSize(windowSize)
+    Win32CursorManager::Win32CursorManager(HWND givenWindow, const Vector2UInt givenWindowSize)
+        : window(givenWindow), windowSize(givenWindowSize)
     {
         POINT cursorPoint = { };
-        if (GetCursorPos(&cursorPoint) && ScreenToClient(window, &cursorPoint))
+        if (GetCursorPos(&cursorPoint) && ScreenToClient(givenWindow, &cursorPoint))
         {
             // Cursor's Y coordinate is measured upwards from the bottom of the window
-            cursorPosition = { cursorPoint.x, static_cast<int32>(windowSize.y) - cursorPoint.y };
+            cursorPosition = { cursorPoint.x, static_cast<int32>(givenWindowSize.y) - cursorPoint.y };
         }
 
         lastCursorPosition = cursorPosition;

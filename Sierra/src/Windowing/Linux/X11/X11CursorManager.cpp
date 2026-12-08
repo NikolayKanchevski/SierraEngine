@@ -17,8 +17,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    X11CursorManager::X11CursorManager(const X11Context& x11Context, const XID window, const Vector2UInt windowSize)
-        : x11Context(x11Context), window(window), windowSize(windowSize)
+    X11CursorManager::X11CursorManager(const X11Context& givenX11Context, const XID givenWindow, const Vector2UInt givenWindowSize)
+        : x11Context(givenX11Context), window(givenWindow), windowSize(givenWindowSize)
     {
         XID rootWindow = None;
         XID childWindow = None;
@@ -28,12 +28,12 @@ namespace Sierra
         int yChildCursorPosition = 0;
         uint mask = 0;
 
-        if (XQueryPointer(x11Context.GetDisplay(), window, &rootWindow, &childWindow, &xRootCursorPosition, &yRootCursorPosition, &xChildCursorPosition, &yChildCursorPosition, &mask))
+        if (XQueryPointer(givenX11Context.GetDisplay(), givenWindow, &rootWindow, &childWindow, &xRootCursorPosition, &yRootCursorPosition, &xChildCursorPosition, &yChildCursorPosition, &mask))
         {
             serverCursorPosition = { xChildCursorPosition, yChildCursorPosition };
 
             // Cursor's Y coordinate is measured upwards from the bottom of the window
-            cursorPosition = { xChildCursorPosition, static_cast<int32>(windowSize.y) - yChildCursorPosition };
+            cursorPosition = { xChildCursorPosition, static_cast<int32>(givenWindowSize.y) - yChildCursorPosition };
         }
 
         lastCursorPosition = cursorPosition;

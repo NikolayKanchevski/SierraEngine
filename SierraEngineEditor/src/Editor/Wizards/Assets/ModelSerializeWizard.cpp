@@ -54,14 +54,19 @@ namespace SierraEngine
     {
         if (createInfo.inputFilePath != nullptr)
         {
-            SetInputFilePath(createInfo.platformContext, *createInfo.inputFilePath);
+            pendingInputFilePath = *createInfo.inputFilePath;
         }
     }
 
     /* --- POLLING METHODS --- */
 
-    bool ModelSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
+    bool ModelSerializeWizard::Draw(const ApplicationFrame& applicationFrame, const CommandFrame&)
     {
+        if (const std::optional<Sierra::Path> newInputFilePath = std::exchange(pendingInputFilePath, std::nullopt); newInputFilePath.has_value())
+        {
+            LoadInputFile(applicationFrame.platformContext, *newInputFilePath);
+        }
+
         bool open = BeginWizard("Model Serialize Wizard");
         if (open)
         {
@@ -88,21 +93,31 @@ namespace SierraEngine
         return open;
     }
 
-    void ModelSerializeWizard::SetInputFilePath(const Sierra::PlatformContext& platformContext, const Sierra::Path& inputFilePath) noexcept
+    /* --- SETTER METHODS --- */
+
+    void ModelSerializeWizard::SetInputFilePath(const Sierra::Path& givenInputFilePath) noexcept
     {
-        std::optional<LoadedModel> loadedModel = LoadModel(platformContext.GetFileManager(), inputFilePath);
+        // Loading needs the file manager of the current frame, so it is deferred to the start of the next draw
+        pendingInputFilePath = givenInputFilePath;
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    void ModelSerializeWizard::LoadInputFile(const Sierra::PlatformContext& platformContext, const Sierra::Path& givenInputFilePath) noexcept
+    {
+        std::optional<LoadedModel> loadedModel = LoadModel(platformContext.GetFileManager(), givenInputFilePath);
         if (!loadedModel.has_value())
         {
             FileInputWizard::SetInputFilePath({ });
             model = std::nullopt;
 
-            APP_WARNING("File [{0}] cannot be serialized, as its model data failed to load", inputFilePath.GetString());
+            APP_WARNING("File [{0}] cannot be serialized, as its model data failed to load", givenInputFilePath.GetString());
             return;
         }
 
-        FileInputWizard::SetInputFilePath(inputFilePath);
-        FileOutputWizard::SetOutputFilePath(Sierra::Path(inputFilePath).ChangeExtension(OUTPUT_FILE_EXTENSION));
-        DefaultMetadata(metadata, inputFilePath.GetStem(), platformContext);
+        FileInputWizard::SetInputFilePath(givenInputFilePath);
+        FileOutputWizard::SetOutputFilePath(Sierra::Path(givenInputFilePath).ChangeExtension(OUTPUT_FILE_EXTENSION));
+        DefaultMetadata(metadata, givenInputFilePath.GetStem(), platformContext);
 
         model = std::move(loadedModel);
     }

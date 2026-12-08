@@ -1,9 +1,5 @@
-set(STB_DIRECTORY_PATH ../../../../vendor/stb)
-set(STB_SOURCE_FILES
-    ${STB_DIRECTORY_PATH}/stb_image.h
-)
-target_sources(SierraEngineEditor PRIVATE ${STB_SOURCE_FILES})
-target_include_directories(SierraEngineEditor PRIVATE ${STB_DIRECTORY_PATH})
+# Link stb, with its implementation built as part of it
+SierraAddVendorLibrary(NAME stb DIRECTORY ../../../../vendor/stb SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/STB.cpp INCLUDE_DIRECTORIES . CONSUMER SierraEngineEditor PRIVATE)
 
 target_sources(SierraEngineEditor PRIVATE
     AutoImageLoader.cpp

@@ -140,7 +140,7 @@ namespace Sierra
         if (selectedFiles.isEmpty()) return { };
 
         std::vector<Path> filePaths = { };
-        filePaths.reserve(selectedFiles.size());
+        filePaths.reserve(static_cast<size>(selectedFiles.size()));
 
         for (const QString& filePath : selectedFiles)
         {

@@ -499,7 +499,7 @@ namespace SierraEngine
                 continue;
             }
 
-            const size index = std::distance(entries.begin(), iterator);
+            const size index = static_cast<size>(std::distance(entries.begin(), iterator));
             selectedEntryIndices.emplace_back(index);
         }
 
@@ -1113,7 +1113,7 @@ namespace SierraEngine
         const ImVec2 tileSizeVector = { tileSize + 2.0f * TILE_PADDING, TILE_PADDING + tileSize + 6.0f + fontSize * 2.0f + 3.0f + TILE_PADDING };
 
         const float32 availableWidth = ImGui::GetContentRegionAvail().x;
-        const size columns = glm::max<size>(1, (availableWidth + spacing) / (tileSizeVector.x + spacing));
+        const size columns = glm::max<size>(1, static_cast<size>((availableWidth + spacing) / (tileSizeVector.x + spacing)));
 
         for (size i = 0; i < visibleEntryIndices.size(); i++)
         {

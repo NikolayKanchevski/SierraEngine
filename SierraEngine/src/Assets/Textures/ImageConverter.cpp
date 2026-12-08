@@ -32,7 +32,7 @@ namespace SierraEngine
             for (size y = 0; y < convertInfo.image.dimensions.height; y++)
             {
                 Color64 color = ImageAccessor::ReadPixel(convertInfo.image, { x, y });
-                color.w += (channelCount >= 4 && channelCount > originalChannelCount) * (1.0f - color.w);
+                color.w += (channelCount >= 4 && channelCount > originalChannelCount) * (1.0 - color.w);
                 ImageAccessor::WritePixel(convertedImage, { x, y }, color);
             }
         }

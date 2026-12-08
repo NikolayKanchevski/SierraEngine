@@ -232,7 +232,7 @@ namespace SierraEngine
             }
 
             std::vector<ShaderEntryPoint> entryPoints = { };
-            entryPoints.reserve(entryPointCount);
+            entryPoints.reserve(static_cast<size>(entryPointCount));
 
             for (SlangInt32 i = 0; i < entryPointCount; i++)
             {

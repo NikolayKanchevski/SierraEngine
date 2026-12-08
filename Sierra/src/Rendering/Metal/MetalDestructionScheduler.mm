@@ -9,8 +9,8 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalDestructionScheduler::MetalDestructionScheduler(const MetalDevice& device, const DestructionSchedulerCreateInfo& createInfo)
-        : MetalResource(createInfo.name), DestructionScheduler(createInfo), device(&device)
+    MetalDestructionScheduler::MetalDestructionScheduler(const MetalDevice& givenDevice, const DestructionSchedulerCreateInfo& createInfo)
+        : DestructionScheduler(createInfo), MetalResource(createInfo.name), device(&givenDevice)
     {
 
     }

@@ -9,56 +9,56 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    KeyEvent::KeyEvent(const Key key) noexcept
-        : key(key)
+    KeyEvent::KeyEvent(const Key givenKey) noexcept
+        : key(givenKey)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    KeyPressEvent::KeyPressEvent(const Key key) noexcept
-        : KeyEvent(key)
+    KeyPressEvent::KeyPressEvent(const Key givenKey) noexcept
+        : KeyEvent(givenKey)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    KeyReleaseEvent::KeyReleaseEvent(const Key key) noexcept
-        : KeyEvent(key)
+    KeyReleaseEvent::KeyReleaseEvent(const Key givenKey) noexcept
+        : KeyEvent(givenKey)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonEvent::MouseButtonEvent(const MouseButton mouseButton) noexcept
-        : mouseButton(mouseButton)
+    MouseButtonEvent::MouseButtonEvent(const MouseButton givenMouseButton) noexcept
+        : mouseButton(givenMouseButton)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonPressEvent::MouseButtonPressEvent(const MouseButton mouseButton) noexcept
-        : MouseButtonEvent(mouseButton)
+    MouseButtonPressEvent::MouseButtonPressEvent(const MouseButton givenMouseButton) noexcept
+        : MouseButtonEvent(givenMouseButton)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    MouseButtonReleaseEvent::MouseButtonReleaseEvent(const MouseButton mouseButton) noexcept
-        : MouseButtonEvent(mouseButton)
+    MouseButtonReleaseEvent::MouseButtonReleaseEvent(const MouseButton givenMouseButton) noexcept
+        : MouseButtonEvent(givenMouseButton)
     {
 
     }
 
     /* --- CONSTRUCTORS --- */
 
-    MouseScrollEvent::MouseScrollEvent(const Vector2 scroll) noexcept
-        : scroll(scroll)
+    MouseScrollEvent::MouseScrollEvent(const Vector2 givenScroll) noexcept
+        : scroll(givenScroll)
     {
 
     }

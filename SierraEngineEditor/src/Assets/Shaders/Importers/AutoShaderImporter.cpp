@@ -11,17 +11,17 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    AutoShaderImporter::AutoShaderImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
-        : blob(&blob)
+    AutoShaderImporter::AutoShaderImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+        : blob(&givenBlob)
     {
-        if (blob.GetSize() < sizeof(AssetSignature))
+        if (givenBlob.GetSize() < sizeof(AssetSignature))
         {
             APP_WARNING("Cannot automatically import serialized shader, as its blob is too small to contain an asset signature");
             return;
         }
 
         AssetHeader header = { };
-        blob.PeekAs(header);
+        givenBlob.PeekAs(header);
 
         if (header.signature.type != ShaderImporter::TYPE_SIGNATURE)
         {

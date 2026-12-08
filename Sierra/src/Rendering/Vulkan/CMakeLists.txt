@@ -104,12 +104,16 @@ if(Vulkan_LIBRARIES)
         add_subdirectory(Android)
     endif()
 
-    # Link VMA
-    set(VMA_DIRECTORY_PATH ../../../vendor/vma/)
+    # Link VMA, with its implementation built as part of it
     set(VMA_STATIC_VULKAN_FUNCTIONS OFF)
-    add_subdirectory(${VMA_DIRECTORY_PATH} ${VMA_DIRECTORY_PATH})
-    target_link_libraries(Sierra PRIVATE VulkanMemoryAllocator)
-    target_include_directories(Sierra SYSTEM PRIVATE ${VMA_DIRECTORY_PATH}/include/)
+    SierraAddVendorLibrary(
+        NAME VMA
+        DIRECTORY ../../../vendor/vma
+        TARGETS VulkanMemoryAllocator
+        SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/VMA.cpp
+        INCLUDE_DIRECTORIES ${Vulkan_INCLUDE_DIRS}
+        CONSUMER Sierra PRIVATE
+    )
 else()
     message(WARNING "[Sierra]: Vulkan is supported on the system and was requested to be built, but it could not be found! Did you install the Vulkan SDK from https://vulkan.lunarg.com/sdk/home?")
 endif()

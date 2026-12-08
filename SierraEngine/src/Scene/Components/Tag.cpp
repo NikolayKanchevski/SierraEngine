@@ -9,8 +9,8 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    Tag::Tag(const std::string_view tag)
-        : tag(tag)
+    Tag::Tag(const std::string_view givenTag)
+        : tag(givenTag)
     {
 
     }

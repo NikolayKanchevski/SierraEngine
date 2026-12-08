@@ -61,7 +61,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     MetalCommandBuffer::MetalCommandBuffer(const MetalQueue& givenQueue, const CommandBufferCreateInfo& createInfo)
-        : MetalResource(createInfo.name), CommandBuffer(createInfo), queue(&givenQueue)
+        : CommandBuffer(createInfo), MetalResource(createInfo.name), queue(&givenQueue)
     {
         // Since in Metal you cannot reuse a command buffer after submitting it, one is created upon every Begin() call
 

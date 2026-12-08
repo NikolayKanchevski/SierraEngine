@@ -95,10 +95,10 @@ namespace Sierra
 
         // Scale of the desktop, which windows are laid out in logical units of. Physical units are those of the framebuffer and of the server
         [[nodiscard]] float32 GetScaling() const noexcept { return scaling; }
-        [[nodiscard]] Vector2UInt GetPhysicalSize(const Vector2UInt logicalSize) const noexcept { return { static_cast<uint32>(glm::round(logicalSize.x * scaling)), static_cast<uint32>(glm::round(logicalSize.y * scaling)) }; }
-        [[nodiscard]] Vector2UInt GetLogicalSize(const Vector2UInt physicalSize) const noexcept { return { static_cast<uint32>(glm::round(physicalSize.x / scaling)), static_cast<uint32>(glm::round(physicalSize.y / scaling)) }; }
-        [[nodiscard]] Vector2Int GetPhysicalPosition(const Vector2Int logicalPosition) const noexcept { return { static_cast<int32>(glm::round(logicalPosition.x * scaling)), static_cast<int32>(glm::round(logicalPosition.y * scaling)) }; }
-        [[nodiscard]] Vector2Int GetLogicalPosition(const Vector2Int physicalPosition) const noexcept { return { static_cast<int32>(glm::round(physicalPosition.x / scaling)), static_cast<int32>(glm::round(physicalPosition.y / scaling)) }; }
+        [[nodiscard]] Vector2UInt GetPhysicalSize(const Vector2UInt logicalSize) const noexcept { return { static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.x) * scaling)), static_cast<uint32>(glm::round(static_cast<float32>(logicalSize.y) * scaling)) }; }
+        [[nodiscard]] Vector2UInt GetLogicalSize(const Vector2UInt physicalSize) const noexcept { return { static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.x) / scaling)), static_cast<uint32>(glm::round(static_cast<float32>(physicalSize.y) / scaling)) }; }
+        [[nodiscard]] Vector2Int GetPhysicalPosition(const Vector2Int logicalPosition) const noexcept { return { static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.x) * scaling)), static_cast<int32>(glm::round(static_cast<float32>(logicalPosition.y) * scaling)) }; }
+        [[nodiscard]] Vector2Int GetLogicalPosition(const Vector2Int physicalPosition) const noexcept { return { static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.x) / scaling)), static_cast<int32>(glm::round(static_cast<float32>(physicalPosition.y) / scaling)) }; }
 
         /* --- COPY SEMANTICS --- */
         X11Context(const X11Context&) = delete;

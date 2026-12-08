@@ -198,30 +198,30 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WaylandWindow::WaylandWindow(WaylandContext& waylandContext, const WindowCreateInfo& createInfo)
-        : Window(createInfo), waylandContext(waylandContext), cursorManager(waylandContext, *this),
+    WaylandWindow::WaylandWindow(WaylandContext& givenWaylandContext, const WindowCreateInfo& createInfo)
+        : Window(createInfo), waylandContext(givenWaylandContext), cursorManager(givenWaylandContext, *this),
             title(createInfo.title), resizable(createInfo.resizable),
             size(createInfo.dimensions.width, createInfo.dimensions.height), framebufferSize(size), floatingSize(size), maximized(createInfo.maximize)
     {
-        surface = wl_compositor_create_surface(waylandContext.GetCompositor());
+        surface = wl_compositor_create_surface(givenWaylandContext.GetCompositor());
         SR_THROW_IF(surface == nullptr, InvalidOperationError(SR_FORMAT("Cannot create window [{0}], as creation of its Wayland surface failed", createInfo.title)));
 
         // Connect window instance to surface, so it can be retrieved, when input for the surface is received
-        wl_proxy_set_tag(reinterpret_cast<wl_proxy*>(surface), waylandContext.GetTag());
+        wl_proxy_set_tag(reinterpret_cast<wl_proxy*>(surface), givenWaylandContext.GetTag());
         wl_surface_add_listener(surface, &Callbacks::SURFACE_LISTENER, this);
 
         // If supported, have compositor report the exact scale window is to be presented at, and map its framebuffer back to its size (scale is otherwise the integer one of screens it is on)
-        if (waylandContext.GetFractionalScaleManager() != nullptr && waylandContext.GetViewporter() != nullptr)
+        if (givenWaylandContext.GetFractionalScaleManager() != nullptr && givenWaylandContext.GetViewporter() != nullptr)
         {
-            viewport = wp_viewporter_get_viewport(waylandContext.GetViewporter(), surface);
+            viewport = wp_viewporter_get_viewport(givenWaylandContext.GetViewporter(), surface);
             wp_viewport_set_destination(viewport, static_cast<int32>(size.x), static_cast<int32>(size.y));
 
-            fractionalScale = wp_fractional_scale_manager_v1_get_fractional_scale(waylandContext.GetFractionalScaleManager(), surface);
+            fractionalScale = wp_fractional_scale_manager_v1_get_fractional_scale(givenWaylandContext.GetFractionalScaleManager(), surface);
             wp_fractional_scale_v1_add_listener(fractionalScale, &Callbacks::FRACTIONAL_SCALE_LISTENER, this);
         }
 
         UpdateOpaqueRegion();
-        waylandContext.RegisterWindow(*this);
+        givenWaylandContext.RegisterWindow(*this);
 
         Show();
     }

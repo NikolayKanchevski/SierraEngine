@@ -13,17 +13,17 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    AutoTextureImporter::AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& blob) noexcept
-        : blob(&blob)
+    AutoTextureImporter::AutoTextureImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob) noexcept
+        : blob(&givenBlob)
     {
-        if (blob.GetSize() < sizeof(AssetSignature))
+        if (givenBlob.GetSize() < sizeof(AssetSignature))
         {
             APP_WARNING("Cannot automatically import serialized texture, as its blob is too small to contain an asset signature");
             return;
         }
 
         AssetHeader header = { };
-        blob.PeekAs(header);
+        givenBlob.PeekAs(header);
 
         if (header.signature.type != TextureImporter::TYPE_SIGNATURE)
         {

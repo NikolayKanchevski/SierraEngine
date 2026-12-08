@@ -26,8 +26,8 @@ namespace Sierra
         constexpr Handle() noexcept = default;
 
         // Raw values only turn into handles when asked to
-        constexpr explicit Handle(const T value) noexcept
-            : value(value)
+        constexpr explicit Handle(const T givenValue) noexcept
+            : value(givenValue)
         {
 
         }

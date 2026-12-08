@@ -9,8 +9,8 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    MeshRenderer::MeshRenderer(const MeshID mesh) noexcept
-        : mesh(mesh)
+    MeshRenderer::MeshRenderer(const MeshID givenMesh) noexcept
+        : mesh(givenMesh)
     {
 
     }

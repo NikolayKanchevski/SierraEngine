@@ -60,7 +60,6 @@ namespace SierraEngine
 
             const ModelSerializeWizardCreateInfo createInfo
             {
-                .platformContext = applicationFrame.platformContext,
                 .inputFilePath = &filePath.front(),
                 .outputDirectoryPath = &assetsDirectoryPath
             };
@@ -108,7 +107,7 @@ namespace SierraEngine
             editorFrame.modalManager.PushModal(std::move(modal));
         }
 
-        void ImportScene(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
+        void ImportScene(const ApplicationFrame& applicationFrame, const EditorFrame&)
         {
             constexpr std::array INPUT_FILE_EXTENSIONS = { SceneSerializeWizard::OUTPUT_FILE_EXTENSION };
             const std::vector<Sierra::Path> filePaths = applicationFrame.platformContext.OpenPathSelectionDialog({ .allowDirectories = false, .allowedFileExtensions = INPUT_FILE_EXTENSIONS });

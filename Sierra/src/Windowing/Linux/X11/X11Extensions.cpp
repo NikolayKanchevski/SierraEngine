@@ -173,7 +173,7 @@ namespace Sierra
             maxKeyCode = keyboardDescription->max_key_code;
 
             // Map every X11 key code to an index in the key table
-            for (size i = minKeyCode; i <= glm::min(static_cast<size>(maxKeyCode), keyTable.size() - 1); i++)
+            for (size i = static_cast<size>(minKeyCode); i <= glm::min(static_cast<size>(maxKeyCode), keyTable.size() - 1); i++)
             {
                 Key key = Key::Unknown;
 
@@ -223,12 +223,12 @@ namespace Sierra
 
         // Retrieve standard key sym mapping
         int width;
-        std::unique_ptr<KeySym, std::function<void(void*)>> keySyms = { XGetKeyboardMapping(createInfo.display, minKeyCode, maxKeyCode - minKeyCode + 1, &width), XFree };
+        std::unique_ptr<KeySym, std::function<void(void*)>> keySyms = { XGetKeyboardMapping(createInfo.display, static_cast<KeyCode>(minKeyCode), maxKeyCode - minKeyCode + 1, &width), XFree };
 
         // Translate unmapped entries using regular X11 KeySym lookups
-        for (uint32 scancode = minKeyCode; scancode <= glm::min(maxKeyCode, static_cast<int32>(keyTable.size())); scancode++)
+        for (uint32 scancode = static_cast<uint32>(minKeyCode); scancode <= static_cast<uint32>(glm::min(maxKeyCode, static_cast<int32>(keyTable.size()))); scancode++)
         {
-            if (keyTable[scancode] == Key::Unknown) keyTable[scancode] = TranslateKeySyms(&keySyms.get()[(scancode - minKeyCode) * width], width);
+            if (keyTable[scancode] == Key::Unknown) keyTable[scancode] = TranslateKeySyms(&keySyms.get()[(scancode - static_cast<uint32>(minKeyCode)) * static_cast<uint32>(width)], width);
         }
     }
 

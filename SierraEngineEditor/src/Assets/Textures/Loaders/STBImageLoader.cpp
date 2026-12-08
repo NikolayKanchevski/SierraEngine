@@ -2,11 +2,6 @@
 // Created by Nikolay Kanchevski on 11.11.24.
 //
 
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_NO_STDIO
-#define STBI_NO_PIC
-#define STBI_NO_PNM
-#define STBI_NO_TGA
 #include <stb_image.h>
 
 #include "STBImageLoader.h"
@@ -38,7 +33,7 @@ namespace SierraEngine
         }
 
         // Load HDR images as floats, so their values above one are kept
-        const stbi_uc* const memory = reinterpret_cast<const stbi_uc*>(loadInfo.buffer.data());
+        const stbi_uc* const memory = loadInfo.buffer.data();
         const int memorySize = static_cast<int>(loadInfo.buffer.size_bytes());
 
         void* loadedBuffer = nullptr;
@@ -78,7 +73,7 @@ namespace SierraEngine
         }
 
         const size channelMemorySize = isHDR ? sizeof(float32) : (is16Bit ? sizeof(uint16) : sizeof(uint8));
-        std::vector<uint8> buffer(width * height * channelLoadCount * channelMemorySize);
+        std::vector<uint8> buffer(static_cast<size>(width * height * channelLoadCount) * channelMemorySize);
         std::memcpy(buffer.data(), stbiBuffer.get(), buffer.size());
 
         LoadedImage image

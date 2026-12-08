@@ -39,7 +39,7 @@ namespace Sierra
             };
 
             // Create descriptor pool
-            const VkResult result = device->GetFunctionTable().vkCreateDescriptorPool(device->GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &descriptorPool);
+            device->GetFunctionTable().vkCreateDescriptorPool(device->GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &descriptorPool);
 //            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as creation of descriptor pool failed", device->GetName()));
             device->SetResourceName(descriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Descriptor Pool of Device [{0}]", device->GetName()));
         }
@@ -95,7 +95,7 @@ namespace Sierra
 
             const std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> bindingFlags
             {
-                descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT),
+                descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~static_cast<VkDescriptorBindingFlagsEXT>(VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT)),
                 BINDING_FLAGS,
                 BINDING_FLAGS,
                 BINDING_FLAGS,
@@ -121,7 +121,7 @@ namespace Sierra
             };
 
             // Create bindless descriptor set layout
-            const VkResult result = device->GetFunctionTable().vkCreateDescriptorSetLayout(device->GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayout);
+            device->GetFunctionTable().vkCreateDescriptorSetLayout(device->GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayout);
 //            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of descriptor set layout failed", createInfo.name));
             device->SetResourceName(descriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Bindless Descriptor Set Layout of Device [{0}]", device->GetName()));
         }
@@ -135,7 +135,7 @@ namespace Sierra
                 .pSetLayouts = &descriptorSetLayout
             };
 
-            const VkResult result = device->GetFunctionTable().vkAllocateDescriptorSets(device->GetVulkanDevice(), &descriptorSetAllocateInfo, &descriptorSet);
+            device->GetFunctionTable().vkAllocateDescriptorSets(device->GetVulkanDevice(), &descriptorSetAllocateInfo, &descriptorSet);
 //            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as allocation of descriptor set failed", device->GetName()));
             device->SetResourceName(descriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Bindless Descriptor Set of Device [{0}]", device->GetName()));
         }
