@@ -35,7 +35,7 @@ namespace SierraEngine
         void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID) noexcept;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Sierra::UniformBufferID GetUniformBufferID() const noexcept { return *uniformBuffers[currentFrame]->GetUniformID(); }
+        [[nodiscard]] Sierra::StorageBufferID GetStorageBufferID() const noexcept { return *storageBuffers[currentFrame]->GetStorageID(); }
         [[nodiscard]] std::span<const MeshView> GetMeshes() const noexcept { return meshes; }
 
         [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const noexcept { return assetManager->GetArenaAllocator(); }
@@ -53,7 +53,7 @@ namespace SierraEngine
 
     private:
         uint32 currentFrame = 0;
-        std::vector<std::unique_ptr<Sierra::Buffer>> uniformBuffers = { };
+        std::vector<std::unique_ptr<Sierra::Buffer>> storageBuffers = { };
 
         const AssetManager* assetManager = nullptr; // Provides geometry, materials and textures, which are shared between scenes
 

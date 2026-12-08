@@ -81,7 +81,7 @@ namespace SierraEngine
         constexpr uint32 NO_SKYBOX_IMAGE_ID = std::numeric_limits<uint32>::max();
         constexpr uint32 DEFAULT_MATERIAL_INDEX = 0;
 
-        struct alignas(16) UniformBufferData
+        struct alignas(16) StorageBufferData
         {
             uint32 viewCount = 0;
             uint32 meshCount = 0;
@@ -130,13 +130,13 @@ namespace SierraEngine
     {
         APP_THROW_IF(createInfo.concurrentFrameCount == 0, Sierra::InvalidValueError("Cannot create scene resources, as specified concurrent frame count must be greater than [0]"));
 
-        uniformBuffers.resize(createInfo.concurrentFrameCount);
+        storageBuffers.resize(createInfo.concurrentFrameCount);
         for (uint32 i = 0; i < createInfo.concurrentFrameCount; i++)
         {
-            uniformBuffers[i] = createInfo.device.CreateBuffer({
-                .name = SR_FORMAT("Uniform Buffer [{0}] of Scene Resources", i),
-                .memorySize = sizeof(UniformBufferData),
-                .usage = Sierra::BufferUsage::Uniform,
+            storageBuffers[i] = createInfo.device.CreateBuffer({
+                .name = SR_FORMAT("Storage Buffer [{0}] of Scene Resources", i),
+                .memorySize = sizeof(StorageBufferData),
+                .usage = Sierra::BufferUsage::Storage,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
             });
         }
@@ -162,28 +162,28 @@ namespace SierraEngine
 
     void DrawScene::Update(const Scene& scene)
     {
-        currentFrame = (currentFrame + 1) % static_cast<uint32>(uniformBuffers.size());
-        Sierra::Buffer& uniformBuffer = *uniformBuffers[currentFrame];
+        currentFrame = (currentFrame + 1) % static_cast<uint32>(storageBuffers.size());
+        Sierra::Buffer& storageBuffer = *storageBuffers[currentFrame];
 
-        UniformBufferData& uniformBufferData = *uniformBuffer.GetMappedMemoryAs<UniformBufferData>();
+        StorageBufferData& storageBufferData = *storageBuffer.GetMappedMemoryAs<StorageBufferData>();
         {
             // The buffer still holds what was written to it the last time it was used, so its counts start over
-            uniformBufferData.viewCount = 0;
-            uniformBufferData.meshCount = 0;
-            uniformBufferData.materialCount = 0;
-            uniformBufferData.directionalLightCount = 0;
-            uniformBufferData.pointLightCount = 0;
+            storageBufferData.viewCount = 0;
+            storageBufferData.meshCount = 0;
+            storageBufferData.materialCount = 0;
+            storageBufferData.directionalLightCount = 0;
+            storageBufferData.pointLightCount = 0;
             meshes.clear();
             materialIndices.clear();
 
-            uniformBufferData.skyboxImageID = skyboxImageID.has_value() ? skyboxImageID->GetValue() : NO_SKYBOX_IMAGE_ID;
-            uniformBufferData.skyboxSamplerID = skyboxSampler->GetID().GetValue();
+            storageBufferData.skyboxImageID = skyboxImageID.has_value() ? skyboxImageID->GetValue() : NO_SKYBOX_IMAGE_ID;
+            storageBufferData.skyboxSamplerID = skyboxSampler->GetID().GetValue();
 
             // Meshes without a material, or with one that is not imported, use default material
-            uniformBufferData.materials[DEFAULT_MATERIAL_INDEX] = GetMaterialData(*assetManager, MaterialSettings(), *materialSampler);
-            uniformBufferData.materialCount = DEFAULT_MATERIAL_INDEX + 1;
+            storageBufferData.materials[DEFAULT_MATERIAL_INDEX] = GetMaterialData(*assetManager, MaterialSettings(), *materialSampler);
+            storageBufferData.materialCount = DEFAULT_MATERIAL_INDEX + 1;
 
-            const auto GetMaterialIndex = [this, &uniformBufferData](const std::optional<MaterialID> materialID) -> uint32
+            const auto GetMaterialIndex = [this, &storageBufferData](const std::optional<MaterialID> materialID) -> uint32
             {
                 if (!materialID.has_value()) return DEFAULT_MATERIAL_INDEX;
 
@@ -194,20 +194,20 @@ namespace SierraEngine
                 const MaterialAsset* material = assetManager->GetMaterial(*materialID);
                 if (material == nullptr) return DEFAULT_MATERIAL_INDEX;
 
-                if (uniformBufferData.materialCount >= MAX_MATERIAL_COUNT)
+                if (storageBufferData.materialCount >= MAX_MATERIAL_COUNT)
                 {
                     APP_WARNING("Material limit [{0}] exceeded", MAX_MATERIAL_COUNT);
                     return DEFAULT_MATERIAL_INDEX;
                 }
 
-                uniformBufferData.materials[uniformBufferData.materialCount] = GetMaterialData(*assetManager, material->GetSettings(), *materialSampler);
-                iterator->second = uniformBufferData.materialCount;
+                storageBufferData.materials[storageBufferData.materialCount] = GetMaterialData(*assetManager, material->GetSettings(), *materialSampler);
+                iterator->second = storageBufferData.materialCount;
 
-                uniformBufferData.materialCount++;
+                storageBufferData.materialCount++;
                 return iterator->second;
             };
 
-            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &uniformBufferData, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
+            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &storageBufferData, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
             {
                 if (!meshRenderer.IsEnabled())
                     return false;
@@ -217,13 +217,13 @@ namespace SierraEngine
                 if (mesh == nullptr)
                     return false;
 
-                if (uniformBufferData.meshCount >= MAX_MESH_COUNT)
+                if (storageBufferData.meshCount >= MAX_MESH_COUNT)
                 {
                     APP_WARNING("Mesh Renderer limit [{0}] exceeded", MAX_MESH_COUNT);
                     return true;
                 }
 
-                MeshData& meshData = uniformBufferData.meshes[uniformBufferData.meshCount];
+                MeshData& meshData = storageBufferData.meshes[storageBufferData.meshCount];
                 meshData = {
                     .model = worldTransform.GetMatrix(),
                     .ID = ID.GetValue(),
@@ -231,46 +231,46 @@ namespace SierraEngine
                 };
                 meshes.push_back(mesh->GetView());
 
-                uniformBufferData.meshCount++;
+                storageBufferData.meshCount++;
                 return false;
             };
             scene.ForEachEntityComponent(ProcessMeshes);
 
-            const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&uniformBufferData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
+            const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&storageBufferData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
             {
                 if (!directionalLight.IsEnabled() || directionalLight.GetIntensity() < MINIMUM_LIGHT_INTENSITY)
                     return false;
 
-                if (uniformBufferData.directionalLightCount >= MAX_DIRECTIONAL_LIGHT_COUNT)
+                if (storageBufferData.directionalLightCount >= MAX_DIRECTIONAL_LIGHT_COUNT)
                 {
                     APP_WARNING("Directional Light limit [{0}] exceeded", MAX_DIRECTIONAL_LIGHT_COUNT);
                     return true;
                 }
 
-                DirectionalLightData& directionalLightData = uniformBufferData.directionalLights[uniformBufferData.directionalLightCount];
+                DirectionalLightData& directionalLightData = storageBufferData.directionalLights[storageBufferData.directionalLightCount];
                 directionalLightData = {
                     .direction = worldTransform.GetForwardDirection(),
                     .intensity = directionalLight.GetIntensity(),
                     .color = directionalLight.GetColor()
                 };
 
-                uniformBufferData.directionalLightCount++;
+                storageBufferData.directionalLightCount++;
                 return false;
             };
             scene.ForEachComponent(ProcessDirectionalLights);
 
-            const Scene::ComponentCallback<const WorldTransform, const PointLight> ProcessPointLights = [&uniformBufferData](const WorldTransform& worldTransform, const PointLight& pointLight) -> bool
+            const Scene::ComponentCallback<const WorldTransform, const PointLight> ProcessPointLights = [&storageBufferData](const WorldTransform& worldTransform, const PointLight& pointLight) -> bool
             {
                 if (!pointLight.IsEnabled() || pointLight.GetIntensity() < MINIMUM_LIGHT_INTENSITY || pointLight.GetRadius() < MINIMUM_POINT_LIGHT_RADIUS)
                     return false;
 
-                if (uniformBufferData.pointLightCount >= MAX_POINT_LIGHT_COUNT)
+                if (storageBufferData.pointLightCount >= MAX_POINT_LIGHT_COUNT)
                 {
                     APP_WARNING("Point Light limit [{0}] exceeded", MAX_POINT_LIGHT_COUNT);
                     return true;
                 }
 
-                PointLightData& pointLightData = uniformBufferData.pointLights[uniformBufferData.pointLightCount];
+                PointLightData& pointLightData = storageBufferData.pointLights[storageBufferData.pointLightCount];
                 pointLightData = {
                     .position = worldTransform.GetPosition(),
                     .radius = pointLight.GetRadius(),
@@ -278,26 +278,26 @@ namespace SierraEngine
                     .intensity = pointLight.GetIntensity()
                 };
 
-                uniformBufferData.pointLightCount++;
+                storageBufferData.pointLightCount++;
                 return false;
             };
             scene.ForEachComponent(ProcessPointLights);
         }
-        uniformBuffer.Flush(0, sizeof(uniformBufferData));
+        storageBuffer.Flush(0, sizeof(storageBufferData));
     }
 
     bool DrawScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions, uint32& outIndex)
     {
-        Sierra::Buffer& uniformBuffer = *uniformBuffers[currentFrame];
-        UniformBufferData& uniformBufferData = *uniformBuffer.GetMappedMemoryAs<UniformBufferData>();
+        Sierra::Buffer& storageBuffer = *storageBuffers[currentFrame];
+        StorageBufferData& storageBufferData = *storageBuffer.GetMappedMemoryAs<StorageBufferData>();
 
-        if (uniformBufferData.viewCount >= MAX_VIEW_COUNT)
+        if (storageBufferData.viewCount >= MAX_VIEW_COUNT)
         {
             APP_WARNING("View limit [{0}] exceeded", MAX_VIEW_COUNT);
             return false;
         }
 
-        ViewData& viewData = uniformBufferData.views[uniformBufferData.viewCount];
+        ViewData& viewData = storageBufferData.views[storageBufferData.viewCount];
         viewData.viewProjection = camera.GetProjectionMatrix(static_cast<float32>(dimensions.width), static_cast<float32>(dimensions.height)) * camera.GetViewMatrix(eye);
         viewData.inverseViewProjection = glm::inverse(viewData.viewProjection);
 
@@ -309,11 +309,11 @@ namespace SierraEngine
 
         viewData.position = eye.GetPosition();
 
-        outIndex = uniformBufferData.viewCount;
-        uniformBufferData.viewCount++;
+        outIndex = storageBufferData.viewCount;
+        storageBufferData.viewCount++;
 
-        uniformBuffer.Flush(offsetof(UniformBufferData, viewCount), sizeof(uniformBufferData.viewCount));
-        uniformBuffer.Flush(offsetof(UniformBufferData, views) + outIndex * sizeof(ViewData), sizeof(ViewData));
+        storageBuffer.Flush(offsetof(StorageBufferData, viewCount), sizeof(storageBufferData.viewCount));
+        storageBuffer.Flush(offsetof(StorageBufferData, views) + outIndex * sizeof(ViewData), sizeof(ViewData));
 
         return true;
     }

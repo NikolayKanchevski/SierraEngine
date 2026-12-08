@@ -10,7 +10,7 @@ static const float DEFAULT_SPECULAR_STRENGTH = 0.5;
 
 struct PushConstant
 {
-    uint sceneUniformBufferID;
+    uint sceneStorageBufferID;
     uint viewIndex;
     uint meshIndex;
     uint _;
@@ -41,11 +41,11 @@ struct FragmentOutput
 [shader("vertex")]
 VertexOutput vertexMain(const VertexInput input)
 {
-    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
-    const float4x4 model = scene.meshes[pushConstant.meshIndex].model;
+    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
+    const float4x4 model = sceneBuffer[0].meshes[pushConstant.meshIndex].model;
 
     VertexOutput output;
-    output.position = GetWorldPosition(input.position, model, scene.views[pushConstant.viewIndex].viewProjection);
+    output.position = GetWorldPosition(input.position, model, sceneBuffer[0].views[pushConstant.viewIndex].viewProjection);
     output.normal = GetWorldNormal(input.normal, model);
     output.UV = input.UV;
     return output;
@@ -54,8 +54,8 @@ VertexOutput vertexMain(const VertexInput input)
 [shader("fragment")]
 FragmentOutput fragmentMain(const VertexOutput input)
 {
-    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
-    const MaterialData material = scene.materials[scene.meshes[pushConstant.meshIndex].materialIndex];
+    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
+    const MaterialData material = sceneBuffer[0].materials[sceneBuffer[0].meshes[pushConstant.meshIndex].materialIndex];
 
     // Texture, if material has one, is tinted by material's color
     float3 albedo = material.albedoTint;
@@ -72,7 +72,7 @@ FragmentOutput fragmentMain(const VertexOutput input)
     }
 
     FragmentOutput output;
-    output.entityIDs = scene.meshes[pushConstant.meshIndex].ID;
+    output.entityIDs = sceneBuffer[0].meshes[pushConstant.meshIndex].ID;
     output.albedo = float4(albedo, specularStrength);
     output.normalShininess = float4(normalize(input.normal), material.shininess);
     return output;

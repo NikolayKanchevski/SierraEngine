@@ -414,6 +414,14 @@ namespace Sierra
         std::vector<VkPhysicalDevice> physicalDevices(physicalDeviceCount);
         functionTable.vkEnumeratePhysicalDevices(instance, &physicalDeviceCount, physicalDevices.data());
 
+        // Try dedicated GPUs first, so integrated ones are only picked when no dedicated one is suitable
+        std::ranges::stable_partition(physicalDevices, [this](const VkPhysicalDevice physicalDevice) -> bool
+        {
+            VkPhysicalDeviceProperties physicalDeviceProperties = { };
+            functionTable.vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
+            return physicalDeviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+        });
+
         for (VkPhysicalDevice physicalDevice : physicalDevices)
         {
             // Define extensions

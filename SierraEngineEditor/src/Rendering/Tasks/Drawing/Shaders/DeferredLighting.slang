@@ -11,7 +11,7 @@ static const float PI = 3.14159265;
 
 struct PushConstant
 {
-    uint sceneUniformBufferID;
+    uint sceneStorageBufferID;
     uint viewIndex;
 
     float3 ambientColor;
@@ -71,8 +71,8 @@ float2 GetClipPositionFromPosition(const float4 position, const float2 texelSize
 [shader("fragment")]
 float4 fragmentMain(const float4 fragmentPosition : SV_Position) : SV_Target
 {
-    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
-    const ViewData view = scene.views[pushConstant.viewIndex];
+    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
+    const ViewData view = sceneBuffer[0].views[pushConstant.viewIndex];
 
     const float4 albedoSpecular = albedoInput.SubpassLoad();
     const float3 albedo = albedoSpecular.rgb;
@@ -103,7 +103,7 @@ float4 fragmentMain(const float4 fragmentPosition : SV_Position) : SV_Target
     float3 color = float3(0.0);
     if (sky)
     {
-        color = GetSkyColor(scene.skyboxImageID, scene.skyboxSamplerID, normalize(position - view.position));
+        color = GetSkyColor(sceneBuffer[0].skyboxImageID, sceneBuffer[0].skyboxSamplerID, normalize(position - view.position));
     }
     else
     {
@@ -113,15 +113,15 @@ float4 fragmentMain(const float4 fragmentPosition : SV_Position) : SV_Target
 
         color = albedo * pushConstant.ambientColor;
 
-        for (uint i = 0; i < scene.directionalLightCount; i++)
+        for (uint i = 0; i < sceneBuffer[0].directionalLightCount; i++)
         {
-            const DirectionalLightData directionalLight = scene.directionalLights[i];
+            const DirectionalLightData directionalLight = sceneBuffer[0].directionalLights[i];
             color += GetBlinnPhong(normal, viewDirection, -directionalLight.direction, directionalLight.color * directionalLight.intensity, albedo, specularStrength, shininess);
         }
 
-        for (uint i = 0; i < scene.pointLightCount; i++)
+        for (uint i = 0; i < sceneBuffer[0].pointLightCount; i++)
         {
-            const PointLightData pointLight = scene.pointLights[i];
+            const PointLightData pointLight = sceneBuffer[0].pointLights[i];
             const float3 toLight = pointLight.position - position;
             const float lightDistance = length(toLight);
             if (lightDistance >= pointLight.radius) continue;

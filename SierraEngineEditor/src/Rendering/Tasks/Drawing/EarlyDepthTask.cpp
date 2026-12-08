@@ -15,7 +15,7 @@ namespace SierraEngine
 
         struct alignas(16) PushConstant
         {
-            uint32 sceneUniformBufferID = 0;
+            uint32 sceneStorageBufferID = 0;
             uint32 viewIndex = 0;
             uint32 meshIndex = 0;
         };
@@ -78,7 +78,7 @@ namespace SierraEngine
 
             const PushConstant pushConstant
             {
-                .sceneUniformBufferID = drawScene.GetUniformBufferID().GetValue(),
+                .sceneStorageBufferID = drawScene.GetStorageBufferID().GetValue(),
                 .viewIndex = view.viewIndex,
                 .meshIndex = i
             };

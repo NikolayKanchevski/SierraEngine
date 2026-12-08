@@ -19,14 +19,14 @@ namespace SierraEngine
 
         struct alignas(16) GeometryPushConstant
         {
-            uint32 sceneUniformBufferID = 0;
+            uint32 sceneStorageBufferID = 0;
             uint32 viewIndex = 0;
             uint32 meshIndex = 0;
         };
 
         struct alignas(16) LightingPushConstant
         {
-            uint32 sceneUniformBufferID = 0;
+            uint32 sceneStorageBufferID = 0;
             uint32 viewIndex = 0;
 
             alignas(16) Vector3 ambientColor = { 0.0f, 0.0f, 0.0f };
@@ -123,7 +123,7 @@ namespace SierraEngine
 
             const GeometryPushConstant pushConstant
             {
-                .sceneUniformBufferID = drawScene.GetUniformBufferID().GetValue(),
+                .sceneStorageBufferID = drawScene.GetStorageBufferID().GetValue(),
                 .viewIndex = view.viewIndex,
                 .meshIndex = i
             };
@@ -140,7 +140,7 @@ namespace SierraEngine
         const DrawSceneView& view = context.blackboard.Get<DrawSceneView>();
         const LightingPushConstant pushConstant
         {
-            .sceneUniformBufferID = view.drawScene.GetUniformBufferID().GetValue(),
+            .sceneStorageBufferID = view.drawScene.GetStorageBufferID().GetValue(),
             .viewIndex = view.viewIndex,
             .ambientColor = ambientColor
         };

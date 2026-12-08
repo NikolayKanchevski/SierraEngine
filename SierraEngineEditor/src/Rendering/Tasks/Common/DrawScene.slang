@@ -65,7 +65,7 @@ struct PointLightData
     float intensity;
 };
 
-struct SceneUniformBuffer
+struct SceneStorageBuffer
 {
     uint viewCount = 0;
     uint meshCount = 0;
@@ -83,4 +83,5 @@ struct SceneUniformBuffer
     DirectionalLightData[MAX_DIRECTIONAL_LIGHT_COUNT] directionalLights;
     PointLightData[MAX_POINT_LIGHT_COUNT] pointLights;
 };
-SIERRA_UNIFORM_BUFFERS(SceneUniformBuffer, sceneUniformBuffers);
+// Each buffer holds a single scene, which shaders read at element [0]
+SIERRA_READ_ONLY_STORAGE_BUFFERS(SceneStorageBuffer, sceneStorageBuffers);

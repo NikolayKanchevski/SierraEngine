@@ -8,7 +8,7 @@
 
 struct PushConstant
 {
-    uint sceneUniformBufferID;
+    uint sceneStorageBufferID;
     uint viewIndex;
     uint meshIndex;
     uint _;
@@ -30,10 +30,10 @@ struct VertexOutput
 [shader("vertex")]
 VertexOutput vertexMain(const VertexInput input)
 {
-    const ConstantBuffer<SceneUniformBuffer> scene = sceneUniformBuffers[pushConstant.sceneUniformBufferID];
-    const float4x4 model = scene.meshes[pushConstant.meshIndex].model;
+    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
+    const float4x4 model = sceneBuffer[0].meshes[pushConstant.meshIndex].model;
 
     VertexOutput output = { };
-    output.position = GetWorldPosition(input.position, model, scene.views[pushConstant.viewIndex].viewProjection);
+    output.position = GetWorldPosition(input.position, model, sceneBuffer[0].views[pushConstant.viewIndex].viewProjection);
     return output;
 }
