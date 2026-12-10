@@ -29,11 +29,13 @@ namespace Sierra
         RegionMismatch,
         InvalidValue,
         InvalidRange,
-        BackendMismatch,
         LimitExceeded,
-        InsufficientRAM,
-        InsufficientVRAM
+        InsufficientHostMemory,
+        InsufficientDeviceMemory
     };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view CommandResultToString(CommandResult result);
 
     enum class BufferCommandUsage : u8
     {
@@ -128,8 +130,9 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        virtual CommandResult Begin();
-        virtual CommandResult End();
+        // First failed command of a recording is logged, and every later one returns its result without recording, as does End()
+        [[nodiscard]] virtual CommandResult Begin();
+        [[nodiscard]] virtual CommandResult End();
 
         virtual CommandResult SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo);
         virtual CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo);
@@ -179,9 +182,14 @@ namespace Sierra
         constexpr static u32 MAX_TIMESTAMP_QUERY_COUNT = MAX_TIMESTAMP_REGION_COUNT * 2;
 
         /* --- CONSTRUCTORS --- */
-        explicit CommandBuffer(const CommandBufferCreateInfo& createInfo);
+        CommandBuffer() = default;
+
+        /* --- POLLING METHODS --- */
+        CommandResult Fail(CommandResult result, std::string_view command, std::string_view reason = { });
 
     private:
+        CommandResult firstError = CommandResult::Success;
+
         [[nodiscard]] virtual bool IsRecording() const = 0;
 
         [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const = 0;

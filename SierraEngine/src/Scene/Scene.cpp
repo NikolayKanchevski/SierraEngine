@@ -50,7 +50,7 @@ namespace SierraEngine
 
     EntityID Scene::CreateEntity(const std::string_view tag)
     {
-        const EntityID entityID = EntityID(static_cast<EntityID::ValueType>(registry.create()));
+        const auto entityID = EntityID(static_cast<EntityID::ValueType>(registry.create()));
         AddRequiredComponents(*this, entityID, tag);
 
         rootEntities.push_back(entityID);

@@ -17,23 +17,23 @@ namespace Sierra
             return [[NSURL alloc] initFileURLWithPath: pathString];
         }
 
-        PathResult NSErrorToPathOperationResult(const NSError* error)
+        FileResult NSErrorToPathOperationResult(const NSError* error)
         {
             if (error == nil || error.code == 0)
-                return PathResult::Success;
+                return FileResult::Success;
 
             switch (error.code)
             {
-                case NSFileLockingError:                            return PathResult::Locked;
+                case NSFileLockingError:                            return FileResult::Locked;
                 case NSFileReadNoPermissionError:
-                case NSFileWriteNoPermissionError:                  return PathResult::PermissionDenied;
-                case NSFileReadCorruptFileError:                    return PathResult::Corrupted;
+                case NSFileWriteNoPermissionError:                  return FileResult::PermissionDenied;
+                case NSFileReadCorruptFileError:                    return FileResult::Corrupted;
                 case NSFileNoSuchFileError:
-                case NSFileReadNoSuchFileError:                     return PathResult::NotFound;
+                case NSFileReadNoSuchFileError:                     return FileResult::NotFound;
                 case NSFileReadTooLargeError:
-                case NSFileWriteOutOfSpaceError:                    return PathResult::OutOfDiskSpace;
-                case NSFileWriteFileExistsError:                    return PathResult::AlreadyExists;
-                case NSFileWriteVolumeReadOnlyError:                return PathResult::ReadOnly;
+                case NSFileWriteOutOfSpaceError:                    return FileResult::OutOfDiskSpace;
+                case NSFileWriteFileExistsError:                    return FileResult::AlreadyExists;
+                case NSFileWriteVolumeReadOnlyError:                return FileResult::ReadOnly;
 
                 case NSFileReadUnknownError:
                 case NSFileWriteUnknownError:
@@ -47,7 +47,7 @@ namespace Sierra
                 default:                                            break;
             }
 
-            return PathResult::Unknown;
+            return FileResult::Unknown;
         }
     }
 
@@ -56,7 +56,7 @@ namespace Sierra
     FoundationFileManager::FoundationFileManager(const FoundationFileManagerCreateInfo &createInfo)
         : fileManager(createInfo.fileManager)
     {
-        SR_THROW_IF(createInfo.fileManager == nil, InvalidValueError("Cannot create Foundation file manager, as specified file manager must not be nil"));
+
     }
 
     /* --- POLLING METHODS --- */
@@ -67,33 +67,33 @@ namespace Sierra
         return [fileManager fileExistsAtPath: [NSString stringWithCString: pathString.data() encoding: NSUTF8StringEncoding]];
     }
 
-    PathResult FoundationFileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
+    FileResult FoundationFileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateFile(filePath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateFile(filePath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedFilePath = filePath;
-        if (const PathResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != FileResult::Success)
             return result;
 
         // NOTE: Parent directory is created without overwriting, as that would delete it (along with its contents) when it already exists
-        if (const PathResult result = CreateDirectory(resolvedFilePath.GetParentPath(), PathConflictPolicy::KeepExisting); result != PathResult::Success && result != PathResult::AlreadyExists)
+        if (const FileResult result = CreateDirectory(resolvedFilePath.GetParentPath(), PathConflictPolicy::KeepExisting); result != FileResult::Success && result != FileResult::AlreadyExists)
             return result;
 
         const std::string pathString = resolvedFilePath.GetString();
         NSString* path = [NSString stringWithCString: pathString.data() encoding: NSUTF8StringEncoding];
 
         const BOOL success = [fileManager createFileAtPath: path contents: [NSData data] attributes: nil];
-        return success ? PathResult::Success : PathResult::Unknown;
+        return success ? FileResult::Success : FileResult::Unknown;
     }
 
-    PathResult FoundationFileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
+    FileResult FoundationFileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedDirectoryPath = directoryPath;
-        if (const PathResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != FileResult::Success)
             return result;
 
         NSURL* URL = PathToNSURL(resolvedDirectoryPath);
@@ -105,19 +105,19 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult FoundationFileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
         // NOTE: Only the destination directory is created beforehand, as copying fails when an item already exists at the resolved path
-        if (const PathResult result = CreateDirectory(destinationPath, PathConflictPolicy::KeepExisting); result != PathResult::Success && result != PathResult::AlreadyExists)
+        if (const FileResult result = CreateDirectory(destinationPath, PathConflictPolicy::KeepExisting); result != FileResult::Success && result != FileResult::AlreadyExists)
             return result;
 
         NSURL* sourceURL = PathToNSURL(sourcePath);
@@ -132,9 +132,9 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::RenamePath(const Path& path, const std::string_view name) const
+    FileResult FoundationFileManager::RenamePath(const Path& path, const std::string_view name) const
     {
-        if (const PathResult result = FileManager::RenamePath(path, name); result != PathResult::Success)
+        if (const FileResult result = FileManager::RenamePath(path, name); result != FileResult::Success)
             return result;
 
         NSURL* sourceURL = PathToNSURL(path);
@@ -149,19 +149,19 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult FoundationFileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
         // NOTE: Only the destination directory is created beforehand, as moving fails when an item already exists at the resolved path
-        if (const PathResult result = CreateDirectory(destinationPath, PathConflictPolicy::KeepExisting); result != PathResult::Success && result != PathResult::AlreadyExists)
+        if (const FileResult result = CreateDirectory(destinationPath, PathConflictPolicy::KeepExisting); result != FileResult::Success && result != FileResult::AlreadyExists)
             return result;
 
         NSURL* sourceURL = PathToNSURL(sourcePath);
@@ -176,9 +176,9 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::DeletePath(const Path& path) const
+    FileResult FoundationFileManager::DeletePath(const Path& path) const
     {
-        if (const PathResult result = FileManager::DeletePath(path); result != PathResult::Success)
+        if (const FileResult result = FileManager::DeletePath(path); result != FileResult::Success)
             return result;
 
         NSURL* URL = PathToNSURL(path);
@@ -190,10 +190,10 @@ namespace Sierra
         return NSErrorToPathOperationResult(error);
     }
 
-    PathResult FoundationFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
+    FileResult FoundationFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
         if (!PathExists(openInfo.filePath) || !IsFile(openInfo.filePath))
-            return PathResult::NotFound;
+            return FileResult::NotFound;
 
         NSURL* URL = PathToNSURL(openInfo.filePath);
         NSFileHandle* fileHandle = nil;
@@ -207,23 +207,23 @@ namespace Sierra
         }
         [URL release];
 
-        if (const PathResult result = NSErrorToPathOperationResult(error); result != PathResult::Success)
+        if (const FileResult result = NSErrorToPathOperationResult(error); result != FileResult::Success)
             return result;
 
         // NOTE: From the tests I performed, no POSIX/fcntl/C-API buffering configuration results in any performance difference on Apple platforms, which is why no accounting for buffering is done here
         outFileStream = std::make_unique<FoundationFileStream>(fileHandle, openInfo);
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult FoundationFileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
+    FileResult FoundationFileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
     {
-        if (const PathResult result = FileManager::EnumeratePaths(path, Predicate); result != PathResult::Success)
+        if (const FileResult result = FileManager::EnumeratePaths(path, Predicate); result != FileResult::Success)
             return result;
 
         if (!IsDirectory(path))
         {
             Predicate(path);
-            return PathResult::Success;
+            return FileResult::Success;
         }
 
         std::filesystem::recursive_directory_iterator iterator(path);
@@ -237,7 +237,7 @@ namespace Sierra
             }
         }
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
     /* --- GETTER METHODS --- */
@@ -258,14 +258,14 @@ namespace Sierra
         return [fileManager fileExistsAtPath: [NSString stringWithCString: pathString.data() encoding: NSUTF8StringEncoding] isDirectory: &isDirectory] && isDirectory;
     }
 
-    PathResult FoundationFileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
+    FileResult FoundationFileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
     {
         const NSURL* URL = PathToNSURL(path);
 
         NSError* error = nil;
         const NSDictionary<NSFileAttributeKey, id>* const attributes = [fileManager attributesOfItemAtPath: URL.path error: &error];
 
-        if (const PathResult result = NSErrorToPathOperationResult(error); result != PathResult::Success)
+        if (const FileResult result = NSErrorToPathOperationResult(error); result != FileResult::Success)
         {
             [URL release];
             return result;
@@ -292,7 +292,7 @@ namespace Sierra
         }
         [URL release];
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
     Path FoundationFileManager::GetApplicationDirectoryPath() const

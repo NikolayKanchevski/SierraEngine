@@ -29,7 +29,10 @@ namespace SierraEngine
 
     void ToneMapTask::Setup(RenderGraphLayout& layout, RenderGraphResourceBlackboard& blackboard)
     {
-        const RenderGraphImage sceneColor = blackboard.Get<RenderGraphColor>().image;
+        const RenderGraphColor* const foundColor = blackboard.Find<RenderGraphColor>();
+        APP_THROW_IF(foundColor == nullptr, Sierra::InvalidOperationError("Cannot set up tone map task, as no [RenderGraphColor] has been set"));
+
+        const RenderGraphImage sceneColor = foundColor->image;
         const RenderGraphImage displayColorLuminance = layout.AddImage({ .name = "Display Color (RGB) + Luminance (A)", .format = PREFERRED_DISPLAY_COLOR_LUMINANCE_IMAGE_FORMAT });
 
         // Only the current pixel of the scene color is read, so the pass can become a subpass of the one that wrote it
@@ -45,14 +48,14 @@ namespace SierraEngine
 
     void ToneMapTask::Build(const Sierra::Device& device, const RenderGraph& graph)
     {
-        pipeline = device.CreateGraphicsPipeline({
+        APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Tone Map Pipeline",
             .vertexShader = *vertexShader,
             .fragmentShader = fragmentShader,
             .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass)
-        });
+        }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Tone Map Pipeline"));
     }
 
     /* --- SETTER METHODS --- */

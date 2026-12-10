@@ -15,15 +15,18 @@ namespace Sierra
     class SIERRA_API VulkanDestructionScheduler final : public DestructionScheduler, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        explicit VulkanDestructionScheduler(const VulkanDevice& device, const DestructionSchedulerCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
         void QueueResource(std::unique_ptr<RenderingResource>&& resource) override;
-        void Flush() override;
+        DeviceResult Flush() override;
 
     private:
-        const VulkanDevice* device;
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanDestructionScheduler() = default;
+
+        /* --- PROPERTIES --- */
+        const VulkanDevice* device = nullptr;
 
         // Resources queued since the last flush, which are yet to be given the points to wait for
         std::vector<std::unique_ptr<RenderingResource>> unscheduledResources = { };

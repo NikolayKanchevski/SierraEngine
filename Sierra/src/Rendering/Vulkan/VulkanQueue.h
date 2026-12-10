@@ -15,15 +15,13 @@ namespace Sierra
     class SIERRA_API VulkanQueue final : public Queue, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanQueue(const VulkanDevice& device, const QueueCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const override;
-        void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
-        void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
+        DeviceResult CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const override;
+        [[nodiscard]] CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
+        CommandResult WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
-        /* --- GETTER METHODS --- */        [[nodiscard]] QueueOperations GetOperations() const override { return description->operations; }
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] QueueOperations GetOperations() const override { return description->operations; }
 
         [[nodiscard]] u32 GetFamily() const { return description->family; }
         [[nodiscard]] const VulkanDevice& GetDevice() const { return *device; }
@@ -33,6 +31,12 @@ namespace Sierra
         [[nodiscard]] bool operator!=(const VulkanQueue& other) const { return !(*this == other); }
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanQueue() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkQueue queue = VK_NULL_HANDLE;

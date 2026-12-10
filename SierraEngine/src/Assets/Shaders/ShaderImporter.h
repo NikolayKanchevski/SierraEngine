@@ -62,7 +62,7 @@ namespace SierraEngine
         ShaderImporter() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlobAndProperties(Sierra::Stream& blob, std::span<const ShaderEntryPoint> entryPoints, Sierra::RenderingBackendType backendType, ShaderProperties& outProperties, Sierra::WriteStream& outBuffer) const;
+        Sierra::StreamResult ImportBlobAndProperties(Sierra::Stream& blob, std::span<const ShaderEntryPoint> entryPoints, Sierra::RenderingBackendType backendType, ShaderProperties& outProperties, Sierra::WriteStream& outBuffer) const;
 
     };
 

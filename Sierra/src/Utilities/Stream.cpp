@@ -66,4 +66,20 @@ namespace Sierra
         return StreamResult::Success;
     }
 
+    /* --- CONVERSIONS --- */
+
+    std::string_view StreamResultToString(const StreamResult result)
+    {
+        switch (result)
+        {
+            case StreamResult::Unknown:          return "Unknown";
+            case StreamResult::Success:          return "Success";
+            case StreamResult::InvalidAccess:    return "Invalid access";
+            case StreamResult::InvalidOffset:    return "Invalid offset";
+            case StreamResult::InvalidRange:     return "Invalid range";
+        }
+
+        std::unreachable();
+    }
+
 }

@@ -22,9 +22,6 @@ namespace Sierra
     class SIERRA_API MetalComputePipeline final : public ComputePipeline, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalComputePipeline(const MetalDevice& device, const ComputePipelineCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
         [[nodiscard]] id<MTLComputePipelineState> GetComputePipelineState() const { return computePipelineState; }
@@ -33,6 +30,12 @@ namespace Sierra
         ~MetalComputePipeline() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalComputePipeline() = default;
+
+        /* --- PROPERTIES --- */
         id<MTLComputePipelineState> computePipelineState = nil;
 
     };

@@ -23,7 +23,7 @@ namespace Sierra
     {
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit ComputePipeline(const ComputePipelineCreateInfo& createInfo);
+        ComputePipeline() = default;
 
     };
 

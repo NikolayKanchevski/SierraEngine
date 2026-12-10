@@ -17,12 +17,9 @@ namespace Sierra
     class SIERRA_API VulkanSwapchain final : public Swapchain, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanSwapchain(const VulkanInstance& instance, const VulkanDevice& device, const SwapchainCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        void AcquireNextImage() override;
-        void Present(CommandBuffer& commandBuffer) override;
+        SwapchainResult AcquireNextImage() override;
+        SwapchainResult Present(CommandBuffer& commandBuffer) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] u32 GetCurrentFrameIndex() const override { return currentFrame; }
@@ -31,11 +28,18 @@ namespace Sierra
 
         [[nodiscard]] f32 GetScaling() const override;
         [[nodiscard]] const Image& GetImage(u32 frameIndex) const override;
+        [[nodiscard]] const Window& GetWindow() const override { return *window; }
 
         /* --- DESTRUCTOR --- */
         ~VulkanSwapchain() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanSwapchain() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanInstance* instance = nullptr;
         const VulkanDevice* device = nullptr;
         Window* window = nullptr;
@@ -64,10 +68,10 @@ namespace Sierra
         u32 currentFrame = 0; // On the CPU
         u32 currentImage = 0; // On the GPU
 
-        void CreateSwapchain();
-        void CreateSynchronization();
+        [[nodiscard]] VkResult CreateSwapchain();
+        [[nodiscard]] VkResult CreateSynchronization();
         void DestroySynchronization();
-        void Recreate();
+        [[nodiscard]] SwapchainResult Recreate();
 
     };
 

@@ -26,13 +26,13 @@ namespace Sierra
 
         [[nodiscard]] VkInstance GetVulkanInstance() const { return instance; }
         [[nodiscard]] const VulkanInstanceFunctionTable& GetFunctionTable() const { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const { return std::ranges::find(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())) != loadedExtensions.end(); }
+        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const { return std::ranges::contains(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())); }
 
         /* --- DESTRUCTOR --- */
         ~VulkanInstance() override;
 
     private:
-        Version vulkanVersion = Version({ 1, 0, 0 });
+        Version vulkanVersion = { 1, 0, 0 };
 
         VkInstance instance = VK_NULL_HANDLE;
         std::vector<size> loadedExtensions = { };

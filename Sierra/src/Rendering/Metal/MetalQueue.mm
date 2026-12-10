@@ -5,61 +5,65 @@
 #include "MetalQueue.h"
 
 #include "MetalCommandBuffer.h"
-#include "../DeviceErrors.h"
 
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    MetalQueue::MetalQueue(const MetalDevice& givenDevice, const QueueCreateInfo& createInfo)
-        : Queue(createInfo), MetalResource(createInfo.name), device(&givenDevice), semaphoreListener([[MTLSharedEventListener alloc] initWithDispatchQueue: dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0)])
+    DeviceResult MetalDevice::CreateQueue(const QueueCreateInfo& createInfo, std::unique_ptr<Queue>& outQueue) const
     {
-        SR_THROW_IF(semaphoreListener == nil, UnknownDeviceError(SR_FORMAT("Could not create queue [{0}], as creation of semaphore listener failed", GetName())));
+        if (const DeviceResult result = Device::CreateQueue(createInfo, outQueue); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalQueue> queue(new MetalQueue());
+        queue->name = createInfo.name;
+        queue->device = this;
+
+        queue->semaphoreListener = [[MTLSharedEventListener alloc] initWithDispatchQueue: dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0)];
+        if (queue->semaphoreListener == nil)
+        {
+            SR_ERROR("Could not create queue [{0}], as creation of its semaphore listener failed", createInfo.name);
+            return DeviceResult::Unknown;
+        }
+
+        outQueue = std::move(queue);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<CommandBuffer> MetalQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const
+    CommandResult MetalQueue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const
     {
-        return std::make_unique<MetalCommandBuffer>(*this, createInfo);
-    }
+        if (const CommandResult result = Queue::SubmitCommandBuffer(commandBuffer, commandBuffersToWait); result != CommandResult::Success)
+            return result;
 
-    void MetalQueue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const
-    {
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot submit command buffer [{0}] to device [{1}], as its backend type differs from [RenderingBackendType::Metal]", commandBuffer.GetName(), GetName())));
         const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
-
-        Queue::SubmitCommandBuffer(metalCommandBuffer, commandBuffersToWait);
 
         // Determine what value to wait for
         u64 waitValue = 0;
         for (const std::reference_wrapper<const CommandBuffer> commandBufferToWaitReference : commandBuffersToWait)
         {
-            const CommandBuffer& commandBufferToWait = commandBufferToWaitReference;
-
-            SR_THROW_IF(commandBufferToWait.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot wait for command buffer [{0}] prior to submitting command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", commandBufferToWait.GetName(), GetName())));
-            const MetalCommandBuffer& metalCommandBufferToWait = static_cast<const MetalCommandBuffer&>(commandBufferToWait);
-
-            SR_THROW_IF(&metalCommandBufferToWait == &metalCommandBuffer, InvalidValueError(SR_FORMAT("Cannot wait for the same command buffer [{0}] prior to submitting it", metalCommandBuffer.GetName())));
+            const MetalCommandBuffer& metalCommandBufferToWait = static_cast<const MetalCommandBuffer&>(commandBufferToWaitReference.get());
             waitValue = glm::max(waitValue, metalCommandBufferToWait.GetCompletionSemaphoreSignalValue()); // Command buffers which have never been submitted have a value of 0, which needs no waiting for
         }
 
         // Submit command buffer, which gives it the value to wait for to know it has completed
         metalCommandBuffer.completionSemaphoreSignalValue = device->CommitCommandBuffer(metalCommandBuffer.GetMetalCommandBuffer(), waitValue);
+        return CommandResult::Success;
     }
 
-    void MetalQueue::WaitForCommandBuffer(const CommandBuffer& commandBuffer) const
+    CommandResult MetalQueue::WaitForCommandBuffer(const CommandBuffer& commandBuffer) const
     {
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot wait for command buffer [{0}] in device [{1}], as its backend type differs from [RenderingBackendType::Metal]", commandBuffer.GetName(), GetName())));
-        const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
+        if (const CommandResult result = Queue::WaitForCommandBuffer(commandBuffer); result != CommandResult::Success)
+            return result;
 
-        Queue::WaitForCommandBuffer(metalCommandBuffer);
+        const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
         const u64 waitValue = metalCommandBuffer.GetCompletionSemaphoreSignalValue();
 
         // If command buffer has already been completed, there is nothing to wait for
         const id<MTLSharedEvent> semaphore = device->GetSemaphore();
-        if (semaphore.signaledValue >= waitValue) return;
+        if (semaphore.signaledValue >= waitValue) return CommandResult::Success;
 
         // Otherwise, have the semaphore notify us once it reaches the completion value of the command buffer
         const dispatch_semaphore_t completionSemaphore = dispatch_semaphore_create(0);
@@ -71,6 +75,7 @@ namespace Sierra
         // Put thread to sleep until then (value is checked once more, in case it was reached right before the notification was registered)
         if (semaphore.signaledValue < waitValue) dispatch_semaphore_wait(completionSemaphore, DISPATCH_TIME_FOREVER);
         dispatch_release(completionSemaphore);
+        return CommandResult::Success;
     }
 
     /* --- DESTRUCTOR --- */

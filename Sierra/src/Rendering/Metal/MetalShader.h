@@ -22,9 +22,6 @@ namespace Sierra
     class SIERRA_API MetalShader final : public Shader, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalShader(const MetalDevice& device, const ShaderCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
         [[nodiscard]] id<MTLFunction> GetEntryFunction() const { return entryFunction; }
@@ -33,6 +30,12 @@ namespace Sierra
         ~MetalShader() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalShader() = default;
+
+        /* --- PROPERTIES --- */
         id<MTLFunction> entryFunction = nil;
 
     };

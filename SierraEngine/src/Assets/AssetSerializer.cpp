@@ -16,7 +16,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    Sierra::StreamResult AssetSerializer::SerializeHeader(Sierra::Stream& stream) const
+    bool AssetSerializer::SerializeHeader(Sierra::Stream& stream) const
     {
         const AssetHeader header
         {
@@ -24,7 +24,7 @@ namespace SierraEngine
             .version = GetVersion()
         };
 
-        return stream.WriteAs(header);
+        return stream.WriteAs(header) == Sierra::StreamResult::Success;
     }
 
 }

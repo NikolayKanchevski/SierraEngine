@@ -13,11 +13,14 @@ namespace SierraEngine
         : name(createInfo.name), tasks(createInfo.tasks.begin(), createInfo.tasks.end())
     {
         APP_THROW_IF(tasks.empty(), Sierra::InvalidValueError(SR_FORMAT("Cannot create graph renderer [{0}], as specified tasks must not be empty", name)));
-        APP_THROW_IF(std::ranges::find(tasks, nullptr) != tasks.end(), Sierra::InvalidValueError(SR_FORMAT("Cannot create graph renderer [{0}], as specified tasks must not be null", name)));
+        APP_THROW_IF(std::ranges::contains(tasks, nullptr), Sierra::InvalidValueError(SR_FORMAT("Cannot create graph renderer [{0}], as specified tasks must not be null", name)));
 
         // Let tasks declare their images and passes in order, handing each other images through the blackboard
         RenderGraphLayout layout = { };
-        for (const std::shared_ptr<GraphicsTask>& task : tasks) task->Setup(layout, blackboard);
+        for (const std::shared_ptr<GraphicsTask>& task : tasks)
+        {
+            task->Setup(layout, blackboard);
+        }
 
         // Output whichever display color the last task to produce one left
         const RenderGraphDisplayColor* displayColor = blackboard.Find<RenderGraphDisplayColor>();
@@ -30,16 +33,10 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool RenderGraphRenderer::CreateRenderTarget(const CommandFrame& commandFrame, const Sierra::Dimensions2D dimensions, RenderTargetID& outID)
+    RenderTargetID RenderGraphRenderer::CreateRenderTarget(const CommandFrame& commandFrame, const Sierra::Dimensions2D dimensions)
     {
-        if (dimensions.width == 0 || dimensions.height == 0)
-        {
-            APP_WARNING("Cannot create render target of renderer [{0}], as its dimensions [{1}x{2}] must not be zero", name, dimensions.width, dimensions.height);
-            return false;
-        }
-
-        static_cast<void>(renderTargets.AddItem(outID, graph->CreateTarget(commandFrame.device, dimensions)));
-        return true;
+        APP_THROW_IF(dimensions.width == 0 || dimensions.height == 0, Sierra::InvalidValueError(SR_FORMAT("Cannot create render target of renderer [{0}], as its dimensions [{1}x{2}] must not be zero", name, dimensions.width, dimensions.height)));
+        return renderTargets.AddItem(graph->CreateTarget(commandFrame.device, dimensions));
     }
 
     bool RenderGraphRenderer::DestroyRenderTarget(const CommandFrame& commandFrame, const RenderTargetID ID)

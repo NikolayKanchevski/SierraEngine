@@ -30,7 +30,7 @@ namespace SierraEngine
             return ldrImage;
         }
 
-        [[nodiscard]] basisu::imagef CreateHDRImage(const LoadedImage& image)
+        [[nodiscard]] std::optional<basisu::imagef> CreateHDRImage(const LoadedImage& image)
         {
             basisu::imagef hdrImage(image.dimensions.width, image.dimensions.height);
             const bool hasAlpha = Sierra::ImageFormatToChannelCount(image.format) >= 4;
@@ -41,7 +41,10 @@ namespace SierraEngine
             {
                 for (u32 x = 0; x < image.dimensions.width; x++)
                 {
-                    const f64x4 color = glm::clamp(ImageAccessor::ReadPixel(image, { x, y }), 0.0, static_cast<f64>(basist::ASTC_HDR_MAX_VAL));
+                    const std::optional<f64x4> pixel = ImageAccessor::ReadPixel(image, { x, y });
+                    if (!pixel.has_value()) return std::nullopt;
+
+                    const f64x4 color = glm::clamp(*pixel, 0.0, static_cast<f64>(basist::ASTC_HDR_MAX_VAL));
                     hdrImage(x, y) = basisu::vec4F(static_cast<f32>(color.x), static_cast<f32>(color.y), static_cast<f32>(color.z), hasAlpha ? static_cast<f32>(color.w) : 1.0f);
                 }
             }
@@ -192,14 +195,30 @@ namespace SierraEngine
 
         for (size layer = 0; layer < layerCount; layer++)
         {
-            if (isHDR) compressorParameters.m_source_images_hdr[layer] = CreateHDRImage(compressInfo.levels[0].layers[layer]);
-            else compressorParameters.m_source_images[layer] = CreateLDRImage(compressInfo.levels[0].layers[layer]);
+            if (isHDR)
+            {
+                std::optional<basisu::imagef> hdrImage = CreateHDRImage(compressInfo.levels[0].layers[layer]);
+                if (!hdrImage.has_value()) return std::nullopt;
+                compressorParameters.m_source_images_hdr[layer] = std::move(*hdrImage);
+            }
+            else
+            {
+                compressorParameters.m_source_images[layer] = CreateLDRImage(compressInfo.levels[0].layers[layer]);
+            }
 
             for (size level = 1; level < levelCount; level++)
             {
                 const LoadedImage& levelImage = compressInfo.levels[level].layers[layer];
-                if (isHDR) compressorParameters.m_source_mipmap_images_hdr[layer].push_back(CreateHDRImage(levelImage));
-                else compressorParameters.m_source_mipmap_images[layer].push_back(CreateLDRImage(levelImage));
+                if (isHDR)
+                {
+                    std::optional<basisu::imagef> hdrImage = CreateHDRImage(levelImage);
+                    if (!hdrImage.has_value()) return std::nullopt;
+                    compressorParameters.m_source_mipmap_images_hdr[layer].push_back(std::move(*hdrImage));
+                }
+                else
+                {
+                    compressorParameters.m_source_mipmap_images[layer].push_back(CreateLDRImage(levelImage));
+                }
             }
         }
 

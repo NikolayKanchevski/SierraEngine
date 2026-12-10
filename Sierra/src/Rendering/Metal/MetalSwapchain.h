@@ -17,12 +17,9 @@ namespace Sierra
     class SIERRA_API MetalSwapchain final : public Swapchain, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalSwapchain(const MetalDevice& device, const SwapchainCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        void AcquireNextImage() override;
-        void Present(CommandBuffer& commandBuffer) override;
+        SwapchainResult AcquireNextImage() override;
+        SwapchainResult Present(CommandBuffer& commandBuffer) override;
 
         /* -- GETTER METHODS --- */
 
@@ -31,12 +28,19 @@ namespace Sierra
         [[nodiscard]] u32 GetConcurrentFrameCount() const override { return concurrentFrameCount; }
 
         [[nodiscard]] f32 GetScaling() const override { return static_cast<f32>(window->GetFramebufferWidth()) / static_cast<f32>(window->GetWidth()); }
-        [[nodiscard]] const Image& GetImage(const u32 frameIndex) const override { SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, u32(0), GetConcurrentFrameCount() - 1)); return *swapchainImage; }
+        [[nodiscard]] const Image& GetImage(u32) const override { return *swapchainImage; }
+        [[nodiscard]] const Window& GetWindow() const override { return *window; }
 
         /* --- DESTRUCTOR --- */
         ~MetalSwapchain() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalSwapchain() = default;
+
+        /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
         Window* window = nullptr;
 
@@ -54,6 +58,7 @@ namespace Sierra
         u32 currentFrame = 0;
         u32 concurrentFrameCount = 0;
         void Recreate();
+        void Resize();
 
     };
 

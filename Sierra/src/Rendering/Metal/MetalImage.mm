@@ -4,8 +4,6 @@
 
 #include "MetalImage.h"
 
-#include "../DeviceErrors.h"
-
 namespace Sierra
 {
 
@@ -213,27 +211,15 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalImage::MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo)
-        : Image(createInfo), MetalResource(createInfo.name), device(&device), format(createInfo.format)
+    DeviceResult MetalDevice::CreateImage(const ImageCreateInfo& createInfo, std::unique_ptr<Image>& outImage) const
     {
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.depth > device.GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxLineImageDimensions));
+        if (const DeviceResult result = Device::CreateImage(createInfo, outImage); result != DeviceResult::Success)
+            return result;
 
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.width > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.height > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.depth > device.GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxPlaneImageDimensions));
-
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.width > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.height > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.depth > device.GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxVolumeImageDimensions));
-
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.width, u32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.height > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.height, u32(0), device.GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.depth > device.GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device.GetName()), createInfo.dimensions.depth, u32(0), device.GetLimits().maxCubeImageDimensions));
-
-        SR_THROW_IF(!device.IsImageFormatSupported(createInfo.format, createInfo.usage), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported format - use Device::IsImageFormatSupported() to query support", device.GetName(), createInfo.name)));
-        SR_THROW_IF(!device.IsImageSamplingSupported(createInfo.sampling), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported sampling - use Device::IsImageSamplingSupported() to query support", device.GetName(), createInfo.name)));
+        std::unique_ptr<MetalImage> image(new MetalImage());
+        image->name = createInfo.name;
+        image->device = this;
+        image->format = createInfo.format;
 
         // Set up texture descriptor
         MTLTextureDescriptor* const textureDescriptor = [[MTLTextureDescriptor alloc] init];
@@ -252,21 +238,27 @@ namespace Sierra
         [textureDescriptor setHazardTrackingMode: MTLHazardTrackingModeUntracked];
 
         // Allocate texture
-        texture = [device.GetMetalDevice() newTextureWithDescriptor: textureDescriptor];
-        SR_THROW_IF(texture == nil, UnknownDeviceError(SR_FORMAT("Could not create image [{0}]", createInfo.name)));
-        device.SetResourceName(texture, createInfo.name);
-
+        image->texture = [GetMetalDevice() newTextureWithDescriptor: textureDescriptor];
         [textureDescriptor release];
 
+        if (image->texture == nil)
+        {
+            SR_ERROR("Could not create image [{0}] on device [{1}]", createInfo.name, GetName());
+            return DeviceResult::InsufficientVRAM;
+        }
+        SetResourceName(image->texture, createInfo.name);
+
         // Make image accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & ImageUsage::Sample) sampledImageID = device.GetResourceTable().AddSampledImage(texture);
-        if (createInfo.usage & ImageUsage::Storage) storageImageID = device.GetResourceTable().AddStorageImage(texture);
+        if (createInfo.usage & ImageUsage::Sample) image->sampledImageID = GetResourceTable().AddSampledImage(image->texture);
+        if (createInfo.usage & ImageUsage::Storage) image->storageImageID = GetResourceTable().AddStorageImage(image->texture);
+
+        outImage = std::move(image);
+        return DeviceResult::Success;
     }
 
     MetalImage::MetalImage(const MetalDevice& device, const id<MTLTexture> texture, const ImageCreateInfo& createInfo)
-        : Image(createInfo), MetalResource(createInfo.name), texture(texture), device(&device), format(createInfo.format)
+        : MetalResource(createInfo.name), device(&device), texture(texture), format(createInfo.format)
     {
-        SR_THROW_IF(texture == nil, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified texture must not be nil", createInfo.name)));
         device.SetResourceName(texture, createInfo.name);
     }
 

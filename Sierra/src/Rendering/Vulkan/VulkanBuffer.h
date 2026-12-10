@@ -20,9 +20,6 @@ namespace Sierra
     class SIERRA_API VulkanBuffer final : public Buffer, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanBuffer(const VulkanDevice& device, const BufferCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
         bool Flush(u64 offset, u64 memorySize) override;
         bool Invalidate(u64 offset, u64 memorySize) override;
@@ -40,6 +37,12 @@ namespace Sierra
         ~VulkanBuffer() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanBuffer() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkBuffer buffer = VK_NULL_HANDLE;

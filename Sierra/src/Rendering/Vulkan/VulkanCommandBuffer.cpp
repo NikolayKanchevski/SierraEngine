@@ -4,6 +4,8 @@
 
 #include "VulkanCommandBuffer.h"
 
+#include <vulkan/vk_enum_string_helper.h>
+
 #include "VulkanImage.h"
 #include "VulkanBuffer.h"
 #include "VulkanRenderPass.h"
@@ -130,56 +132,43 @@ namespace Sierra
         std::unreachable();
     }
 
-    namespace
-    {
-        CommandResult VkResultToCommandResult(const VkResult result)
-        {
-            switch (result)
-            {
-                case VK_SUCCESS:                        return CommandResult::Success;
-                case VK_ERROR_OUT_OF_HOST_MEMORY:       return CommandResult::InsufficientRAM;
-                case VK_ERROR_OUT_OF_DEVICE_MEMORY:     return CommandResult::InsufficientVRAM;
-                default:                                break;
-            }
-
-            return CommandResult::Unknown;
-        }
-    }
-
     /* --- CONSTRUCTORS --- */
 
-    VulkanCommandBuffer::VulkanCommandBuffer(const VulkanQueue& givenQueue, const CommandBufferCreateInfo& createInfo)
-        : CommandBuffer(createInfo), VulkanResource(createInfo.name), queue(&givenQueue)
+    DeviceResult VulkanQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const
     {
+        std::unique_ptr<VulkanCommandBuffer> commandBuffer(new VulkanCommandBuffer());
+        commandBuffer->name = createInfo.name;
+        commandBuffer->queue = this;
+
         // Set up pool create info
         const VkCommandPoolCreateInfo commandPoolCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
             .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-            .queueFamilyIndex = queue->GetFamily()
+            .queueFamilyIndex = GetFamily()
         };
 
         // Create command pool
-        VkResult result = queue->GetDevice().GetFunctionTable().vkCreateCommandPool(queue->GetDevice().GetVulkanDevice(), &commandPoolCreateInfo, nullptr, &commandPool);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of command pool failed", createInfo.name));
-        queue->GetDevice().SetResourceName(commandPool, VK_OBJECT_TYPE_COMMAND_POOL, SR_FORMAT("Command pool of command buffer [{0}]", createInfo.name));
+        VkResult result = device->GetFunctionTable().vkCreateCommandPool(device->GetVulkanDevice(), &commandPoolCreateInfo, nullptr, &commandBuffer->commandPool);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of command pool failed", createInfo.name));
+        device->SetResourceName(commandBuffer->commandPool, VK_OBJECT_TYPE_COMMAND_POOL, SR_FORMAT("Command pool of command buffer [{0}]", createInfo.name));
 
         // Set up allocate info
         const VkCommandBufferAllocateInfo allocateInfo
         {
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-            .commandPool = commandPool,
+            .commandPool = commandBuffer->commandPool,
             .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
             .commandBufferCount = 1
         };
 
         // Allocate command buffer
-        result = queue->GetDevice().GetFunctionTable().vkAllocateCommandBuffers(queue->GetDevice().GetVulkanDevice(), &allocateInfo, &commandBuffer);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create command buffer [{0}]", createInfo.name));
-        queue->GetDevice().SetResourceName(commandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, createInfo.name);
+        result = device->GetFunctionTable().vkAllocateCommandBuffers(device->GetVulkanDevice(), &allocateInfo, &commandBuffer->commandBuffer);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}]", createInfo.name));
+        device->SetResourceName(commandBuffer->commandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, createInfo.name);
 
         // Timestamps can only be written if the queue supports them (otherwise, timestamp regions are still validated, but never measured)
-        const u32 timestampValidBits = queue->GetDevice().GetQueueFamilyProperties(queue->GetFamily()).timestampValidBits;
+        const u32 timestampValidBits = device->GetQueueFamilyProperties(GetFamily()).timestampValidBits;
         if (timestampValidBits > 0)
         {
             // Set up query pool create info
@@ -187,20 +176,23 @@ namespace Sierra
             {
                 .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
                 .queryType = VK_QUERY_TYPE_TIMESTAMP,
-                .queryCount = MAX_TIMESTAMP_QUERY_COUNT
+                .queryCount = VulkanCommandBuffer::MAX_TIMESTAMP_QUERY_COUNT
             };
 
             // Create query pool
-            result = queue->GetDevice().GetFunctionTable().vkCreateQueryPool(queue->GetDevice().GetVulkanDevice(), &queryPoolCreateInfo, nullptr, &timestampQueryPool);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of timestamp query pool failed", createInfo.name));
-            queue->GetDevice().SetResourceName(timestampQueryPool, VK_OBJECT_TYPE_QUERY_POOL, SR_FORMAT("Timestamp query pool of command buffer [{0}]", createInfo.name));
+            result = device->GetFunctionTable().vkCreateQueryPool(device->GetVulkanDevice(), &queryPoolCreateInfo, nullptr, &commandBuffer->timestampQueryPool);
+            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of timestamp query pool failed", createInfo.name));
+            device->SetResourceName(commandBuffer->timestampQueryPool, VK_OBJECT_TYPE_QUERY_POOL, SR_FORMAT("Timestamp query pool of command buffer [{0}]", createInfo.name));
 
-            timestampPeriod = static_cast<f64>(queue->GetDevice().GetPhysicalDeviceProperties().limits.timestampPeriod);
-            timestampMask = timestampValidBits >= 64 ? std::numeric_limits<u64>::max() : (static_cast<u64>(1) << timestampValidBits) - 1;
+            commandBuffer->timestampPeriod = static_cast<f64>(device->GetPhysicalDeviceProperties().limits.timestampPeriod);
+            commandBuffer->timestampMask = timestampValidBits >= 64 ? std::numeric_limits<u64>::max() : (static_cast<u64>(1) << timestampValidBits) - 1;
         }
 
-        timestampRegionNames.reserve(MAX_TIMESTAMP_REGION_COUNT);
-        timestampRegions.reserve(MAX_TIMESTAMP_REGION_COUNT);
+        commandBuffer->timestampRegionNames.reserve(VulkanCommandBuffer::MAX_TIMESTAMP_REGION_COUNT);
+        commandBuffer->timestampRegions.reserve(VulkanCommandBuffer::MAX_TIMESTAMP_REGION_COUNT);
+
+        outCommandBuffer = std::move(commandBuffer);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
@@ -211,11 +203,12 @@ namespace Sierra
             return result;
 
         // The previous recording has finished executing by now (as a pending command buffer cannot be begun), so its timestamps are available
-        ReadTimestampRegions();
+        VkResult result = ReadTimestampRegions();
+        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("reading timestamps failed with {0}", string_VkResult(result)));
 
         // Reset command buffer
-        VkResult result = queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0);
-        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
+        result = queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0);
+        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("resetting command pool failed with {0}", string_VkResult(result)));
 
         // Set up begin info
         constexpr VkCommandBufferBeginInfo beginInfo
@@ -226,7 +219,7 @@ namespace Sierra
 
         // Begin command buffer
         result = queue->GetDevice().GetFunctionTable().vkBeginCommandBuffer(commandBuffer, &beginInfo);
-        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
+        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", string_VkResult(result));
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
         acquisitionSemaphoreValues.clear();
@@ -243,7 +236,10 @@ namespace Sierra
     CommandResult VulkanCommandBuffer::End()
     {
         if (const CommandResult result = CommandBuffer::End(); result != CommandResult::Success)
+        {
+            if (recording) Discard();
             return result;
+        }
 
         // End command buffer (which, if it fails, leaves it invalid until it is begun again, so it is no longer recording either way)
         const VkResult result = queue->GetDevice().GetFunctionTable().vkEndCommandBuffer(commandBuffer);
@@ -253,7 +249,7 @@ namespace Sierra
         currentIndexBuffer = nullptr;
         recording = false;
 
-        if (result != VK_SUCCESS) return VkResultToCommandResult(result);
+        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "End", string_VkResult(result));
         return CommandResult::Success;
     }
 
@@ -701,7 +697,7 @@ namespace Sierra
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
         const u64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
-            return CommandResult::InvalidRange;
+            return Fail(CommandResult::InvalidRange, "Draw");
 
         queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<u32>(vertexOffset), 0);
         return CommandResult::Success;
@@ -715,7 +711,7 @@ namespace Sierra
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
         const u64 vertexBufferOffset = vertexOffset * currentGraphicsPipeline.GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
-            return CommandResult::InvalidRange;
+            return Fail(CommandResult::InvalidRange, "DrawIndexed");
 
         queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<u32>(indexOffset), static_cast<i32>(vertexOffset), 0);
         return CommandResult::Success;
@@ -748,7 +744,7 @@ namespace Sierra
 
         const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
         if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
-            return CommandResult::LimitExceeded;
+            return Fail(CommandResult::LimitExceeded, "Dispatch");
 
         queue->GetDevice().GetFunctionTable().vkCmdDispatch(commandBuffer, workGroupSize.x, workGroupSize.y, workGroupSize.z);
         return CommandResult::Success;
@@ -891,13 +887,13 @@ namespace Sierra
         else iterator->value = glm::max(iterator->value, acquisitionSemaphoreValue.value);
     }
 
-    void VulkanCommandBuffer::ReadTimestampRegions()
+    VkResult VulkanCommandBuffer::ReadTimestampRegions()
     {
         timestampRegions.clear();
         if (timestampQueryPool == VK_NULL_HANDLE || timestampRegionNames.empty())
         {
             timestampRegionNames.clear();
-            return;
+            return VK_SUCCESS;
         }
 
         // Every query is read as a pair of its value and availability, so that regions which were never measured can be skipped
@@ -911,7 +907,11 @@ namespace Sierra
         const u32 queryCount = static_cast<u32>(timestampRegionNames.size()) * 2;
 
         const VkResult result = queue->GetDevice().GetFunctionTable().vkGetQueryPoolResults(queue->GetDevice().GetVulkanDevice(), timestampQueryPool, 0, queryCount, queryCount * sizeof(QueryResult), queryResults.data(), sizeof(QueryResult), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-        if (result != VK_SUCCESS && result != VK_NOT_READY) HandleVulkanError(result, SR_FORMAT("Could not read timestamps of command buffer [{0}]", GetName()));
+        if (result != VK_SUCCESS && result != VK_NOT_READY)
+        {
+            timestampRegionNames.clear();
+            return result;
+        }
 
         for (size i = 0; i < timestampRegionNames.size(); i++)
         {
@@ -925,6 +925,27 @@ namespace Sierra
         }
 
         timestampRegionNames.clear();
+        return VK_SUCCESS;
+    }
+
+    void VulkanCommandBuffer::Discard()
+    {
+        // Resetting is allowed while recording, and leaves the command buffer ready to be begun again (failure is caught by the next Begin(), which resets it once more)
+        static_cast<void>(queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0));
+
+        currentSubpass = 0;
+        currentRenderPass = nullptr;
+        currentFramebuffer = nullptr;
+        currentPipeline = std::monostate { };
+        currentVertexBuffer = nullptr;
+        currentIndexBuffer = nullptr;
+
+        debugRegionBegan = false;
+        timestampRegionBegan = false;
+        timestampRegionStarted = false;
+        timestampRegionNames.clear(); // Discarded regions are never executed, so they must not be read
+
+        recording = false;
     }
 
     /* --- DESTRUCTOR --- */
@@ -932,6 +953,8 @@ namespace Sierra
     VulkanCommandBuffer::~VulkanCommandBuffer()
     {
         if (timestampQueryPool != VK_NULL_HANDLE) queue->GetDevice().GetFunctionTable().vkDestroyQueryPool(queue->GetDevice().GetVulkanDevice(), timestampQueryPool, nullptr);
+        if (commandPool == VK_NULL_HANDLE) return;
+
         queue->GetDevice().GetFunctionTable().vkFreeCommandBuffers(queue->GetDevice().GetVulkanDevice(), commandPool, 1, &commandBuffer);
         queue->GetDevice().GetFunctionTable().vkDestroyCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, nullptr);
     }

@@ -205,27 +205,19 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanImage::VulkanImage(const VulkanDevice& givenDevice, const ImageCreateInfo& createInfo)
-        : Image(createInfo), VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling)
+    DeviceResult VulkanDevice::CreateImage(const ImageCreateInfo& createInfo, std::unique_ptr<Image>& outImage) const
     {
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.width > device->GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max line image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.width, u32(0), device->GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.height > device->GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max line image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.height, u32(0), device->GetLimits().maxLineImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Line && createInfo.dimensions.depth > device->GetLimits().maxLineImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max line image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.depth, u32(0), device->GetLimits().maxLineImageDimensions));
+        if (const DeviceResult result = Device::CreateImage(createInfo, outImage); result != DeviceResult::Success)
+            return result;
 
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.width > device->GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max plane image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.width, u32(0), device->GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.height > device->GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max plane image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.height, u32(0), device->GetLimits().maxPlaneImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Plane && createInfo.dimensions.depth > device->GetLimits().maxPlaneImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max plane image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.depth, u32(0), device->GetLimits().maxPlaneImageDimensions));
-
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.width > device->GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max volume image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.width, u32(0), device->GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.height > device->GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max volume image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.height, u32(0), device->GetLimits().maxVolumeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.dimensions.depth > device->GetLimits().maxVolumeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max volume image dimensions", createInfo.name, device->GetName()), createInfo.dimensions.depth, u32(0), device->GetLimits().maxVolumeImageDimensions));
-
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width > device->GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified width is greater than device [{1}]'s max cube image dimensions", createInfo.name, device->GetName()), dimensions.width, u32(0), device->GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.height > device->GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified height is greater than device [{1}]'s max cube image dimensions", createInfo.name, device->GetName()), dimensions.height, u32(0), device->GetLimits().maxCubeImageDimensions));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.depth > device->GetLimits().maxCubeImageDimensions, ValueOutOfRangeError(SR_FORMAT("Cannot create image [{0}], as specified depth is greater than device [{1}]'s max cube image dimensions", createInfo.name, device->GetName()), dimensions.depth, u32(0), device->GetLimits().maxCubeImageDimensions));
-
-        SR_THROW_IF(!device->IsImageFormatSupported(createInfo.format, createInfo.usage), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported format - use Device::IsImageFormatSupported() to query support", device->GetName(), createInfo.name)));
-        SR_THROW_IF(!device->IsImageSamplingSupported(createInfo.sampling), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create image [{1}] with unsupported sampling - use Device::IsImageSamplingSupported() to query support", device->GetName(), createInfo.name)));
+        std::unique_ptr<VulkanImage> image(new VulkanImage());
+        image->name = createInfo.name;
+        image->device = this;
+        image->dimensions = createInfo.dimensions;
+        image->format = createInfo.format;
+        image->levelCount = createInfo.levelCount;
+        image->layerCount = createInfo.layerCount;
+        image->sampling = createInfo.sampling;
 
         // Set up image create info
         const VkImageCreateInfo imageCreateInfo
@@ -258,14 +250,14 @@ namespace Sierra
         };
 
         // Create and allocate image
-        VkResult result = vmaCreateImage(device->GetVulkanMemoryAllocator(), &imageCreateInfo, &allocationCreateInfo, &image, &allocation, nullptr);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create image [{0}]", createInfo.name));
+        if (const VkResult result = vmaCreateImage(vmaAllocator, &imageCreateInfo, &allocationCreateInfo, &image->image, &image->allocation, nullptr); result != VK_SUCCESS)
+            return ReportVulkanError(result, SR_FORMAT("Could not create image [{0}] on device [{1}]", createInfo.name, GetName()));
 
         // Set up image view create info
         const VkImageViewCreateInfo imageViewCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .image = image,
+            .image = image->image,
             .viewType = ImageTypeToVkImageViewType(createInfo.type, createInfo.layerCount),
             .format = imageCreateInfo.format,
             .components = {
@@ -275,7 +267,7 @@ namespace Sierra
                 .a = ImageComponentSwizzleToVkComponentSwizzle(createInfo.swizzling.a)
             },
             .subresourceRange = {
-                .aspectMask = GetVulkanAspectFlags(),
+                .aspectMask = image->GetVulkanAspectFlags(),
                 .baseMipLevel = 0,
                 .levelCount = createInfo.levelCount,
                 .baseArrayLayer = 0,
@@ -284,48 +276,25 @@ namespace Sierra
         };
 
         // Create the image view
-        result = device->GetFunctionTable().vkCreateImageView(device->GetVulkanDevice(), &imageViewCreateInfo, nullptr, &imageView);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create image [{0}], as creation of image view failed", createInfo.name));
+        if (const VkResult result = functionTable.vkCreateImageView(device, &imageViewCreateInfo, nullptr, &image->imageView); result != VK_SUCCESS)
+            return ReportVulkanError(result, SR_FORMAT("Could not create view of image [{0}] on device [{1}]", createInfo.name, GetName()));
 
         // Set object names
-        device->SetResourceName(image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
-        device->SetResourceName(imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
+        SetResourceName(image->image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
+        SetResourceName(image->imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
 
         // Make image accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & ImageUsage::Sample) sampledID = device->GetResourceTable().AddSampledImage(imageView);
-        if (createInfo.usage & ImageUsage::Storage) storageID = device->GetResourceTable().AddStorageImage(imageView);
+        if (createInfo.usage & ImageUsage::Sample) image->sampledID = resourceTable->AddSampledImage(image->imageView);
+        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable->AddStorageImage(image->imageView);
+
+        outImage = std::move(image);
+        return DeviceResult::Success;
     }
-    VulkanImage::VulkanImage(const VulkanDevice& givenDevice, VkImage givenImage, const ImageCreateInfo& createInfo)
-        : Image(createInfo), VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), image(givenImage)
+
+    VulkanImage::VulkanImage(const VulkanDevice& givenDevice, VkImage givenImage, VkImageView givenImageView, const ImageCreateInfo& createInfo)
+        : VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), image(givenImage), imageView(givenImageView)
     {
-        // Set up image view create info
-        const VkImageViewCreateInfo imageViewCreateInfo
-        {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-            .image = givenImage,
-            .viewType = ImageTypeToVkImageViewType(createInfo.type, createInfo.layerCount),
-            .format = ImageFormatToVkFormat(createInfo.format),
-            .components = {
-                .r = ImageComponentSwizzleToVkComponentSwizzle(createInfo.swizzling.r),
-                .g = ImageComponentSwizzleToVkComponentSwizzle(createInfo.swizzling.g),
-                .b = ImageComponentSwizzleToVkComponentSwizzle(createInfo.swizzling.b),
-                .a = ImageComponentSwizzleToVkComponentSwizzle(createInfo.swizzling.a)},
-            .subresourceRange = {
-                .aspectMask = GetVulkanAspectFlags(),
-                .baseMipLevel = 0,
-                .levelCount = createInfo.levelCount,
-                .baseArrayLayer = 0,
-                .layerCount = createInfo.layerCount
-            }
-        };
 
-        // Create the image view
-        const VkResult result = device->GetFunctionTable().vkCreateImageView(device->GetVulkanDevice(), &imageViewCreateInfo, nullptr, &imageView);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create image [{0}], as creation of image view failed", createInfo.name));
-
-        // Set object names
-        device->SetResourceName(givenImage, VK_OBJECT_TYPE_IMAGE, createInfo.name);
-        device->SetResourceName(imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
     }
 
     /* --- DESTRUCTOR --- */

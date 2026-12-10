@@ -11,20 +11,17 @@ namespace Sierra
 
     void GameKitTouchManager::RegisterTouchPress(const Touch& touch)
     {
-        TouchManager::RegisterTouchPress(touch);
+        if (std::ranges::contains(touches, touch))
+            return;
 
-        const auto iterator = std::find(touches.begin(), touches.end(), touch);
-        if (iterator == touches.end())
-        {
-            touches.emplace_back(touch);
-            GetTouchPressDispatcher().DispatchEvent(touch);
-        }
+        touches.emplace_back(touch);
+        GetTouchPressDispatcher().DispatchEvent(touch);
     }
 
     void GameKitTouchManager::RegisterTouchMove(const TouchID ID, const f32x2 position)
     {
-        TouchManager::RegisterTouchMove(ID, position);
-        const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
+        const auto iterator = std::ranges::find_if(touches, [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
+        if (iterator == touches.end()) return;
 
         *iterator = Touch({
             .ID = iterator->GetID(),
@@ -39,8 +36,8 @@ namespace Sierra
 
     void GameKitTouchManager::RegisterTouchRelease(TouchID ID)
     {
-        TouchManager::RegisterTouchRelease(ID);
-        const auto iterator = std::find_if(touches.begin(), touches.end(), [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
+        const auto iterator = std::ranges::find_if(touches, [ID](const Touch& touch) -> bool { return touch.GetID() == ID; });
+        if (iterator == touches.end()) return;
 
         *iterator = Touch({
             .ID = iterator->GetID(),

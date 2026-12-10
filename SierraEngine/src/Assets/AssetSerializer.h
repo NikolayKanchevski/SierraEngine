@@ -44,7 +44,7 @@ namespace SierraEngine
         AssetSerializer() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult SerializeHeader(Sierra::Stream& stream) const;
+        [[nodiscard]] bool SerializeHeader(Sierra::Stream& stream) const;
 
     };
 

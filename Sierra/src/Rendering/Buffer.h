@@ -80,7 +80,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Buffer(const BufferCreateInfo& createInfo);
+        Buffer() = default;
 
     };
 

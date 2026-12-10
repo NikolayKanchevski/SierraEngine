@@ -49,7 +49,7 @@ namespace SierraEngine
         MeshImporter() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) const;
+        Sierra::StreamResult ImportBlob(Sierra::Stream& blob, const MeshProperties& properties, std::vector<Vertex>& outVertices, std::vector<u32>& outIndices) const;
 
     };
 

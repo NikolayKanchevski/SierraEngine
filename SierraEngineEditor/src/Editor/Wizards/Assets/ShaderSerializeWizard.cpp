@@ -140,7 +140,7 @@ namespace SierraEngine
         const Sierra::Path& sourceFilePath = GetInputFilePath();
 
         std::unique_ptr<Sierra::FileStream> sourceFileStream = nullptr;
-        if (fileManager.OpenFileStream({ .filePath = sourceFilePath, .access = Sierra::StreamAccess::ReadOnly }, sourceFileStream) != Sierra::PathResult::Success)
+        if (fileManager.OpenFileStream({ .filePath = sourceFilePath, .access = Sierra::StreamAccess::ReadOnly }, sourceFileStream) != Sierra::FileResult::Success)
         {
             entryPoints.clear();
             buffer.clear();

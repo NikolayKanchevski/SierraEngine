@@ -24,24 +24,28 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        const ImageConverter converter = { };
-        const LoadedImage convertedImage = converter.Convert({ .image = previewInfo.image, .format = format.value() });
+        const std::optional<LoadedImage> convertedImage = ImageConverter::Convert({ .image = previewInfo.image, .format = *format });
+        if (!convertedImage.has_value()) return std::nullopt;
 
-        std::unique_ptr<Sierra::Image> image = commandFrame.device.CreateImage({
+        std::unique_ptr<Sierra::Image> image = nullptr;
+        if (commandFrame.device.CreateImage({
             .name = "Image Preview",
             .dimensions = { previewInfo.image.dimensions.width, previewInfo.image.dimensions.height },
-            .format = format.value(),
+            .format = *format,
             .usage = USAGE
-        });
+        }, image) != Sierra::DeviceResult::Success)
+            return std::nullopt;
         commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
 
-        std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
+        std::unique_ptr<Sierra::Buffer> stagingBuffer = nullptr;
+        if (commandFrame.device.CreateBuffer({
             .name = "Image Preview Staging Buffer",
-            .memorySize = convertedImage.buffer.size(),
+            .memorySize = convertedImage->buffer.size(),
             .usage = Sierra::BufferUsage::SourceMemory,
             .memoryLocation = Sierra::BufferMemoryLocation::Host
-        });
-        stagingBuffer->Write(0, convertedImage.buffer);
+        }, stagingBuffer) != Sierra::DeviceResult::Success)
+            return std::nullopt;
+        stagingBuffer->Write(0, convertedImage->buffer);
 
         commandFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, *image, { .pixelRange = {image->GetWidth(), image->GetHeight(), image->GetDepth() } });
         commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));

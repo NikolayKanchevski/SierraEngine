@@ -33,12 +33,9 @@ namespace Sierra
     class SIERRA_API MetalCommandBuffer final : public CommandBuffer, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalCommandBuffer(const MetalQueue& queue, const CommandBufferCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        CommandResult Begin() override;
-        CommandResult End() override;
+        [[nodiscard]] CommandResult Begin() override;
+        [[nodiscard]] CommandResult End() override;
 
         CommandResult SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo) override;
         CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo) override;
@@ -84,12 +81,17 @@ namespace Sierra
         ~MetalCommandBuffer() override;
 
     private:
+        friend class MetalQueue;
+
+        /* --- CONSTRUCTORS --- */
+        MetalCommandBuffer() = default;
+
+        /* --- PROPERTIES --- */
         const MetalQueue* queue = nullptr;
 
         id<MTLCommandBuffer> commandBuffer = nil;
         bool recording = false;
 
-        friend class MetalQueue;
         mutable u64 completionSemaphoreSignalValue = 0; // Only ever set by the queue it is submitted to (none until first submitted)
 
         #if !defined(__OBJC__)
@@ -154,6 +156,7 @@ namespace Sierra
 
         // Reserves consecutive samples for an encoder about to be begun, if it is within a timestamp region (returns whether it should sample at all)
         [[nodiscard]] bool ReserveTimestampSamples(u32 sampleCount, u32& outFirstSample);
+        void Discard();
         void ReadTimestampRegions();
 
         [[nodiscard]] bool IsRecording() const override { return recording; }

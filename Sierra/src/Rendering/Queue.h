@@ -38,17 +38,17 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const = 0;
-        void SubmitCommandBuffer(const CommandBuffer& commandBuffer) const;
-        virtual void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const;
-        virtual void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const;
+        virtual DeviceResult CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const = 0;
+        [[nodiscard]] CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer) const;
+        [[nodiscard]] virtual CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const;
+        virtual CommandResult WaitForCommandBuffer(const CommandBuffer& commandBuffer) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual QueueOperations GetOperations() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Queue(const QueueCreateInfo& createInfo);
+        Queue() = default;
 
     };
 

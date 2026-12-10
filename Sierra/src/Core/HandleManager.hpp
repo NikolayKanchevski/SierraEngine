@@ -90,7 +90,7 @@ namespace Sierra
             std::optional<Item>& item = items[handle.GetValue()];
             if (!item.has_value()) return nullptr;
 
-            return &item.value();
+            return &*item;
         }
 
         [[nodiscard]] const Item* GetItem(const HandleType handle) const
@@ -100,7 +100,7 @@ namespace Sierra
             const std::optional<Item>& item = items[handle.GetValue()];
             if (!item.has_value()) return nullptr;
 
-            return &item.value();
+            return &*item;
         }
 
     private:
@@ -136,7 +136,7 @@ namespace Sierra
 
         bool RemoveItem(const HandleType handle)
         {
-            if (std::find(freedHandles.begin(), freedHandles.end(), handle) != freedHandles.end())
+            if (std::ranges::contains(freedHandles, handle))
             {
                 return false;
             }
@@ -147,7 +147,7 @@ namespace Sierra
 
         [[nodiscard]] bool ItemExists(const HandleType handle) const
         {
-            return handle.GetValue() < currentHandle && std::find(freedHandles.begin(), freedHandles.end(), handle) == freedHandles.end();
+            return handle.GetValue() < currentHandle && !std::ranges::contains(freedHandles, handle);
         }
 
     private:

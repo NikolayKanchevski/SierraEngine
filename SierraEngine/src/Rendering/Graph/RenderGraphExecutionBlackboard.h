@@ -7,6 +7,7 @@
 #include <Sierra/src/Core/Base.h>
 
 #include "../../Core/API.h"
+#include "RenderGraphResources.h"
 
 namespace SierraEngine
 {
@@ -46,14 +47,6 @@ namespace SierraEngine
 
             const auto iterator = std::ranges::find(setEntries, GetKey<T>(), &Entry::key);
             return iterator != setEntries.end() ? static_cast<const T*>(iterator->value) : nullptr;
-        }
-
-        template<typename T>
-        [[nodiscard]] const T& Get() const
-        {
-            const T* entry = Find<T>();
-            APP_THROW_IF(entry == nullptr, Sierra::InvalidOperationError("Cannot get entry of render graph execution blackboard, as the renderer has not set one of its type"));
-            return *entry;
         }
 
     private:

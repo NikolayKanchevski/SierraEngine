@@ -23,7 +23,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit Win32Window(Win32Context& win32Context, const WindowCreateInfo& createInfo);
+        Win32Window(Win32Context& win32Context, HWND window, const WindowCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         void Update() override;

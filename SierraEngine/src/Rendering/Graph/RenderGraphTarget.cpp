@@ -24,7 +24,6 @@ namespace SierraEngine
 
     const Sierra::Image& RenderGraphTarget::GetImage(const RenderGraphImage image) const
     {
-        APP_THROW_IF(image.GetValue() >= images.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get render graph image [{0}] of render target, as it does not exist", image.GetValue())));
         return *images[image.GetValue()];
     }
 

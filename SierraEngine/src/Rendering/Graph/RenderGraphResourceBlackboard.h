@@ -22,8 +22,10 @@ namespace SierraEngine
         template<typename T>
         T& Add(T value)
         {
-            std::shared_ptr<T> entry = std::make_shared<T>(std::move(value));
-            entries.insert_or_assign(GetKey<T>(), entry);
+            const auto entry = std::make_shared<T>(std::move(value));
+            if (const auto iterator = std::ranges::find(entries, GetKey<T>(), &Entry::key); iterator != entries.end()) iterator->value = entry;
+            else entries.push_back({ .key = GetKey<T>(), .value = entry });
+
             return *entry;
         }
 
@@ -31,20 +33,18 @@ namespace SierraEngine
         template<typename T>
         [[nodiscard]] const T* Find() const
         {
-            const auto iterator = entries.find(GetKey<T>());
-            return iterator != entries.end() ? static_cast<const T*>(iterator->second.get()) : nullptr;
-        }
-
-        template<typename T>
-        [[nodiscard]] const T& Get() const
-        {
-            const T* entry = Find<T>();
-            APP_THROW_IF(entry == nullptr, Sierra::InvalidOperationError("Cannot get entry of render graph blackboard, as no render task has added one of its type"));
-            return *entry;
+            const auto iterator = std::ranges::find(entries, GetKey<T>(), &Entry::key);
+            return iterator != entries.end() ? static_cast<const T*>(iterator->value.get()) : nullptr;
         }
 
     private:
-        std::unordered_map<const void*, std::shared_ptr<void>> entries = { };
+        // Only a handful of entries are ever added, so a linear search through them beats hashing
+        struct Entry
+        {
+            const void* key = nullptr;
+            std::shared_ptr<void> value = nullptr;
+        };
+        std::vector<Entry> entries = { };
 
         // Every type gets a static of its own, whose address identifies it without RTTI
         template<typename T>

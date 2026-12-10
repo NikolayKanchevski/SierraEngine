@@ -23,21 +23,21 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool PathExists(const Path& path) const override;
-        [[nodiscard]] PathResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const override;
-        [[nodiscard]] PathResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const override;
+        FileResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const override;
+        FileResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const override;
 
-        [[nodiscard]] PathResult CopyPath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const override;
-        [[nodiscard]] PathResult RenamePath(const Path& path, std::string_view name) const override;
-        [[nodiscard]] PathResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const override;
-        [[nodiscard]] PathResult DeletePath(const Path& path) const override;
+        FileResult CopyPath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const override;
+        FileResult RenamePath(const Path& path, std::string_view name) const override;
+        FileResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const override;
+        FileResult DeletePath(const Path& path) const override;
 
-        [[nodiscard]] PathResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const override;
-        PathResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const override;
+        FileResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const override;
+        FileResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool IsFile(const Path& path) const override;
         [[nodiscard]] bool IsDirectory(const Path& path) const override;
-        [[nodiscard]] PathResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const override;
+        FileResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const override;
 
         [[nodiscard]] Path GetApplicationDirectoryPath() const override;
         [[nodiscard]] Path GetExecutableDirectoryPath() const override;

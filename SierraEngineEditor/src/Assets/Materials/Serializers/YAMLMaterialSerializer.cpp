@@ -101,7 +101,7 @@ namespace SierraEngine
         constexpr size blobMemorySize = sizeof(AssetHeader);
         Sierra::WriteStream blob(blobMemorySize);
 
-        if (const Sierra::StreamResult result = SerializeHeader(blob); result != Sierra::StreamResult::Success)
+        if (!SerializeHeader(blob))
         {
             APP_WARNING("Could not write YAML serialize material, as writing asset header to stream failed");
             return std::nullopt;

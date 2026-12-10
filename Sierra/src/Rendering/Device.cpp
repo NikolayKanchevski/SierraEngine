@@ -795,4 +795,23 @@ namespace Sierra
         return SamplerAnisotropy::x1;
     }
 
+    /* --- CONVERSIONS --- */
+
+    std::string_view DeviceResultToString(const DeviceResult result)
+    {
+        switch (result)
+        {
+            case DeviceResult::Unknown:               return "Unknown";
+            case DeviceResult::Success:               return "Success";
+            case DeviceResult::InvalidCreateInfo:     return "Invalid create info";
+            case DeviceResult::LimitExceeded:         return "Limit exceeded";
+            case DeviceResult::InsufficientRAM:       return "Insufficient RAM";
+            case DeviceResult::InsufficientVRAM:      return "Insufficient VRAM";
+            case DeviceResult::UnsupportedFeature:    return "Unsupported feature";
+            case DeviceResult::UnsupportedFormat:     return "Unsupported format";
+        }
+
+        std::unreachable();
+    }
+
 }

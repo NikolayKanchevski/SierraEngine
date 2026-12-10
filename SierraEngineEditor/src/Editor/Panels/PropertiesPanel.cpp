@@ -25,7 +25,7 @@ namespace SierraEngine
         {
             ImGuiWidgets::BeginProperty("Projection Type");
             {
-                constexpr std::array<ImGuiDropdownOption, 2> PROJECTION_TYPE_OPTIONS
+                constexpr std::array PROJECTION_TYPE_OPTIONS
                 {
                     ImGuiDropdownOption { .text = "Perspective" },
                     ImGuiDropdownOption { .text = "Orthographic" }

@@ -71,7 +71,7 @@
             const f32x2 position = { static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].x), static_cast<f32>([UIScreen mainScreen].bounds.size.height) - static_cast<f32>([rawTouch locationInView: rawTouch.window.rootViewController.view].y) };
 
             // Create touch
-            const Sierra::Touch touch = Sierra::Touch({
+            const auto touch = Sierra::Touch({
                 .ID = Sierra::TouchID(std::bit_cast<u64>([rawTouch timestamp])),
                 .type = Sierra::TouchType::Press,
                 .tapTime = Sierra::TimePoint::Now(),
@@ -147,7 +147,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     UIKitWindow::UIKitWindow(const UIKitContext& uiKitContext, const WindowCreateInfo& createInfo)
-        : Window(createInfo), uiKitContext(&uiKitContext), title(createInfo.title), allowedOrientations(createInfo.allowedOrientations)
+        : uiKitContext(&uiKitContext), title(createInfo.title), allowedOrientations(createInfo.allowedOrientations)
     {
         // Create window
         window = uiKitContext->CreateWindow();

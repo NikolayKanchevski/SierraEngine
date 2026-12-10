@@ -59,7 +59,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit RenderPass(const RenderPassCreateInfo& createInfo);
+        RenderPass() = default;
 
     };
 }

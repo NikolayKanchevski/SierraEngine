@@ -12,74 +12,75 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanQueue::VulkanQueue(const VulkanDevice& givenDevice, const QueueCreateInfo& createInfo)
-        : Queue(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
+    DeviceResult VulkanDevice::CreateQueue(const QueueCreateInfo& createInfo, std::unique_ptr<Queue>& outQueue) const
     {
-        switch (createInfo.priority)
+        if (const DeviceResult result = Device::CreateQueue(createInfo, outQueue); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanQueue> queue(new VulkanQueue());
+        queue->name = createInfo.name;
+        queue->device = this;
+
+        // Prefer a family no other queue uses yet if a dedicated one is requested, and otherwise (or if there is none) the least used one supporting requested operations
+        const std::shared_ptr<VulkanQueueDescription>* selectedDescription = nullptr;
+        if (createInfo.priority == QueuePriority::Dedicated)
         {
-            case QueuePriority::Dedicated:
+            for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : GetQueueDescriptions())
             {
-                for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
-                {
-                    if (queueDescription.use_count() == 0 && queueDescription->operations & createInfo.operations)
-                    {
-                        description = queueDescription;
-                        device->GetFunctionTable().vkGetDeviceQueue(device->GetVulkanDevice(), description->family, 0, &queue);
-                        break;
-                    }
-                }
-                if (queue != VK_NULL_HANDLE) break;
+                if (queueDescription.use_count() != 1 || !(queueDescription->operations & createInfo.operations)) continue;
 
-                // NOTE: We specifically do not break here, such that if a dedicated queue was not found we search for any supporting requested operations
-                [[fallthrough]];
-            }
-            case QueuePriority::LeastUsed:
-            {
-                const std::shared_ptr<VulkanQueueDescription>* leastUsedQueueDescription = nullptr;
-                for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
-                {
-                    if ((leastUsedQueueDescription == nullptr || queueDescription.use_count() < leastUsedQueueDescription->use_count()) && queueDescription->operations & createInfo.operations)
-                    {
-                        leastUsedQueueDescription = &queueDescription;
-                    }
-                }
-
-                SR_THROW_IF(leastUsedQueueDescription == nullptr, UnsupportedFeatureError(SR_FORMAT("Cannot create queue [{0}], as device [{1}] does not support any queues with specified operations", createInfo.name, createInfo.name)));
-
-                description = *leastUsedQueueDescription;
-                device->GetFunctionTable().vkGetDeviceQueue(device->GetVulkanDevice(), description->family, 0, &queue);
+                selectedDescription = &queueDescription;
                 break;
             }
         }
+
+        if (selectedDescription == nullptr)
+        {
+            for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : GetQueueDescriptions())
+            {
+                if (!(queueDescription->operations & createInfo.operations)) continue;
+                if (selectedDescription == nullptr || queueDescription.use_count() < selectedDescription->use_count()) selectedDescription = &queueDescription;
+            }
+        }
+
+        if (selectedDescription == nullptr)
+        {
+            SR_ERROR("Cannot create queue [{0}], as device [{1}] has no queues supporting its operations", createInfo.name, GetName());
+            return DeviceResult::UnsupportedFeature;
+        }
+
+        queue->description = *selectedDescription;
+        GetFunctionTable().vkGetDeviceQueue(GetVulkanDevice(), queue->description->family, 0, &queue->queue);
+
+        outQueue = std::move(queue);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<CommandBuffer> VulkanQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const
+    CommandResult VulkanQueue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, const std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const
     {
-        return std::make_unique<VulkanCommandBuffer>(*this, createInfo);
-    }
+        if (const CommandResult result = Queue::SubmitCommandBuffer(commandBuffer, commandBuffersToWait); result != CommandResult::Success)
+            return result;
 
-    void VulkanQueue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, const std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const
-    {
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot submit command buffer [{0}] to queue [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", commandBuffer.GetName(), GetName())));
         const VulkanCommandBuffer& vulkanCommandBuffer = static_cast<const VulkanCommandBuffer&>(commandBuffer);
+        if ((description->operations | vulkanCommandBuffer.GetOperations()) != description->operations)
+        {
+            SR_ERROR("Cannot submit command buffer [{0}] to queue [{1}], as the queue does not support all operations recorded in it", vulkanCommandBuffer.GetName(), GetName());
+            return CommandResult::InvalidValue;
+        }
 
-        Queue::SubmitCommandBuffer(vulkanCommandBuffer, commandBuffersToWait);
-        SR_THROW_IF((description->operations | vulkanCommandBuffer.GetOperations()) != description->operations, InvalidOperationError(SR_FORMAT("Cannot submit command buffer [{0}] to queue [{1}], as it does not support all recoded operations within the command buffer", vulkanCommandBuffer.GetName(), GetName())));
-
-        SR_THROW_IF(vulkanCommandBuffer.GetQueueFamily() != GetFamily(), InvalidOperationError(SR_FORMAT("Cannot submit command buffer [{0}] to queue [{1}], as it was created for a queue of a different family", vulkanCommandBuffer.GetName(), GetName())));
+        if (vulkanCommandBuffer.GetQueueFamily() != GetFamily())
+        {
+            SR_ERROR("Cannot submit command buffer [{0}] to queue [{1}], as it was created for a queue of a different family", vulkanCommandBuffer.GetName(), GetName());
+            return CommandResult::InvalidValue;
+        }
 
         // Swapchain images used within it must have been acquired first, and only the latest point of every semaphore needs to be waited for
         std::vector<VulkanSemaphoreValue> semaphoresToWait(vulkanCommandBuffer.GetAcquisitionSemaphoreValues().begin(), vulkanCommandBuffer.GetAcquisitionSemaphoreValues().end());
         for (const std::reference_wrapper<const CommandBuffer> commandBufferToWaitReference : commandBuffersToWait)
         {
-            const CommandBuffer& commandBufferToWait = commandBufferToWaitReference;
-
-            SR_THROW_IF(commandBufferToWait.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot wait for command buffer [{0}] prior to submitting command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", commandBufferToWait.GetName(), GetName())));
-            const VulkanCommandBuffer& vulkanCommandBufferToWait = static_cast<const VulkanCommandBuffer&>(commandBufferToWait);
-
-            SR_THROW_IF(&vulkanCommandBufferToWait == &vulkanCommandBuffer, InvalidValueError(SR_FORMAT("Cannot wait for the same command buffer [{0}] prior to submitting it", vulkanCommandBuffer.GetName())));
+            const VulkanCommandBuffer& vulkanCommandBufferToWait = static_cast<const VulkanCommandBuffer&>(commandBufferToWaitReference.get());
 
             // Command buffers which have never been submitted have nothing to wait for
             const VulkanSemaphoreValue& completionSemaphoreValue = vulkanCommandBufferToWait.GetCompletionSemaphoreValue();
@@ -94,22 +95,23 @@ namespace Sierra
         const VkCommandBuffer vkCommandBuffer = vulkanCommandBuffer.GetVulkanCommandBuffer();
         VulkanSemaphoreValue completionSemaphoreValue = { };
         const VkResult result = device->SubmitToQueue({ .family = GetFamily(), .semaphoresToWait = semaphoresToWait, .commandBuffers = { &vkCommandBuffer, 1 } }, completionSemaphoreValue);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not submit command buffer [{0}] to queue [{1}]", vulkanCommandBuffer.GetName(), GetName()));
+        if (result != VK_SUCCESS) return ReportVulkanCommandError(result, SR_FORMAT("Could not submit command buffer [{0}] to queue [{1}]", vulkanCommandBuffer.GetName(), GetName()));
 
         vulkanCommandBuffer.completionSemaphoreValue = completionSemaphoreValue;
         device->SetResourceName(vkCommandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, SR_FORMAT("{0} - {1}", vulkanCommandBuffer.GetName(), completionSemaphoreValue.value));
+        return CommandResult::Success;
     }
 
-    void VulkanQueue::WaitForCommandBuffer(const CommandBuffer& commandBuffer) const
+    CommandResult VulkanQueue::WaitForCommandBuffer(const CommandBuffer& commandBuffer) const
     {
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot wait for command buffer [{0}] in device [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", commandBuffer.GetName(), GetName())));
-        const VulkanCommandBuffer& vulkanCommandBuffer = static_cast<const VulkanCommandBuffer&>(commandBuffer);
+        if (const CommandResult result = Queue::WaitForCommandBuffer(commandBuffer); result != CommandResult::Success)
+            return result;
 
-        Queue::WaitForCommandBuffer(vulkanCommandBuffer);
+        const VulkanCommandBuffer& vulkanCommandBuffer = static_cast<const VulkanCommandBuffer&>(commandBuffer);
 
         // Command buffers which have never been submitted have nothing to wait for (and ones which have been begun again since were waited for prior to that, as they must not be pending to be begun)
         const VulkanSemaphoreValue& completionSemaphoreValue = vulkanCommandBuffer.GetCompletionSemaphoreValue();
-        if (completionSemaphoreValue.semaphore == VK_NULL_HANDLE) return;
+        if (completionSemaphoreValue.semaphore == VK_NULL_HANDLE) return CommandResult::Success;
 
         // Set up wait info
         const VkSemaphoreWaitInfo waitInfo
@@ -122,6 +124,8 @@ namespace Sierra
 
         // Wait for semaphore
         const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max());
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not wait for command buffer [{0}] to complete", vulkanCommandBuffer.GetName()));
+        if (result != VK_SUCCESS) return ReportVulkanCommandError(result, SR_FORMAT("Could not wait for command buffer [{0}] to complete", vulkanCommandBuffer.GetName()));
+
+        return CommandResult::Success;
     }
 }

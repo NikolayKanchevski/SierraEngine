@@ -4,6 +4,8 @@
 
 #include "WaylandWindow.h"
 
+#include "WaylandWindowManager.h"
+
 namespace Sierra
 {
 
@@ -31,9 +33,12 @@ namespace Sierra
             WaylandWindow& window = *static_cast<WaylandWindow*>(userData);
 
             // Screens are also tracked by others on the same connection (libdecor), and entering their outputs is reported too
-            if (output == nullptr || wl_proxy_get_tag(reinterpret_cast<wl_proxy*>(output)) != window.waylandContext.GetTag()) return;
+            if (output == nullptr || wl_proxy_get_tag(reinterpret_cast<wl_proxy*>(output)) != window.waylandContext.GetTag())
+                return;
 
-            if (std::find(window.outputs.begin(), window.outputs.end(), output) == window.outputs.end()) window.outputs.emplace_back(output);
+            if (!std::ranges::contains(window.outputs, output))
+                window.outputs.emplace_back(output);
+
             window.UpdateBufferScale();
         }
 
@@ -198,14 +203,27 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    WaylandWindow::WaylandWindow(WaylandContext& givenWaylandContext, const WindowCreateInfo& createInfo)
-        : Window(createInfo), waylandContext(givenWaylandContext), cursorManager(givenWaylandContext, *this),
-            title(createInfo.title), resizable(createInfo.resizable),
+    WindowResult WaylandWindowManager::CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const
+    {
+        if (const WindowResult result = WindowManager::CreateWindow(createInfo, outWindow); result != WindowResult::Success)
+            return result;
+
+        wl_surface* const surface = wl_compositor_create_surface(waylandContext.GetCompositor());
+        if (surface == nullptr)
+        {
+            SR_ERROR("Could not create window [{0}], as creation of its Wayland surface failed", createInfo.title);
+            return WindowResult::Unknown;
+        }
+
+        outWindow = std::make_unique<WaylandWindow>(waylandContext, surface, createInfo);
+        return WindowResult::Success;
+    }
+
+    WaylandWindow::WaylandWindow(WaylandContext& givenWaylandContext, wl_surface* const givenSurface, const WindowCreateInfo& createInfo)
+        : waylandContext(givenWaylandContext), cursorManager(givenWaylandContext, *this),
+            title(createInfo.title), resizable(createInfo.resizable), surface(givenSurface),
             size(createInfo.dimensions.width, createInfo.dimensions.height), framebufferSize(size), floatingSize(size), maximized(createInfo.maximize)
     {
-        surface = wl_compositor_create_surface(givenWaylandContext.GetCompositor());
-        SR_THROW_IF(surface == nullptr, InvalidOperationError(SR_FORMAT("Cannot create window [{0}], as creation of its Wayland surface failed", createInfo.title)));
-
         // Connect window instance to surface, so it can be retrieved, when input for the surface is received
         wl_proxy_set_tag(reinterpret_cast<wl_proxy*>(surface), givenWaylandContext.GetTag());
         wl_surface_add_listener(surface, &Callbacks::SURFACE_LISTENER, this);

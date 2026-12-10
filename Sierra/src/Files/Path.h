@@ -11,7 +11,7 @@ namespace Sierra
 
     [[nodiscard]] SIERRA_API bool IsPathNameValid(std::string_view name);
 
-    enum class PathResult : u8
+    enum class [[nodiscard]] FileResult : u8
     {
         Unknown,
         Success,
@@ -23,6 +23,9 @@ namespace Sierra
         Locked,
         OutOfDiskSpace
     };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view FileResultToString(FileResult result);
 
     class SIERRA_API Path final
     {
@@ -83,7 +86,6 @@ namespace Sierra
         Path& operator/=(const Path& other);
 
         [[nodiscard]] bool operator==(const Path& other) const { return path == other.path; }
-        [[nodiscard]] bool operator!=(const Path& other) const { return !(*this == other); }
 
     private:
         std::filesystem::path path = { };

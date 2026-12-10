@@ -57,10 +57,13 @@ namespace SierraEngine
         }
     }
 
-    f64x4 ImageAccessor::ReadPixel(const LoadedImage& image, const u32x2 coordinate)
+    std::optional<f64x4> ImageAccessor::ReadPixel(const LoadedImage& image, const u32x2 coordinate)
     {
-        APP_THROW_IF(coordinate.x >= image.dimensions.width, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.dimensions.width));
-        APP_THROW_IF(coordinate.y >= image.dimensions.height, Sierra::ValueOutOfRangeError("Cannot get pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.dimensions.height));
+        if (coordinate.x >= image.dimensions.width || coordinate.y >= image.dimensions.height)
+        {
+            APP_WARNING("Could not get pixel [{0}, {1}] of image, as it lies outside its dimensions of [{2}x{3}]", coordinate.x, coordinate.y, image.dimensions.width, image.dimensions.height);
+            return std::nullopt;
+        }
 
         const u8 channelCount = Sierra::ImageFormatToChannelCount(image.format);
         const u8 channelMemorySize = static_cast<u8>(Sierra::ImageFormatToChannelMemorySize(image.format));
@@ -188,13 +191,16 @@ namespace SierraEngine
         }
 
         APP_WARNING("Could not get pixel [{0}, {1}] of image, as it is not of a basic format", coordinate.x, coordinate.y);
-        return { };
+        return std::nullopt;
     }
 
-    void ImageAccessor::WritePixel(LoadedImage& image, const u32x2 coordinate, const f64x4 color)
+    bool ImageAccessor::WritePixel(LoadedImage& image, const u32x2 coordinate, const f64x4 color)
     {
-        APP_THROW_IF(coordinate.x >= image.dimensions.width, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the horizontal axis of image", coordinate.x, 0U, image.dimensions.width));
-        APP_THROW_IF(coordinate.y >= image.dimensions.height, Sierra::ValueOutOfRangeError("Cannot set pixel at invalid position at the vertical axis of image", coordinate.y, 0U, image.dimensions.height));
+        if (coordinate.x >= image.dimensions.width || coordinate.y >= image.dimensions.height)
+        {
+            APP_WARNING("Could not set pixel [{0}, {1}] of image, as it lies outside its dimensions of [{2}x{3}]", coordinate.x, coordinate.y, image.dimensions.width, image.dimensions.height);
+            return false;
+        }
 
         const u8 channelCount = Sierra::ImageFormatToChannelCount(image.format);
         const u8 channelMemorySize = static_cast<u8>(Sierra::ImageFormatToChannelMemorySize(image.format));
@@ -208,7 +214,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R8G8B8A8_Int:
             {
                 WritePixel<i8>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R16_Int:
             case Sierra::ImageFormat::R16G16_Int:
@@ -216,7 +222,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R16G16B16A16_Int:
             {
                 WritePixel<i16>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R32_Int:
             case Sierra::ImageFormat::R32G32_Int:
@@ -224,7 +230,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R32G32B32A32_Int:
             {
                 WritePixel<i32>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R64_Int:
             case Sierra::ImageFormat::R64G64_Int:
@@ -232,7 +238,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R64G64B64A64_Int:
             {
                 WritePixel<i64>(pixel, channelCount, color);
-                return;
+                return true;
             }
 
             case Sierra::ImageFormat::R8_UInt:
@@ -241,7 +247,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R8G8B8A8_UInt:
             {
                 WritePixel<u8>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R16_UInt:
             case Sierra::ImageFormat::R16G16_UInt:
@@ -249,7 +255,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R16G16B16A16_UInt:
             {
                 WritePixel<u16>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R32_UInt:
             case Sierra::ImageFormat::R32G32_UInt:
@@ -257,7 +263,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R32G32B32A32_UInt:
             {
                 WritePixel<u32>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R64_UInt:
             case Sierra::ImageFormat::R64G64_UInt:
@@ -265,7 +271,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R64G64B64A64_UInt:
             {
                 WritePixel<u64>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R8_Norm:
             case Sierra::ImageFormat::R8G8_Norm:
@@ -273,7 +279,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R8G8B8A8_Norm:
             {
                 WritePixel<i8>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R16_Norm:
             case Sierra::ImageFormat::R16G16_Norm:
@@ -281,7 +287,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R16G16B16A16_Norm:
             {
                 WritePixel<i16>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R8_UNorm:
             case Sierra::ImageFormat::R8G8_UNorm:
@@ -290,7 +296,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::B8G8R8A8_UNorm:
             {
                 WritePixel<u8>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R16_UNorm:
             case Sierra::ImageFormat::R16G16_UNorm:
@@ -298,7 +304,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R16G16B16A16_UNorm:
             {
                 WritePixel<u16>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R16_Float:
             case Sierra::ImageFormat::R16G16_Float:
@@ -310,7 +316,7 @@ namespace SierraEngine
                 {
                     *(reinterpret_cast<u16*>(pixel) + i) = Float32ToFloat16(static_cast<f32>(color[i]));
                 }
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R32_Float:
             case Sierra::ImageFormat::R32G32_Float:
@@ -318,7 +324,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R32G32B32A32_Float:
             {
                 WritePixel<f32>(pixel, channelCount, color);
-                return;
+                return true;
             }
             case Sierra::ImageFormat::R64_Float:
             case Sierra::ImageFormat::R64G64_Float:
@@ -326,7 +332,7 @@ namespace SierraEngine
             case Sierra::ImageFormat::R64G64B64A64_Float:
             {
                 WritePixel<f64>(pixel, channelCount, color);
-                return;
+                return true;
             }
             default:
             {
@@ -335,5 +341,6 @@ namespace SierraEngine
         }
 
         APP_WARNING("Could not set pixel [{0}, {1}] of image, as it is not of a basic format", coordinate.x, coordinate.y);
+        return false;
     }
 }

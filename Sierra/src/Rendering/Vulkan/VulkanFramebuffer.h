@@ -16,9 +16,6 @@ namespace Sierra
     class SIERRA_API VulkanFramebuffer final : public Framebuffer, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanFramebuffer(const VulkanDevice& device, const FramebufferCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] Dimensions2D GetDimensions() const override {  return dimensions; }
 
@@ -31,7 +28,13 @@ namespace Sierra
         ~VulkanFramebuffer() override;
 
     private:
-        const VulkanDevice* device;
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanFramebuffer() = default;
+
+        /* --- PROPERTIES --- */
+        const VulkanDevice* device = nullptr;
 
         Dimensions2D dimensions = { };
         VkFramebuffer framebuffer = VK_NULL_HANDLE;

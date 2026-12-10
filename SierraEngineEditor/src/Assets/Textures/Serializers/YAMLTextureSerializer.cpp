@@ -225,7 +225,7 @@ namespace SierraEngine
         const size blobMemorySize = sizeof(AssetHeader) + GetTextureMemorySize(serializeInfo);
         Sierra::WriteStream stream(blobMemorySize);
 
-        if (SerializeHeader(stream) != Sierra::StreamResult::Success)
+        if (!SerializeHeader(stream))
         {
             APP_WARNING("Could not YAML serialize texture, as writing asset header to stream failed");
             return std::nullopt;

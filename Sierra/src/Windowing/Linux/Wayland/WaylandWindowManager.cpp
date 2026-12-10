@@ -19,11 +19,6 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> WaylandWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
-    {
-        return std::make_unique<WaylandWindow>(waylandContext, createInfo);
-    }
-
     void WaylandWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const std::unique_ptr<WaylandScreen>& screen : waylandContext.GetScreens())
@@ -36,7 +31,6 @@ namespace Sierra
 
     const Screen& WaylandWindowManager::GetWindowScreen(const Window& window) const
     {
-        SR_THROW_IF(window.GetBackendType() != WindowingBackendType::Wayland, UnexpectedTypeError(SR_FORMAT("Cannot get screen of window [{0}], as its windowing backend differs from [WindowingBackendType::Wayland]", window.GetTitle())));
         const WaylandWindow& waylandWindow = static_cast<const WaylandWindow&>(window);
 
         // NOTE: Window is not on any screen, until compositor has presented it for the first time

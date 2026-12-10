@@ -13,21 +13,27 @@ namespace SierraEngine
 
         [[nodiscard]] std::unique_ptr<Sierra::Window> CreateWindow(const Sierra::WindowManager& windowManager)
         {
-            return windowManager.CreateWindow({
+            std::unique_ptr<Sierra::Window> window;
+            APP_THROW_IF(windowManager.CreateWindow({
                 .title = "Sierra Engine Editor",
                 .resizable = true,
                 .maximize = true
-            });
+            }, window) != Sierra::WindowResult::Success, Sierra::InvalidOperationError("Could not create editor window"));
+
+            return window;
         }
 
         [[nodiscard]] std::unique_ptr<Sierra::Swapchain> CreateSwapchain(const Sierra::Device& device, Sierra::Window& window)
         {
-            return device.CreateSwapchain({
+            std::unique_ptr<Sierra::Swapchain> swapchain;
+            APP_THROW_IF(device.CreateSwapchain({
                 .name = SR_FORMAT("Swapchain of window [{0}]", window.GetTitle()),
                 .window = window,
                 .preferredPresentationMode = Sierra::SwapchainPresentationMode::VSync,
                 .preferredBuffering = Sierra::SwapchainBuffering::TripleBuffering
-            });
+            }, swapchain) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create swapchain of window [{0}]", window.GetTitle())));
+
+            return swapchain;
         }
 
         [[nodiscard]] ImGuiRenderer CreateImGuiRenderer(const CommandFrame& commandFrame, const Sierra::Swapchain& swapchain)
@@ -54,7 +60,7 @@ namespace SierraEngine
             return false;
         });
 
-        renderPass = commandFrame.device.CreateRenderPass({
+        APP_THROW_IF(commandFrame.device.CreateRenderPass({
             .name = "Editor render pass",
             .attachments = {{
                 Sierra::RenderPassAttachment {
@@ -68,7 +74,7 @@ namespace SierraEngine
                     .outputs = {{ 0 }}
                 }
             }}
-        });
+        }, renderPass) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Editor render pass"));
 
         CreateFramebuffers(commandFrame);
     }
@@ -78,9 +84,7 @@ namespace SierraEngine
     bool EditorSurface::Update() const
     {
         if (window->IsClosed()) return true;
-
-        swapchain->AcquireNextImage();
-        return false;
+        return swapchain->AcquireNextImage() != Sierra::SwapchainResult::Success;
     }
 
     void EditorSurface::BeginFrame(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame)
@@ -103,10 +107,11 @@ namespace SierraEngine
         commandFrame.commandBuffer.SynchronizeImageUsage(swapchain->GetCurrentImage(), { .previousUsage =  Sierra::ImageCommandUsage::ColorWrite, .nextUsage = Sierra::ImageCommandUsage::Present });
     }
 
-    void EditorSurface::Present(const CommandFrame& commandFrame) const
+    bool EditorSurface::Present(const CommandFrame& commandFrame) const
     {
-        swapchain->Present(commandFrame.commandBuffer);
+        const Sierra::SwapchainResult result = swapchain->Present(commandFrame.commandBuffer);
         window->Update();
+        return result != Sierra::SwapchainResult::Success;
     }
 
     /* --- POLLING METHODS --- */
@@ -121,7 +126,7 @@ namespace SierraEngine
                 commandFrame.destructionScheduler.QueueResource(std::move(framebuffers[i]));
             }
 
-            framebuffers[i] = commandFrame.device.CreateFramebuffer({
+            APP_THROW_IF(commandFrame.device.CreateFramebuffer({
                 .name = SR_FORMAT("Editor framebuffer [{0}]", i),
                 .dimensions = { swapchain->GetWidth(), swapchain->GetHeight() },
                 .templateRenderPass = *renderPass,
@@ -130,7 +135,7 @@ namespace SierraEngine
                         .image = swapchain->GetImage(static_cast<u32>(i))
                     }
                 }}
-            });
+            }, framebuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create editor framebuffer [{0}]", i)));
         }
     }
 

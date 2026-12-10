@@ -12,14 +12,14 @@ namespace SierraEngine
     RenderingContext::RenderingContext(const RenderingContextCreateInfo& createInfo)
     {
         device = createInfo.renderingInstance.CreateDevice({ .name = "Rendering Context Device" });
-        destructionScheduler = device->CreateDestructionScheduler({ .name = "Rendering Context Destruction Scheduler" });
+        APP_THROW_IF(device->CreateDestructionScheduler({ .name = "Rendering Context Destruction Scheduler" }, destructionScheduler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create rendering context destruction scheduler"));
     }
 
     /* --- POLLING METHODS --- */
 
     CommandFrame RenderingContext::Bind(Sierra::CommandBuffer& commandBuffer) const
     {
-        destructionScheduler->Flush();
+        static_cast<void>(destructionScheduler->Flush()); // Failure is logged, and unflushed resources are retried next time
 
         return
         {

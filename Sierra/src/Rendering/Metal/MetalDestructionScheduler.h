@@ -15,15 +15,18 @@ namespace Sierra
     class SIERRA_API MetalDestructionScheduler final : public DestructionScheduler, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        explicit MetalDestructionScheduler(const MetalDevice& device, const DestructionSchedulerCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
         void QueueResource(std::unique_ptr<RenderingResource>&& resource) override;
-        void Flush() override;
+        DeviceResult Flush() override;
 
     private:
-        const MetalDevice* device;
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalDestructionScheduler() = default;
+
+        /* --- PROPERTIES --- */
+        const MetalDevice* device = nullptr;
 
         // Resources queued since the last flush, which are yet to be given the value to wait for
         std::vector<std::unique_ptr<RenderingResource>> unscheduledResources = { };

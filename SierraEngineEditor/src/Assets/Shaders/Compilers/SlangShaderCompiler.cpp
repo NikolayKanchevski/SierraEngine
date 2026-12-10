@@ -40,7 +40,7 @@ namespace SierraEngine
             slang::CompilerOptionEntry { .name = slang::CompilerOptionName::VulkanUseGLLayout, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } }
         };
 
-        constexpr std::array<spirv_cross::MSLResourceBinding, 5> BINDLESS_BINDINGS
+        constexpr std::array BINDLESS_BINDINGS
         {
             spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 0, .count = UNIFORM_BUFFER_CAPACITY },
             spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 1, .count = STORAGE_BUFFER_CAPACITY },
@@ -131,6 +131,7 @@ namespace SierraEngine
             return options;
         }
 
+        // HACK: SPIRV-Cross reports errors only by throwing, so this file alone is compiled with exceptions (see CMakeLists.txt), and nothing thrown leaves this function
         [[nodiscard]] std::optional<std::string> TranslateToMetal(const std::span<const u32> spirvCode, const MetalPlatform platform, const std::string_view entryPointName, const std::string_view sourceFilePath)
         {
             try

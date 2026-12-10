@@ -30,12 +30,9 @@ namespace Sierra
     class SIERRA_API VulkanCommandBuffer final : public CommandBuffer, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanCommandBuffer(const VulkanQueue& queue, const CommandBufferCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        CommandResult Begin() override;
-        CommandResult End() override;
+        [[nodiscard]] CommandResult Begin() override;
+        [[nodiscard]] CommandResult End() override;
 
         CommandResult SynchronizeBufferUsage(const Buffer& buffer, const BufferSynchronizeInfo& synchronizeInfo) override;
         CommandResult SynchronizeImageUsage(const Image& image, const ImageSynchronizeInfo& synchronizeInfo) override;
@@ -84,6 +81,12 @@ namespace Sierra
         ~VulkanCommandBuffer() override;
 
     private:
+        friend class VulkanQueue;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanCommandBuffer() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanQueue* queue = nullptr;
 
         VkCommandPool commandPool = VK_NULL_HANDLE;
@@ -91,7 +94,6 @@ namespace Sierra
         bool recording = false;
 
         QueueOperations operations = QueueOperations::None;
-        friend class VulkanQueue;
         mutable VulkanSemaphoreValue completionSemaphoreValue = { }; // Only ever set by the queue it is submitted to
         std::vector<VulkanSemaphoreValue> acquisitionSemaphoreValues = { };
 
@@ -116,7 +118,8 @@ namespace Sierra
 
         void WriteTimestampRegionStart();
         void UnbindComputePipeline();
-        void ReadTimestampRegions();
+        [[nodiscard]] VkResult ReadTimestampRegions();
+        void Discard();
         void WaitForImageAcquisition(const VulkanImage& image);
 
         [[nodiscard]] bool IsRecording() const override { return recording; }

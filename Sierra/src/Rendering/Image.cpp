@@ -4,6 +4,8 @@
 
 #include "Image.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
@@ -377,31 +379,62 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    Image::Image(const ImageCreateInfo& createInfo)
+    DeviceResult Device::CreateImage(const ImageCreateInfo& createInfo, std::unique_ptr<Image>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create image, as specified name must not be empty"));
+        const auto Invalid = [&createInfo](const std::string_view reason) -> DeviceResult
+        {
+            SR_ERROR("Cannot create image [{0}], as {1}", createInfo.name, reason);
+            return DeviceResult::InvalidCreateInfo;
+        };
 
-        SR_THROW_IF(createInfo.dimensions.width <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width must be greater than [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.dimensions.height <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height must be greater than [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.dimensions.depth <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth must be greater than [0]", createInfo.name)));
+        if (createInfo.dimensions.width == 0 || createInfo.dimensions.height == 0 || createInfo.dimensions.depth == 0) return Invalid("its dimensions must all be greater than [0]");
+        if (createInfo.format == ImageFormat::Undefined) return Invalid("its format must not be [ImageFormat::Undefined]");
+        if (createInfo.levelCount == 0 || createInfo.layerCount == 0) return Invalid("its level and layer counts must be greater than [0]");
+        if (createInfo.usage == ImageUsage::Undefined) return Invalid("its usage must not be [ImageUsage::Undefined]");
 
-        SR_THROW_IF(createInfo.dimensions.width % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified width [{1}] must be divisible by the format's block size [{2}]", createInfo.name, createInfo.dimensions.width, ImageFormatToBlockSize(createInfo.format))));
-        SR_THROW_IF(createInfo.dimensions.height > 1 && createInfo.dimensions.height % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified height [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.dimensions.height, ImageFormatToBlockSize(createInfo.format))));
-        SR_THROW_IF(createInfo.dimensions.depth > 1 && createInfo.dimensions.depth % ImageFormatToBlockSize(createInfo.format) != 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified depth [{1}] must either be divisible by the format's block size [{2}], or be set to [1]", createInfo.name, createInfo.dimensions.depth, ImageFormatToBlockSize(createInfo.format))));
+        const u32 blockSize = ImageFormatToBlockSize(createInfo.format);
+        if (createInfo.dimensions.width % blockSize != 0) return Invalid("its width must be divisible by the block size of its format");
+        if (createInfo.dimensions.height > 1 && createInfo.dimensions.height % blockSize != 0) return Invalid("its height must either be [1], or be divisible by the block size of its format");
+        if (createInfo.dimensions.depth > 1 && createInfo.dimensions.depth % blockSize != 0) return Invalid("its depth must either be [1], or be divisible by the block size of its format");
 
-        SR_THROW_IF(createInfo.format == ImageFormat::Undefined, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified format must not be [ImageFormat::Undefined]", createInfo.name)));
-        SR_THROW_IF(createInfo.levelCount <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified level count must be greater than [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.layerCount <= 0, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be greater than [0]", createInfo.name)));
+        if (createInfo.type == ImageType::Volume && createInfo.layerCount != 1) return Invalid("volume images must have exactly [1] layer");
+        if (createInfo.type == ImageType::Cube && createInfo.dimensions.width != createInfo.dimensions.height) return Invalid("cube images must have equal width and height");
+        if (createInfo.type == ImageType::Cube && createInfo.layerCount % 6 != 0) return Invalid("cube images must have a layer count divisible by [6]");
+        if (createInfo.type != ImageType::Plane && createInfo.sampling != ImageSampling::x1) return Invalid("only plane images can be multisampled");
 
-        SR_THROW_IF(createInfo.type == ImageType::Volume && createInfo.layerCount != 1, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be [1] if specified type is [ImageType::Volume]", createInfo.name)));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.dimensions.width != createInfo.dimensions.height, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified width and height must be equal if specified type is [ImageType::Cube]", createInfo.name)));
-        SR_THROW_IF(createInfo.type == ImageType::Cube && createInfo.layerCount % 6 != 0, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified layer count must be a number divisible by 6 if specified type is [ImageType::Cube]", createInfo.name)));
+        if (createInfo.usage & ImageUsage::ColorAttachment && createInfo.usage & ImageUsage::DepthAttachment) return Invalid("its usage must not include both [ImageUsage::ColorAttachment] and [ImageUsage::DepthAttachment]");
+        if (createInfo.usage & ImageUsage::Filter && !(createInfo.usage & ImageUsage::Sample)) return Invalid("its usage must include [ImageUsage::Sample] if it includes [ImageUsage::Filter]");
+        if (createInfo.usage & ImageUsage::ResolverAttachment && createInfo.sampling == ImageSampling::x1) return Invalid("its usage must not include [ImageUsage::ResolverAttachment] unless it is multisampled");
 
-        SR_THROW_IF(createInfo.usage == ImageUsage::Undefined, InvalidValueError(SR_FORMAT("Cannot create image [{0}], as specified usage must not be [ImageUsage::Undefined]", createInfo.name)));
-        SR_THROW_IF(createInfo.usage & ImageUsage::ColorAttachment && createInfo.usage & ImageUsage::DepthAttachment, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified usage cannot include both [ImageUsage::ColorAttachment] & [ImageUsage::DepthAttachment]", createInfo.name)));
-        SR_THROW_IF(createInfo.usage & ImageUsage::Filter && !(createInfo.usage & ImageUsage::Sample), InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified usage cannot include [ImageUsage::Filtered] unless [ImageUsage::Sample] is present as well", createInfo.name)));
-        SR_THROW_IF(createInfo.usage & ImageUsage::ResolverAttachment && createInfo.sampling == ImageSampling::x1, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified usage cannot include [ImageUsage::ResolverAttachment] unless specified sampling differs from [ImageSampling::x1]", createInfo.name)));
-        SR_THROW_IF(createInfo.type != ImageType::Plane && createInfo.sampling != ImageSampling::x1, InvalidConfigurationError(SR_FORMAT("Cannot create image [{0}], as specified Sampling must be [ImageSampling::x1] if its type is not [ImageType::Plane]", createInfo.name)));
+        const DeviceLimits limits = GetLimits();
+        u32 maxDimensions = 0;
+        switch (createInfo.type)
+        {
+            case ImageType::Line:       { maxDimensions = limits.maxLineImageDimensions; break; }
+            case ImageType::Plane:      { maxDimensions = limits.maxPlaneImageDimensions; break; }
+            case ImageType::Volume:     { maxDimensions = limits.maxVolumeImageDimensions; break; }
+            case ImageType::Cube:       { maxDimensions = limits.maxCubeImageDimensions; break; }
+        }
+
+        if (glm::max(createInfo.dimensions.width, glm::max(createInfo.dimensions.height, createInfo.dimensions.depth)) > maxDimensions)
+        {
+            SR_ERROR("Cannot create image [{0}], as its dimensions exceed the max of [{1}] for its type on device [{2}]", createInfo.name, maxDimensions, GetName());
+            return DeviceResult::LimitExceeded;
+        }
+
+        if (!IsImageFormatSupported(createInfo.format, createInfo.usage))
+        {
+            SR_ERROR("Cannot create image [{0}], as device [{1}] does not support its format with its usage", createInfo.name, GetName());
+            return DeviceResult::UnsupportedFormat;
+        }
+
+        if (!IsImageSamplingSupported(createInfo.sampling))
+        {
+            SR_ERROR("Cannot create image [{0}], as device [{1}] does not support its sampling", createInfo.name, GetName());
+            return DeviceResult::UnsupportedFeature;
+        }
+
+        return DeviceResult::Success;
     }
 
     /* --- GETTER METHODS --- */

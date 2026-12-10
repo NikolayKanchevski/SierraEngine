@@ -25,12 +25,21 @@ namespace Sierra
     }
 
     /* --- CONSTRUCTORS --- */
-    
-    VulkanShader::VulkanShader(const VulkanDevice& givenDevice, const ShaderCreateInfo& createInfo)
-        : Shader(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
+
+    DeviceResult VulkanDevice::CreateShader(const ShaderCreateInfo& createInfo, std::unique_ptr<Shader>& outShader) const
     {
-        SR_THROW_IF(createInfo.code.empty(), InvalidValueError(SR_FORMAT("Cannot create shader [{0}], as specified SPIR-V code must not be empty", createInfo.name)));
-        SR_THROW_IF(createInfo.code.size() % sizeof(u32) != 0, InvalidValueError(SR_FORMAT("Cannot create shader [{0}], as specified SPIR-V code's memory size [{1}] is not a multiple of [sizeof(u32) = 4]", createInfo.name, createInfo.code.size(), sizeof(u32))));
+        if (const DeviceResult result = Device::CreateShader(createInfo, outShader); result != DeviceResult::Success)
+            return result;
+
+        if (createInfo.code.size() % sizeof(u32) != 0)
+        {
+            SR_ERROR("Cannot create shader [{0}], as its SPIR-V code size of [{1}] is not a multiple of [4]", createInfo.name, createInfo.code.size());
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        std::unique_ptr<VulkanShader> shader(new VulkanShader());
+        shader->name = createInfo.name;
+        shader->device = this;
 
         // Set up module create info
         const VkShaderModuleCreateInfo shaderModuleCreateInfo
@@ -41,11 +50,12 @@ namespace Sierra
         };
 
         // Create shader module
-        const VkResult result = device->GetFunctionTable().vkCreateShaderModule(device->GetVulkanDevice(), &shaderModuleCreateInfo, nullptr, &shaderModule);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create shader [{0}]", createInfo.name));
+        if (const VkResult result = functionTable.vkCreateShaderModule(device, &shaderModuleCreateInfo, nullptr, &shader->shaderModule); result != VK_SUCCESS)
+            return ReportVulkanError(result, SR_FORMAT("Could not create shader [{0}] on device [{1}]", createInfo.name, GetName()));
+        SetResourceName(shader->shaderModule, VK_OBJECT_TYPE_SHADER_MODULE, createInfo.name);
 
-        // Set object name
-        device->SetResourceName(shaderModule, VK_OBJECT_TYPE_SHADER_MODULE, createInfo.name);
+        outShader = std::move(shader);
+        return DeviceResult::Success;
     }
 
     /* --- DESTRUCTOR --- */

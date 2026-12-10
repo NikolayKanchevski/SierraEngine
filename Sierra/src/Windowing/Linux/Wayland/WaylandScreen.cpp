@@ -12,7 +12,7 @@ namespace Sierra
     WaylandScreen::WaylandScreen(const WaylandScreenCreateInfo& createInfo)
         : output(createInfo.output), registryName(createInfo.registryName)
     {
-        SR_THROW_IF(createInfo.output == nullptr, InvalidValueError("Cannot create Wayland screen, as specified output must not be a null pointer"));
+
     }
 
     /* --- DESTRUCTOR --- */

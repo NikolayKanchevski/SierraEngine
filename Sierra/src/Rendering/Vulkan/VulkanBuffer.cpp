@@ -37,11 +37,15 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanBuffer::VulkanBuffer(const VulkanDevice& givenDevice, const BufferCreateInfo& createInfo)
-        : Buffer(createInfo), VulkanResource(createInfo.name), device(&givenDevice), memorySize(createInfo.memorySize)
+    DeviceResult VulkanDevice::CreateBuffer(const BufferCreateInfo& createInfo, std::unique_ptr<Buffer>& outBuffer) const
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device->GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<u64>(0), device->GetLimits().maxUniformBufferMemorySize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device->GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device->GetName()), createInfo.memorySize, static_cast<u64>(0), device->GetLimits().maxStorageBufferMemorySize));
+        if (const DeviceResult result = Device::CreateBuffer(createInfo, outBuffer); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanBuffer> buffer(new VulkanBuffer());
+        buffer->name = createInfo.name;
+        buffer->device = this;
+        buffer->memorySize = createInfo.memorySize;
 
         // Set up buffer create info
         const VkBufferCreateInfo bufferCreateInfo
@@ -62,21 +66,26 @@ namespace Sierra
         };
 
         // Create and allocate buffer
-        const VkResult result = vmaCreateBuffer(device->GetVulkanMemoryAllocator(), &bufferCreateInfo, &allocationCreateInfo, &buffer, &allocation, nullptr);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create buffer [{0}]", createInfo.name));
-        device->SetResourceName(buffer, VK_OBJECT_TYPE_BUFFER, createInfo.name);
+        if (const VkResult result = vmaCreateBuffer(vmaAllocator, &bufferCreateInfo, &allocationCreateInfo, &buffer->buffer, &buffer->allocation, nullptr); result != VK_SUCCESS)
+            return ReportVulkanError(result, SR_FORMAT("Could not create buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+        SetResourceName(buffer->buffer, VK_OBJECT_TYPE_BUFFER, createInfo.name);
 
         // Map and reset memory if CPU-visible, flushing reset, so it is not written back over what device later writes to non-coherent memory
         if (createInfo.memoryLocation == BufferMemoryLocation::Host)
         {
-            vmaMapMemory(device->GetVulkanMemoryAllocator(), allocation, &mappedMemory);
-            std::memset(mappedMemory, 0, createInfo.memorySize);
-            vmaFlushAllocation(device->GetVulkanMemoryAllocator(), allocation, 0, VK_WHOLE_SIZE);
+            if (const VkResult result = vmaMapMemory(vmaAllocator, buffer->allocation, &buffer->mappedMemory); result != VK_SUCCESS)
+                return ReportVulkanError(result, SR_FORMAT("Could not map memory of buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+
+            std::memset(buffer->mappedMemory, 0, createInfo.memorySize);
+            static_cast<void>(vmaFlushAllocation(vmaAllocator, buffer->allocation, 0, VK_WHOLE_SIZE));
         }
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & BufferUsage::Uniform) uniformID = device->GetResourceTable().AddUniformBuffer(buffer, createInfo.memorySize);
-        if (createInfo.usage & BufferUsage::Storage) storageID = device->GetResourceTable().AddStorageBuffer(buffer, createInfo.memorySize);
+        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformID = resourceTable->AddUniformBuffer(buffer->buffer, createInfo.memorySize);
+        if (createInfo.usage & BufferUsage::Storage) buffer->storageID = resourceTable->AddStorageBuffer(buffer->buffer, createInfo.memorySize);
+
+        outBuffer = std::move(buffer);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */

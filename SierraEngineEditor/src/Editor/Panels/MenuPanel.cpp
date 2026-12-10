@@ -117,14 +117,15 @@ namespace SierraEngine
             const Sierra::FileManager& fileManager = applicationFrame.platformContext.GetFileManager();
 
             SerializedScene serializedScene = { };
-            if (fileManager.ReadFile(sceneFilePath, serializedScene.data).has_value() || fileManager.ReadFile(Sierra::Path(sceneFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION), serializedScene.blob).has_value())
+            const auto blobFilePath = Sierra::Path(sceneFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
+            if (fileManager.ReadFile(sceneFilePath, serializedScene.data) != Sierra::FileResult::Success || fileManager.ReadFile(blobFilePath, serializedScene.blob) != Sierra::FileResult::Success)
             {
                 APP_WARNING("Could not read scene [{0}]", sceneFilePath.GetString());
                 return;
             }
 
             Sierra::ReadStream blob(serializedScene.blob);
-            const AutoSceneImporter importer = AutoSceneImporter(serializedScene.data, blob);
+            const AutoSceneImporter importer(serializedScene.data, blob);
 
             const std::optional<ImportedScene> importedScene = importer.Import();
             if (!importedScene.has_value())

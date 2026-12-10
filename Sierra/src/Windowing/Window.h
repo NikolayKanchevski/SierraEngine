@@ -15,6 +15,17 @@
 namespace Sierra
 {
 
+    enum class [[nodiscard]] WindowResult : u8
+    {
+        Unknown,
+        Success,
+        InvalidCreateInfo,
+        UnsupportedFeature
+    };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view WindowResultToString(WindowResult result);
+
     struct WindowCreateInfo
     {
         std::string_view title = "Window";
@@ -109,7 +120,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Window(const WindowCreateInfo& createInfo);
+        Window() = default;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] EventDispatcher<WindowMoveEvent>& GetWindowMoveDispatcher() { return windowMoveDispatcher; }

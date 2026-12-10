@@ -17,7 +17,7 @@ namespace Sierra
         using ScreenEnumerationPredicate = std::function<void(const Screen&)>;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const = 0;
+        virtual WindowResult CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const;
 
         [[nodiscard]] virtual const Screen& GetPrimaryScreen() const = 0;
         [[nodiscard]] virtual const Screen& GetWindowScreen(const Window& window) const = 0;

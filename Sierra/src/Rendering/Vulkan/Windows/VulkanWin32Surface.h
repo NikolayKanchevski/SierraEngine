@@ -16,6 +16,6 @@
 namespace Sierra
 {
 
-    [[nodiscard]] SIERRA_API VkSurfaceKHR CreateVulkanWin32Surface(const VulkanInstance& instance, const Window& window);
+    [[nodiscard]] SIERRA_API VkResult CreateVulkanWin32Surface(const VulkanInstance& instance, const Window& window, VkSurfaceKHR& outSurface);
 
 }

@@ -91,7 +91,6 @@ namespace Sierra
 
     void GameKitScreen::RegisterScreenReorient(const ScreenOrientation reorientation)
     {
-        Screen::RegisterScreenReorient(reorientation);
         if (reorientation == orientation) return;
 
         orientation = reorientation;

@@ -36,6 +36,19 @@ namespace Sierra
         UNorm16
     };
 
+    enum class [[nodiscard]] SwapchainResult : u8
+    {
+        Unknown,
+        Success,
+        WindowClosed,
+        CommandBufferNotSubmitted,
+        SurfaceLost,
+        DeviceLost
+    };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view SwapchainResultToString(SwapchainResult result);
+
     struct SwapchainCreateInfo
     {
         std::string_view name = "Swapchain";
@@ -53,8 +66,8 @@ namespace Sierra
         using EventCallback = std::function<bool(const EventType&)>;
 
         /* --- POLLING METHODS --- */
-        virtual void AcquireNextImage() = 0;
-        virtual void Present(CommandBuffer& commandBuffer) = 0;
+        virtual SwapchainResult AcquireNextImage();
+        virtual SwapchainResult Present(CommandBuffer& commandBuffer);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual u32 GetCurrentFrameIndex() const = 0;
@@ -66,6 +79,7 @@ namespace Sierra
         [[nodiscard]] virtual f32 GetScaling() const = 0;
 
         [[nodiscard]] virtual const Image& GetImage(u32 frameIndex) const = 0;
+        [[nodiscard]] virtual const Window& GetWindow() const = 0;
         [[nodiscard]] const Image& GetCurrentImage() const { return GetImage(GetCurrentImageIndex()); }
 
         /* --- EVENTS --- */
@@ -77,7 +91,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Swapchain(const SwapchainCreateInfo& createInfo);
+        Swapchain() = default;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] EventDispatcher<SwapchainResizeEvent>& GetSwapchainResizeDispatcher() { return swapchainResizeDispatcher; }

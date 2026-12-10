@@ -56,8 +56,8 @@ namespace SierraEngine
         RenderGraphLayout() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] RenderGraphImage AddImage(const RenderGraphImageAddInfo& addInfo);
-        [[nodiscard]] RenderGraphPass AddPass(const RenderGraphPassAddInfo& addInfo);
+        RenderGraphImage AddImage(const RenderGraphImageAddInfo& addInfo);
+        RenderGraphPass AddPass(const RenderGraphPassAddInfo& addInfo);
         void SetOutput(RenderGraphImage image);
         void ExportImage(RenderGraphImage image, Sierra::ImageCommandUsage usage);
 
@@ -96,7 +96,7 @@ namespace SierraEngine
 
         std::optional<RenderGraphImage> output = std::nullopt;
 
-        [[nodiscard]] const std::string& GetImageName(RenderGraphImage image, std::string_view usage) const;
+        [[nodiscard]] const std::string* FindImageName(RenderGraphImage image) const;
 
     };
 

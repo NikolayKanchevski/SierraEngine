@@ -29,7 +29,10 @@ namespace SierraEngine
 
     void FXAATask::Setup(RenderGraphLayout& layout, RenderGraphResourceBlackboard& blackboard)
     {
-        input = blackboard.Get<RenderGraphDisplayColor>().image;
+        const RenderGraphDisplayColor* const foundDisplayColor = blackboard.Find<RenderGraphDisplayColor>();
+        APP_THROW_IF(foundDisplayColor == nullptr, Sierra::InvalidOperationError("Cannot set up FXAA task, as no [RenderGraphDisplayColor] has been set"));
+
+        input = foundDisplayColor->image;
         const RenderGraphImage output = layout.AddImage({ .name = "Anti-Aliased (FXAA) Color", .format = RenderGraph::PREFERRED_DISPLAY_COLOR_IMAGE_FORMAT });
 
         pass = layout.AddPass({
@@ -45,21 +48,21 @@ namespace SierraEngine
     void FXAATask::Build(const Sierra::Device& device, const RenderGraph& graph)
     {
         // Neighbors past the borders of the image repeat its edge, so the borders are not mistaken for edges
-        sampler = device.CreateSampler({
+        APP_THROW_IF(device.CreateSampler({
             .name = "Anti-Alias (FXAA) Sampler",
             .magFilter = Sierra::SamplerFilter::Linear,
             .minFilter = Sierra::SamplerFilter::Linear,
             .addressMode = Sierra::SamplerAddressMode::ClampToEdge
-        });
+        }, sampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Anti-Alias (FXAA) Sampler]"));
 
-        pipeline = device.CreateGraphicsPipeline({
+        APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Anti-Alias (FXAA) Pipeline",
             .vertexShader = *vertexShader,
             .fragmentShader = fragmentShader,
             .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass)
-        });
+        }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Anti-Alias (FXAA) Pipeline"));
     }
 
     void FXAATask::Record(const RenderGraphPassRecordInfo& recordInfo) const

@@ -4,16 +4,41 @@
 
 #include "Buffer.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
-    /* --- CONSTRUCTORS --- */
+    /* --- FACTORY --- */
 
-    Buffer::Buffer(const BufferCreateInfo& createInfo)
+    DeviceResult Device::CreateBuffer(const BufferCreateInfo& createInfo, std::unique_ptr<Buffer>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create buffer, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.memorySize == 0, InvalidValueError(SR_FORMAT("Memory size of buffer [{0}] must not be equal to [0]", createInfo.name)));
-        SR_THROW_IF(createInfo.usage == BufferUsage::Undefined, InvalidValueError(SR_FORMAT("Usage of buffer [{0}] must not be [BufferUsage::Undefined]", createInfo.name)));
+        if (createInfo.memorySize == 0)
+        {
+            SR_ERROR("Cannot create buffer [{0}], as its memory size must not be [0]", createInfo.name);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        if (createInfo.usage == BufferUsage::Undefined)
+        {
+            SR_ERROR("Cannot create buffer [{0}], as its usage must not be [BufferUsage::Undefined]", createInfo.name);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        const DeviceLimits limits = GetLimits();
+        if (createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > limits.maxUniformBufferMemorySize)
+        {
+            SR_ERROR("Cannot create buffer [{0}], as its memory size of [{1}] exceeds the max uniform buffer size of [{2}] of device [{3}]", createInfo.name, createInfo.memorySize, limits.maxUniformBufferMemorySize, GetName());
+            return DeviceResult::LimitExceeded;
+        }
+
+        if (createInfo.usage & BufferUsage::Storage && createInfo.memorySize > limits.maxStorageBufferMemorySize)
+        {
+            SR_ERROR("Cannot create buffer [{0}], as its memory size of [{1}] exceeds the max storage buffer size of [{2}] of device [{3}]", createInfo.name, createInfo.memorySize, limits.maxStorageBufferMemorySize, GetName());
+            return DeviceResult::LimitExceeded;
+        }
+
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
@@ -39,7 +64,7 @@ namespace Sierra
         if (GetMappedMemory() == nullptr || offset + buffer.size() > GetMemorySize())
             return false;
 
-        std::memcpy(static_cast<u8*>(GetMappedMemory()) + offset, buffer.data(), buffer.size());
+        std::ranges::copy(buffer, static_cast<u8*>(GetMappedMemory()) + offset);
         return Flush(offset, buffer.size());
     }
 

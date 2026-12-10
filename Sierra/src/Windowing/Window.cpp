@@ -4,16 +4,22 @@
 
 #include "Window.h"
 
+#include "WindowManager.h"
+
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    Window::Window(const WindowCreateInfo& createInfo)
+    WindowResult WindowManager::CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>&) const
     {
-        SR_THROW_IF(createInfo.title.empty(), InvalidValueError("Cannot create window, as specified title must not be empty"));
-        SR_THROW_IF(createInfo.dimensions.width <= 0, InvalidValueError(SR_FORMAT("Cannot create window [{0}], as specified width must be greater than [0]", createInfo.title)));
-        SR_THROW_IF(createInfo.dimensions.height <= 0, InvalidValueError(SR_FORMAT("Cannot create window [{0}], as specified height must be greater than [0]", createInfo.title)));
+        if (createInfo.dimensions.width == 0 || createInfo.dimensions.height == 0)
+        {
+            SR_ERROR("Cannot create window [{0}], as its dimensions must not be [0]", createInfo.title);
+            return WindowResult::InvalidCreateInfo;
+        }
+
+        return WindowResult::Success;
     }
 
     /* --- GETTER METHODS --- */
@@ -36,6 +42,21 @@ namespace Sierra
     u32 Window::GetFramebufferHeight() const
     {
         return GetFramebufferDimensions().height;
+    }
+
+    /* --- CONVERSIONS --- */
+
+    std::string_view WindowResultToString(const WindowResult result)
+    {
+        switch (result)
+        {
+            case WindowResult::Unknown:               return "Unknown";
+            case WindowResult::Success:               return "Success";
+            case WindowResult::InvalidCreateInfo:     return "Invalid create info";
+            case WindowResult::UnsupportedFeature:    return "Unsupported feature";
+        }
+
+        std::unreachable();
     }
 
 }

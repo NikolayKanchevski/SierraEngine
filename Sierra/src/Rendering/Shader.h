@@ -28,7 +28,7 @@ namespace Sierra
     {
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Shader(const ShaderCreateInfo& createInfo);
+        Shader() = default;
 
     };
 

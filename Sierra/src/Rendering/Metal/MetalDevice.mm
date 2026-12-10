@@ -28,7 +28,7 @@ namespace Sierra
     {
         SR_THROW_IF(device == nil, InvalidValueError(SR_FORMAT("Cannot create Metal device [{0}], as specified device must not be null", createInfo.name)));
 
-        #if SR_ENABLE_LOGGING
+        #if SR_ENABLE_VALIDATION
             setenv("MTL_DEBUG_LAYER", "1", true);
             setenv("MTL_DEBUG_LAYER_ERROR_MODE", "assert", true);
             setenv("MTL_DEBUG_LAYER_VALIDATE_LOAD_ACTIONS", "1", true);
@@ -91,63 +91,6 @@ namespace Sierra
     {
         const std::lock_guard lock(*commitMutex);
         return lastSemaphoreSignalValue;
-    }
-
-    /* --- POLLING METHODS --- */
-
-    std::unique_ptr<Buffer> MetalDevice::CreateBuffer(const BufferCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalBuffer>(*this, createInfo);
-    }
-
-    std::unique_ptr<Image> MetalDevice::CreateImage(const ImageCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalImage>(*this, createInfo);
-    }
-
-    std::unique_ptr<Sampler> MetalDevice::CreateSampler(const SamplerCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalSampler>(*this, createInfo);
-    }
-
-    std::unique_ptr<RenderPass> MetalDevice::CreateRenderPass(const RenderPassCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalRenderPass>(*this, createInfo);
-    }
-
-    std::unique_ptr<Framebuffer> MetalDevice::CreateFramebuffer(const FramebufferCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalFramebuffer>(*this, createInfo);
-    }
-
-    std::unique_ptr<Swapchain> MetalDevice::CreateSwapchain(const SwapchainCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalSwapchain>(*this, createInfo);
-    }
-
-    std::unique_ptr<Shader> MetalDevice::CreateShader(const ShaderCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalShader>(*this, createInfo);
-    }
-
-    std::unique_ptr<GraphicsPipeline> MetalDevice::CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalGraphicsPipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<ComputePipeline> MetalDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalComputePipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<Queue> MetalDevice::CreateQueue(const QueueCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalQueue>(*this, createInfo);
-    }
-
-    std::unique_ptr<Sierra::DestructionScheduler> MetalDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const
-    {
-        return std::make_unique<MetalDestructionScheduler>(*this, createInfo);
     }
 
     /* --- SETTER METHODS --- */

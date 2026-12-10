@@ -59,7 +59,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<Mesh> OptimizeGeometry(const MeshSerializeInfo& serializeInfo) const;
-        [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const u32> indices) const;
+        Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const MeshSerializeInfo& serializeInfo, std::span<const Vertex> vertices, std::span<const u32> indices) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetMeshMemorySize(std::span<const Vertex> vertices, std::span<const u32> indices) const;

@@ -18,6 +18,6 @@
 namespace Sierra
 {
 
-    [[nodiscard]] VkSurfaceKHR SIERRA_API CreateVulkanGameKitSurface(const VulkanInstance& instance, const Window& window);
+    [[nodiscard]] VkResult SIERRA_API CreateVulkanGameKitSurface(const VulkanInstance& instance, const Window& window, VkSurfaceKHR& outSurface);
 
 }

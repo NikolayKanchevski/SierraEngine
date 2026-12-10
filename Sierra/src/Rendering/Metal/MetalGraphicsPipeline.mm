@@ -8,8 +8,6 @@
 #include "MetalRenderPass.h"
 #include "MetalImage.h"
 
-#include "../DeviceErrors.h"
-
 namespace Sierra
 {
 
@@ -51,28 +49,33 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalGraphicsPipeline::MetalGraphicsPipeline(const MetalDevice& device, const GraphicsPipelineCreateInfo& createInfo)
-        : GraphicsPipeline(createInfo), MetalResource(createInfo.name), cullMode(CullModeToCullMode(createInfo.cullMode)), triangleFillMode(ShadeModeToTriangleFillMode(createInfo.shadeMode)), winding(FrontFaceModeToWinding(createInfo.frontFaceMode))
+    DeviceResult MetalDevice::CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo, std::unique_ptr<GraphicsPipeline>& outGraphicsPipeline) const
     {
-        SR_THROW_IF(createInfo.vertexShader.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with vertex shader [{1}], as its backend type differs from [RenderingBackendType::Metal]", createInfo.name, createInfo.vertexShader.GetName())));
+        if (const DeviceResult result = Device::CreateGraphicsPipeline(createInfo, outGraphicsPipeline); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalGraphicsPipeline> graphicsPipeline(new MetalGraphicsPipeline());
+        graphicsPipeline->name = createInfo.name;
+        graphicsPipeline->cullMode = CullModeToCullMode(createInfo.cullMode);
+        graphicsPipeline->triangleFillMode = ShadeModeToTriangleFillMode(createInfo.shadeMode);
+        graphicsPipeline->winding = FrontFaceModeToWinding(createInfo.frontFaceMode);
+
         const MetalShader& metalVertexShader = static_cast<const MetalShader&>(createInfo.vertexShader);
 
-        SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with template render pass [{1}], as its backend type differs from [RenderingBackendType::Metal]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const MetalRenderPass& metalRenderPass = static_cast<const MetalRenderPass&>(createInfo.templateRenderPass);
 
         // Allocate pipeline descriptor
         MTLRenderPipelineDescriptor* const renderPipelineDescriptor = [[MTLRenderPipelineDescriptor alloc] init];
-        device.SetResourceName(renderPipelineDescriptor, createInfo.name);
+        SetResourceName(renderPipelineDescriptor, createInfo.name);
 
         // Configure pipeline descriptor's shaders
         [renderPipelineDescriptor setVertexFunction: metalVertexShader.GetEntryFunction()];
         if (createInfo.fragmentShader != nullptr)
         {
-            SR_THROW_IF(createInfo.fragmentShader->GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with fragment shader [{1}], as its backend type differs from [RenderingBackendType::Metal]", createInfo.name, createInfo.fragmentShader->GetName())));
             const MetalShader& metalFragmentShader = static_cast<const MetalShader&>(*createInfo.fragmentShader);
 
             [renderPipelineDescriptor setFragmentFunction: metalFragmentShader.GetEntryFunction()];
-            hasFragmentShader = true;
+            graphicsPipeline->hasFragmentShader = true;
         }
 
         // Set sample count
@@ -101,6 +104,8 @@ namespace Sierra
 
         // Set up vertex attributes
         MTLVertexDescriptor* const vertexDescriptor = [MTLVertexDescriptor vertexDescriptor];
+
+        u32 vertexStride = 0;
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
             [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setBufferIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
@@ -115,7 +120,7 @@ namespace Sierra
                 case VertexInput::UInt16:        { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUShort];           vertexStride += 1 * 2; break; }
                 case VertexInput::Norm16:        { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatShortNormalized];  vertexStride += 1 * 2; break; }
                 case VertexInput::UNorm16:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUShortNormalized]; vertexStride += 1 * 2; break; }
-                case VertexInput::Float16:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatHalf];             vertexStride += 1 * 4; break; }
+                case VertexInput::Float16:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatHalf];             vertexStride += 1 * 2; break; }
                 case VertexInput::Int32:         { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatInt];              vertexStride += 1 * 4; break; }
                 case VertexInput::UInt32:        { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUInt];             vertexStride += 1 * 4; break; }
                 case VertexInput::Float32:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatFloat];            vertexStride += 1 * 4; break; }
@@ -123,7 +128,7 @@ namespace Sierra
                 case VertexInput::Int8_2D:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatChar2];             vertexStride += 2 * 1; break; }
                 case VertexInput::UInt8_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2];            vertexStride += 2 * 1; break; }
                 case VertexInput::Norm8_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatChar2Normalized];   vertexStride += 2 * 1; break; }
-                case VertexInput::UNorm8_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2Normalized];  vertexStride += 2 * 1; break; }
+                case VertexInput::UNorm8_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2Normalized];  vertexStride += 2 * 1; break; }<
                 case VertexInput::Int16_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatShort2];            vertexStride += 2 * 2; break; }
                 case VertexInput::UInt16_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUShort2];           vertexStride += 2 * 2; break; }
                 case VertexInput::Norm16_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatShort2Normalized];  vertexStride += 2 * 2; break; }
@@ -167,11 +172,11 @@ namespace Sierra
         if (subpassHasDepthAttachment)
         {
             MTLDepthStencilDescriptor* const depthStencilDescriptor = [[MTLDepthStencilDescriptor alloc] init];
-            device.SetResourceName(depthStencilDescriptor, SR_FORMAT("Depth stencil state of graphics pipeline [{0}]", GetName()));
+            SetResourceName(depthStencilDescriptor, SR_FORMAT("Depth stencil state of graphics pipeline [{0}]", createInfo.name));
             [depthStencilDescriptor setDepthWriteEnabled: metalRenderPass.SubpassWritesDepthAttachment(createInfo.subpassIndex)];
             [depthStencilDescriptor setDepthCompareFunction: MTLCompareFunctionLessEqual];
 
-            depthStencilState = [device.GetMetalDevice() newDepthStencilStateWithDescriptor: depthStencilDescriptor];
+            graphicsPipeline->depthStencilState = [GetMetalDevice() newDepthStencilStateWithDescriptor: depthStencilDescriptor];
             [depthStencilDescriptor release];
         }
 
@@ -183,10 +188,18 @@ namespace Sierra
 
         // Create pipeline
         NSError* error = nil;
-        renderPipelineState = [device.GetMetalDevice() newRenderPipelineStateWithDescriptor: renderPipelineDescriptor error: &error];
-        SR_THROW_IF(error != nil, UnknownDeviceError(SR_FORMAT("Could not create graphics pipeline [{0}]", createInfo.name)));
-
+        graphicsPipeline->renderPipelineState = [GetMetalDevice() newRenderPipelineStateWithDescriptor: renderPipelineDescriptor error: &error];
         [renderPipelineDescriptor release];
+
+        if (error != nil)
+        {
+            SR_ERROR("Could not create graphics pipeline [{0}]", createInfo.name);
+            return DeviceResult::Unknown;
+        }
+
+        graphicsPipeline->vertexStride = vertexStride;
+        outGraphicsPipeline = std::move(graphicsPipeline);
+        return DeviceResult::Success;
     }
     
     /* --- GETTER METHODS --- */

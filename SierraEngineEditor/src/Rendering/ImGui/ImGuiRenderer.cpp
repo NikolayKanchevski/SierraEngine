@@ -132,38 +132,41 @@ namespace SierraEngine
 
         }
 
-        void ReserveBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const u64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
+        bool ReserveBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const u64 requiredMemorySize, const Sierra::BufferUsage usage, const std::string_view name)
         {
             const u64 currentMemorySize = buffer != nullptr ? buffer->GetMemorySize() : 0;
-            if (requiredMemorySize <= currentMemorySize)
-                return;
+            if (requiredMemorySize <= currentMemorySize) return true;
 
-            std::unique_ptr<Sierra::Buffer> newBuffer = commandFrame.device.CreateBuffer({
+            std::unique_ptr<Sierra::Buffer> newBuffer = nullptr;
+            const Sierra::DeviceResult result = commandFrame.device.CreateBuffer({
                 .name = name,
                 .memorySize = glm::max(requiredMemorySize, currentMemorySize * 2),
                 .usage = usage,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            });
+            }, newBuffer);
+            if (result != Sierra::DeviceResult::Success) return false;
 
             if (buffer != nullptr)
             {
                 commandFrame.destructionScheduler.QueueResource(std::move(buffer));
             }
             buffer = std::move(newBuffer);
+            return true;
         }
 
-        void UploadTexturePixels(const CommandFrame& commandFrame, ImTextureData& textureData, const Sierra::Image& image, const ImTextureRect& rect, const bool initialUpload)
+        bool UploadTexturePixels(const CommandFrame& commandFrame, ImTextureData& textureData, const Sierra::Image& image, const ImTextureRect& rect, const bool initialUpload)
         {
-            if (rect.w == 0 || rect.h == 0)
-                return;
+            if (rect.w == 0 || rect.h == 0) return true;
 
             const u64 rowMemorySize = static_cast<u64>(rect.w) * static_cast<u64>(textureData.BytesPerPixel);
-            std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
+            std::unique_ptr<Sierra::Buffer> stagingBuffer = nullptr;
+            const Sierra::DeviceResult result = commandFrame.device.CreateBuffer({
                 .name = "ImGui Texture Staging Buffer",
                 .memorySize = rowMemorySize * rect.h,
                 .usage = Sierra::BufferUsage::SourceMemory,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            });
+            }, stagingBuffer);
+            if (result != Sierra::DeviceResult::Success) return false;
 
             // ImGui keeps every texture's pixels on the CPU, so only the rows of the rectangle are staged, tightly packed
             if (rect.w == textureData.Width)
@@ -183,6 +186,7 @@ namespace SierraEngine
             commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
 
             commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
+            return true;
         }
     }
 
@@ -220,7 +224,7 @@ namespace SierraEngine
             fontConfig.MergeMode = true;
         }
 
-        renderPass = createInfo.device.CreateRenderPass({
+        APP_THROW_IF(createInfo.device.CreateRenderPass({
             .name = "ImGui Render Pass",
             .attachments = {
                 {{
@@ -230,7 +234,7 @@ namespace SierraEngine
             .subpassDescriptions = {
                 {{ .outputs = {{ 0 }} }}
             }
-        });
+        }, renderPass) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui Render Pass"));
 
         constexpr std::span<const u8> SHADER_BLOB = IMGUI_RENDERER_SHADER_BLOB;
         std::span<const u8> vertexCode = { };
@@ -261,19 +265,21 @@ namespace SierraEngine
             }
         }
 
-        const std::unique_ptr<Sierra::Shader> vertexShader = createInfo.device.CreateShader({
+        std::unique_ptr<Sierra::Shader> vertexShader = nullptr;
+        APP_THROW_IF(createInfo.device.CreateShader({
             .name = "ImGui Vertex Shader",
             .shaderType = Sierra::ShaderType::Vertex,
             .code = vertexCode
-        });
+        }, vertexShader) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui vertex shader"));
 
-        const std::unique_ptr<Sierra::Shader> fragmentShader = createInfo.device.CreateShader({
+        std::unique_ptr<Sierra::Shader> fragmentShader = nullptr;
+        APP_THROW_IF(createInfo.device.CreateShader({
             .name = "ImGui Fragment Shader",
             .shaderType = Sierra::ShaderType::Fragment,
             .code = fragmentCode
-        });
+        }, fragmentShader) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui fragment shader"));
 
-        pipeline = createInfo.device.CreateGraphicsPipeline({
+        APP_THROW_IF(createInfo.device.CreateGraphicsPipeline({
             .name = "ImGui Pipeline",
             .vertexInputs = {{ Sierra::VertexInput::Position_2D, Sierra::VertexInput::UV, Sierra::VertexInput::Color }},
             .vertexShader = *vertexShader,
@@ -282,13 +288,13 @@ namespace SierraEngine
             .templateRenderPass = *renderPass,
             .blendMode = Sierra::BlendMode::Alpha,
             .cullMode = Sierra::CullMode::None
-        });
+        }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui Pipeline"));
 
         vertexBuffers.resize(concurrentFrameCount);
         indexBuffers.resize(concurrentFrameCount);
 
         // Images (such as viewports) are scaled to the display, so filtering at their borders must not wrap around to the opposite side
-        sampler = createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear, .addressMode = Sierra::SamplerAddressMode::ClampToEdge });
+        APP_THROW_IF(createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear, .addressMode = Sierra::SamplerAddressMode::ClampToEdge }, sampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [ImGui Sampler]"));
     }
 
     /* --- POLLING METHODS --- */
@@ -409,8 +415,8 @@ namespace SierraEngine
 
         std::unique_ptr<Sierra::Buffer>& vertexBuffer = vertexBuffers[frameIndex];
         std::unique_ptr<Sierra::Buffer>& indexBuffer = indexBuffers[frameIndex];
-        ReserveBuffer(commandFrame, vertexBuffer, static_cast<u64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer");
-        ReserveBuffer(commandFrame, indexBuffer, static_cast<u64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer");
+        if (!ReserveBuffer(commandFrame, vertexBuffer, static_cast<u64>(drawData->TotalVtxCount) * sizeof(ImDrawVert), Sierra::BufferUsage::Vertex, "ImGui Vertex Buffer")) return;
+        if (!ReserveBuffer(commandFrame, indexBuffer, static_cast<u64>(drawData->TotalIdxCount) * sizeof(ImDrawIdx), Sierra::BufferUsage::Index, "ImGui Index Buffer")) return;
 
         commandFrame.commandBuffer.BeginRenderPass(*renderPass, framebuffer);
         {
@@ -487,11 +493,12 @@ namespace SierraEngine
                     imageCreateInfo.swizzling = { Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::One, Sierra::ImageChannelSwizzling::Red };
                 }
 
-                std::unique_ptr<Texture> texture = std::make_unique<Texture>();
-                texture->image = commandFrame.device.CreateImage(imageCreateInfo);
+                // Leave texture pending, so creating it is retried next frame
+                auto texture = std::make_unique<Texture>();
+                if (commandFrame.device.CreateImage(imageCreateInfo, texture->image) != Sierra::DeviceResult::Success) break;
 
                 const ImTextureRect wholeRect = { 0, 0, static_cast<unsigned short>(textureData.Width), static_cast<unsigned short>(textureData.Height) };
-                UploadTexturePixels(commandFrame, textureData, *texture->image, wholeRect, true);
+                if (!UploadTexturePixels(commandFrame, textureData, *texture->image, wholeRect, true)) break;
 
                 textureData.SetTexID(texture->image->GetSampledID()->GetValue());
                 textureData.BackendUserData = texture.get();
@@ -504,7 +511,7 @@ namespace SierraEngine
             {
                 // ImGui only ever writes to regions no draw call has sampled yet, so frames in flight are unaffected
                 const Texture& texture = *static_cast<const Texture*>(textureData.BackendUserData);
-                UploadTexturePixels(commandFrame, textureData, *texture.image, textureData.UpdateRect, false);
+                if (!UploadTexturePixels(commandFrame, textureData, *texture.image, textureData.UpdateRect, false)) break;
 
                 textureData.SetStatus(ImTextureStatus_OK);
                 break;

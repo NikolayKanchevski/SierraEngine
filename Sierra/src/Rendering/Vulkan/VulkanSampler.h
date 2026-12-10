@@ -23,9 +23,6 @@ namespace Sierra
     class SIERRA_API VulkanSampler final : public Sampler, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanSampler(const VulkanDevice& device, const SamplerCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */        [[nodiscard]] SamplerID GetID() const override { return samplerID; }
 
         [[nodiscard]] VkSampler GetVulkanSampler() const { return sampler; }
@@ -34,6 +31,12 @@ namespace Sierra
         ~VulkanSampler() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanSampler() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkSampler sampler = VK_NULL_HANDLE;

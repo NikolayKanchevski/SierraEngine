@@ -16,26 +16,26 @@ namespace Sierra
 
     namespace
     {
-        [[nodiscard]] PathResult ErrnoToPathResult(const int errorCode)
+        [[nodiscard]] FileResult ErrnoToFileResult(const int errorCode)
         {
             switch (errorCode)
             {
-                case 0:                     return PathResult::Success;
+                case 0:                     return FileResult::Success;
                 case ENOENT:
-                case ENOTDIR:               return PathResult::NotFound;
-                case EEXIST:                return PathResult::AlreadyExists;
+                case ENOTDIR:               return FileResult::NotFound;
+                case EEXIST:                return FileResult::AlreadyExists;
                 case EACCES:
-                case EPERM:                 return PathResult::PermissionDenied;
-                case EROFS:                 return PathResult::ReadOnly;
+                case EPERM:                 return FileResult::PermissionDenied;
+                case EROFS:                 return FileResult::ReadOnly;
                 case ETXTBSY:
-                case EBUSY:                 return PathResult::Locked;
+                case EBUSY:                 return FileResult::Locked;
                 case EFBIG:
                 case ENOSPC:
-                case EDQUOT:                return PathResult::OutOfDiskSpace;
+                case EDQUOT:                return FileResult::OutOfDiskSpace;
                 default:                    break;
             }
 
-            return PathResult::Unknown;
+            return FileResult::Unknown;
         }
 
         [[nodiscard]] int StreamAccessToFlags(const StreamAccess access)
@@ -56,21 +56,21 @@ namespace Sierra
             return buffering == FileStreamBuffering::Unbuffered ? O_SYNC | O_DIRECT : 0;
         }
 
-        [[nodiscard]] PathResult CreateDirectories(const Path& directoryPath)
+        [[nodiscard]] FileResult CreateDirectories(const Path& directoryPath)
         {
             if (directoryPath.IsEmpty())
-                return PathResult::Success;
+                return FileResult::Success;
 
             std::error_code errorCode = { };
             std::filesystem::create_directories(directoryPath.GetStandardPath(), errorCode);
-            return ErrnoToPathResult(errorCode.value());
+            return ErrnoToFileResult(errorCode.value());
         }
 
-        [[nodiscard]] PathResult CopyPathContents(const Path& sourcePath, const Path& destinationPath)
+        [[nodiscard]] FileResult CopyPathContents(const Path& sourcePath, const Path& destinationPath)
         {
             std::error_code errorCode = { };
             std::filesystem::copy(sourcePath.GetStandardPath(), destinationPath.GetStandardPath(), std::filesystem::copy_options::recursive, errorCode);
-            return ErrnoToPathResult(errorCode.value());
+            return ErrnoToFileResult(errorCode.value());
         }
     }
 
@@ -78,144 +78,137 @@ namespace Sierra
 
     bool UnixFileManager::PathExists(const Path& path) const
     {
-        const std::string pathString = path.GetString();
 
         struct stat status = { };
-        return stat(pathString.c_str(), &status) == 0;
+        return stat(path.GetStandardPath().c_str(), &status) == 0;
     }
 
-    PathResult UnixFileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
+    FileResult UnixFileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateFile(filePath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateFile(filePath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedFilePath = filePath;
-        if (const PathResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != FileResult::Success)
             return result;
 
         // NOTE: Parent directories are created without a conflict policy, as resolving one would delete them (along with their contents) when they already exist
-        if (const PathResult result = CreateDirectories(resolvedFilePath.GetParentPath()); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(resolvedFilePath.GetParentPath()); result != FileResult::Success)
             return result;
 
-        const std::string pathString = resolvedFilePath.GetString();
-        const int fileDescriptor = open(pathString.c_str(), O_CREAT | O_WRONLY | O_CLOEXEC, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
+        const int fileDescriptor = open(resolvedFilePath.GetStandardPath().c_str(), O_CREAT | O_WRONLY | O_CLOEXEC, S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH);
 
         if (fileDescriptor == -1)
-            return ErrnoToPathResult(errno);
+            return ErrnoToFileResult(errno);
 
         close(fileDescriptor);
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult UnixFileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
+    FileResult UnixFileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedDirectoryPath = directoryPath;
-        if (const PathResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != FileResult::Success)
             return result;
 
         return CreateDirectories(resolvedDirectoryPath);
     }
 
-    PathResult UnixFileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult UnixFileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
-        if (const PathResult result = CreateDirectories(destinationPath); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(destinationPath); result != FileResult::Success)
             return result;
 
         return CopyPathContents(sourcePath, resolvedPath);
     }
 
-    PathResult UnixFileManager::RenamePath(const Path& path, const std::string_view name) const
+    FileResult UnixFileManager::RenamePath(const Path& path, const std::string_view name) const
     {
         // NOTE: Base implementation makes sure nothing exists under the new name, as rename() would otherwise silently replace it
-        if (const PathResult result = FileManager::RenamePath(path, name); result != PathResult::Success)
+        if (const FileResult result = FileManager::RenamePath(path, name); result != FileResult::Success)
             return result;
 
-        const std::string sourcePathString = path.GetString();
-        const std::string renamedPathString = (path.GetParentPath() / name).GetString();
 
-        if (rename(sourcePathString.c_str(), renamedPathString.c_str()) != 0)
-            return ErrnoToPathResult(errno);
+        if (rename(path.GetStandardPath().c_str(), (path.GetParentPath() / name).GetStandardPath().c_str()) != 0)
+            return ErrnoToFileResult(errno);
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult UnixFileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult UnixFileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
-        if (const PathResult result = CreateDirectories(destinationPath); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(destinationPath); result != FileResult::Success)
             return result;
 
-        const std::string sourcePathString = sourcePath.GetString();
-        const std::string resolvedPathString = resolvedPath.GetString();
 
-        if (rename(sourcePathString.c_str(), resolvedPathString.c_str()) == 0)
-            return PathResult::Success;
+        if (rename(sourcePath.GetStandardPath().c_str(), resolvedPath.GetStandardPath().c_str()) == 0)
+            return FileResult::Success;
 
         if (errno != EXDEV)
-            return ErrnoToPathResult(errno);
+            return ErrnoToFileResult(errno);
 
         // Paths cannot be renamed across file systems, so they are copied over and then deleted instead
-        if (const PathResult result = CopyPathContents(sourcePath, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = CopyPathContents(sourcePath, resolvedPath); result != FileResult::Success)
             return result;
 
         return DeletePath(sourcePath);
     }
 
-    PathResult UnixFileManager::DeletePath(const Path& path) const
+    FileResult UnixFileManager::DeletePath(const Path& path) const
     {
-        if (const PathResult result = FileManager::DeletePath(path); result != PathResult::Success)
+        if (const FileResult result = FileManager::DeletePath(path); result != FileResult::Success)
             return result;
 
         std::error_code errorCode = { };
         std::filesystem::remove_all(path.GetStandardPath(), errorCode);
 
-        return ErrnoToPathResult(errorCode.value());
+        return ErrnoToFileResult(errorCode.value());
     }
 
-    PathResult UnixFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
+    FileResult UnixFileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
         if (!IsFile(openInfo.filePath))
-            return PathResult::NotFound;
+            return FileResult::NotFound;
 
-        const std::string pathString = openInfo.filePath.GetString();
-        const int fileDescriptor = open(pathString.c_str(), StreamAccessToFlags(openInfo.access) | FileStreamBufferingToFlags(openInfo.buffering) | O_CLOEXEC);
+        const int fileDescriptor = open(openInfo.filePath.GetStandardPath().c_str(), StreamAccessToFlags(openInfo.access) | FileStreamBufferingToFlags(openInfo.buffering) | O_CLOEXEC);
 
         if (fileDescriptor == -1)
-            return ErrnoToPathResult(errno);
+            return ErrnoToFileResult(errno);
 
         outFileStream = std::make_unique<UnixFileStream>(fileDescriptor, openInfo);
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult UnixFileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
+    FileResult UnixFileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
     {
-        if (const PathResult result = FileManager::EnumeratePaths(path, Predicate); result != PathResult::Success)
+        if (const FileResult result = FileManager::EnumeratePaths(path, Predicate); result != FileResult::Success)
             return result;
 
         if (!IsDirectory(path))
         {
             Predicate(path);
-            return PathResult::Success;
+            return FileResult::Success;
         }
 
         std::error_code errorCode = { };
@@ -232,34 +225,31 @@ namespace Sierra
             iterator.increment(errorCode);
         }
 
-        return ErrnoToPathResult(errorCode.value());
+        return ErrnoToFileResult(errorCode.value());
     }
 
     /* --- GETTER METHODS --- */
 
     bool UnixFileManager::IsFile(const Path& path) const
     {
-        const std::string pathString = path.GetString();
 
         struct stat status = { };
-        return stat(pathString.c_str(), &status) == 0 && S_ISREG(status.st_mode);
+        return stat(path.GetStandardPath().c_str(), &status) == 0 && S_ISREG(status.st_mode);
     }
 
     bool UnixFileManager::IsDirectory(const Path& path) const
     {
-        const std::string pathString = path.GetString();
 
         struct stat status = { };
-        return stat(pathString.c_str(), &status) == 0 && S_ISDIR(status.st_mode);
+        return stat(path.GetStandardPath().c_str(), &status) == 0 && S_ISDIR(status.st_mode);
     }
 
-    PathResult UnixFileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
+    FileResult UnixFileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
     {
-        const std::string pathString = path.GetString();
 
         struct stat status = { };
-        if (stat(pathString.c_str(), &status) != 0)
-            return ErrnoToPathResult(errno);
+        if (stat(path.GetStandardPath().c_str(), &status) != 0)
+            return ErrnoToFileResult(errno);
 
         outMetadata =
         {
@@ -285,7 +275,7 @@ namespace Sierra
             outMetadata.itemCount = itemCount;
         }
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
     Path UnixFileManager::GetApplicationDirectoryPath() const

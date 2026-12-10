@@ -30,7 +30,7 @@ namespace Sierra
         explicit WaylandWindowManager(const WaylandWindowManagerCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
+        WindowResult CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const override;
         void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */

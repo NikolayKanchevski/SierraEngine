@@ -4,17 +4,29 @@
 
 #include "Framebuffer.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    Framebuffer::Framebuffer(const FramebufferCreateInfo& createInfo)
+    DeviceResult Device::CreateFramebuffer(const FramebufferCreateInfo& createInfo, std::unique_ptr<Framebuffer>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create framebuffer, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.dimensions.width == 0, InvalidValueError("Cannot create framebuffer, as specified width must not be [0]"));
-        SR_THROW_IF(createInfo.dimensions.height == 0, InvalidValueError("Cannot create framebuffer, as specified height must not be [0]"));
-        SR_THROW_IF(createInfo.attachments.empty(), InvalidValueError("Cannot create framebuffer, as specified attachments must not be empty"));
+        if (createInfo.dimensions.width == 0 || createInfo.dimensions.height == 0 || createInfo.attachments.empty())
+        {
+            SR_ERROR("Cannot create framebuffer [{0}], as its dimensions must not be [0] and its attachments must not be empty", createInfo.name);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        const DeviceLimits limits = GetLimits();
+        if (createInfo.dimensions.width > limits.maxFramebufferWidth || createInfo.dimensions.height > limits.maxFramebufferHeight)
+        {
+            SR_ERROR("Cannot create framebuffer [{0}], as its dimensions of [{1}x{2}] exceed the max of [{3}x{4}] of device [{5}]", createInfo.name, createInfo.dimensions.width, createInfo.dimensions.height, limits.maxFramebufferWidth, limits.maxFramebufferHeight, GetName());
+            return DeviceResult::LimitExceeded;
+        }
+
+        return DeviceResult::Success;
     }
 
     /* --- GETTER METHODS --- */

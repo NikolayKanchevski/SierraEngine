@@ -23,7 +23,7 @@ namespace Sierra
         [[nodiscard]] Version GetBackendVersion() const override { return metalVersion; }
 
     private:
-        Version metalVersion = Version({ 0, 0, 0 });
+        Version metalVersion = { 0, 0, 0 };
 
     };
 

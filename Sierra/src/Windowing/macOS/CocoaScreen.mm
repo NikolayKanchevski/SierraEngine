@@ -12,8 +12,6 @@ namespace Sierra
     CocoaScreen::CocoaScreen(const CocoaScreenCreateInfo& createInfo)
         : screen(createInfo.screen)
     {
-        SR_THROW_IF(createInfo.screen == nil, InvalidValueError("Cannot create Cocoa screen, as specified screen must not be nil"));
-
         name = [createInfo.screen localizedName].UTF8String;
         refreshRate = { static_cast<u16>(createInfo.screen.maximumFramesPerSecond) };
 

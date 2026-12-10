@@ -20,9 +20,6 @@ namespace Sierra
     class SIERRA_API VulkanGraphicsPipeline final : public GraphicsPipeline, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanGraphicsPipeline(const VulkanDevice& device, const GraphicsPipelineCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] VkPipeline GetVulkanPipeline() const { return pipeline; }
         [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const { return inputPipelineLayout != VK_NULL_HANDLE ? inputPipelineLayout : device->GetPipelineLayout(pushConstantMemorySize); }
@@ -33,6 +30,12 @@ namespace Sierra
         ~VulkanGraphicsPipeline() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanGraphicsPipeline() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkPipeline pipeline = VK_NULL_HANDLE;

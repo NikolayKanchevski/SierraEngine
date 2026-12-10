@@ -11,7 +11,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult SerializeRawBlob(Sierra::Stream& stream, const TextureSerializeInfo& serializeInfo)
+        Sierra::StreamResult SerializeRawBlob(Sierra::Stream& stream, const TextureSerializeInfo& serializeInfo)
         {
             for (const LoadedImageLevel& level : serializeInfo.levels)
             {
@@ -27,7 +27,7 @@ namespace SierraEngine
             return Sierra::StreamResult::Success;
         }
 
-        [[nodiscard]] Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream& stream, const TextureSerializeInfo& serializeInfo)
+        Sierra::StreamResult SerializeCompressedBlob(Sierra::Stream& stream, const TextureSerializeInfo& serializeInfo)
         {
             std::unique_ptr<ImageCompressor> compressor = nullptr;
             switch (serializeInfo.compressionSettings.compression)

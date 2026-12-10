@@ -29,9 +29,6 @@ namespace Sierra
     class SIERRA_API MetalSampler final : public Sampler, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalSampler(const MetalDevice& device, const SamplerCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
         [[nodiscard]] SamplerID GetID() const override { return samplerID; }
@@ -42,6 +39,12 @@ namespace Sierra
         ~MetalSampler() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalSampler() = default;
+
+        /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
         id<MTLSamplerState> samplerState = nil;
         SamplerID samplerID = { };

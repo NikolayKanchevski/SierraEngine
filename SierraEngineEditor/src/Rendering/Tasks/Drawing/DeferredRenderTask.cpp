@@ -45,7 +45,10 @@ namespace SierraEngine
 
     void DeferredRenderTask::Setup(RenderGraphLayout& layout, RenderGraphResourceBlackboard& blackboard)
     {
-        const RenderGraphImage depth = blackboard.Get<RenderGraphDepth>().image;
+        const RenderGraphDepth* const foundDepth = blackboard.Find<RenderGraphDepth>();
+        APP_THROW_IF(foundDepth == nullptr, Sierra::InvalidOperationError("Cannot set up deferred render task, as no [RenderGraphDepth] has been set"));
+
+        const RenderGraphImage depth = foundDepth->image;
 
         const RenderGraphImage entityIDs = layout.AddImage({ .name = "Entity IDs", .format = PREFERRED_ENTITY_IDS_IMAGE_FORMAT, .clearValue = ENTITY_IDS_IMAGE_CLEAR_VALUE });
         const RenderGraphImage albedo = layout.AddImage({ .name = "Albedo", .format = PREFERRED_ALBEDO_IMAGE_FORMAT });
@@ -78,7 +81,7 @@ namespace SierraEngine
 
     void DeferredRenderTask::Build(const Sierra::Device& device, const RenderGraph& graph)
     {
-        geometryPipeline = device.CreateGraphicsPipeline({
+        APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Deferred Geometry Pipeline",
             .vertexInputs = {{ Sierra::VertexInput::Position_3D, Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
             .vertexShader = *geometryVertexShader,
@@ -87,16 +90,16 @@ namespace SierraEngine
             .templateRenderPass = graph.GetRenderPass(geometryPass),
             .subpassIndex = graph.GetSubpass(geometryPass),
             .cullMode = Sierra::CullMode::Back
-        });
+        }, geometryPipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Deferred Geometry Pipeline"));
 
-        lightingPipeline = device.CreateGraphicsPipeline({
+        APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Deferred Lighting Pipeline",
             .vertexShader = *lightingVertexShader,
             .fragmentShader = lightingFragmentShader,
             .pushConstantMemorySize = sizeof(LightingPushConstant),
             .templateRenderPass = graph.GetRenderPass(lightingPass),
             .subpassIndex = graph.GetSubpass(lightingPass)
-        });
+        }, lightingPipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Deferred Lighting Pipeline"));
     }
 
     /* --- SETTER METHODS --- */
@@ -113,7 +116,10 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = recordInfo.commandBuffer;
         commandBuffer.BindPipeline(*geometryPipeline);
 
-        const DrawSceneView& view = recordInfo.blackboard.Get<DrawSceneView>();
+        const DrawSceneView* const foundDrawSceneView = recordInfo.blackboard.Find<DrawSceneView>();
+        APP_THROW_IF(foundDrawSceneView == nullptr, Sierra::InvalidOperationError("Cannot record geometry pass of deferred render task, as no [DrawSceneView] has been set"));
+
+        const DrawSceneView& view = *foundDrawSceneView;
         const DrawScene& drawScene = view.drawScene;
         const std::span<const MeshView> meshes = drawScene.GetMeshes();
         for (u32 i = 0; i < meshes.size(); i++)
@@ -137,7 +143,10 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = context.commandBuffer;
         commandBuffer.BindPipeline(*lightingPipeline);
 
-        const DrawSceneView& view = context.blackboard.Get<DrawSceneView>();
+        const DrawSceneView* const foundDrawSceneView = context.blackboard.Find<DrawSceneView>();
+        APP_THROW_IF(foundDrawSceneView == nullptr, Sierra::InvalidOperationError("Cannot record lighting pass of deferred render task, as no [DrawSceneView] has been set"));
+
+        const DrawSceneView& view = *foundDrawSceneView;
         const LightingPushConstant pushConstant
         {
             .sceneStorageBufferID = view.drawScene.GetStorageBufferID().GetValue(),

@@ -75,7 +75,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Sampler(const SamplerCreateInfo& createInfo);
+        Sampler() = default;
 
     };
 

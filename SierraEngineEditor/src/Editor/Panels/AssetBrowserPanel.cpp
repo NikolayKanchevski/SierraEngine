@@ -81,7 +81,7 @@ namespace SierraEngine
             Other
         };
 
-        constexpr std::array<ImGuiDropdownOption, 8> FILTER_OPTIONS
+        constexpr std::array FILTER_OPTIONS
         {
             ImGuiDropdownOption { .text = "All Items" },
             ImGuiDropdownOption { .text = "Folders" },
@@ -101,7 +101,7 @@ namespace SierraEngine
             Size
         };
 
-        constexpr std::array<ImGuiDropdownOption, 4> SORT_OPTIONS
+        constexpr std::array SORT_OPTIONS
         {
             ImGuiDropdownOption { .text = "Name" },
             ImGuiDropdownOption { .text = "Type" },
@@ -158,13 +158,14 @@ namespace SierraEngine
             std::vector<Sierra::Path> directoryPaths = { };
             directoryPaths.reserve(5);
 
-            fileManager.EnumeratePaths(directoryPath, [&fileManager, &directoryPaths](const Sierra::Path& path) -> bool
+            const Sierra::FileResult result = fileManager.EnumeratePaths(directoryPath, [&fileManager, &directoryPaths](const Sierra::Path& path) -> bool
             {
                 if (fileManager.IsDirectory(path))
                     directoryPaths.emplace_back(path);
 
                 return true;
             });
+            if (result != Sierra::FileResult::Success) APP_WARNING("Could not list every directory within [{0}], as enumerating it failed: {1}", directoryPath.GetString(), Sierra::FileResultToString(result));
 
             std::sort(directoryPaths.begin(), directoryPaths.end(), [](const Sierra::Path& left, const Sierra::Path& right) -> bool
             {
@@ -393,17 +394,18 @@ namespace SierraEngine
         const Sierra::Path absolutePath = rootDirectoryPath / relativeDirectoryPath;
         if (!searching)
         {
-            applicationFrame.platformContext.GetFileManager().EnumeratePaths(absolutePath, [this, &applicationFrame](const Sierra::Path& path) -> bool
+            const Sierra::FileResult result = applicationFrame.platformContext.GetFileManager().EnumeratePaths(absolutePath, [this, &applicationFrame](const Sierra::Path& path) -> bool
             {
                 const Sierra::Path relativePath = path.GetRelativePath(rootDirectoryPath);
                 AddEntry(applicationFrame, relativePath);
 
                 return true;
             });
+            if (result != Sierra::FileResult::Success) APP_WARNING("Could not list every entry within [{0}], as enumerating it failed: {1}", absolutePath.GetString(), Sierra::FileResultToString(result));
         }
         else
         {
-            applicationFrame.platformContext.GetFileManager().EnumeratePaths(absolutePath, [this, &applicationFrame, &query](const Sierra::Path& searchPath) -> bool
+            const Sierra::FileResult result = applicationFrame.platformContext.GetFileManager().EnumeratePaths(absolutePath, [this, &applicationFrame, &query](const Sierra::Path& searchPath) -> bool
             {
                 const Sierra::Path relativePath = searchPath.GetRelativePath(rootDirectoryPath);
 
@@ -416,6 +418,7 @@ namespace SierraEngine
                 AddEntry(applicationFrame, relativePath);
                 return false;
             });
+            if (result != Sierra::FileResult::Success) APP_WARNING("Could not search every entry within [{0}], as enumerating it failed: {1}", absolutePath.GetString(), Sierra::FileResultToString(result));
         }
 
         RefreshEntryVisibility();
@@ -533,7 +536,7 @@ namespace SierraEngine
 
             if (applicationFrame.platformContext.GetFileManager().IsFile(absolutePath))
             {
-                const Sierra::Path blobPath = Sierra::Path(absolutePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
+                const auto blobPath = Sierra::Path(absolutePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
                 static_cast<void>(applicationFrame.platformContext.GetFileManager().DeletePath(blobPath));
             }
 
@@ -576,7 +579,7 @@ namespace SierraEngine
             .ActionCallback = [this, &applicationFrame](const std::string_view name) -> bool
             {
                 const Sierra::Path absolutePath = rootDirectoryPath / relativeDirectoryPath / name;
-                if (const Sierra::PathResult result = applicationFrame.platformContext.GetFileManager().CreateDirectory(absolutePath, Sierra::PathConflictPolicy::Overwrite); result != Sierra::PathResult::Success)
+                if (const Sierra::FileResult result = applicationFrame.platformContext.GetFileManager().CreateDirectory(absolutePath, Sierra::PathConflictPolicy::Overwrite); result != Sierra::FileResult::Success)
                 {
                     APP_WARNING("Could not create folder [{0}] due to Sierra::PathOperationResult error code [{1}]", name, static_cast<u32>(result));
                     return false;
@@ -624,7 +627,7 @@ namespace SierraEngine
                 const Sierra::Path& absolutePath = rootDirectoryPath / entry.relativePath;
 
                 const std::string newName = std::string(name);
-                if (const Sierra::PathResult result = applicationFrame.platformContext.GetFileManager().RenamePath(absolutePath, newName); result != Sierra::PathResult::Success)
+                if (const Sierra::FileResult result = applicationFrame.platformContext.GetFileManager().RenamePath(absolutePath, newName); result != Sierra::FileResult::Success)
                 {
                     APP_WARNING("Could not rename [{0}] to [{1}] due to Sierra::PathOperationResult error code [{2}]", absolutePath.GetString(), name, static_cast<u32>(result));
                     return false;
@@ -1045,7 +1048,7 @@ namespace SierraEngine
         entry.type = std::filesystem::is_directory(absoluteEntryPath) ? AssetBrowserEntryType::Folder : ExtensionToEntryType(relativeEntryPath.GetExtension());
 
         Sierra::PathMetadata metadata = { };
-        if (applicationFrame.platformContext.GetFileManager().GetPathMetadata(absoluteEntryPath, metadata) != Sierra::PathResult::Success)
+        if (applicationFrame.platformContext.GetFileManager().GetPathMetadata(absoluteEntryPath, metadata) != Sierra::FileResult::Success)
         {
             APP_WARNING("Could not retrieve metadata of path [{0}]", absoluteEntryPath.GetString());
         }

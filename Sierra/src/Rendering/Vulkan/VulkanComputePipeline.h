@@ -15,9 +15,6 @@ namespace Sierra
     class SIERRA_API VulkanComputePipeline final : public ComputePipeline, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanComputePipeline(const VulkanDevice& device, const ComputePipelineCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] VkPipeline GetVulkanPipeline() const { return pipeline; }
         [[nodiscard]] VkPipelineLayout GetVulkanPipelineLayout() const { return device->GetPipelineLayout(pushConstantMemorySize); }
@@ -26,6 +23,12 @@ namespace Sierra
         ~VulkanComputePipeline() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanComputePipeline() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkPipeline pipeline = VK_NULL_HANDLE;

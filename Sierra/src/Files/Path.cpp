@@ -169,4 +169,24 @@ namespace Sierra
         return *this;
     }
 
+    /* --- CONVERSIONS --- */
+
+    std::string_view FileResultToString(const FileResult result)
+    {
+        switch (result)
+        {
+            case FileResult::Unknown:             return "Unknown";
+            case FileResult::Success:             return "Success";
+            case FileResult::NotFound:            return "Not found";
+            case FileResult::AlreadyExists:       return "Already exists";
+            case FileResult::PermissionDenied:    return "Permission denied";
+            case FileResult::ReadOnly:            return "Read only";
+            case FileResult::Corrupted:           return "Corrupted";
+            case FileResult::Locked:              return "Locked";
+            case FileResult::OutOfDiskSpace:      return "Out of disk space";
+        }
+
+        std::unreachable();
+    }
+
 }

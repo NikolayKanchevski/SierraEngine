@@ -75,7 +75,7 @@ namespace SierraEngine
         TextureSerializer() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const TextureSerializeInfo& serializeInfo) const;
+        Sierra::StreamResult SerializeBlob(Sierra::Stream& blob, const TextureSerializeInfo& serializeInfo) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetTextureMemorySize(const TextureSerializeInfo& serializeInfo) const;

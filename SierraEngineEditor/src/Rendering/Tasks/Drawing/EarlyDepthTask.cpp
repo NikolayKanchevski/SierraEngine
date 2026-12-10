@@ -49,7 +49,7 @@ namespace SierraEngine
 
     void EarlyDepthTask::Build(const Sierra::Device& device, const RenderGraph& graph)
     {
-        pipeline = device.CreateGraphicsPipeline({
+        APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Early Depth Pipeline",
             .vertexInputs = {{ Sierra::VertexInput::Position_3D, Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
             .vertexShader = *vertexShader,
@@ -57,7 +57,7 @@ namespace SierraEngine
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass),
             .cullMode = Sierra::CullMode::None
-        });
+        }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Early Depth Pipeline"));
     }
 
     /* --- PRIVATE METHODS --- */
@@ -67,7 +67,10 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = context.commandBuffer;
         commandBuffer.BindPipeline(*pipeline);
 
-        const DrawSceneView& view = context.blackboard.Get<DrawSceneView>();
+        const DrawSceneView* const foundDrawSceneView = context.blackboard.Find<DrawSceneView>();
+        APP_THROW_IF(foundDrawSceneView == nullptr, Sierra::InvalidOperationError("Cannot record pass of early depth task, as no [DrawSceneView] has been set"));
+
+        const DrawSceneView& view = *foundDrawSceneView;
         const DrawScene& drawScene = view.drawScene;
 
         const std::span<const MeshView> meshes = drawScene.GetMeshes();

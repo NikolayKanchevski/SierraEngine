@@ -14,7 +14,7 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] Sierra::StreamResult ImportRawBlob(const TextureProperties& header, const Sierra::ImageFormat format, Sierra::Stream& stream, std::vector<u8>& outBuffer)
+        Sierra::StreamResult ImportRawBlob(const TextureProperties& header, const Sierra::ImageFormat format, Sierra::Stream& stream, std::vector<u8>& outBuffer)
         {
             if (header.format == format)
                 return stream.ReadToEnd(outBuffer);
@@ -24,7 +24,6 @@ namespace SierraEngine
             const size approximatedMemorySize = (4 * (header.dimensions.width * header.dimensions.height * pixelMemorySize) - ((header.dimensions.width >> (header.levelCount - 1)) * (header.dimensions.height >> (header.levelCount - 1)) * pixelMemorySize)) / 3;
             Sierra::WriteStream blob(approximatedMemorySize);
 
-            const ImageConverter converter = { };
             for (size level = 0; level < header.levelCount; level++)
             {
                 const u32 width = glm::max(1U, header.dimensions.width >> level);
@@ -39,10 +38,11 @@ namespace SierraEngine
                     if (const Sierra::StreamResult result = stream.Read(layerBuffer); result != Sierra::StreamResult::Success)
                         return result;
 
-                    const LoadedImage image = LoadedImage({ .dimensions = { width, height }, .format = header.format, .buffer = layerBuffer });
-                    const LoadedImage convertedImage = converter.Convert({ .image = image, .format = format });
+                    const auto image = LoadedImage({ .dimensions = { width, height }, .format = header.format, .buffer = layerBuffer });
+                    const std::optional<LoadedImage> convertedImage = ImageConverter::Convert({ .image = image, .format = format });
+                    if (!convertedImage.has_value()) return Sierra::StreamResult::Unknown;
 
-                    if (const Sierra::StreamResult result = blob.Write(convertedImage.buffer); result != Sierra::StreamResult::Success)
+                    if (const Sierra::StreamResult result = blob.Write(convertedImage->buffer); result != Sierra::StreamResult::Success)
                     {
                         return result;
                     }

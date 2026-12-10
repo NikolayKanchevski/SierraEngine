@@ -4,16 +4,22 @@
 
 #include "Shader.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    Shader::Shader(const ShaderCreateInfo& createInfo)
+    DeviceResult Device::CreateShader(const ShaderCreateInfo& createInfo, std::unique_ptr<Shader>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create shader, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.shaderType == ShaderType::Undefined, InvalidValueError(SR_FORMAT("Cannot create shader [{0}], as specified type must not be [ShaderType::Undefined]", createInfo.name)));
-        SR_THROW_IF(createInfo.code.empty(), InvalidValueError(SR_FORMAT("Cannot create shader [{0}], as specified code must not be empty", createInfo.name)));
+        if (createInfo.shaderType == ShaderType::Undefined || createInfo.code.empty())
+        {
+            SR_ERROR("Cannot create shader [{0}], as its type must not be [ShaderType::Undefined] and its code must not be empty", createInfo.name);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        return DeviceResult::Success;
     }
 
 }

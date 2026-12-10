@@ -25,6 +25,7 @@ namespace SierraEngine
 
     private:
         friend class RenderGraph;
+        friend class RenderGraphRenderer;
 
         std::vector<std::unique_ptr<Sierra::Image>> images = { };
         std::vector<Sierra::ImageCommandUsage> imageUsages = { }; // Last usage of every image, which carries over to the next frame

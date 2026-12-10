@@ -23,9 +23,6 @@ namespace Sierra
         template<ScreenEventType EventType>
         using EventCallback = std::function<bool(const EventType&)>;
 
-        /* --- POLLING METHODS --- */
-        virtual void RegisterScreenReorient(ScreenOrientation orientation);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual std::string_view GetName() const = 0;
         [[nodiscard]] virtual ScreenOrientation GetOrientation() const = 0;

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "CommandFrame.h"
+#include "Graph/RenderGraphResources.h"
 
 namespace SierraEngine
 {
@@ -15,7 +16,7 @@ namespace SierraEngine
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual bool CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) = 0;
+        [[nodiscard]] virtual RenderTargetID CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions) = 0;
         virtual bool DestroyRenderTarget(const CommandFrame& commandFrame, RenderTargetID ID) = 0;
 
         virtual void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) = 0;

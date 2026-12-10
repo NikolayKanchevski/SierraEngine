@@ -9,24 +9,27 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalDestructionScheduler::MetalDestructionScheduler(const MetalDevice& givenDevice, const DestructionSchedulerCreateInfo& createInfo)
-        : DestructionScheduler(createInfo), MetalResource(createInfo.name), device(&givenDevice)
+    DeviceResult MetalDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo, std::unique_ptr<DestructionScheduler>& outDestructionScheduler) const
     {
+        std::unique_ptr<MetalDestructionScheduler> destructionScheduler(new MetalDestructionScheduler());
+        destructionScheduler->name = createInfo.name;
+        destructionScheduler->device = this;
 
+        outDestructionScheduler = std::move(destructionScheduler);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
     void MetalDestructionScheduler::QueueResource(std::unique_ptr<RenderingResource>&& resource)
     {
-        SR_THROW_IF(resource == nullptr, InvalidValueError(SR_FORMAT("Cannot queue invalid resource [nullptr] for destruction within destruction scheduler [{0}]", GetName())));
-        SR_THROW_IF(resource->GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot queue resource [{0}] for destruction within destruction scheduler [{1}], as its backend type differs from [RenderingBackendType::Metal]", resource->GetName(), GetName())));
+        if (resource == nullptr) return;
 
         // NOTE: Command buffers only get their completion values once submitted, so the one being recorded right now (which may well use the resource) has none yet, which is why it is only scheduled on the next flush
         unscheduledResources.emplace_back(std::move(resource));
     }
 
-    void MetalDestructionScheduler::Flush()
+    DeviceResult MetalDestructionScheduler::Flush()
     {
         // Destroy resources whose value the semaphore has reached (batches are in the order they were scheduled in, so their values only ever grow)
         const u64 currentValue = device->GetSemaphore().signaledValue;
@@ -41,6 +44,8 @@ namespace Sierra
             scheduledResourceBatches.push_back({ .semaphoreValueToWait = device->GetLastSemaphoreSignalValue(), .resources = std::move(unscheduledResources) });
             unscheduledResources.clear();
         }
+
+        return DeviceResult::Success;
     }
 
 }

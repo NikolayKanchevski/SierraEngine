@@ -23,7 +23,7 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit WaylandWindow(WaylandContext& waylandContext, const WindowCreateInfo& createInfo);
+        WaylandWindow(WaylandContext& waylandContext, wl_surface* surface, const WindowCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
         void Update() override;

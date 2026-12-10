@@ -9,11 +9,6 @@ namespace SierraEngine
 
     namespace
     {
-        [[nodiscard]] bool Contains(const std::span<const u32> values, const u32 value)
-        {
-            return std::ranges::find(values, value) != values.end();
-        }
-
         [[nodiscard]] Sierra::Dimensions2D ScaleDimensions(const Sierra::Dimensions2D dimensions, const f32 scale)
         {
             return
@@ -43,7 +38,6 @@ namespace SierraEngine
     {
         const RenderGraphLayout& layout = createInfo.layout;
 
-        APP_THROW_IF(name.empty(), Sierra::InvalidValueError("Cannot create render graph, as specified name must not be empty"));
         APP_THROW_IF(layout.passes.empty(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as it has no passes", name)));
         APP_THROW_IF(!output.has_value(), Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image has not been set", name)));
 
@@ -145,13 +139,15 @@ namespace SierraEngine
         for (const Image& image : images)
         {
             const Sierra::Dimensions2D imageDimensions = ScaleDimensions(dimensions, image.scale);
-            target.images.push_back(device.CreateImage({
+            std::unique_ptr<Sierra::Image>& targetImage = target.images.emplace_back();
+            const Sierra::DeviceResult result = device.CreateImage({
                 .name = SR_FORMAT("{0} Image of {1}", image.name, name),
                 .dimensions = { imageDimensions.width, imageDimensions.height },
                 .format = image.format,
                 .usage = image.usage,
                 .memoryLocation = Sierra::ImageMemoryLocation::Device
-            }));
+            }, targetImage);
+            APP_THROW_IF(result != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Cannot create target of render graph [{0}], as creation of image [{1}] failed: {2}", name, image.name, Sierra::DeviceResultToString(result))));
         }
 
         // Create a framebuffer for every render pass, with images in the order of its attachments
@@ -166,12 +162,14 @@ namespace SierraEngine
                 attachments.push_back({ .image = *target.images[attachment], .clearValue = images[attachment].clearValue });
             }
 
-            target.framebuffers.push_back(device.CreateFramebuffer({
+            std::unique_ptr<Sierra::Framebuffer>& framebuffer = target.framebuffers.emplace_back();
+            const Sierra::DeviceResult result = device.CreateFramebuffer({
                 .name = SR_FORMAT("Framebuffer of {0}", renderPass.name),
                 .dimensions = ScaleDimensions(dimensions, renderPass.scale),
                 .templateRenderPass = *renderPass.renderPass,
                 .attachments = attachments
-            }));
+            }, framebuffer);
+            APP_THROW_IF(result != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Cannot create target of render graph [{0}], as creation of framebuffer of render pass [{1}] failed: {2}", name, renderPass.name, Sierra::DeviceResultToString(result))));
         }
 
         return target;
@@ -217,13 +215,11 @@ namespace SierraEngine
 
     u32 RenderGraph::GetSubpass(const RenderGraphPass pass) const
     {
-        APP_THROW_IF(pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get subpass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
         return passes[pass.GetValue()].subpassIndex;
     }
 
     const Sierra::RenderPass& RenderGraph::GetRenderPass(const RenderGraphPass pass) const
     {
-        APP_THROW_IF(pass.GetValue() >= passes.size(), Sierra::InvalidValueError(SR_FORMAT("Cannot get render pass of pass [{0}] of render graph [{1}], as it does not exist", pass.GetValue(), name)));
         return *renderPasses[passes[pass.GetValue()].renderPassIndex].renderPass;
     }
 
@@ -236,7 +232,7 @@ namespace SierraEngine
         if (pass.depth.has_value()) attachments.push_back(*pass.depth);
         for (const u32 input : pass.inputs)
         {
-            if (!Contains(attachments, input)) attachments.push_back(input);
+            if (!std::ranges::contains(attachments, input)) attachments.push_back(input);
         }
 
         return attachments;
@@ -268,8 +264,8 @@ namespace SierraEngine
             {
                 const RenderGraphLayout::ImageDeclaration& groupAttachment = layout.images[groupAttachments.front()];
                 merge = groupAttachment.scale == firstAttachment.scale;
-                merge = merge && std::ranges::none_of(pass.samples, [&groupAttachments](const u32 sample) -> bool { return Contains(groupAttachments, sample); });
-                merge = merge && std::ranges::none_of(attachments, [&groupSamples](const u32 attachment) -> bool { return Contains(groupSamples, attachment); });
+                merge = merge && std::ranges::none_of(pass.samples, [&groupAttachments](const u32 sample) -> bool { return std::ranges::contains(groupAttachments, sample); });
+                merge = merge && std::ranges::none_of(attachments, [&groupSamples](const u32 attachment) -> bool { return std::ranges::contains(groupSamples, attachment); });
             }
 
             // Otherwise, start a new render pass
@@ -379,11 +375,11 @@ namespace SierraEngine
         }
 
         // Create render pass
-        renderPass.renderPass = device.CreateRenderPass({
+        APP_THROW_IF(device.CreateRenderPass({
             .name = renderPass.name,
             .attachments = attachmentDescriptions,
             .subpassDescriptions = subpassDescriptions
-        });
+        }, renderPass.renderPass) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create render pass [{0}]", renderPass.name)));
     }
 
     void RenderGraph::SynchronizeImage(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, const u32 image, const Sierra::ImageCommandUsage usage)

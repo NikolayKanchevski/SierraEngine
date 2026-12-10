@@ -46,11 +46,11 @@ namespace SierraEngine
     // Primitives are generated rather than imported, so each has a fixed ID scenes can reference it by
     namespace PrimitiveMeshID
     {
-        constexpr MeshID PLANE = MeshID(1);
-        constexpr MeshID CUBE = MeshID(2);
-        constexpr MeshID SPHERE = MeshID(3);
-        constexpr MeshID CYLINDER = MeshID(4);
-        constexpr MeshID TORUS = MeshID(5);
+        constexpr auto PLANE = MeshID(1);
+        constexpr auto CUBE = MeshID(2);
+        constexpr auto SPHERE = MeshID(3);
+        constexpr auto CYLINDER = MeshID(4);
+        constexpr auto TORUS = MeshID(5);
     }
 
     namespace PrimitiveGenerator

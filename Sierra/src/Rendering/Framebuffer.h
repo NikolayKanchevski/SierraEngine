@@ -61,7 +61,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Framebuffer(const FramebufferCreateInfo& createInfo);
+        Framebuffer() = default;
 
     };
 

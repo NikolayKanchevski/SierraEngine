@@ -22,9 +22,11 @@ option(SIERRA_BUILD_SHARED_LIBRARY "Whether to build the engine as a shared libr
 
 if(NOT CMAKE_BUILD_TYPE OR CMAKE_BUILD_TYPE STREQUAL "Debug")
     option(SIERRA_ENABLE_LOGGING "Whether to enable Application and Engine logging." ON)
+    option(SIERRA_ENABLE_VALIDATION "Whether to enable graphics API validation layers." ON)
     option(SIERRA_ENABLE_OPTIMIZATIONS "Whether to enable optimizations." OFF)
 else()
     option(SIERRA_ENABLE_LOGGING "Whether to enable both Application and Engine logging." OFF)
+    option(SIERRA_ENABLE_VALIDATION "Whether to enable graphics API validation layers." OFF)
     option(SIERRA_ENABLE_OPTIMIZATIONS "Whether to enable optimizations." ON)
 endif()
 

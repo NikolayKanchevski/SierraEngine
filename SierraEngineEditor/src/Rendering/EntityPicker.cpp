@@ -39,15 +39,13 @@ namespace SierraEngine
 
     void EntityPicker::Pick(const CommandFrame& commandFrame, const Sierra::Image& entityIDs, const f32x2 position, const bool additive)
     {
-        if (buffer == nullptr)
-        {
-            buffer = commandFrame.device.CreateBuffer({
-                .name = "Entity Picker Buffer",
-                .memorySize = framePicks.size() * sizeof(u32),
-                .usage = Sierra::BufferUsage::DestinationMemory,
-                .memoryLocation = Sierra::BufferMemoryLocation::Host
-            });
-        }
+        if (buffer == nullptr && commandFrame.device.CreateBuffer({
+            .name = "Entity Picker Buffer",
+            .memorySize = framePicks.size() * sizeof(u32),
+            .usage = Sierra::BufferUsage::DestinationMemory,
+            .memoryLocation = Sierra::BufferMemoryLocation::Host
+        }, buffer) != Sierra::DeviceResult::Success)
+            return;
 
         // Copy ID of the pixel at position into the slot of current frame
         const u64 offset = frameIndex * sizeof(u32);

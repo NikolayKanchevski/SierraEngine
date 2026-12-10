@@ -14,7 +14,7 @@ namespace Sierra
     FoundationFileStream::FoundationFileStream(NSFileHandle* givenFileHandle, const FileStreamOpenInfo& openInfo)
         : FileStream(openInfo), fileHandle(givenFileHandle), access(openInfo.access), filePath(openInfo.filePath)
     {
-        SR_THROW_IF(givenFileHandle == nil, InvalidValueError("File handle must not be nil"));
+
     }
 
     /* --- POLLING METHODS --- */

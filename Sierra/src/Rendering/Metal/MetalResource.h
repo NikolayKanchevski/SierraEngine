@@ -39,9 +39,10 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
+        MetalResource() = default;
         explicit MetalResource(std::string_view name);
 
-    private:
+        /* --- PROPERTIES --- */
         std::string name = { };
 
     };

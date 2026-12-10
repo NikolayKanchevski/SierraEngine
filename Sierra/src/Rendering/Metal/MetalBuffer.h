@@ -26,9 +26,6 @@ namespace Sierra
     class SIERRA_API MetalBuffer final : public Buffer, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalBuffer(const MetalDevice& device, const BufferCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
         bool Flush(u64 offset, u64 memorySize) override;
 
@@ -47,6 +44,12 @@ namespace Sierra
         ~MetalBuffer() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalBuffer() = default;
+
+        /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
         id<MTLBuffer> buffer = nil;
 

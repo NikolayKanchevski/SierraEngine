@@ -9,14 +9,18 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalFramebuffer::MetalFramebuffer(const MetalDevice& device, const FramebufferCreateInfo& createInfo)
-        : Framebuffer(createInfo), MetalResource(createInfo.name), dimensions(createInfo.dimensions), attachments(std::vector(createInfo.attachments.begin(), createInfo.attachments.end()))
+    DeviceResult MetalDevice::CreateFramebuffer(const FramebufferCreateInfo& createInfo, std::unique_ptr<Framebuffer>& outFramebuffer) const
     {
-        for (size i = 0; i < attachments.size(); i++)
-        {
-            const FramebufferAttachment& attachment = attachments[i];
-            SR_THROW_IF(attachment.image.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot create framebuffer [{0}] using image [{1}] for attachment [{2}], as its backend type differs from [RenderingBackendType::Metal]", GetName(), attachment.image.GetName(), i)));
-        }
+        if (const DeviceResult result = Device::CreateFramebuffer(createInfo, outFramebuffer); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalFramebuffer> framebuffer(new MetalFramebuffer());
+        framebuffer->name = createInfo.name;
+        framebuffer->dimensions = createInfo.dimensions;
+        framebuffer->attachments = std::vector(createInfo.attachments.begin(), createInfo.attachments.end());
+
+        outFramebuffer = std::move(framebuffer);
+        return DeviceResult::Success;
     }
 
 }

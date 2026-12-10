@@ -19,7 +19,7 @@ namespace Sierra
             std::string_view name = { };
         };
 
-        constexpr std::array<KeyNameEntry, 121> KEY_TABLE
+        constexpr std::array KEY_TABLE
         {
             KeyNameEntry { .key = Key::Grave, .name = "TLDE" },
             KeyNameEntry { .key = Key::Number1, .name = "AE01" },

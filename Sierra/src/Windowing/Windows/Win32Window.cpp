@@ -4,6 +4,8 @@
 
 #include "Win32Window.h"
 
+#include "Win32WindowManager.h"
+
 namespace Sierra
 {
 
@@ -18,27 +20,36 @@ namespace Sierra
             if (resizable) style |= WS_THICKFRAME | WS_MAXIMIZEBOX;
             return style;
         }
-
-        [[nodiscard]] HWND CreateWin32Window(const Win32Context& win32Context, const WindowCreateInfo& createInfo)
-        {
-            const std::wstring title = Win32Context::UTF8ToWideString(createInfo.title);
-
-            // Window is created hidden, and only gets its final size and position, once the DPI of the monitor Windows places it on is known
-            HWND window = CreateWindowExW(
-                WINDOW_EX_STYLE, win32Context.GetWindowClassName(), title.c_str(), GetWindowStyle(createInfo.resizable),
-                CW_USEDEFAULT, CW_USEDEFAULT, static_cast<int>(createInfo.dimensions.width), static_cast<int>(createInfo.dimensions.height),
-                nullptr, nullptr, win32Context.GetHInstance(), nullptr
-            );
-
-            SR_THROW_IF(window == nullptr, UnsupportedFeatureError(SR_FORMAT("Cannot create Win32 window [{0}], as CreateWindowExW() failed with error code [{1}]", createInfo.title, GetLastError())));
-            return window;
-        }
     }
 
     /* --- CONSTRUCTORS --- */
 
-    Win32Window::Win32Window(Win32Context& win32Context, const WindowCreateInfo& createInfo)
-        : Window(createInfo), win32Context(win32Context), window(CreateWin32Window(win32Context, createInfo)), cursorManager(window, { createInfo.dimensions.width, createInfo.dimensions.height }),
+    WindowResult Win32WindowManager::CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const
+    {
+        if (const WindowResult result = WindowManager::CreateWindow(createInfo, outWindow); result != WindowResult::Success)
+            return result;
+
+        const std::wstring title = Win32Context::UTF8ToWideString(createInfo.title);
+
+        // Window is created hidden, and only gets its final size and position, once the DPI of the monitor Windows places it on is known
+        const HWND window = CreateWindowExW(
+            WINDOW_EX_STYLE, win32Context.GetWindowClassName(), title.c_str(), GetWindowStyle(createInfo.resizable),
+            CW_USEDEFAULT, CW_USEDEFAULT, static_cast<int>(createInfo.dimensions.width), static_cast<int>(createInfo.dimensions.height),
+            nullptr, nullptr, win32Context.GetHInstance(), nullptr
+        );
+
+        if (window == nullptr)
+        {
+            SR_ERROR("Could not create window [{0}], as CreateWindowExW() failed with error code [{1}]", createInfo.title, GetLastError());
+            return WindowResult::UnsupportedFeature;
+        }
+
+        outWindow = std::make_unique<Win32Window>(win32Context, window, createInfo);
+        return WindowResult::Success;
+    }
+
+    Win32Window::Win32Window(Win32Context& win32Context, const HWND givenWindow, const WindowCreateInfo& createInfo)
+        : win32Context(win32Context), window(givenWindow), cursorManager(window, { createInfo.dimensions.width, createInfo.dimensions.height }),
             title(createInfo.title), resizable(createInfo.resizable), dpi(win32Context.GetWindowDPI(window))
     {
         // Content is sized in logical units, which are scaled by the DPI of the monitor the window has been placed on

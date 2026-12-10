@@ -211,63 +211,6 @@ namespace Sierra
         }
     }
 
-    /* --- POLLING METHODS --- */
-
-    std::unique_ptr<Buffer> VulkanDevice::CreateBuffer(const BufferCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanBuffer>(*this, createInfo);
-    }
-
-    std::unique_ptr<Image> VulkanDevice::CreateImage(const ImageCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanImage>(*this, createInfo);
-    }
-
-    std::unique_ptr<Sampler> VulkanDevice::CreateSampler(const SamplerCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanSampler>(*this, createInfo);
-    }
-
-    std::unique_ptr<RenderPass> VulkanDevice::CreateRenderPass(const RenderPassCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanRenderPass>(*this, createInfo);
-    }
-
-    std::unique_ptr<Framebuffer> VulkanDevice::CreateFramebuffer(const FramebufferCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanFramebuffer>(*this, createInfo);
-    }
-
-    std::unique_ptr<Swapchain> VulkanDevice::CreateSwapchain(const SwapchainCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanSwapchain>(*instance, *this, createInfo);
-    }
-
-    std::unique_ptr<Shader> VulkanDevice::CreateShader(const ShaderCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanShader>(*this, createInfo);
-    }
-
-    std::unique_ptr<GraphicsPipeline> VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanGraphicsPipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<ComputePipeline> VulkanDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanComputePipeline>(*this, createInfo);
-    }
-
-    std::unique_ptr<Queue> VulkanDevice::CreateQueue(const QueueCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanQueue>(*this, createInfo);
-    }
-
-    std::unique_ptr<DestructionScheduler> VulkanDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo) const
-    {
-        return std::make_unique<VulkanDestructionScheduler>(*this, createInfo);
-    }
-
     /* --- GETTER METHODS --- */
 
     DeviceMemoryUsage VulkanDevice::GetMemoryUsage() const

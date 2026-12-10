@@ -103,7 +103,7 @@ namespace SierraEngine
         }
 
         Sierra::WriteStream stream(blobMemorySize);
-        if (SerializeHeader(stream) != Sierra::StreamResult::Success)
+        if (!SerializeHeader(stream))
         {
             APP_WARNING("Could not YAML serialize shader [{0}], as writing asset header to stream failed", serializeInfo.metadata.name);
             return std::nullopt;

@@ -30,7 +30,7 @@ namespace Sierra
         explicit GameKitScreen(const GameScreenCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        void RegisterScreenReorient(ScreenOrientation orientation) override;
+        void RegisterScreenReorient(ScreenOrientation orientation);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override { return name; }

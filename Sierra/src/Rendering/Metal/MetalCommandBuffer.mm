@@ -8,7 +8,6 @@
 #include "MetalImage.h"
 #include "MetalRenderPass.h"
 #include "MetalFramebuffer.h"
-#include "../DeviceErrors.h"
 
 namespace Sierra
 {
@@ -60,17 +59,20 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalCommandBuffer::MetalCommandBuffer(const MetalQueue& givenQueue, const CommandBufferCreateInfo& createInfo)
-        : CommandBuffer(createInfo), MetalResource(createInfo.name), queue(&givenQueue)
+    DeviceResult MetalQueue::CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const
     {
+        std::unique_ptr<MetalCommandBuffer> commandBuffer(new MetalCommandBuffer());
+        commandBuffer->name = createInfo.name;
+        commandBuffer->queue = this;
+
         // Since in Metal you cannot reuse a command buffer after submitting it, one is created upon every Begin() call
 
         // Timestamps are sampled at the boundaries of the stages of encoders, which is the only sampling point Apple GPUs support
-        const id<MTLDevice> device = queue->GetDevice().GetMetalDevice();
-        if ([device supportsCounterSampling: MTLCounterSamplingPointAtStageBoundary])
+        const id<MTLDevice> metalDevice = device->GetMetalDevice();
+        if ([metalDevice supportsCounterSampling: MTLCounterSamplingPointAtStageBoundary])
         {
             id<MTLCounterSet> timestampCounterSet = nil;
-            for (id<MTLCounterSet> counterSet in [device counterSets])
+            for (id<MTLCounterSet> counterSet in [metalDevice counterSets])
             {
                 if (![[counterSet name] isEqualToString: MTLCommonCounterSetTimestamp]) continue;
                 timestampCounterSet = counterSet;
@@ -79,24 +81,27 @@ namespace Sierra
 
             if (timestampCounterSet != nil)
             {
-                const std::string label = SR_FORMAT("Timestamp sample buffer of command buffer [{0}]", GetName());
+                const std::string label = SR_FORMAT("Timestamp sample buffer of command buffer [{0}]", createInfo.name);
 
                 MTLCounterSampleBufferDescriptor* const sampleBufferDescriptor = [[MTLCounterSampleBufferDescriptor alloc] init];
                 [sampleBufferDescriptor setCounterSet: timestampCounterSet];
                 [sampleBufferDescriptor setStorageMode: MTLStorageModeShared];
-                [sampleBufferDescriptor setSampleCount: TIMESTAMP_SAMPLE_BUFFER_SIZE];
+                [sampleBufferDescriptor setSampleCount: MetalCommandBuffer::TIMESTAMP_SAMPLE_BUFFER_SIZE];
                 [sampleBufferDescriptor setLabel: [NSString stringWithUTF8String: label.c_str()]];
 
                 NSError* error = nil;
-                timestampSampleBuffer = [device newCounterSampleBufferWithDescriptor: sampleBufferDescriptor error: &error];
-                if (timestampSampleBuffer == nil) SR_WARNING("Could not create timestamp sample buffer of command buffer [{0}], so its timestamp regions will not be measured", GetName());
+                commandBuffer->timestampSampleBuffer = [metalDevice newCounterSampleBufferWithDescriptor: sampleBufferDescriptor error: &error];
+                if (commandBuffer->timestampSampleBuffer == nil) SR_WARNING("Could not create timestamp sample buffer of command buffer [{0}], so its timestamp regions will not be measured", createInfo.name);
 
                 [sampleBufferDescriptor release];
             }
         }
 
-        recordedTimestampRegions.reserve(MAX_TIMESTAMP_REGION_COUNT);
-        timestampRegions.reserve(MAX_TIMESTAMP_REGION_COUNT);
+        commandBuffer->recordedTimestampRegions.reserve(MetalCommandBuffer::MAX_TIMESTAMP_REGION_COUNT);
+        commandBuffer->timestampRegions.reserve(MetalCommandBuffer::MAX_TIMESTAMP_REGION_COUNT);
+
+        outCommandBuffer = std::move(commandBuffer);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
@@ -111,7 +116,7 @@ namespace Sierra
 
         // Set up command buffer descriptor
         MTLCommandBufferDescriptor* const commandBufferDescriptor = [[MTLCommandBufferDescriptor alloc] init];
-        #if SR_ENABLE_LOGGING
+        #if SR_ENABLE_VALIDATION
             [commandBufferDescriptor setErrorOptions: MTLCommandBufferErrorOptionEncoderExecutionStatus];
         #endif
 
@@ -120,7 +125,7 @@ namespace Sierra
         [commandBufferDescriptor release];
 
         if (commandBuffer == nil)
-            return CommandResult::Unknown;
+            return Fail(CommandResult::Unknown, "Begin", "creation of Metal command buffer failed");
         queue->GetDevice().SetResourceName(commandBuffer, GetName());
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
@@ -132,8 +137,7 @@ namespace Sierra
         #if SR_ENABLE_LOGGING
             [commandBuffer addCompletedHandler: ^(id<MTLCommandBuffer> executedCommandBuffer)
             {
-                const NSError* const error = executedCommandBuffer.error;
-                SR_THROW_IF(error != nil, UnknownDeviceError(SR_FORMAT("Could not execute command buffer [{0}]", std::string_view(executedCommandBuffer.label.UTF8String, executedCommandBuffer.label.length))));
+                if (executedCommandBuffer.error != nil) SR_ERROR("Could not execute command buffer [{0}]", std::string_view(executedCommandBuffer.label.UTF8String, executedCommandBuffer.label.length));
             }];
         #endif
 
@@ -144,7 +148,10 @@ namespace Sierra
     CommandResult MetalCommandBuffer::End()
     {
         if (const CommandResult result = CommandBuffer::End(); result != CommandResult::Success)
+        {
+            if (recording) Discard();
             return result;
+        }
 
         // No render encoder can be active, as render passes must have been ended by now
         EndComputeEncoder();
@@ -436,7 +443,7 @@ namespace Sierra
 
         const u64 vertexBufferOffset = initialVertexBufferOffset + (vertexOffset * currentGraphicsPipeline->GetVertexStride());
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
-            return CommandResult::InvalidRange;
+            return Fail(CommandResult::InvalidRange, "Draw");
 
         // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
         if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
@@ -453,11 +460,11 @@ namespace Sierra
         // Unlike on Vulkan, the offset the index buffer was bound at is applied here, so it is validated together with the index offset
         const u64 indexBufferOffset = initialIndexBufferOffset + indexOffset * sizeof(u32);
         if (indexBufferOffset >= currentIndexBuffer->GetMemorySize())
-            return CommandResult::InvalidRange;
+            return Fail(CommandResult::InvalidRange, "DrawIndexed");
 
         const u64 vertexBufferOffset = initialVertexBufferOffset + vertexOffset * currentGraphicsPipeline->GetVertexStride();
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
-            return CommandResult::InvalidRange;
+            return Fail(CommandResult::InvalidRange, "DrawIndexed");
 
         // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
         if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
@@ -515,7 +522,7 @@ namespace Sierra
 
         const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
         if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
-            return CommandResult::LimitExceeded;
+            return Fail(CommandResult::LimitExceeded, "Dispatch");
 
         // Dispatch work groups
         [currentComputeEncoder dispatchThreadgroups: MTLSizeMake(workGroupSize.x, workGroupSize.y, workGroupSize.z) threadsPerThreadgroup: MTLSizeMake(1, 1, 1)];
@@ -759,6 +766,31 @@ namespace Sierra
         outFirstSample = timestampSampleCount;
         timestampSampleCount += sampleCount;
         return true;
+    }
+
+    void MetalCommandBuffer::Discard()
+    {
+        // Encoders must be ended before their command buffer is let go of, which is never committed
+        EndRenderEncoder();
+        EndComputeEncoder();
+        EndBlitEncoder();
+        commandBuffer = nil;
+
+        currentSubpass = 0;
+        currentRenderPass = nullptr;
+        currentFramebuffer = nullptr;
+
+        initialVertexBufferOffset = 0;
+        currentVertexBuffer = nullptr;
+        initialIndexBufferOffset = 0;
+        currentIndexBuffer = nullptr;
+
+        debugRegionBegan = false;
+        timestampRegionBegan = false;
+        timestampSampleCount = 0;
+        recordedTimestampRegions.clear(); // Discarded regions are never executed, so they must not be read
+
+        recording = false;
     }
 
     void MetalCommandBuffer::ReadTimestampRegions()

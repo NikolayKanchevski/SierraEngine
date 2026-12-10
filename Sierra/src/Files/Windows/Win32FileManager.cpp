@@ -28,51 +28,51 @@ namespace Sierra
 
     namespace
     {
-        [[nodiscard]] PathResult Win32ErrorToPathResult(const DWORD errorCode)
+        FileResult Win32ErrorToFileResult(const DWORD errorCode)
         {
             switch (errorCode)
             {
-                case ERROR_SUCCESS:                 return PathResult::Success;
+                case ERROR_SUCCESS:                 return FileResult::Success;
                 case ERROR_FILE_NOT_FOUND:
                 case ERROR_PATH_NOT_FOUND:
                 case ERROR_INVALID_DRIVE:
                 case ERROR_BAD_NETPATH:
-                case ERROR_DIRECTORY:               return PathResult::NotFound;
+                case ERROR_DIRECTORY:               return FileResult::NotFound;
                 case ERROR_FILE_EXISTS:
-                case ERROR_ALREADY_EXISTS:          return PathResult::AlreadyExists;
+                case ERROR_ALREADY_EXISTS:          return FileResult::AlreadyExists;
                 case ERROR_ACCESS_DENIED:
-                case ERROR_PRIVILEGE_NOT_HELD:      return PathResult::PermissionDenied;
+                case ERROR_PRIVILEGE_NOT_HELD:      return FileResult::PermissionDenied;
                 case ERROR_WRITE_PROTECT:
-                case ERROR_FILE_READ_ONLY:          return PathResult::ReadOnly;
+                case ERROR_FILE_READ_ONLY:          return FileResult::ReadOnly;
                 case ERROR_FILE_CORRUPT:
-                case ERROR_DISK_CORRUPT:            return PathResult::Corrupted;
+                case ERROR_DISK_CORRUPT:            return FileResult::Corrupted;
                 case ERROR_SHARING_VIOLATION:
                 case ERROR_LOCK_VIOLATION:
-                case ERROR_BUSY:                    return PathResult::Locked;
+                case ERROR_BUSY:                    return FileResult::Locked;
                 case ERROR_DISK_FULL:
                 case ERROR_HANDLE_DISK_FULL:
-                case ERROR_FILE_TOO_LARGE:          return PathResult::OutOfDiskSpace;
+                case ERROR_FILE_TOO_LARGE:          return FileResult::OutOfDiskSpace;
                 default:                            break;
             }
 
-            return PathResult::Unknown;
+            return FileResult::Unknown;
         }
 
         // Errors of the standard library are reported as Win32 errors by some implementations, and as errno values by others
-        [[nodiscard]] PathResult ErrorCodeToPathResult(const std::error_code& errorCode)
+        FileResult ErrorCodeToFileResult(const std::error_code& errorCode)
         {
-            if (!errorCode) return PathResult::Success;
-            if (errorCode.category() == std::system_category()) return Win32ErrorToPathResult(static_cast<DWORD>(errorCode.value()));
+            if (!errorCode) return FileResult::Success;
+            if (errorCode.category() == std::system_category()) return Win32ErrorToFileResult(static_cast<DWORD>(errorCode.value()));
 
             const std::error_condition condition = errorCode.default_error_condition();
-            if (condition == std::errc::no_such_file_or_directory || condition == std::errc::not_a_directory) return PathResult::NotFound;
-            if (condition == std::errc::file_exists) return PathResult::AlreadyExists;
-            if (condition == std::errc::permission_denied || condition == std::errc::operation_not_permitted) return PathResult::PermissionDenied;
-            if (condition == std::errc::read_only_file_system) return PathResult::ReadOnly;
-            if (condition == std::errc::device_or_resource_busy || condition == std::errc::text_file_busy) return PathResult::Locked;
-            if (condition == std::errc::file_too_large || condition == std::errc::no_space_on_device) return PathResult::OutOfDiskSpace;
+            if (condition == std::errc::no_such_file_or_directory || condition == std::errc::not_a_directory) return FileResult::NotFound;
+            if (condition == std::errc::file_exists) return FileResult::AlreadyExists;
+            if (condition == std::errc::permission_denied || condition == std::errc::operation_not_permitted) return FileResult::PermissionDenied;
+            if (condition == std::errc::read_only_file_system) return FileResult::ReadOnly;
+            if (condition == std::errc::device_or_resource_busy || condition == std::errc::text_file_busy) return FileResult::Locked;
+            if (condition == std::errc::file_too_large || condition == std::errc::no_space_on_device) return FileResult::OutOfDiskSpace;
 
-            return PathResult::Unknown;
+            return FileResult::Unknown;
         }
 
         [[nodiscard]] TimePoint FileTimeToTimePoint(const FILETIME fileTime)
@@ -109,21 +109,21 @@ namespace Sierra
             return path;
         }
 
-        [[nodiscard]] PathResult CreateDirectories(const Path& directoryPath)
+        FileResult CreateDirectories(const Path& directoryPath)
         {
             if (directoryPath.IsEmpty())
-                return PathResult::Success;
+                return FileResult::Success;
 
             std::error_code errorCode = { };
             std::filesystem::create_directories(directoryPath.GetStandardPath(), errorCode);
-            return ErrorCodeToPathResult(errorCode);
+            return ErrorCodeToFileResult(errorCode);
         }
 
-        [[nodiscard]] PathResult CopyPathContents(const Path& sourcePath, const Path& destinationPath)
+        FileResult CopyPathContents(const Path& sourcePath, const Path& destinationPath)
         {
             std::error_code errorCode = { };
             std::filesystem::copy(sourcePath.GetStandardPath(), destinationPath.GetStandardPath(), std::filesystem::copy_options::recursive, errorCode);
-            return ErrorCodeToPathResult(errorCode);
+            return ErrorCodeToFileResult(errorCode);
         }
 
         [[nodiscard]] DWORD StreamAccessToDesiredAccess(const StreamAccess access)
@@ -152,132 +152,132 @@ namespace Sierra
         return GetPathAttributes(path) != INVALID_FILE_ATTRIBUTES;
     }
 
-    PathResult Win32FileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
+    FileResult Win32FileManager::CreateFile(const Path& filePath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateFile(filePath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateFile(filePath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedFilePath = filePath;
-        if (const PathResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(filePath, conflictPolicy, resolvedFilePath); result != FileResult::Success)
             return result;
 
         // NOTE: Parent directories are created without a conflict policy, as resolving one would delete them (along with their contents) when they already exist
-        if (const PathResult result = CreateDirectories(resolvedFilePath.GetParentPath()); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(resolvedFilePath.GetParentPath()); result != FileResult::Success)
             return result;
 
         // NOTE: An existing file is opened as it is (without being emptied), as on the other platforms
         const HANDLE fileHandle = CreateFileW(GetNativePath(resolvedFilePath), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (fileHandle == INVALID_HANDLE_VALUE)
-            return Win32ErrorToPathResult(GetLastError());
+            return Win32ErrorToFileResult(GetLastError());
 
         CloseHandle(fileHandle);
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult Win32FileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
+    FileResult Win32FileManager::CreateDirectory(const Path& directoryPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CreateDirectory(directoryPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         Path resolvedDirectoryPath = directoryPath;
-        if (const PathResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(directoryPath, conflictPolicy, resolvedDirectoryPath); result != FileResult::Success)
             return result;
 
         return CreateDirectories(resolvedDirectoryPath);
     }
 
-    PathResult Win32FileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult Win32FileManager::CopyPath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::CopyPath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
-        if (const PathResult result = CreateDirectories(destinationPath); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(destinationPath); result != FileResult::Success)
             return result;
 
         return CopyPathContents(sourcePath, resolvedPath);
     }
 
-    PathResult Win32FileManager::RenamePath(const Path& path, const std::string_view name) const
+    FileResult Win32FileManager::RenamePath(const Path& path, const std::string_view name) const
     {
         // NOTE: Base implementation makes sure nothing exists under the new name
-        if (const PathResult result = FileManager::RenamePath(path, name); result != PathResult::Success)
+        if (const FileResult result = FileManager::RenamePath(path, name); result != FileResult::Success)
             return result;
 
         const Path renamedPath = path.GetParentPath() / name;
         if (!MoveFileExW(GetNativePath(path), GetNativePath(renamedPath), 0))
-            return Win32ErrorToPathResult(GetLastError());
+            return Win32ErrorToFileResult(GetLastError());
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult Win32FileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
+    FileResult Win32FileManager::MovePath(const Path& sourcePath, const Path& destinationPath, const PathConflictPolicy conflictPolicy) const
     {
-        if (const PathResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != PathResult::Success)
+        if (const FileResult result = FileManager::MovePath(sourcePath, destinationPath, conflictPolicy); result != FileResult::Success)
             return result;
 
         const Path destinationItemPath = destinationPath / sourcePath.GetFileName();
 
         Path resolvedPath = destinationItemPath;
-        if (const PathResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = ResolvePathConflict(destinationItemPath, conflictPolicy, resolvedPath); result != FileResult::Success)
             return result;
 
-        if (const PathResult result = CreateDirectories(destinationPath); result != PathResult::Success)
+        if (const FileResult result = CreateDirectories(destinationPath); result != FileResult::Success)
             return result;
 
         // NOTE: Files are copied over to other volumes by Windows itself, but directories are not
         if (MoveFileExW(GetNativePath(sourcePath), GetNativePath(resolvedPath), MOVEFILE_COPY_ALLOWED))
-            return PathResult::Success;
+            return FileResult::Success;
 
         if (const DWORD errorCode = GetLastError(); errorCode != ERROR_NOT_SAME_DEVICE)
-            return Win32ErrorToPathResult(errorCode);
+            return Win32ErrorToFileResult(errorCode);
 
         // Directories cannot be moved across volumes, so they are copied over and then deleted instead
-        if (const PathResult result = CopyPathContents(sourcePath, resolvedPath); result != PathResult::Success)
+        if (const FileResult result = CopyPathContents(sourcePath, resolvedPath); result != FileResult::Success)
             return result;
 
         return DeletePath(sourcePath);
     }
 
-    PathResult Win32FileManager::DeletePath(const Path& path) const
+    FileResult Win32FileManager::DeletePath(const Path& path) const
     {
-        if (const PathResult result = FileManager::DeletePath(path); result != PathResult::Success)
+        if (const FileResult result = FileManager::DeletePath(path); result != FileResult::Success)
             return result;
 
         std::error_code errorCode = { };
         std::filesystem::remove_all(path.GetStandardPath(), errorCode);
 
-        return ErrorCodeToPathResult(errorCode);
+        return ErrorCodeToFileResult(errorCode);
     }
 
-    PathResult Win32FileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
+    FileResult Win32FileManager::OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const
     {
         if (!IsFile(openInfo.filePath))
-            return PathResult::NotFound;
+            return FileResult::NotFound;
 
         // NOTE: Files are shared with every other stream (and process), as files on the other platforms are not locked either
         const HANDLE fileHandle = CreateFileW(GetNativePath(openInfo.filePath), StreamAccessToDesiredAccess(openInfo.access), FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FileStreamBufferingToFlags(openInfo.buffering), nullptr);
         if (fileHandle == INVALID_HANDLE_VALUE)
-            return Win32ErrorToPathResult(GetLastError());
+            return Win32ErrorToFileResult(GetLastError());
 
         outFileStream = std::make_unique<Win32FileStream>(fileHandle, openInfo);
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
-    PathResult Win32FileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
+    FileResult Win32FileManager::EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const
     {
-        if (const PathResult result = FileManager::EnumeratePaths(path, Predicate); result != PathResult::Success)
+        if (const FileResult result = FileManager::EnumeratePaths(path, Predicate); result != FileResult::Success)
             return result;
 
         if (!IsDirectory(path))
         {
             Predicate(path);
-            return PathResult::Success;
+            return FileResult::Success;
         }
 
         std::error_code errorCode = { };
@@ -294,7 +294,7 @@ namespace Sierra
             iterator.increment(errorCode);
         }
 
-        return ErrorCodeToPathResult(errorCode);
+        return ErrorCodeToFileResult(errorCode);
     }
 
     /* --- GETTER METHODS --- */
@@ -311,11 +311,11 @@ namespace Sierra
         return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
     }
 
-    PathResult Win32FileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
+    FileResult Win32FileManager::GetPathMetadata(const Path& path, PathMetadata& outMetadata) const
     {
         WIN32_FILE_ATTRIBUTE_DATA attributeData = { };
         if (!GetFileAttributesExW(GetNativePath(path), GetFileExInfoStandard, &attributeData))
-            return Win32ErrorToPathResult(GetLastError());
+            return Win32ErrorToFileResult(GetLastError());
 
         outMetadata =
         {
@@ -341,7 +341,7 @@ namespace Sierra
             outMetadata.itemCount = itemCount;
         }
 
-        return PathResult::Success;
+        return FileResult::Success;
     }
 
     Path Win32FileManager::GetApplicationDirectoryPath() const

@@ -12,37 +12,41 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanDestructionScheduler::VulkanDestructionScheduler(const VulkanDevice& givenDevice, const DestructionSchedulerCreateInfo& createInfo)
-        : DestructionScheduler(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
+    DeviceResult VulkanDevice::CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo, std::unique_ptr<DestructionScheduler>& outDestructionScheduler) const
     {
+        std::unique_ptr<VulkanDestructionScheduler> destructionScheduler(new VulkanDestructionScheduler());
+        destructionScheduler->name = createInfo.name;
+        destructionScheduler->device = this;
 
+        outDestructionScheduler = std::move(destructionScheduler);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
     void VulkanDestructionScheduler::QueueResource(std::unique_ptr<RenderingResource>&& resource)
     {
-        SR_THROW_IF(resource == nullptr, InvalidValueError(SR_FORMAT("Cannot queue invalid resource [nullptr] for destruction within destruction scheduler [{0}]", GetName())));
-        SR_THROW_IF(resource->GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot queue resource [{0}] for destruction within destruction scheduler [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", resource->GetName(), GetName())));
+        if (resource == nullptr) return;
 
         // NOTE: Command buffers only get their completion values once submitted, so the one being recorded right now (which may well use the resource) has none yet, which is why it is only scheduled on the next flush
         unscheduledResources.emplace_back(std::move(resource));
     }
 
-    void VulkanDestructionScheduler::Flush()
+    DeviceResult VulkanDestructionScheduler::Flush()
     {
         // Destroy resources whose every semaphore has reached its value (batches are in the order they were scheduled in, so values within each only ever grow)
         while (!scheduledResourceBatches.empty())
         {
-            const ResourceBatch& resourceBatch = scheduledResourceBatches.front();
-            const bool completed = std::ranges::all_of(resourceBatch.semaphoreValuesToWait, [this](const VulkanSemaphoreValue& semaphoreValue) -> bool
+            bool completed = true;
+            for (const VulkanSemaphoreValue& semaphoreValue : scheduledResourceBatches.front().semaphoreValuesToWait)
             {
                 u64 currentValue = 0;
                 const VkResult result = device->GetFunctionTable().vkGetSemaphoreCounterValue(device->GetVulkanDevice(), semaphoreValue.semaphore, &currentValue);
-                if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not flush destruction scheduler [{0}], as reading the value of a semaphore failed", GetName()));
+                if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not flush destruction scheduler [{0}], as reading the value of a semaphore failed", GetName()));
 
-                return currentValue >= semaphoreValue.value;
-            });
+                completed = currentValue >= semaphoreValue.value;
+                if (!completed) break;
+            }
 
             if (!completed) break;
             scheduledResourceBatches.pop_front();
@@ -54,6 +58,8 @@ namespace Sierra
             scheduledResourceBatches.push_back({ .semaphoreValuesToWait = device->GetLastQueueSignalledSemaphoreValues(), .resources = std::move(unscheduledResources) });
             unscheduledResources.clear();
         }
+
+        return DeviceResult::Success;
     }
 
 }

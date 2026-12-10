@@ -4,32 +4,45 @@
 
 #include "Queue.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
-    /* --- CONSTRUCTORS --- */
-
-    Queue::Queue(const QueueCreateInfo& createInfo)
-    {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create queue, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.operations == QueueOperations::None, InvalidValueError(SR_FORMAT("Cannot create queue [{0}], as specified operations must not be [QueueOperations::None]", createInfo.name)));
-    }
-
     /* --- POLLING METHODS --- */
 
-    void Queue::SubmitCommandBuffer(const CommandBuffer& commandBuffer) const
+    DeviceResult Device::CreateQueue(const QueueCreateInfo& createInfo, std::unique_ptr<Queue>&) const
     {
-        SubmitCommandBuffer(commandBuffer, { });
+        if (createInfo.operations == QueueOperations::None)
+        {
+            SR_ERROR("Cannot create queue [{0}], as its operations must not be [QueueOperations::None]", createInfo.name);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        return DeviceResult::Success;
     }
 
-    void Queue::SubmitCommandBuffer(const CommandBuffer&, const std::span<const std::reference_wrapper<const CommandBuffer>>) const
+    CommandResult Queue::SubmitCommandBuffer(const CommandBuffer& commandBuffer) const
     {
-
+        return SubmitCommandBuffer(commandBuffer, { });
     }
 
-    void Queue::WaitForCommandBuffer(const CommandBuffer&) const
+    CommandResult Queue::SubmitCommandBuffer(const CommandBuffer& commandBuffer, const std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const
     {
+        for (const CommandBuffer& commandBufferToWait : commandBuffersToWait)
+        {
+            if (&commandBufferToWait != &commandBuffer) continue;
 
+            SR_ERROR("Cannot submit command buffer [{0}] to queue [{1}], as it must not wait for itself", commandBuffer.GetName(), GetName());
+            return CommandResult::InvalidValue;
+        }
+
+        return CommandResult::Success;
+    }
+
+    CommandResult Queue::WaitForCommandBuffer(const CommandBuffer&) const
+    {
+        return CommandResult::Success;
     }
 
 }

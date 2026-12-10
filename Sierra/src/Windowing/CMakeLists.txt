@@ -10,7 +10,6 @@ target_sources(Sierra PRIVATE
     Key.cpp
     MouseButton.cpp
     MouseButton.h
-    Screen.cpp
     Screen.h
     ScreenEvents.cpp
     ScreenEvents.h

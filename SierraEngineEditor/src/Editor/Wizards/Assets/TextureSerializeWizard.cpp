@@ -27,9 +27,7 @@ namespace SierraEngine
         std::optional<LoadedImage> LoadImage(const Sierra::FileManager& fileManager, const Sierra::Path& filePath)
         {
             std::vector<u8> memory = { };
-            static_cast<void>(fileManager.ReadFile(filePath, memory));
-
-            if (memory.empty())
+            if (fileManager.ReadFile(filePath, memory) != Sierra::FileResult::Success || memory.empty())
             {
                 APP_WARNING("Failed to read image file [{0}]", filePath.GetString());
                 return std::nullopt;

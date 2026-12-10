@@ -6,7 +6,7 @@
 
 #if SR_PLATFORM_WINDOWS
     #include "Windows/VulkanWin32Surface.h"
-    constexpr VkSurfaceKHR (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&) = &Sierra::CreateVulkanWin32Surface;
+    constexpr VkResult (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&, VkSurfaceKHR&) = &Sierra::CreateVulkanWin32Surface;
 #elif SR_PLATFORM_LINUX
     #include "Linux/VulkanX11Surface.h"
     #include "Linux/VulkanWaylandSurface.h"
@@ -15,21 +15,23 @@
         namespace
         {
             // Windowing backend is only known at runtime, so the surface is created for whichever one the window belongs to
-            VkSurfaceKHR CreateVulkanLinuxSurface(const VulkanInstance& instance, const Window& window)
+            VkResult CreateVulkanLinuxSurface(const VulkanInstance& instance, const Window& window, VkSurfaceKHR& outSurface)
             {
-                if (window.GetBackendType() == WindowingBackendType::Wayland) return CreateVulkanWaylandSurface(instance, window);
-                return CreateVulkanX11Surface(instance, window);
+                if (window.GetBackendType() == WindowingBackendType::Wayland) return CreateVulkanWaylandSurface(instance, window, outSurface);
+                return CreateVulkanX11Surface(instance, window, outSurface);
             }
         }
     }
-    constexpr VkSurfaceKHR (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&) = &Sierra::CreateVulkanLinuxSurface;
+    constexpr VkResult (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&, VkSurfaceKHR&) = &Sierra::CreateVulkanLinuxSurface;
 #elif SR_PLATFORM_APPLE
     #include "Apple/VulkanMetalSurface.h"
-    constexpr VkSurfaceKHR (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&) = &Sierra::CreateVulkanMetalSurface;
+    constexpr VkResult (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&, VkSurfaceKHR&) = &Sierra::CreateVulkanMetalSurface;
 #elif SR_PLATFORM_ANDROID
     #include "Android/VulkanGameKitSurface.h"
-    constexpr VkSurfaceKHR (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&) = &Sierra::CreateVulkanGameKitSurface;
+    constexpr VkResult (*vkCreateSurfaceKHR)(const Sierra::VulkanInstance&, const Sierra::Window&, VkSurfaceKHR&) = &Sierra::CreateVulkanGameKitSurface;
 #endif
+
+#include <vulkan/vk_enum_string_helper.h>
 
 #include "VulkanCommandBuffer.h"
 #include "VulkanErrorHandler.h"
@@ -37,25 +39,87 @@
 namespace Sierra
 {
 
+    namespace
+    {
+        SwapchainResult ReportSwapchainError(const VkResult result, const std::string_view message)
+        {
+            SR_ERROR("{0}: {1}", message, string_VkResult(result));
+            switch (result)
+            {
+                case VK_ERROR_SURFACE_LOST_KHR:     return SwapchainResult::SurfaceLost;
+                case VK_ERROR_DEVICE_LOST:          return SwapchainResult::DeviceLost;
+                default:                            break;
+            }
+
+            return SwapchainResult::Unknown;
+        }
+    }
+
     /* --- CONSTRUCTORS --- */
 
-    VulkanSwapchain::VulkanSwapchain(const VulkanInstance& givenInstance, const VulkanDevice& givenDevice, const SwapchainCreateInfo& createInfo)
-        : Swapchain(createInfo), VulkanResource(createInfo.name), instance(&givenInstance), device(&givenDevice), window(&createInfo.window), surface(vkCreateSurfaceKHR(givenInstance, createInfo.window)), preferredPresentationMode(createInfo.preferredPresentationMode), preferredBuffering(createInfo.preferredBuffering), preferredImageMemoryType(createInfo.preferredImageMemoryType)
+    DeviceResult VulkanDevice::CreateSwapchain(const SwapchainCreateInfo& createInfo, std::unique_ptr<Swapchain>& outSwapchain) const
     {
-        SR_THROW_IF(!device->IsExtensionLoaded(VK_KHR_SWAPCHAIN_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create resource table [{1}]", device->GetName(), createInfo.name)));
+        if (const DeviceResult result = Device::CreateSwapchain(createInfo, outSwapchain); result != DeviceResult::Success)
+            return result;
 
-        CreateSwapchain();
-        CreateSynchronization();
+        if (!IsExtensionLoaded(VK_KHR_SWAPCHAIN_EXTENSION_NAME))
+        {
+            SR_ERROR("Cannot create swapchain [{0}], as device [{1}] does not support presentation", createInfo.name, GetName());
+            return DeviceResult::UnsupportedFeature;
+        }
+
+        std::unique_ptr<VulkanSwapchain> swapchain(new VulkanSwapchain());
+        swapchain->name = createInfo.name;
+        swapchain->instance = instance;
+        swapchain->device = this;
+        swapchain->window = &createInfo.window;
+        swapchain->preferredPresentationMode = createInfo.preferredPresentationMode;
+        swapchain->preferredBuffering = createInfo.preferredBuffering;
+        swapchain->preferredImageMemoryType = createInfo.preferredImageMemoryType;
+
+        VkResult result = vkCreateSurfaceKHR(*instance, createInfo.window, swapchain->surface);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create surface of swapchain [{0}]", createInfo.name));
+
+        // Find a family the device has a queue of, which supports presentation to the surface (preferably one that also supports graphics, as that is where rendering to it most likely happens)
+        for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : GetQueueDescriptions())
+        {
+            VkBool32 presentationSupported = VK_FALSE;
+            instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceSupportKHR(GetVulkanPhysicalDevice(), queueDescription->family, swapchain->surface, &presentationSupported);
+            if (presentationSupported == VK_FALSE) continue;
+
+            if (swapchain->presentationQueueFamily == std::numeric_limits<u32>::max() || queueDescription->operations & QueueOperations::Graphics) swapchain->presentationQueueFamily = queueDescription->family;
+            if (queueDescription->operations & QueueOperations::Graphics) break;
+        }
+
+        if (swapchain->presentationQueueFamily == std::numeric_limits<u32>::max())
+        {
+            SR_ERROR("Cannot create swapchain [{0}], as no queue of device [{1}] supports presenting to its window [{2}]", createInfo.name, GetName(), createInfo.window.GetTitle());
+            return DeviceResult::UnsupportedFeature;
+        }
+
+        result = swapchain->CreateSwapchain();
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create swapchain [{0}]", createInfo.name));
+
+        result = swapchain->CreateSynchronization();
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create synchronization of swapchain [{0}]", createInfo.name));
+
+        outSwapchain = std::move(swapchain);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
-    void VulkanSwapchain::AcquireNextImage()
+    SwapchainResult VulkanSwapchain::AcquireNextImage()
     {
-        SR_THROW_IF(window->IsClosed(), InvalidOperationError(SR_FORMAT("Cannot acquire next image of swapchain [{0}], as its corresponding window [{1}] has been closed", GetName(), window->GetTitle())));
+        if (const SwapchainResult result = Swapchain::AcquireNextImage(); result != SwapchainResult::Success)
+            return result;
 
         // Drivers do not always report a change of framebuffer (such as when the scale of a Wayland window changes), so the swapchain is checked against it, and recreated if it differs
-        if (window->GetFramebufferDimensions() != requestedFramebufferSize) Recreate();
+        if (window->GetFramebufferDimensions() != requestedFramebufferSize)
+        {
+            if (const SwapchainResult result = Recreate(); result != SwapchainResult::Success)
+                return result;
+        }
 
         // The acquisition semaphore of the frame was last waited for frames ago, which must have happened for it to be signalled again
         if (const VulkanSemaphoreValue& previousAcquisition = imageAcquisitionSemaphoreValues[currentFrame]; previousAcquisition.semaphore != VK_NULL_HANDLE)
@@ -69,40 +133,45 @@ namespace Sierra
             };
 
             const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max());
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for its previous acquisition failed", GetName()));
+            if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for its previous acquisition failed", GetName()));
         }
 
         // Acquire next image (a suboptimal swapchain can still be presented to, and is recreated after presenting)
         VkResult result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<u64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
         if (result == VK_ERROR_OUT_OF_DATE_KHR)
         {
-            Recreate();
+            if (const SwapchainResult recreateResult = Recreate(); recreateResult != SwapchainResult::Success)
+                return recreateResult;
 
             // Try to re-acquire next image
             result = device->GetFunctionTable().vkAcquireNextImageKHR(device->GetVulkanDevice(), swapchain, std::numeric_limits<u64>::max(), isImageAcquiredSemaphores[currentFrame], VK_NULL_HANDLE, &currentImage);
         }
-        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}]", GetName()));
+        if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) return ReportSwapchainError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}]", GetName()));
 
         // The semaphore can only be waited for once, while any number of submissions may use the image, so it is converted into a point on the timeline of the presentation queue, which they wait for instead (see VulkanCommandBuffer::WaitForImageAcquisition())
         const VulkanSemaphoreValue imageAcquiredSemaphoreValue = { .semaphore = isImageAcquiredSemaphores[currentFrame] };
         VulkanSemaphoreValue acquisitionSemaphoreValue = { };
 
         result = device->SubmitToQueue({ .family = presentationQueueFamily, .semaphoresToWait = { &imageAcquiredSemaphoreValue, 1 } }, acquisitionSemaphoreValue);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for image [{1}] to be acquired failed", GetName(), currentImage));
+        if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not acquire next image of swapchain [{0}], as waiting for image [{1}] to be acquired failed", GetName(), currentImage));
 
         imageAcquisitionSemaphoreValues[currentFrame] = acquisitionSemaphoreValue;
         swapchainImages[currentImage]->acquisitionSemaphoreValue = acquisitionSemaphoreValue;
+        return SwapchainResult::Success;
     }
 
-    void VulkanSwapchain::Present(CommandBuffer& commandBuffer)
+    SwapchainResult VulkanSwapchain::Present(CommandBuffer& commandBuffer)
     {
-        SR_THROW_IF(window->IsClosed(), InvalidOperationError(SR_FORMAT("Cannot present swapchain [{0}], as its corresponding window [{1}] has been closed", GetName(), window->GetTitle())));
+        if (const SwapchainResult result = Swapchain::Present(commandBuffer); result != SwapchainResult::Success)
+            return result;
 
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot present swapchain [{0}] using command buffer [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", GetName(), commandBuffer.GetName())));
         const VulkanCommandBuffer& vulkanCommandBuffer = static_cast<const VulkanCommandBuffer&>(commandBuffer);
-
         const VulkanSemaphoreValue& completionSemaphoreValue = vulkanCommandBuffer.GetCompletionSemaphoreValue();
-        SR_THROW_IF(completionSemaphoreValue.semaphore == VK_NULL_HANDLE, InvalidOperationError(SR_FORMAT("Cannot present swapchain [{0}] using command buffer [{1}], as it has never been submitted", GetName(), vulkanCommandBuffer.GetName())));
+        if (completionSemaphoreValue.semaphore == VK_NULL_HANDLE)
+        {
+            SR_ERROR("Cannot present swapchain [{0}] using command buffer [{1}], as it has never been submitted", GetName(), vulkanCommandBuffer.GetName());
+            return SwapchainResult::CommandBufferNotSubmitted;
+        }
 
         // NOTE: The image needs no transfer of ownership between queue families, as it is shared by all of them (see CreateSwapchain())
 
@@ -111,7 +180,7 @@ namespace Sierra
         VulkanSemaphoreValue unusedSemaphoreValue = { };
 
         VkResult result = device->SubmitToQueue({ .family = presentationQueueFamily, .semaphoresToWait = { &completionSemaphoreValue, 1 }, .binarySemaphoresToSignal = { &isPresentationCommandBufferFreeSemaphore, 1 } }, unusedSemaphoreValue);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot present swapchain [{0}], as awaiting command buffer [{1}]'s end of execution failed", GetName(), vulkanCommandBuffer.GetName()));
+        if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not present swapchain [{0}], as awaiting command buffer [{1}]'s end of execution failed", GetName(), vulkanCommandBuffer.GetName()));
 
         // Set up presentation info
         const VkPresentInfoKHR presentInfo
@@ -127,19 +196,11 @@ namespace Sierra
 
         // Submit presentation queue and resize the swapchain if needed
         result = device->PresentToQueue(presentationQueueFamily, presentInfo);
-        if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
-        {
-            Recreate();
-            return;
-        }
+        if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) return Recreate();
+        if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not present swapchain [{0}]", GetName()));
 
-        if (result != VK_SUCCESS)
-        {
-            HandleVulkanError(result, SR_FORMAT("Could not present swapchain [{0}]! Error: {1}", GetName(), static_cast<i32>(result)));
-        }
-
-        // Increment currentFrame
         currentFrame = (currentFrame + 1) % concurrentFrameCount;
+        return SwapchainResult::Success;
     }
 
     /* --- GETTER METHODS --- */
@@ -151,31 +212,17 @@ namespace Sierra
 
     const Image& VulkanSwapchain::GetImage(const u32 frameIndex) const
     {
-        SR_THROW_IF(frameIndex >= concurrentFrameCount, ValueOutOfRangeError(SR_FORMAT("Cannot get image [{0}] of swapchain [{1}]! Use Swapchain::GetConcurrentFrameCount() to query count", frameIndex, GetName()), frameIndex, static_cast<u32>(0), GetConcurrentFrameCount() - 1));
         return *swapchainImages[frameIndex];
     }
 
     /* --- POLLING METHODS --- */
 
-    void VulkanSwapchain::CreateSwapchain()
+    VkResult VulkanSwapchain::CreateSwapchain()
     {
-        // Find a family the device has a queue of, which supports presentation to the surface (preferably one that also supports graphics, as that is where rendering to it most likely happens)
-        presentationQueueFamily = std::numeric_limits<u32>::max();
-        for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
-        {
-            VkBool32 presentationSupported = VK_FALSE;
-            instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceSupportKHR(device->GetVulkanPhysicalDevice(), queueDescription->family, surface, &presentationSupported);
-            if (presentationSupported == VK_FALSE) continue;
-
-            if (presentationQueueFamily == std::numeric_limits<u32>::max() || queueDescription->operations & QueueOperations::Graphics) presentationQueueFamily = queueDescription->family;
-            if (queueDescription->operations & QueueOperations::Graphics) break;
-        }
-        SR_THROW_IF(presentationQueueFamily == std::numeric_limits<u32>::max(), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create swapchain [{1}], as it does not support presentation", GetName(), device->GetName())));
-
         // Retrieve supported format count
         u32 supportedFormatCount = 0;
         instance->GetFunctionTable().vkGetPhysicalDeviceSurfaceFormatsKHR(device->GetVulkanPhysicalDevice(), surface, &supportedFormatCount, nullptr);
-        SR_THROW_IF(supportedFormatCount == 0, UnsupportedFeatureError(SR_FORMAT("Cannot create swapchain [{0}], as it does not support any valid surface formats", GetName())));
+        if (supportedFormatCount == 0) return VK_ERROR_FORMAT_NOT_SUPPORTED;
 
         // Retrieve supported formats
         std::vector<VkSurfaceFormatKHR> supportedFormats(supportedFormatCount);
@@ -195,7 +242,7 @@ namespace Sierra
         VkSurfaceFormatKHR selectedFormat = { .format = supportedFormats[0].format, .colorSpace = supportedFormats[0].colorSpace };
         for (const VkFormat format : formatsToTry)
         {
-            const auto iterator = std::find_if(supportedFormats.begin(), supportedFormats.end(), [format](const VkSurfaceFormatKHR surfaceFormat) -> bool { return surfaceFormat.format == format && surfaceFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR; });
+            const auto iterator = std::ranges::find_if(supportedFormats, [format](const VkSurfaceFormatKHR surfaceFormat) -> bool { return surfaceFormat.format == format && surfaceFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR; });
             if (iterator != supportedFormats.end())
             {
                 selectedFormat.format = format;
@@ -248,7 +295,10 @@ namespace Sierra
         std::vector<u32> queueFamilies = { };
         for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : device->GetQueueDescriptions())
         {
-            if (std::ranges::find(queueFamilies, queueDescription->family) == queueFamilies.end()) queueFamilies.emplace_back(queueDescription->family);
+            if (!std::ranges::contains(queueFamilies, queueDescription->family))
+            {
+                queueFamilies.emplace_back(queueDescription->family);
+            }
         }
 
         // Set up swapchain creation info
@@ -276,17 +326,16 @@ namespace Sierra
         };
 
         // Create swapchain
-        const VkResult result = device->GetFunctionTable().vkCreateSwapchainKHR(device->GetVulkanDevice(), &swapchainCreateInfo, nullptr, &swapchain);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create swapchain [{0}]", GetName()));
+        VkResult result = device->GetFunctionTable().vkCreateSwapchainKHR(device->GetVulkanDevice(), &swapchainCreateInfo, nullptr, &swapchain);
 
-        // Set object name
-        device->SetResourceName(swapchain, VK_OBJECT_TYPE_SWAPCHAIN_KHR, GetName());
-
-        // If an old swapchain was reused, destroy that
-        if (swapchainCreateInfo.oldSwapchain != VK_NULL_HANDLE)
+        // Old swapchain is retired even if creation fails
+        if (swapchainCreateInfo.oldSwapchain != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroySwapchainKHR(device->GetVulkanDevice(), swapchainCreateInfo.oldSwapchain, nullptr);
+        if (result != VK_SUCCESS)
         {
-            device->GetFunctionTable().vkDestroySwapchainKHR(device->GetVulkanDevice(), swapchainCreateInfo.oldSwapchain, nullptr);
+            swapchain = VK_NULL_HANDLE;
+            return result;
         }
+        device->SetResourceName(swapchain, VK_OBJECT_TYPE_SWAPCHAIN_KHR, GetName());
 
         // Get actual concurrent image count
         concurrentFrameCount = 0;
@@ -300,20 +349,46 @@ namespace Sierra
         swapchainImages.clear();
         swapchainImages.reserve(concurrentFrameCount);
 
-        // Create image implementations
+        // Create image implementations, whose views are created here, as the images are owned by the swapchain
         for (size i = 0; i < concurrentFrameCount; i++)
         {
-            swapchainImages.push_back(std::make_unique<VulkanSwapchainImage>(*device, VulkanSwapchainImageCreateInfo
+            const VkImageViewCreateInfo imageViewCreateInfo
             {
-                .name = SR_FORMAT("Image [{0}] of Swapchain [{1}]", i, GetName()),
+                .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
                 .image = vulkanSwapchainImages[i],
+                .viewType = VK_IMAGE_VIEW_TYPE_2D,
+                .format = swapchainCreateInfo.imageFormat,
+                .subresourceRange = {
+                    .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                    .baseMipLevel = 0,
+                    .levelCount = 1,
+                    .baseArrayLayer = 0,
+                    .layerCount = 1
+                }
+            };
+
+            VkImageView imageView = VK_NULL_HANDLE;
+            result = device->GetFunctionTable().vkCreateImageView(device->GetVulkanDevice(), &imageViewCreateInfo, nullptr, &imageView);
+            if (result != VK_SUCCESS) return result;
+
+            const std::string imageName = SR_FORMAT("Image [{0}] of swapchain [{1}]", i, GetName());
+            device->SetResourceName(vulkanSwapchainImages[i], VK_OBJECT_TYPE_IMAGE, imageName);
+            device->SetResourceName(imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", imageName));
+
+            swapchainImages.emplace_back(new VulkanSwapchainImage(*device, VulkanSwapchainImageCreateInfo
+            {
+                .name = imageName,
+                .image = vulkanSwapchainImages[i],
+                .imageView = imageView,
                 .dimensions = { swapchainCreateInfo.imageExtent.width, swapchainCreateInfo.imageExtent.height },
                 .format = swapchainCreateInfo.imageFormat
             }));
         }
+
+        return VK_SUCCESS;
     }
 
-    void VulkanSwapchain::CreateSynchronization()
+    VkResult VulkanSwapchain::CreateSynchronization()
     {
         // Set up semaphore create info
         constexpr VkSemaphoreCreateInfo semaphoreCreateInfo
@@ -327,7 +402,7 @@ namespace Sierra
         for (size i = 0; i < isImageAcquiredSemaphores.size(); i++)
         {
             const VkResult result = device->GetFunctionTable().vkCreateSemaphore(device->GetVulkanDevice(), &semaphoreCreateInfo, nullptr, &isImageAcquiredSemaphores[i]);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create swapchain [{0}], as creation of semaphore indicating whether corresponding swapchain image is ready to be used failed", GetName()));
+            if (result != VK_SUCCESS) return result;
             device->SetResourceName(isImageAcquiredSemaphores[i], VK_OBJECT_TYPE_SEMAPHORE, SR_FORMAT("Image free semaphore [{0}] of swapchain [{1}]", i, GetName()));
         }
 
@@ -336,9 +411,11 @@ namespace Sierra
         for (size i = 0; i < isPresentationCommandBufferFreeSemaphores.size(); i++)
         {
             const VkResult result = device->GetFunctionTable().vkCreateSemaphore(device->GetVulkanDevice(), &semaphoreCreateInfo, nullptr, &isPresentationCommandBufferFreeSemaphores[i]);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create swapchain [{0}], as creation of semaphore indicating whether drawing command buffer has finished failed", GetName()));
+            if (result != VK_SUCCESS) return result;
             device->SetResourceName(isPresentationCommandBufferFreeSemaphores[i], VK_OBJECT_TYPE_SEMAPHORE, SR_FORMAT("Presentation command buffer ready semaphore of image [{0}] of swapchain [{1}]", i, GetName()));
         }
+
+        return VK_SUCCESS;
     }
 
     void VulkanSwapchain::DestroySynchronization()
@@ -351,8 +428,7 @@ namespace Sierra
         isPresentationCommandBufferFreeSemaphores.clear();
     }
 
-    /* --- DESTRUCTOR --- */
-    void VulkanSwapchain::Recreate()
+    SwapchainResult VulkanSwapchain::Recreate()
     {
         while (window->IsMinimized() && !window->IsClosed())
         {
@@ -360,21 +436,27 @@ namespace Sierra
         }
 
         // Window may have been closed while it was being waited on (such as from the taskbar, while minimized), after which there is nothing left to present to
-        if (window->IsClosed()) return;
+        if (window->IsClosed()) return SwapchainResult::WindowClosed;
 
         // Rendering to, and presenting, the images (as well as converting semaphores of them) may happen on any queue, all of which must be done using them, and their semaphores, before they are replaced
         device->WaitForQueuesIdle();
         DestroySynchronization();
 
         // The image count may differ, which the semaphores of every image depend on
-        CreateSwapchain();
-        CreateSynchronization();
+        VkResult result = CreateSwapchain();
+        if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not recreate swapchain [{0}]", GetName()));
+
+        result = CreateSynchronization();
+        if (result != VK_SUCCESS) return ReportSwapchainError(result, SR_FORMAT("Could not recreate synchronization of swapchain [{0}]", GetName()));
         currentFrame = 0;
 
         const u32 width = swapchainImages[0]->GetWidth();
         const u32 height = swapchainImages[0]->GetHeight();
         GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { width, height }, GetScaling());
+        return SwapchainResult::Success;
     }
+
+    /* --- DESTRUCTOR --- */
 
     VulkanSwapchain::~VulkanSwapchain()
     {

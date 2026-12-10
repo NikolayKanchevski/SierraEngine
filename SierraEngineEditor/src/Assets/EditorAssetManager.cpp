@@ -52,30 +52,38 @@ namespace SierraEngine
             return "Unknown";
         }
 
-        [[nodiscard]] bool ReadAsset(const Sierra::FileManager& fileManager, const Sierra::Path& assetFilePath, SerializedAssetData& outData, std::unique_ptr<Sierra::FileStream>& outBlob)
+        struct AssetFileContents
         {
-            std::unique_ptr<Sierra::FileStream> data = nullptr;
-            if (fileManager.OpenFileStream({ .filePath = assetFilePath, .access = Sierra::StreamAccess::ReadOnly }, data) != Sierra::PathResult::Success)
+            SerializedAssetData data = { };
+            std::unique_ptr<Sierra::FileStream> blob = nullptr;
+        };
+
+        [[nodiscard]] std::optional<AssetFileContents> ReadAsset(const Sierra::FileManager& fileManager, const Sierra::Path& assetFilePath)
+        {
+            AssetFileContents contents = { };
+
+            std::unique_ptr<Sierra::FileStream> dataStream = nullptr;
+            if (fileManager.OpenFileStream({ .filePath = assetFilePath, .access = Sierra::StreamAccess::ReadOnly }, dataStream) != Sierra::FileResult::Success)
             {
                 APP_WARNING("Could not read asset at [{0}]", assetFilePath.GetString());
-                return false;
+                return std::nullopt;
             }
 
-            if (data->ReadAll(outData) != Sierra::StreamResult::Success)
+            if (dataStream->ReadAll(contents.data) != Sierra::StreamResult::Success)
             {
                 APP_WARNING("Could not read asset data at [{0}]", assetFilePath.GetString());
-                return false;
+                return std::nullopt;
             }
 
             // Importers deduce the format of an asset from the header within its blob, so it is opened even when only its data is needed
-            const Sierra::Path blobFilePath = Sierra::Path(assetFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
-            if (fileManager.OpenFileStream({ .filePath = blobFilePath, .access = Sierra::StreamAccess::ReadOnly }, outBlob) != Sierra::PathResult::Success)
+            const auto blobFilePath = Sierra::Path(assetFilePath).ChangeExtension(AssetSerializeWizard::BLOB_OUTPUT_FILE_EXTENSION);
+            if (fileManager.OpenFileStream({ .filePath = blobFilePath, .access = Sierra::StreamAccess::ReadOnly }, contents.blob) != Sierra::FileResult::Success)
             {
                 APP_WARNING("Could not load asset blob at [{0}]", blobFilePath.GetString());
-                return false;
+                return std::nullopt;
             }
 
-            return true;
+            return contents;
         }
 
         // Keep HDR textures in a floating-point format, compressed to BC6H if device can sample it
@@ -88,66 +96,67 @@ namespace SierraEngine
             return Sierra::ImageFormat::R16G16B16A16_Float;
         }
 
-        template<typename Importer>
-        [[nodiscard]] bool IndexAsset(const SerializedAssetData& data, Sierra::Stream& blob, AssetID& outID, AssetMetadata& outMetadata)
+        struct IndexedAsset
         {
-            const Importer importer = Importer(data, blob);
+            AssetID ID = 0;
+            AssetMetadata metadata = { };
+        };
+
+        template<typename Importer>
+        [[nodiscard]] std::optional<IndexedAsset> IndexAsset(const SerializedAssetData& data, Sierra::Stream& blob)
+        {
+            const Importer importer(data, blob);
 
             const auto ID = importer.ImportID();
-            if (!ID.has_value()) return false;
+            if (!ID.has_value()) return std::nullopt;
 
-            outID = ID->GetValue();
-            outMetadata = importer.ImportMetadata().value_or(AssetMetadata());
-            return true;
+            return IndexedAsset { .ID = ID->GetValue(), .metadata = importer.ImportMetadata().value_or(AssetMetadata()) };
         }
 
         template<typename Importer, typename... ImportInfo>
         [[nodiscard]] auto ImportAssetFile(const Sierra::FileManager& fileManager, const Sierra::Path& filePath, const ImportInfo&... importInfo) -> decltype(std::declval<const Importer&>().Import(importInfo...))
         {
-            SerializedAssetData data = { };
-            std::unique_ptr<Sierra::FileStream> blob = nullptr;
-            if (!ReadAsset(fileManager, filePath, data, blob)) return std::nullopt;
+            const std::optional<AssetFileContents> contents = ReadAsset(fileManager, filePath);
+            if (!contents.has_value()) return std::nullopt;
 
-            const Importer importer = Importer(data, *blob);
+            const Importer importer(contents->data, *contents->blob);
             return importer.Import(importInfo...);
         }
 
         [[nodiscard]] std::unordered_map<AssetID, AssetFile> IndexAssetFiles(const Sierra::FileManager& fileManager, const Sierra::Path& rootPath)
         {
             std::unordered_map<AssetID, AssetFile> assetFiles = { };
-            fileManager.EnumeratePaths(rootPath, [&fileManager, &assetFiles](const Sierra::Path& filePath) -> bool
+            const Sierra::FileResult result = fileManager.EnumeratePaths(rootPath, [&fileManager, &assetFiles](const Sierra::Path& filePath) -> bool
             {
                 const AssetType type = ExtensionToAssetType(filePath.GetExtension());
                 if (type == AssetType::Unknown) return false;
 
-                SerializedAssetData data = { };
-                std::unique_ptr<Sierra::FileStream> blob = nullptr;
-                if (!ReadAsset(fileManager, filePath, data, blob)) return false;
+                const std::optional<AssetFileContents> contents = ReadAsset(fileManager, filePath);
+                if (!contents.has_value()) return false;
 
-                AssetID ID = 0;
-                AssetFile assetFile = { .filePath = filePath, .type = type };
-
-                bool indexed = false;
+                std::optional<IndexedAsset> indexedAsset = std::nullopt;
                 switch (type)
                 {
                     case AssetType::Unknown:    break;
-                    case AssetType::Texture:    indexed = IndexAsset<AutoTextureImporter>(data, *blob, ID, assetFile.metadata); break;
-                    case AssetType::Material:   indexed = IndexAsset<AutoMaterialImporter>(data, *blob, ID, assetFile.metadata); break;
-                    case AssetType::Mesh:       indexed = IndexAsset<AutoMeshImporter>(data, *blob, ID, assetFile.metadata); break;
-                    case AssetType::Model:      indexed = IndexAsset<AutoModelImporter>(data, *blob, ID, assetFile.metadata); break;
-                    case AssetType::Scene:      indexed = IndexAsset<AutoSceneImporter>(data, *blob, ID, assetFile.metadata); break;
-                    case AssetType::Shader:     indexed = IndexAsset<AutoShaderImporter>(data, *blob, ID, assetFile.metadata); break;
+                    case AssetType::Texture:    indexedAsset = IndexAsset<AutoTextureImporter>(contents->data, *contents->blob); break;
+                    case AssetType::Material:   indexedAsset = IndexAsset<AutoMaterialImporter>(contents->data, *contents->blob); break;
+                    case AssetType::Mesh:       indexedAsset = IndexAsset<AutoMeshImporter>(contents->data, *contents->blob); break;
+                    case AssetType::Model:      indexedAsset = IndexAsset<AutoModelImporter>(contents->data, *contents->blob); break;
+                    case AssetType::Scene:      indexedAsset = IndexAsset<AutoSceneImporter>(contents->data, *contents->blob); break;
+                    case AssetType::Shader:     indexedAsset = IndexAsset<AutoShaderImporter>(contents->data, *contents->blob); break;
                 }
-                if (!indexed) return false;
+                if (!indexedAsset.has_value()) return false;
 
                 // Copies of an asset file share its ID, so only the first one found is kept
-                if (const auto [iterator, inserted] = assetFiles.try_emplace(ID, std::move(assetFile)); !inserted)
+                const AssetID ID = indexedAsset->ID;
+                if (const auto [iterator, inserted] = assetFiles.try_emplace(ID, AssetFile { .filePath = filePath, .metadata = std::move(indexedAsset->metadata), .type = type }); !inserted)
                 {
                     APP_WARNING("Skipped asset at [{0}], as its ID [{1}] is already taken by asset at [{2}]", filePath.GetString(), ID, iterator->second.filePath.GetString());
                 }
 
                 return false;
             });
+            if (result != Sierra::FileResult::Success) APP_WARNING("Could not index every asset within [{0}], as enumerating it failed: {1}", rootPath.GetString(), Sierra::FileResultToString(result));
 
             return assetFiles;
         }
@@ -175,11 +184,11 @@ namespace SierraEngine
 
         for (size i = 0; i < samplers.size(); i++)
         {
-            samplers[i] = device->CreateSampler({
+            APP_THROW_IF(device->CreateSampler({
                 .name = SR_FORMAT("Pre-Allocated Sampler [{0}]", i),
                 .magFilter = static_cast<Sierra::SamplerFilter>(i),
                 .minFilter = static_cast<Sierra::SamplerFilter>(i)
-            });
+            }, samplers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create pre-allocated sampler [{0}]", i)));
         }
     }
 
@@ -243,7 +252,7 @@ namespace SierraEngine
     bool EditorAssetManager::ImportTexture(const TextureID ID)
     {
         // Textures shared between materials and models are only imported once
-        if (textures.contains(ID) || std::ranges::find(pendingTextures, ID, &ImportedTexture::ID) != pendingTextures.end()) return true;
+        if (textures.contains(ID) || std::ranges::contains(pendingTextures, ID, &ImportedTexture::ID)) return true;
 
         const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Texture);
         return filePath.has_value() && ImportTexture(*filePath);
@@ -254,12 +263,11 @@ namespace SierraEngine
         if (filePath.GetExtension() != TextureSerializeWizard::OUTPUT_FILE_EXTENSION)
             return false;
 
-        SerializedAssetData data = { };
-        std::unique_ptr<Sierra::FileStream> blob = nullptr;
-        if (!ReadAsset(*fileManager, filePath, data, blob)) return false;
+        const std::optional<AssetFileContents> contents = ReadAsset(*fileManager, filePath);
+        if (!contents.has_value()) return false;
 
         // Format to import in depends on the one texture was stored in
-        const AutoTextureImporter importer = AutoTextureImporter(data, *blob);
+        const AutoTextureImporter importer(contents->data, *contents->blob);
         const std::optional<TextureProperties> properties = importer.ImportProperties();
         if (!properties.has_value()) return false;
 

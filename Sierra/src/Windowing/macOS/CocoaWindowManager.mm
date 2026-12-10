@@ -19,11 +19,6 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> CocoaWindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
-    {
-        return std::make_unique<CocoaWindow>(cocoaContext, createInfo);
-    }
-
     void CocoaWindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const CocoaScreen& screen: cocoaContext.GetScreens())
@@ -36,7 +31,6 @@ namespace Sierra
 
     const Screen& CocoaWindowManager::GetWindowScreen(const Window& window) const
     {
-        SR_THROW_IF(window.GetBackendType() != WindowingBackendType::Cocoa, UnexpectedTypeError(SR_FORMAT("Cannot get screen of window [{0}], as its windowing backend differs from [WindowingBackendType::Cocoa]", window.GetTitle())));
         const CocoaWindow& cocoaWindow = static_cast<const CocoaWindow&>(window);
 
         for (const CocoaScreen& screen : cocoaContext.GetScreens())

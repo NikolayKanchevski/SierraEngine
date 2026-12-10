@@ -25,7 +25,7 @@ namespace SierraEngine
         bool Update() const;
         void BeginFrame(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
         void Render(const CommandFrame& commandFrame);
-        void Present(const CommandFrame& commandFrame) const;
+        [[nodiscard]] bool Present(const CommandFrame& commandFrame) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] Sierra::Window& GetWindow() { return *window; }

@@ -34,31 +34,37 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalSwapchain::MetalSwapchain(const MetalDevice& givenDevice, const SwapchainCreateInfo& createInfo)
-        : Swapchain(createInfo), MetalResource(createInfo.name), device(&givenDevice), window(&createInfo.window)
+    DeviceResult MetalDevice::CreateSwapchain(const SwapchainCreateInfo& createInfo, std::unique_ptr<Swapchain>& outSwapchain) const
     {
+        if (const DeviceResult result = Device::CreateSwapchain(createInfo, outSwapchain); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalSwapchain> swapchain(new MetalSwapchain());
+        swapchain->name = createInfo.name;
+        swapchain->device = this;
+        swapchain->window = &createInfo.window;
+
         #if SR_PLATFORM_macOS
-            SR_THROW_IF(window->GetBackendType() != WindowingBackendType::Cocoa, UnexpectedTypeError(SR_FORMAT("Cannot create swapchain [{0}] using window [{1}], as its platform backend differs from [PlatformBackendType::Cocoa]", GetName(), window->GetTitle())));
-            const CocoaWindow* cocoaWindow = static_cast<const CocoaWindow*>(window);
-            metalLayer = reinterpret_cast<CAMetalLayer*>(cocoaWindow->GetNSView().layer);
+            const CocoaWindow& cocoaWindow = static_cast<const CocoaWindow&>(createInfo.window);
+            swapchain->metalLayer = reinterpret_cast<CAMetalLayer*>(cocoaWindow.GetNSView().layer);
         #elif SR_PLATFORM_iOS
-            SR_THROW_IF(window->GetBackendType() != WindowingBackendType::UIKit, UnexpectedTypeError(SR_FORMAT("Cannot create swapchain [{0}] using window [{1}], as its platform backend differs from [PlatformBackendType::UIKit]", GetName(), window->GetTitle())));
-            const UIKitWindow* uiKitWindow = static_cast<const UIKitWindow*>(window);
-            metalLayer = reinterpret_cast<CAMetalLayer*>(uiKitWindow->GetUIView().layer);
+            const UIKitWindow& uiKitWindow = static_cast<const UIKitWindow&>(createInfo.window);
+            swapchain->metalLayer = reinterpret_cast<CAMetalLayer*>(uiKitWindow.GetUIView().layer);
         #endif
 
         // Determine concurrent frame count
         switch (createInfo.preferredBuffering)
         {
-            case SwapchainBuffering::DoubleBuffering:       { concurrentFrameCount = 2; break; }
-            case SwapchainBuffering::TripleBuffering:       { concurrentFrameCount = 3; break; }
+            case SwapchainBuffering::DoubleBuffering:       { swapchain->concurrentFrameCount = 2; break; }
+            case SwapchainBuffering::TripleBuffering:       { swapchain->concurrentFrameCount = 3; break; }
         }
 
         // Configure Metal layer
-        [metalLayer setDevice: device->GetMetalDevice()];
-        [metalLayer setMaximumDrawableCount: concurrentFrameCount];
+        CAMetalLayer* const metalLayer = swapchain->metalLayer;
+        [metalLayer setDevice: GetMetalDevice()];
+        [metalLayer setMaximumDrawableCount: swapchain->concurrentFrameCount];
         [metalLayer setDrawsAsynchronously: YES];
-        [metalLayer setDrawableSize: CGSizeMake(window->GetFramebufferWidth(), window->GetFramebufferHeight())];
+        [metalLayer setDrawableSize: CGSizeMake(createInfo.window.GetFramebufferWidth(), createInfo.window.GetFramebufferHeight())];
         switch (createInfo.preferredImageMemoryType) // These formats are guaranteed to be supported
         {
             case SwapchainImageMemoryType::UNorm8:      { [metalLayer setPixelFormat: MTLPixelFormatBGRA8Unorm ];      break; }
@@ -69,30 +75,31 @@ namespace Sierra
             [metalLayer setDisplaySyncEnabled: createInfo.preferredPresentationMode == SwapchainPresentationMode::VSync]; // This is only present on macOS
         #endif
         // Drawables are autoreleased, while they are kept past the frame they are acquired in (such as when the window is resized), so they are retained
-        metalDrawable = [[metalLayer nextDrawable] retain];
+        swapchain->metalDrawable = [[metalLayer nextDrawable] retain];
 
-        Recreate();
+        swapchain->Recreate();
 
         // Create sync objects
-        isFrameRenderedSemaphores = dispatch_semaphore_create(concurrentFrameCount);
+        swapchain->isFrameRenderedSemaphores = dispatch_semaphore_create(swapchain->concurrentFrameCount);
 
         // Handle resizing
-        windowResizeEventListenerID = window->AddEventListener<WindowResizeEvent>([this](const WindowResizeEvent&) -> bool
+        MetalSwapchain* const resizedSwapchain = swapchain.get();
+        swapchain->windowResizeEventListenerID = createInfo.window.AddEventListener<WindowResizeEvent>([resizedSwapchain](const WindowResizeEvent&) -> bool
         {
-            // Resize Metal layer (the image gets a texture of the new size once the next drawable is acquired)
-            [metalLayer setDrawableSize: CGSizeMake(window->GetFramebufferWidth(), window->GetFramebufferHeight())];
-
-            // Dispatch resize event
-            GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { window->GetFramebufferWidth(), window->GetFramebufferHeight() }, GetScaling());
+            resizedSwapchain->Resize();
             return false;
         });
+
+        outSwapchain = std::move(swapchain);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */
 
-    void MetalSwapchain::AcquireNextImage()
+    SwapchainResult MetalSwapchain::AcquireNextImage()
     {
-        SR_THROW_IF(window->IsClosed(), InvalidOperationError(SR_FORMAT("Cannot acquire next image of swapchain [{0}], as its corresponding window [{1}] has been closed", GetName(), window->GetTitle())));
+        if (const SwapchainResult result = Swapchain::AcquireNextImage(); result != SwapchainResult::Success)
+            return result;
 
         // Wait until current frame has been presented
         dispatch_semaphore_wait(isFrameRenderedSemaphores, DISPATCH_TIME_FOREVER);
@@ -103,15 +110,20 @@ namespace Sierra
 
         // Update image
         swapchainImage->texture = metalDrawable.texture;
+        return SwapchainResult::Success;
     }
 
-    void MetalSwapchain::Present(CommandBuffer& commandBuffer)
+    SwapchainResult MetalSwapchain::Present(CommandBuffer& commandBuffer)
     {
-        SR_THROW_IF(commandBuffer.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot present swapchain [{0}] using command buffer [{1}], as its backend type differs from [RenderingBackendType::Metal]", GetName(), commandBuffer.GetName())));
-        const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
+        if (const SwapchainResult result = Swapchain::Present(commandBuffer); result != SwapchainResult::Success)
+            return result;
 
-        SR_THROW_IF(window->IsClosed(), InvalidOperationError(SR_FORMAT("Cannot present swapchain [{0}], as its corresponding window [{1}] has been closed", GetName(), window->GetTitle())));
-        SR_THROW_IF(metalCommandBuffer.GetCompletionSemaphoreSignalValue() == 0, InvalidOperationError(SR_FORMAT("Cannot present swapchain [{0}] using command buffer [{1}], as it has never been submitted", GetName(), metalCommandBuffer.GetName())));
+        const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
+        if (metalCommandBuffer.GetCompletionSemaphoreSignalValue() == 0)
+        {
+            SR_ERROR("Cannot present swapchain [{0}] using command buffer [{1}], as it has never been submitted", GetName(), metalCommandBuffer.GetName());
+            return SwapchainResult::CommandBufferNotSubmitted;
+        }
 
         // Record presentation commands to a new command buffer (width a dependency to passed one)
         const id<MTLCommandBuffer> presentationCommandBuffer = [metalCommandBuffer.GetQueue().GetMetalCommandQueue() commandBuffer];
@@ -126,6 +138,7 @@ namespace Sierra
 
         // Increment current frame
         currentFrame = (currentFrame + 1) % concurrentFrameCount;
+        return SwapchainResult::Success;
     }
 
     /* --- DESTRUCTOR --- */
@@ -135,7 +148,7 @@ namespace Sierra
         window->RemoveEventListener<WindowResizeEvent>(windowResizeEventListenerID);
 
         // Reset texture of image, as it is managed externally, and we do not want to deallocate it
-        swapchainImage->texture = nil;
+        if (swapchainImage.has_value()) swapchainImage->texture = nil;
         [metalDrawable release];
     }
 
@@ -151,8 +164,15 @@ namespace Sierra
             .dimensions = { static_cast<u32>(metalLayer.drawableSize.width), static_cast<u32>(metalLayer.drawableSize.height) },
             .format = SwapchainPixelFormatToImageFormat(metalLayer.pixelFormat),
             .usage = ImageUsage::ColorAttachment,
-            .memoryLocation = ImageMemoryLocation::VRAM
+            .memoryLocation = ImageMemoryLocation::Device
         });
+    }
+
+    void MetalSwapchain::Resize()
+    {
+        // Resize Metal layer (the image gets a texture of the new size once the next drawable is acquired)
+        [metalLayer setDrawableSize: CGSizeMake(window->GetFramebufferWidth(), window->GetFramebufferHeight())];
+        GetSwapchainResizeDispatcher().DispatchEvent(Dimensions2D { window->GetFramebufferWidth(), window->GetFramebufferHeight() }, GetScaling());
     }
 
 }

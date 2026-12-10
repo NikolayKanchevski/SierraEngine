@@ -16,7 +16,7 @@ namespace Sierra
         ReadWrite
     };
 
-    enum class StreamResult : u8
+    enum class [[nodiscard]] StreamResult : u8
     {
         Unknown,
         Success,
@@ -24,6 +24,9 @@ namespace Sierra
         InvalidOffset,
         InvalidRange
     };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view StreamResultToString(StreamResult result);
 
     class SIERRA_API Stream
     {
@@ -35,42 +38,28 @@ namespace Sierra
         StreamResult ReadToEnd(std::vector<u8>& outMemory);
         StreamResult ReadAll(std::vector<u8>& outMemory);
 
-        template<typename T>
+        template<typename T> requires std::is_trivially_copyable_v<T>
         StreamResult ReadAs(T& outValue)
         {
-            std::vector<u8> buffer = { };
-            buffer.resize(sizeof(T));
-
-            if (const StreamResult result = Read(buffer); result != StreamResult::Success)
-                return result;
-
-            outValue = reinterpret_cast<const T&>(buffer.front());
-            return StreamResult::Success;
+            return Read({ reinterpret_cast<u8*>(&outValue), sizeof(T) });
         }
 
         StreamResult Peek(std::span<u8> outMemory);
 
-        template<typename T>
+        template<typename T> requires std::is_trivially_copyable_v<T>
         StreamResult PeekAs(T& outValue)
         {
-            std::vector<u8> buffer = { };
-            buffer.resize(sizeof(T));
-
-            if (const StreamResult result = Peek(buffer); result != StreamResult::Success)
-                return result;
-
-            outValue = reinterpret_cast<const T&>(buffer.front());
-            return StreamResult::Success;
+            return Peek({ reinterpret_cast<u8*>(&outValue), sizeof(T) });
         }
 
-        template<typename T>
-        [[nodiscard]] StreamResult WriteAs(const T& value)
+        template<typename T> requires std::is_trivially_copyable_v<T>
+        StreamResult WriteAs(const T& value)
         {
             return Write({ reinterpret_cast<const u8*>(&value), sizeof(T) });
         }
 
         /* --- SETTER METHODS --- */
-        [[nodiscard]] virtual StreamResult SetOffset(size offset);
+        virtual StreamResult SetOffset(size offset);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual size GetOffset() const = 0;

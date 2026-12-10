@@ -19,11 +19,6 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    std::unique_ptr<Window> Win32WindowManager::CreateWindow(const WindowCreateInfo& createInfo) const
-    {
-        return std::make_unique<Win32Window>(win32Context, createInfo);
-    }
-
     void Win32WindowManager::EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const
     {
         for (const Win32Screen& screen : win32Context.GetScreens())
@@ -36,7 +31,6 @@ namespace Sierra
 
     const Screen& Win32WindowManager::GetWindowScreen(const Window& window) const
     {
-        SR_THROW_IF(window.GetBackendType() != WindowingBackendType::Win32, UnexpectedTypeError(SR_FORMAT("Cannot get screen of window [{0}], as its windowing backend differs from [WindowingBackendType::Win32]", window.GetTitle())));
         const Win32Window& win32Window = static_cast<const Win32Window&>(window);
 
         return win32Context.GetWindowScreen(win32Window.GetHwnd());

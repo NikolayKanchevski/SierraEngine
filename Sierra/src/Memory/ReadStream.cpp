@@ -12,7 +12,7 @@ namespace Sierra
     ReadStream::ReadStream(const std::span<const u8> givenBuffer)
         : buffer(givenBuffer)
     {
-        SR_THROW_IF(givenBuffer.data() == nullptr, InvalidValueError("Cannot create buffer read stream, as specified buffer must not be null"));
+
     }
 
     /* --- POLLING METHODS --- */
@@ -22,7 +22,7 @@ namespace Sierra
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
 
-        std::memcpy(outMemory.data(), buffer.data() + offset, outMemory.size());
+        std::ranges::copy(buffer.subspan(offset, outMemory.size()), outMemory.begin());
         offset += outMemory.size();
 
         return StreamResult::Success;

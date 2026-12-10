@@ -18,7 +18,7 @@ namespace Sierra
 
     struct FileStreamOpenInfo
     {
-        const Path& filePath = { };
+        const Path& filePath;
         StreamAccess access = StreamAccess::ReadWrite;
         FileStreamBuffering buffering = FileStreamBuffering::Unbuffered;
     };

@@ -16,14 +16,14 @@ namespace Sierra
         WriteStream(size capacity = 0);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] StreamResult Write(std::span<const u8> buffer) override;
+        StreamResult Write(std::span<const u8> buffer) override;
         StreamResult Read(std::span<u8> outBuffer) override;
 
         void Resize(size memorySize);
         std::vector<u8> Release();
 
         /* --- SETTER METHODS --- */
-        [[nodiscard]] StreamResult SetOffset(size offset) override;
+        StreamResult SetOffset(size offset) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetOffset() const override { return offset; }

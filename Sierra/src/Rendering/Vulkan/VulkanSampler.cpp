@@ -92,9 +92,15 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanSampler::VulkanSampler(const VulkanDevice& givenDevice, const SamplerCreateInfo& createInfo)
-        : Sampler(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
+    DeviceResult VulkanDevice::CreateSampler(const SamplerCreateInfo& createInfo, std::unique_ptr<Sampler>& outSampler) const
     {
+        if (const DeviceResult result = Device::CreateSampler(createInfo, outSampler); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanSampler> sampler(new VulkanSampler());
+        sampler->name = createInfo.name;
+        sampler->device = this;
+
         // Set up sampler create info
         const VkSamplerCreateInfo samplerCreateInfo
         {
@@ -117,14 +123,15 @@ namespace Sierra
         };
 
         // Create sampler
-        const VkResult result = device->GetFunctionTable().vkCreateSampler(device->GetVulkanDevice(), &samplerCreateInfo, nullptr, &sampler);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create sampler [{0}]", createInfo.name));
-
-        // Assign name
-        device->SetResourceName(sampler, VK_OBJECT_TYPE_SAMPLER, createInfo.name);
+        if (const VkResult result = functionTable.vkCreateSampler(device, &samplerCreateInfo, nullptr, &sampler->sampler); result != VK_SUCCESS)
+            return ReportVulkanError(result, SR_FORMAT("Could not create sampler [{0}] on device [{1}]", createInfo.name, GetName()));
+        SetResourceName(sampler->sampler, VK_OBJECT_TYPE_SAMPLER, createInfo.name);
 
         // Make sampler accessible from shaders
-        samplerID = device->GetResourceTable().AddSampler(sampler);
+        sampler->samplerID = resourceTable->AddSampler(sampler->sampler);
+
+        outSampler = std::move(sampler);
+        return DeviceResult::Success;
     }
 
     /* --- DESTRUCTOR --- */
@@ -132,7 +139,7 @@ namespace Sierra
     VulkanSampler::~VulkanSampler()
     {
         // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        device->GetResourceTable().RemoveSampler(samplerID);
+        if (sampler != VK_NULL_HANDLE) device->GetResourceTable().RemoveSampler(samplerID);
 
         device->GetFunctionTable().vkDestroySampler(device->GetVulkanDevice(), sampler, nullptr);
     }

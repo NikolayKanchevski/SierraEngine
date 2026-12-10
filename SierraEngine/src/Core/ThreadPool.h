@@ -43,7 +43,7 @@ namespace SierraEngine
         {
             // Insert task into queue
             {
-                const Task taskFunction = std::bind(std::forward<T>(task), std::forward<Args>(args)...);
+                const Task taskFunction = [task = std::forward<T>(task), ...args = std::forward<Args>(args)]() mutable -> void { std::invoke(task, args...); };
                 const std::lock_guard taskLock(taskMutex);
                 taskQueue.push(taskFunction);
             }
@@ -57,28 +57,20 @@ namespace SierraEngine
         [[nodiscard]] std::future<R> Submit(T&& task, Args&&... args)
         {
             // Create a promise task
-            std::function<R()> taskFunction = std::bind(std::forward<T>(task), std::forward<Args>(args)...);
+            std::function<R()> taskFunction = [task = std::forward<T>(task), ...args = std::forward<Args>(args)]() mutable -> R { return std::invoke(task, args...); };
             std::shared_ptr<std::promise<R>> promise = std::make_shared<std::promise<R>>();
 
-            // Push task and handle return values and exceptions
+            // Push task and hand its return value to the promise
             PushTask([taskFunction, promise]
             {
-                try
+                if constexpr (std::is_void_v<R>)
                 {
-                    if constexpr (std::is_void_v<R>)
-                    {
-                        std::invoke(taskFunction);
-                        promise->set_value();
-                    }
-                    else
-                    {
-                        promise->set_value(std::invoke(taskFunction));
-                    }
+                    std::invoke(taskFunction);
+                    promise->set_value();
                 }
-                catch (...)
+                else
                 {
-                    try { promise->set_exception(std::current_exception()); }
-                    catch (...) { /* NOLINT(*-empty-catch) */ }
+                    promise->set_value(std::invoke(taskFunction));
                 }
             });
 

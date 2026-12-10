@@ -10,7 +10,7 @@ namespace Sierra
     /* --- CONSTRUCTORS --- */
 
     GameKitWindow::GameKitWindow(const GameKitContext& gameKitContext, const WindowCreateInfo& createInfo)
-        : Window(createInfo), gameKitContext(gameKitContext), title(createInfo.title)
+        : gameKitContext(gameKitContext), title(createInfo.title)
     {
         window = gameKitContext.CreateWindow(OnCommand, this);
     }
@@ -196,7 +196,7 @@ namespace Sierra
                             {
                                 // Create touch
                                 const f32x2 position = f32x2(GameActivityPointerAxes_getX(&pointer), static_cast<f32>(window->gameKitContext.GetScreen().GetHeight()) - GameActivityPointerAxes_getY(&pointer));
-                                const Touch touch = Touch({
+                                const auto touch = Touch({
                                     .ID = TouchID(pointer.id),
                                     .type = TouchType::Press,
                                     .tapTime = TimePoint::Now(),

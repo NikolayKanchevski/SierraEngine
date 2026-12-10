@@ -59,7 +59,7 @@ namespace SierraEngine
         TextureImporter() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] Sierra::StreamResult ImportBlob(Sierra::Stream& blob, Sierra::ImageFormat format, const TextureProperties& properties, std::vector<u8>& outBuffer) const;
+        Sierra::StreamResult ImportBlob(Sierra::Stream& blob, Sierra::ImageFormat format, const TextureProperties& properties, std::vector<u8>& outBuffer) const;
 
     };
 

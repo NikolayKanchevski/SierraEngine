@@ -88,7 +88,6 @@ namespace Sierra
 
     void UIKitScreen::RegisterScreenReorient(const ScreenOrientation reorientation)
     {
-        Screen::RegisterScreenReorient(reorientation);
         if (reorientation == orientation) return;
 
         orientation = reorientation;

@@ -4,16 +4,23 @@
 
 #include "RenderPass.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    RenderPass::RenderPass(const RenderPassCreateInfo& createInfo)
+    DeviceResult Device::CreateRenderPass(const RenderPassCreateInfo& createInfo, std::unique_ptr<RenderPass>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create render pass, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.attachments.empty(), InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as specified attachments must not be empty", createInfo.name)));
-        SR_THROW_IF(createInfo.subpassDescriptions.empty(), InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as specified subpass descriptions must not be empty", createInfo.name)));
+        const auto Invalid = [&createInfo]<typename... Args>(const fmt::format_string<Args...> reason, Args&&... arguments) -> DeviceResult
+        {
+            SR_ERROR("Cannot create render pass [{0}], as {1}", createInfo.name, fmt::format(reason, std::forward<Args>(arguments)...));
+            return DeviceResult::InvalidCreateInfo;
+        };
+
+        if (createInfo.attachments.empty()) return Invalid("its attachments must not be empty");
+        if (createInfo.subpassDescriptions.empty()) return Invalid("its subpass descriptions must not be empty");
 
         const u32 attachmentCount = static_cast<u32>(createInfo.attachments.size());
         std::vector<bool> attachmentsReferenced(attachmentCount, false);
@@ -22,47 +29,48 @@ namespace Sierra
         {
             const SubpassDescription& subpass = createInfo.subpassDescriptions[i];
 
-            const auto ValidateAttachmentIndex = [&createInfo, attachmentCount, i](const u32 attachmentIndex, const std::string_view usage) -> void
-            {
-                SR_THROW_IF(attachmentIndex >= attachmentCount, ValueOutOfRangeError(SR_FORMAT("Cannot create render pass [{0}], as {1} [{2}] of subpass [{3}] refers to a missing attachment", createInfo.name, usage, attachmentIndex, i), attachmentIndex, 0U, attachmentCount - 1));
-            };
-
             std::optional<u32> renderedDepthAttachment = std::nullopt;
             for (const u32 renderTarget : subpass.outputs)
             {
-                ValidateAttachmentIndex(renderTarget, "render target");
-                SR_THROW_IF(std::ranges::count(subpass.outputs, renderTarget) > 1, InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as subpass [{1}] lists attachment [{2}] as a render target more than once", createInfo.name, i, renderTarget)));
-                SR_THROW_IF(std::ranges::find(subpass.inputs, renderTarget) != subpass.inputs.end(), InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as subpass [{1}] both renders to attachment [{2}] and reads it as an input", createInfo.name, i, renderTarget)));
+                if (renderTarget >= attachmentCount) return Invalid("render target [{0}] of subpass [{1}] refers to a missing attachment", renderTarget, i);
+                if (std::ranges::count(subpass.outputs, renderTarget) > 1) return Invalid("subpass [{0}] lists attachment [{1}] as a render target more than once", i, renderTarget);
+                if (std::ranges::contains(subpass.inputs, renderTarget)) return Invalid("subpass [{0}] both renders to attachment [{1}] and reads it as an input", i, renderTarget);
 
                 if (!IsImageFormatDepth(createInfo.attachments[renderTarget].format)) continue;
-                SR_THROW_IF(renderedDepthAttachment.has_value(), InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as subpass [{1}] renders to more than one depth attachment", createInfo.name, i)));
+                if (renderedDepthAttachment.has_value()) return Invalid("subpass [{0}] renders to more than one depth attachment", i);
                 renderedDepthAttachment = renderTarget;
             }
 
             for (const u32 input : subpass.inputs)
             {
-                ValidateAttachmentIndex(input, "input");
-                SR_THROW_IF(std::ranges::count(subpass.inputs, input) > 1, InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as subpass [{1}] lists attachment [{2}] as an input more than once", createInfo.name, i, input)));
+                if (input >= attachmentCount) return Invalid("input [{0}] of subpass [{1}] refers to a missing attachment", input, i);
+                if (std::ranges::count(subpass.inputs, input) > 1) return Invalid("subpass [{0}] lists attachment [{1}] as an input more than once", i, input);
             }
 
             if (subpass.depthAttachment.has_value())
             {
-                ValidateAttachmentIndex(*subpass.depthAttachment, "depth attachment");
-                SR_THROW_IF(!IsImageFormatDepth(createInfo.attachments[*subpass.depthAttachment].format), InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as depth attachment [{1}] of subpass [{2}] is not of a depth format", createInfo.name, *subpass.depthAttachment, i)));
-                SR_THROW_IF(renderedDepthAttachment.has_value() && *renderedDepthAttachment != *subpass.depthAttachment, InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as subpass [{1}] renders to depth attachment [{2}], which differs from its specified depth attachment [{3}]", createInfo.name, i, *renderedDepthAttachment, *subpass.depthAttachment)));
+                if (*subpass.depthAttachment >= attachmentCount) return Invalid("depth attachment [{0}] of subpass [{1}] refers to a missing attachment", *subpass.depthAttachment, i);
+                if (!IsImageFormatDepth(createInfo.attachments[*subpass.depthAttachment].format)) return Invalid("depth attachment [{0}] of subpass [{1}] is not of a depth format", *subpass.depthAttachment, i);
+                if (renderedDepthAttachment.has_value() && *renderedDepthAttachment != *subpass.depthAttachment) return Invalid("subpass [{0}] renders to depth attachment [{1}], which differs from its depth attachment [{2}]", i, *renderedDepthAttachment, *subpass.depthAttachment);
             }
 
-            const auto ValidateFirstUse = [&createInfo, &attachmentsReferenced, i](const u32 attachmentIndex, const bool written) -> void
+            // An attachment first used only for reading must keep its contents
+            const auto IsFirstUseValid = [&createInfo, &attachmentsReferenced](const u32 attachmentIndex, const bool written) -> bool
             {
-                if (attachmentsReferenced[attachmentIndex]) return;
+                if (attachmentsReferenced[attachmentIndex]) return true;
                 attachmentsReferenced[attachmentIndex] = true;
-                SR_THROW_IF(!written && createInfo.attachments[attachmentIndex].loadOperation != RenderPassAttachmentLoadOperation::Load, InvalidValueError(SR_FORMAT("Cannot create render pass [{0}], as attachment [{1}] is only read by subpass [{2}], which is the first to use it, so its load operation must be [RenderPassAttachmentLoadOperation::Load]", createInfo.name, attachmentIndex, i)));
+                return written || createInfo.attachments[attachmentIndex].loadOperation == RenderPassAttachmentLoadOperation::Load;
             };
 
-            for (const u32 renderTarget : subpass.outputs) ValidateFirstUse(renderTarget, true);
-            if (subpass.depthAttachment.has_value()) ValidateFirstUse(*subpass.depthAttachment, false);
-            for (const u32 input : subpass.inputs) ValidateFirstUse(input, false);
+            for (const u32 renderTarget : subpass.outputs) static_cast<void>(IsFirstUseValid(renderTarget, true));
+            if (subpass.depthAttachment.has_value() && !IsFirstUseValid(*subpass.depthAttachment, false)) return Invalid("attachment [{0}] is first used by subpass [{1}] only for reading, so its load operation must be [RenderPassAttachmentLoadOperation::Load]", *subpass.depthAttachment, i);
+            for (const u32 input : subpass.inputs)
+            {
+                if (!IsFirstUseValid(input, false)) return Invalid("attachment [{0}] is first used by subpass [{1}] only for reading, so its load operation must be [RenderPassAttachmentLoadOperation::Load]", input, i);
+            }
         }
+
+        return DeviceResult::Success;
     }
 
 }

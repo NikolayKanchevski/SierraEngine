@@ -80,14 +80,20 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanRenderPass::VulkanRenderPass(const VulkanDevice& givenDevice, const RenderPassCreateInfo& createInfo)
-        : RenderPass(createInfo), VulkanResource(createInfo.name), device(&givenDevice)
+    DeviceResult VulkanDevice::CreateRenderPass(const RenderPassCreateInfo& createInfo, std::unique_ptr<RenderPass>& outRenderPass) const
     {
+        if (const DeviceResult result = Device::CreateRenderPass(createInfo, outRenderPass); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanRenderPass> vulkanRenderPass(new VulkanRenderPass());
+        vulkanRenderPass->name = createInfo.name;
+        vulkanRenderPass->device = this;
+
         const u32 attachmentCount = static_cast<u32>(createInfo.attachments.size());
         const u32 subpassCount = static_cast<u32>(createInfo.subpassDescriptions.size());
 
         // Descriptions of resolve images follow those of all attachments, in the order of the attachments they belong to, just like framebuffers order their images
-        attachments.resize(attachmentCount);
+        vulkanRenderPass->attachments.resize(attachmentCount);
         std::vector<u32> resolveDescriptionIndices(attachmentCount, VK_ATTACHMENT_UNUSED);
         std::vector<u32> descriptionAttachmentIndices(attachmentCount);
         for (u32 i = 0; i < attachmentCount; i++)
@@ -95,14 +101,14 @@ namespace Sierra
             const RenderPassAttachment& attachment = createInfo.attachments[i];
             const bool depthAttachment = IsImageFormatDepth(attachment.format);
 
-            colorAttachmentCount += !depthAttachment;
-            hasDepthAttachment = hasDepthAttachment || depthAttachment;
+            vulkanRenderPass->colorAttachmentCount += !depthAttachment;
+            vulkanRenderPass->hasDepthAttachment = vulkanRenderPass->hasDepthAttachment || depthAttachment;
 
-            const bool renderedTo = std::ranges::any_of(createInfo.subpassDescriptions, [i](const SubpassDescription& subpass) -> bool { return std::ranges::find(subpass.outputs, i) != subpass.outputs.end(); });
-            attachments[i] = { .sampling = attachment.sampling, .resolved = !depthAttachment && attachment.sampling != ImageSampling::x1 && renderedTo };
+            const bool renderedTo = std::ranges::any_of(createInfo.subpassDescriptions, [i](const SubpassDescription& subpass) -> bool { return std::ranges::contains(subpass.outputs, i); });
+            vulkanRenderPass->attachments[i] = { .sampling = attachment.sampling, .resolved = !depthAttachment && attachment.sampling != ImageSampling::x1 && renderedTo };
 
             descriptionAttachmentIndices[i] = i;
-            if (attachments[i].resolved)
+            if (vulkanRenderPass->attachments[i].resolved)
             {
                 resolveDescriptionIndices[i] = static_cast<u32>(descriptionAttachmentIndices.size());
                 descriptionAttachmentIndices.push_back(i);
@@ -113,12 +119,12 @@ namespace Sierra
         // Determine how every subpass uses each attachment description
         std::vector<std::vector<std::optional<AttachmentUse>>> uses(subpassCount, std::vector<std::optional<AttachmentUse>>(descriptionCount));
         std::vector<std::optional<u32>> subpassDepthAttachments(subpassCount);
-        subpasses.resize(subpassCount);
+        vulkanRenderPass->subpasses.resize(subpassCount);
 
         for (u32 i = 0; i < subpassCount; i++)
         {
             const SubpassDescription& subpassDescription = createInfo.subpassDescriptions[i];
-            Subpass& subpass = subpasses[i];
+            VulkanRenderPass::Subpass& subpass = vulkanRenderPass->subpasses[i];
 
             subpassDepthAttachments[i] = subpassDescription.depthAttachment;
             for (const u32 renderTarget : subpassDescription.outputs)
@@ -131,14 +137,14 @@ namespace Sierra
                 }
 
                 uses[i][renderTarget] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
-                if (attachments[renderTarget].resolved) uses[i][resolveDescriptionIndices[renderTarget]] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
+                if (vulkanRenderPass->attachments[renderTarget].resolved) uses[i][resolveDescriptionIndices[renderTarget]] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
                 subpass.colorAttachmentCount++;
             }
 
             if (subpassDepthAttachments[i].has_value())
             {
                 subpass.hasDepthAttachment = true;
-                writesToDepthAttachment = writesToDepthAttachment || subpass.writesDepthAttachment;
+                vulkanRenderPass->writesToDepthAttachment = vulkanRenderPass->writesToDepthAttachment || subpass.writesDepthAttachment;
 
                 if (subpass.writesDepthAttachment) uses[i][*subpassDepthAttachments[i]] = { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
                 else uses[i][*subpassDepthAttachments[i]] = { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, DEPTH_TEST_STAGES, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT };
@@ -264,8 +270,8 @@ namespace Sierra
                 if (IsImageFormatDepth(createInfo.attachments[renderTarget].format)) continue;
 
                 colorAttachmentReferences[i].push_back({ .attachment = renderTarget, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
-                resolveAttachmentReferences[i].push_back({ .attachment = resolveDescriptionIndices[renderTarget], .layout = attachments[renderTarget].resolved ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED });
-                resolvesAttachments = resolvesAttachments || attachments[renderTarget].resolved;
+                resolveAttachmentReferences[i].push_back({ .attachment = resolveDescriptionIndices[renderTarget], .layout = vulkanRenderPass->attachments[renderTarget].resolved ? VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED });
+                resolvesAttachments = resolvesAttachments || vulkanRenderPass->attachments[renderTarget].resolved;
             }
 
             for (const u32 input : subpassDescription.inputs)
@@ -304,14 +310,14 @@ namespace Sierra
         };
 
         // Create render pass
-        VkResult result = device->GetFunctionTable().vkCreateRenderPass(device->GetVulkanDevice(), &renderPassCreateInfo, nullptr, &renderPass);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create render pass [{0}]", createInfo.name));
-        device->SetResourceName(renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
+        VkResult result = GetFunctionTable().vkCreateRenderPass(GetVulkanDevice(), &renderPassCreateInfo, nullptr, &vulkanRenderPass->renderPass);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create render pass [{0}]", createInfo.name));
+        SetResourceName(vulkanRenderPass->renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
 
         // Inputs of a subpass are read through a descriptor set of their own, with one binding per input, in the order the subpass lists them (framebuffers allocate and write the sets)
         for (u32 i = 0; i < subpassCount; i++)
         {
-            Subpass& subpass = subpasses[i];
+            VulkanRenderPass::Subpass& subpass = vulkanRenderPass->subpasses[i];
             if (subpass.inputs.empty()) continue;
 
             std::vector<VkDescriptorSetLayoutBinding> inputBindings(subpass.inputs.size());
@@ -327,10 +333,13 @@ namespace Sierra
                 .pBindings = inputBindings.data()
             };
 
-            result = device->GetFunctionTable().vkCreateDescriptorSetLayout(device->GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &subpass.inputDescriptorSetLayout);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
-            device->SetResourceName(subpass.inputDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+            result = GetFunctionTable().vkCreateDescriptorSetLayout(GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &subpass.inputDescriptorSetLayout);
+            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+            SetResourceName(subpass.inputDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
         }
+
+        outRenderPass = std::move(vulkanRenderPass);
+        return DeviceResult::Success;
     }
 
     /* --- DESTRUCTOR --- */

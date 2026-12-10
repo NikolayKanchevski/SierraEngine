@@ -27,9 +27,6 @@ namespace Sierra
     class SIERRA_API MetalRenderPass final : public RenderPass, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalRenderPass(const MetalDevice& device, const RenderPassCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] u32 GetSubpassCount() const override { return subpasses.size(); }
 
@@ -51,6 +48,12 @@ namespace Sierra
         ~MetalRenderPass() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalRenderPass() = default;
+
+        /* --- PROPERTIES --- */
 
         struct MetalSubpass
         {

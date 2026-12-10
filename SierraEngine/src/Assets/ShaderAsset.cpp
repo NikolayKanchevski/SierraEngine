@@ -20,11 +20,13 @@ namespace SierraEngine
         shaderPairs.reserve(properties.entryPoints.size());
         for (const ShaderEntryPointProperties& entryPoint : properties.entryPoints)
         {
-            shaderPairs.emplace_back(entryPoint.type, createInfo.device.CreateShader({
+            std::unique_ptr<Sierra::Shader> shader = nullptr;
+            APP_THROW_IF(createInfo.device.CreateShader({
                 .name = entryPoint.name,
                 .shaderType = entryPoint.type,
                 .code = createInfo.buffer.subspan(entryPoint.codeOffset, entryPoint.codeMemorySize)
-            }));
+            }, shader) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create shader [{0}]", entryPoint.name)));
+            shaderPairs.emplace_back(entryPoint.type, std::move(shader));
         }
     }
 
@@ -32,11 +34,7 @@ namespace SierraEngine
 
     const Sierra::Shader* ShaderAsset::GetShader(const Sierra::ShaderType type) const
     {
-        const auto iterator = std::ranges::find_if(shaderPairs, [type](const ShaderPair& pair) -> bool
-        {
-            return pair.type == type;
-        });
-
+        const auto iterator = std::ranges::find_if(shaderPairs, [type](const ShaderPair& pair) -> bool { return pair.type == type; });
         return iterator != shaderPairs.end() ? iterator->shader.get() : nullptr;
     }
 }

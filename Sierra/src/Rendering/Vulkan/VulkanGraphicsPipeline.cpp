@@ -50,23 +50,27 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanGraphicsPipeline::VulkanGraphicsPipeline(const VulkanDevice& givenDevice, const GraphicsPipelineCreateInfo& createInfo)
-        : GraphicsPipeline(createInfo), VulkanResource(createInfo.name), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
+    DeviceResult VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo, std::unique_ptr<GraphicsPipeline>& outGraphicsPipeline) const
     {
-        SR_THROW_IF(createInfo.vertexShader.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with vertex shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.vertexShader.GetName())));
+        if (const DeviceResult result = Device::CreateGraphicsPipeline(createInfo, outGraphicsPipeline); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanGraphicsPipeline> graphicsPipeline(new VulkanGraphicsPipeline());
+        graphicsPipeline->name = createInfo.name;
+        graphicsPipeline->device = this;
+        graphicsPipeline->pushConstantMemorySize = createInfo.pushConstantMemorySize;
+
         const VulkanShader& vulkanVertexShader = static_cast<const VulkanShader&>(createInfo.vertexShader);
 
-        SR_THROW_IF(createInfo.templateRenderPass.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with template render pass [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.templateRenderPass.GetName())));
         const VulkanRenderPass& vulkanRenderPass = static_cast<const VulkanRenderPass&>(createInfo.templateRenderPass);
 
-        SR_THROW_IF(createInfo.subpassIndex >= vulkanRenderPass.GetSubpassCount(), ValueOutOfRangeError(SR_FORMAT("Cannot create graphics pipeline [{0}] for invalid subpass [{1}] of template render pass [{2}]", createInfo.name, createInfo.subpassIndex, vulkanRenderPass.GetName()), createInfo.subpassIndex, u32(0), vulkanRenderPass.GetSubpassCount() - 1));
         const bool hasDepthAttachment = vulkanRenderPass.SubpassHasDepthAttachment(createInfo.subpassIndex);
 
         // Pipelines of subpasses with inputs bind them as a second set, after the bindless one, so they need a layout of their own (push constants are laid out as in the device's ones)
         if (const VkDescriptorSetLayout inputDescriptorSetLayout = vulkanRenderPass.GetSubpassInputDescriptorSetLayout(createInfo.subpassIndex); inputDescriptorSetLayout != VK_NULL_HANDLE)
         {
             std::array<VkDescriptorSetLayout, 2> descriptorSetLayouts = { };
-            descriptorSetLayouts[VulkanResourceTable::BINDLESS_SET] = device->GetResourceTable().GetDescriptorSetLayout();
+            descriptorSetLayouts[VulkanResourceTable::BINDLESS_SET] = GetResourceTable().GetDescriptorSetLayout();
             descriptorSetLayouts[VulkanResourceTable::INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
 
             const VkPushConstantRange pushConstantRange
@@ -85,9 +89,9 @@ namespace Sierra
                 .pPushConstantRanges = createInfo.pushConstantMemorySize != 0 ? &pushConstantRange : nullptr
             };
 
-            const VkResult result = device->GetFunctionTable().vkCreatePipelineLayout(device->GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &inputPipelineLayout);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create pipeline layout of graphics pipeline [{0}]", createInfo.name));
-            device->SetResourceName(inputPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout of graphics pipeline [{0}]", createInfo.name));
+            const VkResult result = GetFunctionTable().vkCreatePipelineLayout(GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &graphicsPipeline->inputPipelineLayout);
+            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create pipeline layout of graphics pipeline [{0}]", createInfo.name));
+            SetResourceName(graphicsPipeline->inputPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout of graphics pipeline [{0}]", createInfo.name));
         }
 
         // Set up shader stages
@@ -98,7 +102,6 @@ namespace Sierra
         shaderStages[0].pName = "main";
         if (createInfo.fragmentShader != nullptr)
         {
-            SR_THROW_IF(createInfo.fragmentShader->GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create graphics pipeline [{0}] with fragment shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.fragmentShader->GetName())));
             const VulkanShader& vulkanFragmentShader = static_cast<const VulkanShader&>(*createInfo.fragmentShader);
 
             shaderStages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -108,6 +111,7 @@ namespace Sierra
         }
 
         // Set up vertex attributes
+        size vertexStride = 0;
         std::vector<VkVertexInputAttributeDescription> vertexInputAttributes(createInfo.vertexInputs.size());
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
@@ -124,7 +128,7 @@ namespace Sierra
                 case VertexInput::UInt16:        { vertexInputAttributes[i].format = VK_FORMAT_R16_UINT;   vertexStride += 1 * 2; break; }
                 case VertexInput::Norm16:        { vertexInputAttributes[i].format = VK_FORMAT_R16_SNORM;  vertexStride += 1 * 2; break; }
                 case VertexInput::UNorm16:       { vertexInputAttributes[i].format = VK_FORMAT_R16_UNORM;  vertexStride += 1 * 2; break; }
-                case VertexInput::Float16:       { vertexInputAttributes[i].format = VK_FORMAT_R16_SFLOAT; vertexStride += 1 * 4; break; }
+                case VertexInput::Float16:       { vertexInputAttributes[i].format = VK_FORMAT_R16_SFLOAT; vertexStride += 1 * 2; break; }
                 case VertexInput::Int32:         { vertexInputAttributes[i].format = VK_FORMAT_R32_SINT;   vertexStride += 1 * 4; break; }
                 case VertexInput::UInt32:        { vertexInputAttributes[i].format = VK_FORMAT_R32_UINT;   vertexStride += 1 * 4; break; }
                 case VertexInput::Float32:       { vertexInputAttributes[i].format = VK_FORMAT_R32_SFLOAT; vertexStride += 1 * 4; break; }
@@ -220,7 +224,7 @@ namespace Sierra
         };
 
         // Set up multisampling state
-        const bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && device->GetPhysicalDeviceFeatures().sampleRateShading;
+        const bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && GetPhysicalDeviceFeatures().sampleRateShading;
         const VkPipelineMultisampleStateCreateInfo multisampleStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -298,7 +302,7 @@ namespace Sierra
             .pDepthStencilState = hasDepthAttachment ? &depthStencilStateCreateInfo : nullptr,
             .pColorBlendState = &blendingStateCreateInfo,
             .pDynamicState = &dynamicStateCreateInfo,
-            .layout = GetVulkanPipelineLayout(),
+            .layout = graphicsPipeline->GetVulkanPipelineLayout(),
             .renderPass = vulkanRenderPass.GetVulkanRenderPass(),
             .subpass = createInfo.subpassIndex,
             .basePipelineHandle = VK_NULL_HANDLE,
@@ -306,11 +310,15 @@ namespace Sierra
         };
 
         // Create pipeline
-        const VkResult result = device->GetFunctionTable().vkCreateGraphicsPipelines(device->GetVulkanDevice(), VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &pipeline);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create graphics pipeline [{0}]", createInfo.name));
+        const VkResult result = GetFunctionTable().vkCreateGraphicsPipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &graphicsPipeline->pipeline);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create graphics pipeline [{0}]", createInfo.name));
 
         // Set object name
-        device->SetResourceName(pipeline, VK_OBJECT_TYPE_PIPELINE, createInfo.name);
+        SetResourceName(graphicsPipeline->pipeline, VK_OBJECT_TYPE_PIPELINE, createInfo.name);
+
+        graphicsPipeline->vertexStride = vertexStride;
+        outGraphicsPipeline = std::move(graphicsPipeline);
+        return DeviceResult::Success;
     }
 
     /* --- DESTRUCTOR --- */

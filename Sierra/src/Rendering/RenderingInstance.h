@@ -16,7 +16,7 @@ namespace Sierra
     {
         std::string_view name = "Rendering Context";
         std::string_view applicationName = "Sierra Application";
-        Version applicationVersion = Version({ 1, 0, 0 });
+        Version applicationVersion = { 1, 0, 0 };
     };
 
     class SIERRA_API RenderingInstance : public virtual RenderingResource

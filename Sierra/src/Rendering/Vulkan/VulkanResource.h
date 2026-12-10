@@ -22,12 +22,13 @@ namespace Sierra
         using VkHandle64 = void*;
 
         /* --- CONSTRUCTORS --- */
+        VulkanResource() = default;
         explicit VulkanResource(std::string_view name);
 
         /* --- POLLING METHODS --- */
         void AddToPNextChain(void* mainStruct, void* newStruct) const;
 
-    private:
+        /* --- PROPERTIES --- */
         std::string name = { };
 
     };

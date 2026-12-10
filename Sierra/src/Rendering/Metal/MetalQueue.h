@@ -23,13 +23,10 @@ namespace Sierra
     class SIERRA_API MetalQueue final : public Queue, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalQueue(const MetalDevice& device, const QueueCreateInfo& createInfo);
-
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<CommandBuffer> CreateCommandBuffer(const CommandBufferCreateInfo& createInfo) const override;
-        void SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
-        void WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
+        DeviceResult CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const override;
+        [[nodiscard]] CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const override;
+        CommandResult WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] QueueOperations GetOperations() const override { return QueueOperations::All; }
@@ -41,6 +38,12 @@ namespace Sierra
         ~MetalQueue() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalQueue() = default;
+
+        /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
 
         MTLSharedEventListener* semaphoreListener = nil;

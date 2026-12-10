@@ -24,9 +24,9 @@ namespace Sierra
         using EventCallback = std::function<bool(const EventType&)>;
 
         /* --- POLLING METHODS --- */
-        virtual void RegisterTouchPress(const Touch& touch);
-        virtual void RegisterTouchMove(TouchID ID, f32x2 position);
-        virtual void RegisterTouchRelease(TouchID ID);
+        virtual void RegisterTouchPress(const Touch& touch) = 0;
+        virtual void RegisterTouchMove(TouchID ID, f32x2 position) = 0;
+        virtual void RegisterTouchRelease(TouchID ID) = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool TouchExists(TouchID ID) const;

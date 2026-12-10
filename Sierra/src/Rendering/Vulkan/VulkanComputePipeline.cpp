@@ -13,10 +13,16 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    VulkanComputePipeline::VulkanComputePipeline(const VulkanDevice& givenDevice, const ComputePipelineCreateInfo& createInfo)
-        : ComputePipeline(createInfo), VulkanResource(createInfo.name), device(&givenDevice), pushConstantMemorySize(createInfo.pushConstantMemorySize)
+    DeviceResult VulkanDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo, std::unique_ptr<ComputePipeline>& outComputePipeline) const
     {
-        SR_THROW_IF(createInfo.computeShader.GetBackendType() != RenderingBackendType::Vulkan, UnexpectedTypeError(SR_FORMAT("Cannot create compute pipeline [{0}] with compute shader [{1}], as its backend type differs from [RenderingBackendType::Vulkan]", createInfo.name, createInfo.computeShader.GetName())));
+        if (const DeviceResult result = Device::CreateComputePipeline(createInfo, outComputePipeline); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<VulkanComputePipeline> computePipeline(new VulkanComputePipeline());
+        computePipeline->name = createInfo.name;
+        computePipeline->device = this;
+        computePipeline->pushConstantMemorySize = createInfo.pushConstantMemorySize;
+
         const VulkanShader& vulkanComputeShader = static_cast<const VulkanShader&>(createInfo.computeShader);
 
         // Set up only shader stage
@@ -33,14 +39,17 @@ namespace Sierra
         {
             .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
             .stage = shaderStageCreateInfo,
-            .layout = device->GetPipelineLayout(createInfo.pushConstantMemorySize),
+            .layout = GetPipelineLayout(createInfo.pushConstantMemorySize),
             .basePipelineHandle = VK_NULL_HANDLE,
             .basePipelineIndex = -1
         };
 
         // Create pipeline
-        const VkResult result = device->GetFunctionTable().vkCreateComputePipelines(device->GetVulkanDevice(), VK_NULL_HANDLE, 1, &computePipelineCreateInfo, nullptr, &pipeline);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create compute pipeline [{0}]", createInfo.name));
+        const VkResult result = GetFunctionTable().vkCreateComputePipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &computePipelineCreateInfo, nullptr, &computePipeline->pipeline);
+        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create compute pipeline [{0}]", createInfo.name));
+
+        outComputePipeline = std::move(computePipeline);
+        return DeviceResult::Success;
     }
 
     /* --- DESTRUCTOR --- */

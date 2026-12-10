@@ -17,10 +17,10 @@ Sierra::Application* Sierra::CreateApplication(const int argc, char* argv[])
     if (!parse_args(argc, argv, &args))
     {
         print_help(argv[0]);
-        throw std::invalid_argument("Failed to parse command-line arguments.");
+        return nullptr;
     }
 
-    const Path projectDirectoryPath = Path(args.projectDirectoryPath);
+    const auto projectDirectoryPath = Path(args.projectDirectoryPath);
 
     const EditorApplicationCreateInfo createInfo
     {

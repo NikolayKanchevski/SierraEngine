@@ -15,7 +15,7 @@ namespace Sierra
     UnixFileStream::UnixFileStream(const int givenFileDescriptor, const FileStreamOpenInfo& openInfo)
         : FileStream(openInfo), fileDescriptor(givenFileDescriptor), filePath(openInfo.filePath), access(openInfo.access)
     {
-        SR_THROW_IF(givenFileDescriptor == -1, InvalidValueError("Cannot create Unix file stream, as specified file descriptor must not be -1"));
+
     }
 
     /* --- POLLING METHODS --- */

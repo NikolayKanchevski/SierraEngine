@@ -78,7 +78,7 @@ namespace SierraEngine
         }
 
         Sierra::WriteStream blob(sizeof(AssetHeader) + GetMeshMemorySize(vertices, indices));
-        if (SerializeHeader(blob) != Sierra::StreamResult::Success)
+        if (!SerializeHeader(blob))
         {
             APP_WARNING("Could not YAML serialize mesh [{0}], as writing its asset header to stream failed", serializeInfo.metadata.name);
             return std::nullopt;

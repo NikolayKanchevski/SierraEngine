@@ -16,11 +16,11 @@ namespace Sierra
         explicit ReadStream(std::span<const u8> buffer);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] StreamResult Write(std::span<const u8> buffer) override;
+        StreamResult Write(std::span<const u8> buffer) override;
         StreamResult Read(std::span<u8> outBuffer) override;
 
         /* --- SETTER METHODS --- */
-        [[nodiscard]] StreamResult SetOffset(size offset) override;
+        StreamResult SetOffset(size offset) override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] size GetOffset() const override { return offset; }

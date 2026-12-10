@@ -41,8 +41,8 @@ namespace SierraEngine
         }
 
         // Add view of camera, which tasks then draw the scene from
-        u32 viewIndex = 0;
-        if (!renderInfo.drawScene.AddView(renderInfo.camera, renderInfo.eye, target->GetDimensions(), viewIndex))
+        const std::optional<u32> viewIndex = renderInfo.drawScene.AddView(renderInfo.camera, renderInfo.eye, target->GetDimensions());
+        if (!viewIndex.has_value())
         {
             APP_WARNING("Cannot render with renderer [{0}], as no more views can be added to the draw scene", GetName());
             return;
@@ -54,7 +54,7 @@ namespace SierraEngine
         const DrawSceneView view
         {
             .drawScene = renderInfo.drawScene,
-            .viewIndex = viewIndex
+            .viewIndex = *viewIndex
         };
 
         RenderGraphExecutionBlackboard executionBlackboard = { };

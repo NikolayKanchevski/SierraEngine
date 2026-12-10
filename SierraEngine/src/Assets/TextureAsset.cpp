@@ -12,7 +12,7 @@ namespace SierraEngine
     TextureAsset::TextureAsset(const TextureAssetCreateInfo& createInfo)
         : settings(createInfo.settings)
     {
-        image = createInfo.device.CreateImage({
+        APP_THROW_IF(createInfo.device.CreateImage({
             .name = createInfo.name,
             .dimensions = createInfo.properties.dimensions,
             .format = createInfo.properties.format,
@@ -20,14 +20,15 @@ namespace SierraEngine
             .layerCount = createInfo.properties.layerCount,
             .usage = IMAGE_USAGE,
             .memoryLocation = Sierra::ImageMemoryLocation::Device
-        });
+        }, image) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create image of texture [{0}]", createInfo.name)));
 
-        std::unique_ptr<Sierra::Buffer> stagingBuffer = createInfo.device.CreateBuffer({
+        std::unique_ptr<Sierra::Buffer> stagingBuffer = nullptr;
+        APP_THROW_IF(createInfo.device.CreateBuffer({
             .name = SR_FORMAT("Staging Buffer of Texture [{0}]", image->GetName()),
             .memorySize = createInfo.buffer.size(),
             .usage = Sierra::BufferUsage::SourceMemory,
             .memoryLocation = Sierra::BufferMemoryLocation::Host
-        });
+        }, stagingBuffer) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create staging buffer of texture [{0}]", image->GetName())));
         stagingBuffer->Write(0, createInfo.buffer);
 
         createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });

@@ -4,8 +4,6 @@
 
 #include "MetalBuffer.h"
 
-#include "../DeviceErrors.h"
-
 namespace Sierra
 {
 
@@ -15,8 +13,8 @@ namespace Sierra
     {
         switch (memoryLocation)
         {
-            case BufferMemoryLocation::RAM:      return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
-            case BufferMemoryLocation::VRAM:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
+            case BufferMemoryLocation::Host:      return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
+            case BufferMemoryLocation::Device:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
         }
 
         std::unreachable();
@@ -24,23 +22,33 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalBuffer::MetalBuffer(const MetalDevice& device, const BufferCreateInfo& createInfo)
-        : Buffer(createInfo), MetalResource(createInfo.name), device(&device)
+    DeviceResult MetalDevice::CreateBuffer(const BufferCreateInfo& createInfo, std::unique_ptr<Buffer>& outBuffer) const
     {
-        SR_THROW_IF(createInfo.usage & BufferUsage::Uniform && createInfo.memorySize > device.GetLimits().maxUniformBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max uniform buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<u64>(0), device.GetLimits().maxUniformBufferMemorySize));
-        SR_THROW_IF(createInfo.usage & BufferUsage::Storage && createInfo.memorySize > device.GetLimits().maxStorageBufferMemorySize, ValueOutOfRangeError(SR_FORMAT("Cannot create buffer [{0}], as specified memory size is greater than device [{1}]'s max storage buffer size - use Device::GetLimits() to query limits", createInfo.name, device.GetName()), createInfo.memorySize, static_cast<u64>(0), device.GetLimits().maxStorageBufferMemorySize));
+        if (const DeviceResult result = Device::CreateBuffer(createInfo, outBuffer); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalBuffer> buffer(new MetalBuffer());
+        buffer->name = createInfo.name;
+        buffer->device = this;
 
         // Create buffer
-        buffer = [device.GetMetalDevice() newBufferWithLength: createInfo.memorySize options: BufferMemoryLocationToResourceOptions(createInfo.memoryLocation)];
-        SR_THROW_IF(buffer == nil, UnknownDeviceError(SR_FORMAT("Could not create buffer [{0}]", createInfo.name)));
-        device.SetResourceName(buffer, createInfo.name);
+        buffer->buffer = [GetMetalDevice() newBufferWithLength: createInfo.memorySize options: BufferMemoryLocationToResourceOptions(createInfo.memoryLocation)];
+        if (buffer->buffer == nil)
+        {
+            SR_ERROR("Could not create buffer [{0}] on device [{1}]", createInfo.name, GetName());
+            return DeviceResult::InsufficientVRAM;
+        }
+        SetResourceName(buffer->buffer, createInfo.name);
 
-        // Map and reset memory if CPU-visible
-        if (createInfo.memoryLocation == BufferMemoryLocation::RAM) std::memset([buffer contents], 0, createInfo.memorySize);
+        // Reset memory if CPU-visible
+        if (createInfo.memoryLocation == BufferMemoryLocation::Host) std::memset([buffer->buffer contents], 0, createInfo.memorySize);
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & BufferUsage::Uniform) uniformBufferID = device.GetResourceTable().AddUniformBuffer(buffer);
-        if (createInfo.usage & BufferUsage::Storage) storageBufferID = device.GetResourceTable().AddStorageBuffer(buffer);
+        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformBufferID = GetResourceTable().AddUniformBuffer(buffer->buffer);
+        if (createInfo.usage & BufferUsage::Storage) buffer->storageBufferID = GetResourceTable().AddStorageBuffer(buffer->buffer);
+
+        outBuffer = std::move(buffer);
+        return DeviceResult::Success;
     }
 
     /* --- POLLING METHODS --- */

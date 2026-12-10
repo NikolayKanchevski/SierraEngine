@@ -298,7 +298,7 @@ namespace SierraEngine
             return false;
         }
 
-        value = std::move(filePath.value());
+        value = std::move(*filePath);
         return true;
     }
 
@@ -373,7 +373,7 @@ namespace SierraEngine
             {
                 ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 0.0f, ImGui::GetStyle().ItemSpacing.y / 2.0f });
 
-                constexpr std::array<ImVec4, 4> BUTTON_COLORS
+                constexpr std::array BUTTON_COLORS
                 {
                     ImVec4 { 0.80f, 0.10f, 0.15f, 1.00f },
                     ImVec4 { 0.20f, 0.70f, 0.20f, 1.00f },
@@ -445,7 +445,7 @@ namespace SierraEngine
         if (!window || window->SkipItems) return false;
 
         const f32 size = inputInfo.width;
-        const ImRect backgroundRect = ImRect(window->DC.CursorPos, window->DC.CursorPos + ImVec2(size, size));
+        const auto backgroundRect = ImRect(window->DC.CursorPos, window->DC.CursorPos + ImVec2(size, size));
         ImGui::ItemSize(backgroundRect);
 
         const ImGuiStyle& style = ImGui::GetStyle();

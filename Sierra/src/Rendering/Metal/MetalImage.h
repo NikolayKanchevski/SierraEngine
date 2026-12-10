@@ -38,7 +38,6 @@ namespace Sierra
     {
     public:
         /* --- CONSTRUCTORS --- */
-        MetalImage(const MetalDevice& device, const ImageCreateInfo& createInfo);
         MetalImage(const MetalDevice& device, id<MTLTexture> texture, const ImageCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
@@ -60,7 +59,13 @@ namespace Sierra
         ~MetalImage() override;
 
     private:
+        friend class MetalDevice;
         friend class MetalSwapchain;
+
+        /* --- CONSTRUCTORS --- */
+        MetalImage() = default;
+
+        /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
 
         id<MTLTexture> texture = nil;

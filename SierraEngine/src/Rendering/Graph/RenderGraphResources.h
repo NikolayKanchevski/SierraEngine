@@ -6,6 +6,8 @@
 
 #include <Sierra/src/Core/Handle.hpp>
 
+#include "../../Core/API.h"
+
 namespace SierraEngine
 {
 

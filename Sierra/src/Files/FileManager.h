@@ -36,24 +36,24 @@ namespace Sierra
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] virtual bool PathExists(const Path& path) const = 0;
-        [[nodiscard]] virtual PathResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const;
-        [[nodiscard]] virtual PathResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const;
+        virtual FileResult CreateFile(const Path& filePath, PathConflictPolicy conflictPolicy) const;
+        virtual FileResult CreateDirectory(const Path& directoryPath, PathConflictPolicy conflictPolicy) const;
 
-        [[nodiscard]] virtual PathResult CopyPath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const;
-        [[nodiscard]] virtual PathResult RenamePath(const Path& path, std::string_view name) const;
-        [[nodiscard]] virtual PathResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const;
-        [[nodiscard]] virtual PathResult DeletePath(const Path& path) const;
+        virtual FileResult CopyPath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const;
+        virtual FileResult RenamePath(const Path& path, std::string_view name) const;
+        virtual FileResult MovePath(const Path& sourcePath, const Path& destinationPath, PathConflictPolicy conflictPolicy) const;
+        virtual FileResult DeletePath(const Path& path) const;
 
-        [[nodiscard]] virtual PathResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const = 0;
-        virtual PathResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const;
+        virtual FileResult OpenFileStream(const FileStreamOpenInfo& openInfo, std::unique_ptr<FileStream>& outFileStream) const = 0;
+        virtual FileResult EnumeratePaths(const Path& path, const PathEnumerationPredicate& Predicate) const;
 
-        [[nodiscard]] std::optional<std::variant<PathResult, StreamResult>> WriteFile(const Path& path, std::span<const u8> memory, PathConflictPolicy conflictPolicy) const;
-        std::optional<std::variant<PathResult, StreamResult>> ReadFile(const Path& filePath, std::vector<u8>& outMemory) const;
+        FileResult WriteFile(const Path& filePath, std::span<const u8> memory, PathConflictPolicy conflictPolicy) const;
+        FileResult ReadFile(const Path& filePath, std::vector<u8>& outMemory) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual bool IsFile(const Path& path) const = 0;
         [[nodiscard]] virtual bool IsDirectory(const Path& path) const = 0;
-        [[nodiscard]] virtual PathResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const = 0;
+        virtual FileResult GetPathMetadata(const Path& path, PathMetadata& outMetadata) const = 0;
 
         [[nodiscard]] virtual Path GetApplicationDirectoryPath() const = 0;
         [[nodiscard]] virtual Path GetExecutableDirectoryPath() const = 0;
@@ -83,7 +83,7 @@ namespace Sierra
         FileManager() = default;
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] PathResult ResolvePathConflict(const Path& path, PathConflictPolicy conflictPolicy, Path& outResolvedPath) const;
+        FileResult ResolvePathConflict(const Path& path, PathConflictPolicy conflictPolicy, Path& outResolvedPath) const;
 
     };
 

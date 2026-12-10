@@ -20,7 +20,7 @@ namespace Sierra
     struct ApplicationCreateInfo
     {
         std::string_view name = "Sierra Application";
-        Version version = Version({ 1, 0, 0 });
+        Version version = { 1, 0, 0 };
         ApplicationSettings settings = { };
     };
 

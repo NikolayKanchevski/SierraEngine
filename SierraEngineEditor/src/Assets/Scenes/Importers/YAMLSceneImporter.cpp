@@ -84,7 +84,7 @@ namespace SierraEngine
                     continue;
                 }
 
-                const EntityID entityID = EntityID(*savedID);
+                const auto entityID = EntityID(*savedID);
                 if (!scene.CreateEntity(entityID, YAML::ImportString(entityNode.find_child("tag")).value_or("Entity")))
                 {
                     APP_WARNING("Skipped entity [{0}] while importing scene [{1}], as its ID is already taken", entityID.GetValue(), scene.GetName());

@@ -103,7 +103,7 @@ namespace SierraEngine
                     continue;
                 }
 
-                const std::array<LoadedImageLevel, 1> levels = {
+                const std::array levels = {
                     LoadedImageLevel {
                         .layers = std::span(images).subspan(texture.imageIndex, 1)
                     }
@@ -347,7 +347,7 @@ namespace SierraEngine
 
         // Geometry lives in mesh assets, so blob only holds the header
         Sierra::WriteStream blob(sizeof(AssetHeader));
-        if (SerializeHeader(blob) != Sierra::StreamResult::Success)
+        if (!SerializeHeader(blob))
         {
             APP_WARNING("Could not YAML serialize model, as writing its asset header to stream failed");
             return std::nullopt;

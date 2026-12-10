@@ -22,9 +22,9 @@ namespace Sierra
         // NOTE: The validation layer is only requested (and only if present), while what it validates, and how it reports it, is left to the user, who configures it outside of the application,
         // through the Vulkan Configurator of the Vulkan SDK, a vk_layer_settings.txt (within the working directory, or at VK_LAYER_SETTINGS_PATH), or environment variables (any of which can also
         // disable it, or inject other layers)
-        constexpr std::array<VulkanInstanceLayer, SR_ENABLE_LOGGING> REQUESTED_INSTANCE_LAYERS
+        constexpr std::array<VulkanInstanceLayer, SR_ENABLE_VALIDATION> REQUESTED_INSTANCE_LAYERS
         {
-            #if SR_ENABLE_LOGGING
+            #if SR_ENABLE_VALIDATION
                 VulkanInstanceLayer
                 {
                     .name = "VK_LAYER_KHRONOS_validation",
@@ -250,7 +250,7 @@ namespace Sierra
     {
         // Optional MoltenVK features must be explicitly enabled prior to performing any API calls
         #if SR_PLATFORM_APPLE
-            #if SR_ENABLE_LOGGING
+            #if SR_ENABLE_VALIDATION
                 setenv("MVK_DEBUG", "1", true);
                 // setenv("MVK_CONFIG_DEBUG", "1", true);
                 // setenv("MVK_CONFIG_LOG_LEVEL", "4", true);

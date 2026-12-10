@@ -29,7 +29,7 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         void Update(const Scene& scene);
 
-        [[nodiscard]] bool AddView(const Camera& camera, const Transform& eye, Sierra::Dimensions2D dimensions, u32& outIndex);
+        [[nodiscard]] std::optional<u32> AddView(const Camera& camera, const Transform& eye, Sierra::Dimensions2D dimensions);
 
         /* --- SETTER METHODS --- */
         void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID);

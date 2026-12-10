@@ -133,29 +133,29 @@ namespace SierraEngine
         storageBuffers.resize(createInfo.concurrentFrameCount);
         for (u32 i = 0; i < createInfo.concurrentFrameCount; i++)
         {
-            storageBuffers[i] = createInfo.device.CreateBuffer({
+            APP_THROW_IF(createInfo.device.CreateBuffer({
                 .name = SR_FORMAT("Storage Buffer [{0}] of Scene Resources", i),
                 .memorySize = sizeof(StorageBufferData),
                 .usage = Sierra::BufferUsage::Storage,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            });
+            }, storageBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create storage buffer [{0}] of scene resources", i)));
         }
 
         // Wrap skybox around horizontally, so its seam is filtered like any other column
-        skyboxSampler = createInfo.device.CreateSampler({
+        APP_THROW_IF(createInfo.device.CreateSampler({
             .name = "Skybox Sampler of Scene Resources",
             .magFilter = Sierra::SamplerFilter::Linear,
             .minFilter = Sierra::SamplerFilter::Linear,
             .addressMode = Sierra::SamplerAddressMode::Repeat
-        });
+        }, skyboxSampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Skybox Sampler of Scene Resources]"));
 
         // Repeat material textures, so meshes can tile them by going past their UV range
-        materialSampler = createInfo.device.CreateSampler({
+        APP_THROW_IF(createInfo.device.CreateSampler({
             .name = "Material Sampler of Scene Resources",
             .magFilter = Sierra::SamplerFilter::Linear,
             .minFilter = Sierra::SamplerFilter::Linear,
             .addressMode = Sierra::SamplerAddressMode::Repeat
-        });
+        }, materialSampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Material Sampler of Scene Resources]"));
     }
 
     /* --- POLLING METHODS --- */
@@ -286,7 +286,7 @@ namespace SierraEngine
         storageBuffer.Flush(0, sizeof(storageBufferData));
     }
 
-    bool DrawScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions, u32& outIndex)
+    std::optional<u32> DrawScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions)
     {
         Sierra::Buffer& storageBuffer = *storageBuffers[currentFrame];
         StorageBufferData& storageBufferData = *storageBuffer.GetMappedMemoryAs<StorageBufferData>();
@@ -294,7 +294,7 @@ namespace SierraEngine
         if (storageBufferData.viewCount >= MAX_VIEW_COUNT)
         {
             APP_WARNING("View limit [{0}] exceeded", MAX_VIEW_COUNT);
-            return false;
+            return std::nullopt;
         }
 
         ViewData& viewData = storageBufferData.views[storageBufferData.viewCount];
@@ -309,13 +309,13 @@ namespace SierraEngine
 
         viewData.position = eye.position;
 
-        outIndex = storageBufferData.viewCount;
+        const u32 index = storageBufferData.viewCount;
         storageBufferData.viewCount++;
 
         storageBuffer.Flush(offsetof(StorageBufferData, viewCount), sizeof(storageBufferData.viewCount));
-        storageBuffer.Flush(offsetof(StorageBufferData, views) + outIndex * sizeof(ViewData), sizeof(ViewData));
+        storageBuffer.Flush(offsetof(StorageBufferData, views) + index * sizeof(ViewData), sizeof(ViewData));
 
-        return true;
+        return index;
     }
 
     /* --- SETTER METHODS --- */

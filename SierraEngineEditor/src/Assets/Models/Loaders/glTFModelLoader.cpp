@@ -90,14 +90,6 @@ namespace SierraEngine
                     mesh.vertexOffset = static_cast<u32>(vertexBuffer.size());
                     mesh.indexOffset = static_cast<u32>(indexBuffer.size());
 
-                    const fastgltf::Accessor& indexAccessor = asset.accessors[primitive.indicesAccessor.value()];
-                    {
-                        indexBuffer.reserve(indexBuffer.size() + indexAccessor.count);
-                        fastgltf::iterateAccessor<u32>(asset, indexAccessor, [&indexBuffer](const u32 index) -> void {
-                            indexBuffer.emplace_back(index);
-                        });
-                    }
-
                     const auto positionAttribute = primitive.findAttribute("POSITION");
                     if (positionAttribute != primitive.attributes.end())
                     {
@@ -109,6 +101,21 @@ namespace SierraEngine
                     }
 
                     mesh.vertexCount = static_cast<u32>(vertexBuffer.size() - mesh.vertexOffset);
+
+                    // Primitives without indices draw their vertices in order
+                    if (primitive.indicesAccessor.has_value())
+                    {
+                        const fastgltf::Accessor& indexAccessor = asset.accessors[*primitive.indicesAccessor];
+                        indexBuffer.reserve(indexBuffer.size() + indexAccessor.count);
+                        fastgltf::iterateAccessor<u32>(asset, indexAccessor, [&indexBuffer](const u32 index) -> void {
+                            indexBuffer.emplace_back(index);
+                        });
+                    }
+                    else
+                    {
+                        indexBuffer.reserve(indexBuffer.size() + mesh.vertexCount);
+                        for (u32 i = 0; i < mesh.vertexCount; i++) indexBuffer.emplace_back(i);
+                    }
                     mesh.indexCount = static_cast<u32>(indexBuffer.size() - mesh.indexOffset);
 
                     const auto normalAttribute = primitive.findAttribute("NORMAL");

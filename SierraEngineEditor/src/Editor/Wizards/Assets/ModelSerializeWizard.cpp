@@ -19,7 +19,7 @@ namespace SierraEngine
         [[nodiscard]] std::optional<LoadedModel> LoadModel(const Sierra::FileManager& fileManager, const Sierra::Path& filePath)
         {
             std::unique_ptr<Sierra::FileStream> fileStream = nullptr;
-            if (fileManager.OpenFileStream({ .filePath = filePath, .access = Sierra::StreamAccess::ReadOnly }, fileStream) != Sierra::PathResult::Success)
+            if (fileManager.OpenFileStream({ .filePath = filePath, .access = Sierra::StreamAccess::ReadOnly }, fileStream) != Sierra::FileResult::Success)
             {
                 APP_WARNING("Could not open file [{0}] to load model from it", filePath.GetString());
                 return std::nullopt;

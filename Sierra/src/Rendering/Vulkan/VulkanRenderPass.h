@@ -19,9 +19,6 @@ namespace Sierra
     class SIERRA_API VulkanRenderPass final : public RenderPass, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanRenderPass(const VulkanDevice& device, const RenderPassCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] u32 GetSubpassCount() const override { return static_cast<u32>(subpasses.size()); }
 
@@ -46,6 +43,12 @@ namespace Sierra
         ~VulkanRenderPass() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanRenderPass() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
         VkRenderPass renderPass = VK_NULL_HANDLE;
 

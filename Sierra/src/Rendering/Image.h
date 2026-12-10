@@ -222,7 +222,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Image(const ImageCreateInfo& createInfo);
+        Image() = default;
 
     };
 

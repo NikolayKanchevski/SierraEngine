@@ -4,14 +4,22 @@
 
 #include "Sampler.h"
 
+#include "Device.h"
+
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    Sampler::Sampler(const SamplerCreateInfo& createInfo)
+    DeviceResult Device::CreateSampler(const SamplerCreateInfo& createInfo, std::unique_ptr<Sampler>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create sampler, as specified name must not be empty"));
+        if (!IsSamplerAnisotropySupported(createInfo.anisotropy))
+        {
+            SR_ERROR("Cannot create sampler [{0}], as device [{1}] does not support its anisotropy", createInfo.name, GetName());
+            return DeviceResult::UnsupportedFeature;
+        }
+
+        return DeviceResult::Success;
     }
 
 }

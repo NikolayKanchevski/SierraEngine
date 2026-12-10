@@ -31,11 +31,11 @@ namespace SierraEngine
 
     bool AssetSerializeWizard::WriteAssetFiles(const Sierra::FileManager& fileManager, const Sierra::Path& assetFilePath, const SerializedAsset& serializedAsset) const
     {
-        if (fileManager.WriteFile(assetFilePath, serializedAsset.data, Sierra::PathConflictPolicy::Overwrite).has_value())
+        if (fileManager.WriteFile(assetFilePath, serializedAsset.data, Sierra::PathConflictPolicy::Overwrite) != Sierra::FileResult::Success)
             return false;
 
-        const Sierra::Path blobFilePath = Sierra::Path(assetFilePath).ChangeExtension(BLOB_OUTPUT_FILE_EXTENSION);
-        if (fileManager.WriteFile(blobFilePath, serializedAsset.blob, Sierra::PathConflictPolicy::Overwrite).has_value())
+        const auto blobFilePath = Sierra::Path(assetFilePath).ChangeExtension(BLOB_OUTPUT_FILE_EXTENSION);
+        if (fileManager.WriteFile(blobFilePath, serializedAsset.blob, Sierra::PathConflictPolicy::Overwrite) != Sierra::FileResult::Success)
             return false;
 
         return true;

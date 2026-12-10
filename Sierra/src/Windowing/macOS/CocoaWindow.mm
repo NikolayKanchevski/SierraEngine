@@ -5,6 +5,8 @@
 #define COCOA_WINDOW_IMPLEMENTATION
 #include "CocoaWindow.h"
 
+#include "CocoaWindowManager.h"
+
 #include <QuartzCore/QuartzCore.h>
 #include <IOKit/hidsystem/IOLLEvent.h>
 
@@ -305,8 +307,17 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
+    WindowResult CocoaWindowManager::CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const
+    {
+        if (const WindowResult result = WindowManager::CreateWindow(createInfo, outWindow); result != WindowResult::Success)
+            return result;
+
+        outWindow = std::make_unique<CocoaWindow>(cocoaContext, createInfo);
+        return WindowResult::Success;
+    }
+
     CocoaWindow::CocoaWindow(const CocoaContext& cocoaContext, const WindowCreateInfo& createInfo)
-        : Window(createInfo), cocoaContext(&cocoaContext),
+        : cocoaContext(&cocoaContext),
             delegate([[CocoaWindowDelegate alloc] initWithWindow: this]),
             window(cocoaContext.CreateWindow(createInfo.title, createInfo.dimensions.width, createInfo.dimensions.height)),
             view([[CocoaWindowView alloc] initWithWindow: this]),

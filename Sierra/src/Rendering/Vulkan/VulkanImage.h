@@ -24,10 +24,6 @@ namespace Sierra
     class SIERRA_API VulkanImage : public Image, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanImage(const VulkanDevice& device, const ImageCreateInfo& createInfo);
-        VulkanImage(const VulkanDevice& device, VkImage image, const ImageCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] Dimensions3D GetDimensions() const override { return dimensions; }
         [[nodiscard]] ImageFormat GetFormat() const override { return format; }
@@ -48,7 +44,17 @@ namespace Sierra
         /* --- DESTRUCTOR --- */
         ~VulkanImage() override;
 
+    protected:
+        /* --- CONSTRUCTORS --- */
+        VulkanImage(const VulkanDevice& device, VkImage image, VkImageView imageView, const ImageCreateInfo& createInfo); // Of images owned elsewhere, such as by swapchains
+
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanImage() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         Dimensions3D dimensions = { };

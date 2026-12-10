@@ -30,7 +30,7 @@ namespace Sierra
         explicit X11WindowManager(const X11WindowManagerCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] std::unique_ptr<Window> CreateWindow(const WindowCreateInfo& createInfo) const override;
+        WindowResult CreateWindow(const WindowCreateInfo& createInfo, std::unique_ptr<Window>& outWindow) const override;
         void EnumerateScreens(const ScreenEnumerationPredicate& Predicate) const override;
 
         /* --- GETTER METHODS --- */

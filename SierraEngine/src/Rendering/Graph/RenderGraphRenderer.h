@@ -25,7 +25,7 @@ namespace SierraEngine
         explicit RenderGraphRenderer(const GraphRendererCreateInfo& createInfo);
 
         /* --- POLLING METHODS --- */
-        [[nodiscard]] bool CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions, RenderTargetID& outID) override;
+        [[nodiscard]] RenderTargetID CreateRenderTarget(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions) override;
         bool DestroyRenderTarget(const CommandFrame& commandFrame, RenderTargetID ID) override;
 
         void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;

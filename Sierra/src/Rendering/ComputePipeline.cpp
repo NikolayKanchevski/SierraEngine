@@ -11,11 +11,15 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    ComputePipeline::ComputePipeline(const ComputePipelineCreateInfo& createInfo)
+    DeviceResult Device::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo, std::unique_ptr<ComputePipeline>&) const
     {
-        SR_THROW_IF(createInfo.name.empty(), InvalidValueError("Cannot create compute pipeline, as specified name must not be empty"));
-        SR_THROW_IF(createInfo.pushConstantMemorySize % 4 != 0, InvalidValueError(SR_FORMAT("Cannot create compute pipeline [{0}], as specified push constant size of [{1}] must be aligned to 4 bytes", createInfo.name, createInfo.pushConstantMemorySize)));
-        SR_THROW_IF(createInfo.pushConstantMemorySize > Device::MAX_PUSH_CONSTANT_SIZE, InvalidValueError(SR_FORMAT("Cannot create compute pipeline [{0}], as specified push constant size of [{1}] exceeds the limit of [{2}] bytes, which is defined in [Device::MAX_PUSH_CONSTANT_SIZE]", createInfo.name, createInfo.pushConstantMemorySize, Device::MAX_PUSH_CONSTANT_SIZE)));
+        if (createInfo.pushConstantMemorySize % 4 != 0 || createInfo.pushConstantMemorySize > MAX_PUSH_CONSTANT_SIZE)
+        {
+            SR_ERROR("Cannot create compute pipeline [{0}], as its push constant size of [{1}] must be a multiple of [4] and at most [{2}]", createInfo.name, createInfo.pushConstantMemorySize, MAX_PUSH_CONSTANT_SIZE);
+            return DeviceResult::InvalidCreateInfo;
+        }
+
+        return DeviceResult::Success;
     }
 
 }

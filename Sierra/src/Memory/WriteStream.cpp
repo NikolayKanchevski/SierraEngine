@@ -21,8 +21,8 @@ namespace Sierra
         if (const StreamResult result = Stream::Read(outMemory); result != StreamResult::Success)
             return result;
 
+        std::ranges::copy(std::span(buffer).subspan(offset, outMemory.size()), outMemory.begin());
         offset += outMemory.size();
-        std::memcpy(outMemory.data(), &buffer[offset - outMemory.size()], outMemory.size());
 
         return StreamResult::Success;
     }
@@ -37,7 +37,7 @@ namespace Sierra
             buffer.resize(requiredMemorySize);
         }
 
-        std::memcpy(buffer.data() + offset, givenMemory.data(), givenMemory.size());
+        std::ranges::copy(givenMemory, std::span(buffer).subspan(offset).begin());
         offset += givenMemory.size();
 
         return StreamResult::Success;

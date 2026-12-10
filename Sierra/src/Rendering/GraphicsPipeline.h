@@ -127,7 +127,7 @@ namespace Sierra
     {
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit GraphicsPipeline(const GraphicsPipelineCreateInfo& createInfo);
+        GraphicsPipeline() = default;
 
     };
 

@@ -5,7 +5,6 @@ target_sources(Sierra PRIVATE
     CommandBuffer.h
     ComputePipeline.cpp
     ComputePipeline.h
-    DestructionScheduler.cpp
     DestructionScheduler.h
     Device.cpp
     Device.h

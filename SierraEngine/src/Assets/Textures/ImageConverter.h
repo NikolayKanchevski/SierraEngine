@@ -15,15 +15,10 @@ namespace SierraEngine
         Sierra::ImageFormat format = Sierra::ImageFormat::Undefined;
     };
 
-    class SIERRA_ENGINE_API ImageConverter
+    namespace ImageConverter
     {
-    public:
-        /* --- CONSTRUCTORS --- */
-        ImageConverter() = default;
-
         /* --- POLLING METHODS --- */
-        [[nodiscard]] LoadedImage Convert(const ImageConvertInfo& convertInfo) const;
-
-    };
+        [[nodiscard]] SIERRA_ENGINE_API std::optional<LoadedImage> Convert(const ImageConvertInfo& convertInfo);
+    }
 
 }

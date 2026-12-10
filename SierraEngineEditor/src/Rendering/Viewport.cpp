@@ -30,10 +30,7 @@ namespace SierraEngine
         // Render targets cannot be resized, so one of the new size replaces the current one, which (along with the index it is drawn through) is only freed once frames in flight are done with it
         DestroyRenderTarget(commandFrame);
 
-        RenderTargetID createdRenderTarget = { };
-        if (!renderer->CreateRenderTarget(commandFrame, dimensions, createdRenderTarget)) return false;
-
-        renderTarget = createdRenderTarget;
+        renderTarget = renderer->CreateRenderTarget(commandFrame, dimensions);
         return true;
     }
 

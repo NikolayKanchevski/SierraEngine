@@ -14,14 +14,12 @@ namespace SierraEngine
     AutoSceneImporter::AutoSceneImporter(const SerializedAssetData& data, Sierra::Stream& givenBlob)
         : blob(&givenBlob)
     {
-        if (givenBlob.GetSize() < sizeof(AssetSignature))
+        AssetHeader header = { };
+        if (givenBlob.PeekAs(header) != Sierra::StreamResult::Success)
         {
-            APP_WARNING("Cannot automatically import serialized scene, as its blob is too small to contain an asset signature");
+            APP_WARNING("Cannot automatically import serialized scene, as its asset header could not be read");
             return;
         }
-
-        AssetHeader header = { };
-        givenBlob.PeekAs(header);
 
         if (header.signature.type != SceneImporter::TYPE_SIGNATURE)
         {

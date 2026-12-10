@@ -6,22 +6,24 @@
 
 #include "MetalShader.h"
 
-#include "../DeviceErrors.h"
-
 namespace Sierra
 {
 
     /* --- CONSTRUCTORS --- */
 
-    MetalComputePipeline::MetalComputePipeline(const MetalDevice& device, const ComputePipelineCreateInfo& createInfo)
-        : ComputePipeline(createInfo), MetalResource(createInfo.name)
+    DeviceResult MetalDevice::CreateComputePipeline(const ComputePipelineCreateInfo& createInfo, std::unique_ptr<ComputePipeline>& outComputePipeline) const
     {
-        SR_THROW_IF(createInfo.computeShader.GetBackendType() != RenderingBackendType::Metal, UnexpectedTypeError(SR_FORMAT("Cannot create compute pipeline [{0}] with compute shader [{1}], as its backend type differs from [RenderingBackendType::Metal]", createInfo.name, createInfo.computeShader.GetName())));
+        if (const DeviceResult result = Device::CreateComputePipeline(createInfo, outComputePipeline); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalComputePipeline> computePipeline(new MetalComputePipeline());
+        computePipeline->name = createInfo.name;
+
         const MetalShader& metalComputeShader = static_cast<const MetalShader&>(createInfo.computeShader);
 
         // Allocate pipeline descriptor
         const MTLComputePipelineDescriptor* const computePipelineDescriptor = [[MTLComputePipelineDescriptor alloc] init];
-        device.SetResourceName(computePipelineDescriptor, createInfo.name);
+        SetResourceName(computePipelineDescriptor, createInfo.name);
 
         // Mark bindless buffer as immutable
         [[[computePipelineDescriptor buffers] objectAtIndexedSubscript: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_INDEX] setMutability: MTLMutabilityImmutable];
@@ -29,10 +31,17 @@ namespace Sierra
 
         // Create pipeline
         NSError* error = nil;
-        computePipelineState = [device.GetMetalDevice() newComputePipelineStateWithFunction: metalComputeShader.GetEntryFunction() error: &error];
-        SR_THROW_IF(error != nil, UnknownDeviceError(SR_FORMAT("Could not create compute pipeline [{0}]", createInfo.name)));
-
+        computePipeline->computePipelineState = [GetMetalDevice() newComputePipelineStateWithFunction: metalComputeShader.GetEntryFunction() error: &error];
         [computePipelineDescriptor release];
+
+        if (error != nil)
+        {
+            SR_ERROR("Could not create compute pipeline [{0}]", createInfo.name);
+            return DeviceResult::Unknown;
+        }
+
+        outComputePipeline = std::move(computePipeline);
+        return DeviceResult::Success;
     }
 
     /* --- GETTER METHODS --- */

@@ -20,7 +20,7 @@ namespace Sierra
 
     struct TouchCreateInfo
     {
-        TouchID ID = TouchID(0);
+        TouchID ID = { };
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();
@@ -53,7 +53,7 @@ namespace Sierra
         [[nodiscard]] bool operator!=(const Touch& other) const { return !(*this == other); }
 
     private:
-        TouchID ID = TouchID(0);
+        TouchID ID = { };
         TouchType type = TouchType::Press;
 
         TimePoint tapTime = TimePoint::Now();

@@ -36,7 +36,7 @@ namespace SierraEngine
             .readUsage = Sierra::BufferCommandUsage::IndexRead
         };
 
-        void AppendToBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const ArenaBufferInfo& bufferInfo, const u64 usedMemorySize, const std::span<const u8> data)
+        bool AppendToBuffer(const CommandFrame& commandFrame, std::unique_ptr<Sierra::Buffer>& buffer, const ArenaBufferInfo& bufferInfo, const u64 usedMemorySize, const std::span<const u8> data)
         {
             const u64 endOffset = usedMemorySize + data.size();
             u64 synchronizeOffset = usedMemorySize;
@@ -44,12 +44,14 @@ namespace SierraEngine
             if (endOffset > buffer->GetMemorySize())
             {
                 // Create a larger buffer
-                std::unique_ptr<Sierra::Buffer> grownBuffer = commandFrame.device.CreateBuffer({
+                std::unique_ptr<Sierra::Buffer> grownBuffer = nullptr;
+                const Sierra::DeviceResult result = commandFrame.device.CreateBuffer({
                     .name = bufferInfo.name,
                     .memorySize = glm::max(endOffset, static_cast<u64>(static_cast<f64>(buffer->GetMemorySize()) * BUFFER_GROWTH_FACTOR)),
                     .usage = bufferInfo.usage,
                     .memoryLocation = Sierra::BufferMemoryLocation::Device
-                });
+                }, grownBuffer);
+                if (result != Sierra::DeviceResult::Success) return false;
 
                 // Copy old data over to it
                 if (usedMemorySize > 0)
@@ -66,12 +68,14 @@ namespace SierraEngine
             }
 
             // Create staging buffer with new data
-            std::unique_ptr<Sierra::Buffer> stagingBuffer = commandFrame.device.CreateBuffer({
+            std::unique_ptr<Sierra::Buffer> stagingBuffer = nullptr;
+            const Sierra::DeviceResult result = commandFrame.device.CreateBuffer({
                 .name = bufferInfo.stagingName,
                 .memorySize = data.size(),
                 .usage = Sierra::BufferUsage::SourceMemory,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            });
+            }, stagingBuffer);
+            if (result != Sierra::DeviceResult::Success) return false;
             stagingBuffer->Write(0, data);
 
             // Copy new data after old one
@@ -81,6 +85,7 @@ namespace SierraEngine
 
             // Make written data readable by draws
             commandFrame.commandBuffer.SynchronizeBufferUsage(*buffer, { .previousUsage = Sierra::BufferCommandUsage::DeviceWrite, .nextUsage = bufferInfo.readUsage, .offset = synchronizeOffset, .memorySize = endOffset - synchronizeOffset });
+            return true;
         }
     }
 
@@ -88,37 +93,35 @@ namespace SierraEngine
 
     ArenaAllocator::ArenaAllocator(const ArenaAllocatorCreateInfo& createInfo)
     {
-        vertexBuffer = createInfo.device.CreateBuffer({
+        APP_THROW_IF(createInfo.device.CreateBuffer({
             .name = VERTEX_BUFFER_INFO.name,
             .memorySize = createInfo.initialVertexBufferCapacity * sizeof(Vertex),
             .usage = VERTEX_BUFFER_INFO.usage,
             .memoryLocation = Sierra::BufferMemoryLocation::Device
-        });
+        }, vertexBuffer) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create vertex buffer of arena allocator"));
 
-        indexBuffer = createInfo.device.CreateBuffer({
+        APP_THROW_IF(createInfo.device.CreateBuffer({
             .name = INDEX_BUFFER_INFO.name,
             .memorySize = createInfo.initialIndexBufferCapacity * sizeof(u32),
             .usage = INDEX_BUFFER_INFO.usage,
             .memoryLocation = Sierra::BufferMemoryLocation::Device
-        });
+        }, indexBuffer) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create index buffer of arena allocator"));
     }
 
     /* --- POLLING METHODS --- */
 
     void ArenaAllocator::Update(const CommandFrame& commandFrame)
     {
-        // Upload vertices of meshes created since last update
-        if (!pendingVertices.empty())
+        // Upload vertices of meshes created since last update, keeping them pending to retry if that fails
+        if (!pendingVertices.empty() && AppendToBuffer(commandFrame, vertexBuffer, VERTEX_BUFFER_INFO, static_cast<u64>(uploadedVertexCount) * sizeof(Vertex), { reinterpret_cast<const u8*>(pendingVertices.data()), pendingVertices.size() * sizeof(Vertex) }))
         {
-            AppendToBuffer(commandFrame, vertexBuffer, VERTEX_BUFFER_INFO, static_cast<u64>(uploadedVertexCount) * sizeof(Vertex), { reinterpret_cast<const u8*>(pendingVertices.data()), pendingVertices.size() * sizeof(Vertex) });
             uploadedVertexCount += static_cast<u32>(pendingVertices.size());
             pendingVertices.clear();
         }
 
         // Upload their indices
-        if (!pendingIndices.empty())
+        if (!pendingIndices.empty() && AppendToBuffer(commandFrame, indexBuffer, INDEX_BUFFER_INFO, static_cast<u64>(uploadedIndexCount) * sizeof(u32), { reinterpret_cast<const u8*>(pendingIndices.data()), pendingIndices.size() * sizeof(u32) }))
         {
-            AppendToBuffer(commandFrame, indexBuffer, INDEX_BUFFER_INFO, static_cast<u64>(uploadedIndexCount) * sizeof(u32), { reinterpret_cast<const u8*>(pendingIndices.data()), pendingIndices.size() * sizeof(u32) });
             uploadedIndexCount += static_cast<u32>(pendingIndices.size());
             pendingIndices.clear();
         }

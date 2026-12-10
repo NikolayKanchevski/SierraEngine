@@ -4,8 +4,6 @@
 
 #include "MetalSampler.h"
 
-#include "../DeviceErrors.h"
-
 namespace Sierra
 {
 
@@ -92,13 +90,17 @@ namespace Sierra
 
     /* --- CONSTRUCTORS --- */
 
-    MetalSampler::MetalSampler(const MetalDevice& device, const SamplerCreateInfo& createInfo)
-        : Sampler(createInfo), MetalResource(createInfo.name), device(&device)
+    DeviceResult MetalDevice::CreateSampler(const SamplerCreateInfo& createInfo, std::unique_ptr<Sampler>& outSampler) const
     {
-        SR_THROW_IF(!device.IsSamplerAnisotropySupported(createInfo.anisotropy), UnsupportedFeatureError(SR_FORMAT("Device [{0}] cannot create sampler [{1}] with unsupported anisotropy - use Device::IsSamplerAnisotropySupported() to query support", device.GetName(), createInfo.name)));
+        if (const DeviceResult result = Device::CreateSampler(createInfo, outSampler); result != DeviceResult::Success)
+            return result;
+
+        std::unique_ptr<MetalSampler> sampler(new MetalSampler());
+        sampler->name = createInfo.name;
+        sampler->device = this;
 
         MTLSamplerDescriptor* const samplerDescriptor = [[MTLSamplerDescriptor alloc] init];
-        device.SetResourceName(samplerDescriptor, createInfo.name);
+        SetResourceName(samplerDescriptor, createInfo.name);
 
         // Set up sampler descriptor
         [samplerDescriptor setMagFilter: SamplerSampleModeToSamplerMinMagFilter(createInfo.magFilter)];
@@ -116,13 +118,20 @@ namespace Sierra
         [samplerDescriptor setSupportArgumentBuffers: YES];
 
         // Create sampler state
-        samplerState = [device.GetMetalDevice() newSamplerStateWithDescriptor: samplerDescriptor];
-        SR_THROW_IF(samplerState == nil, UnknownDeviceError(SR_FORMAT("Could not create sampler [{0}]", createInfo.name)));
-
+        sampler->samplerState = [GetMetalDevice() newSamplerStateWithDescriptor: samplerDescriptor];
         [samplerDescriptor release];
 
+        if (sampler->samplerState == nil)
+        {
+            SR_ERROR("Could not create sampler [{0}] on device [{1}]", createInfo.name, GetName());
+            return DeviceResult::Unknown;
+        }
+
         // Make sampler accessible from shaders
-        samplerID = device.GetResourceTable().AddSampler(samplerState);
+        sampler->samplerID = GetResourceTable().AddSampler(sampler->samplerState);
+
+        outSampler = std::move(sampler);
+        return DeviceResult::Success;
     }
 
     /* --- GETTER METHODS --- */
@@ -137,7 +146,7 @@ namespace Sierra
     MetalSampler::~MetalSampler()
     {
         // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        device->GetResourceTable().RemoveSampler(samplerID);
+        if (samplerState != nil) device->GetResourceTable().RemoveSampler(samplerID);
 
         [samplerState release];
     }

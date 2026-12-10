@@ -32,10 +32,10 @@ namespace SierraEngine
 
         [[nodiscard]] GraphicsShaders LoadRendererShaders(EditorAssetManager& assetManager, const SlangShaderCompiler& compiler, const Sierra::FileManager& fileManager, const Sierra::RenderingBackendType backendType, const std::string_view name)
         {
-            const Sierra::Path sourceFilePath = Sierra::Path(SRE_EDITOR_SHADERS_DIRECTORY_PATH) / Sierra::Path(SR_FORMAT("{0}.slang", name));
+            const auto sourceFilePath = Sierra::Path(SRE_EDITOR_SHADERS_DIRECTORY_PATH) / Sierra::Path(SR_FORMAT("{0}.slang", name));
 
             std::unique_ptr<Sierra::FileStream> sourceFileStream = nullptr;
-            APP_THROW_IF(fileManager.OpenFileStream({ .filePath = sourceFilePath, .access = Sierra::StreamAccess::ReadOnly }, sourceFileStream) != Sierra::PathResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as its source [{1}] could not be opened", name, sourceFilePath.GetString())));
+            APP_THROW_IF(fileManager.OpenFileStream({ .filePath = sourceFilePath, .access = Sierra::StreamAccess::ReadOnly }, sourceFileStream) != Sierra::FileResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as its source [{1}] could not be opened", name, sourceFilePath.GetString())));
 
             const std::optional<CompiledShader> compiledShader = compiler.Compile({ .fileStream = *sourceFileStream, .fileManager = fileManager });
             APP_THROW_IF(!compiledShader.has_value(), Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it could not be compiled", name)));
@@ -45,7 +45,7 @@ namespace SierraEngine
             APP_THROW_IF(!serializedShader.has_value(), Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it could not be serialized", name)));
 
             Sierra::ReadStream blob(serializedShader->blob);
-            const AutoShaderImporter importer = AutoShaderImporter(serializedShader->data, blob);
+            const AutoShaderImporter importer(serializedShader->data, blob);
 
             std::optional<ImportedShader> importedShader = importer.Import({ .backendType = backendType });
             APP_THROW_IF(!importedShader.has_value() || !assetManager.ImportShader(std::move(*importedShader)), Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it could not be imported", name)));
@@ -65,13 +65,15 @@ namespace SierraEngine
             frameLimiter({ .maxFrameRate = 60 * SR_PLATFORM_MOBILE }),
             project({ .directoryPath = createInfo.projectDirectoryPath }),
             renderingContext({ .renderingInstance = GetRenderingInstance() }),
-            queue(renderingContext.GetDevice().CreateQueue({ .name = "General Queue" })),
             assetManager({ .device = renderingContext.GetDevice(), .fileManager = GetFileManager(), .project = project  })
     {
         SR_PROFILE_SCOPE();
 
-        const std::unique_ptr<Sierra::CommandBuffer> commandBuffer = queue->CreateCommandBuffer({ .name = "Staging Command Buffer" });
-        commandBuffer->Begin();
+        APP_THROW_IF(renderingContext.GetDevice().CreateQueue({ .name = "General Queue" }, queue) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create general queue"));
+
+        std::unique_ptr<Sierra::CommandBuffer> commandBuffer;
+        APP_THROW_IF(queue->CreateCommandBuffer({ .name = "Staging Command Buffer" }, commandBuffer) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create staging command buffer"));
+        APP_THROW_IF(commandBuffer->Begin() != Sierra::CommandResult::Success, Sierra::InvalidOperationError("Could not begin staging command buffer"));
 
         const CommandFrame commandFrame = renderingContext.Bind(*commandBuffer);
 
@@ -97,10 +99,10 @@ namespace SierraEngine
         });
 
         // Equirectangular skybox, uploaded with first asset manager update
-        constexpr TextureID skyboxTextureID = TextureID(892107968631867483);
+        constexpr auto skyboxTextureID = TextureID(892107968631867483);
         if (!assetManager.ImportTexture(skyboxTextureID)) APP_WARNING("Could not import skybox texture [{0}]", skyboxTextureID.GetValue());
 
-        constexpr ModelID modelID = ModelID(15773884220275388766U);
+        constexpr auto modelID = ModelID(15773884220275388766U);
         if (assetManager.ImportModel(modelID))
         {
             if (const std::optional<EntityID> entity = editor->GetScene()->SpawnModel(assetManager, modelID); entity.has_value())
@@ -119,8 +121,8 @@ namespace SierraEngine
         if (const TextureAsset* skyboxTexture = assetManager.GetTexture(skyboxTextureID); skyboxTexture != nullptr)
             drawScene->SetSkyboxImage(*skyboxTexture->GetImageID());
 
-        commandBuffer->End();
-        queue->SubmitCommandBuffer(*commandBuffer);
+        APP_THROW_IF(commandBuffer->End() != Sierra::CommandResult::Success, Sierra::InvalidOperationError("Could not record staging command buffer"));
+        APP_THROW_IF(queue->SubmitCommandBuffer(*commandBuffer) != Sierra::CommandResult::Success, Sierra::InvalidOperationError("Could not submit staging command buffer"));
 
         const SlangShaderCompiler shaderCompiler = { };
         const Sierra::RenderingBackendType backendType = renderingContext.GetDevice().GetBackendType();
@@ -131,7 +133,7 @@ namespace SierraEngine
         const GraphicsShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Post-Processing/Shaders/ToneMap");
         const GraphicsShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Anti-Aliasing/Shaders/FXAA");
 
-        const std::shared_ptr<SceneRenderer> sceneRenderer = std::make_shared<SceneRenderer>(SceneRendererCreateInfo {
+        const auto sceneRenderer = std::make_shared<SceneRenderer>(SceneRendererCreateInfo {
             .device = renderingContext.GetDevice(),
             .fullscreenTriangleVertexShader = *fullscreenTriangleShaders.vertexShader,
             .earlyDepthVertexShader = *earlyDepthShader.vertexShader,
@@ -153,7 +155,7 @@ namespace SierraEngine
         commandBuffers.resize(surface->GetConcurrentFrameCount());
         for (size i = 0; i < commandBuffers.size(); i++)
         {
-            commandBuffers[i] = queue->CreateCommandBuffer({ .name = SR_FORMAT("General Command Buffer [{0}]", i) });
+            APP_THROW_IF(queue->CreateCommandBuffer({ .name = SR_FORMAT("General Command Buffer [{0}]", i) }, commandBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create general command buffer [{0}]", i)));
         }
 
         queue->WaitForCommandBuffer(*commandBuffer);
@@ -167,10 +169,9 @@ namespace SierraEngine
         frameLimiter.BeginFrame();
 
         Sierra::CommandBuffer& commandBuffer = *commandBuffers[surface->GetCurrentFrameIndex()];
-        queue->WaitForCommandBuffer(commandBuffer);
-
+        if (queue->WaitForCommandBuffer(commandBuffer) != Sierra::CommandResult::Success) return true;
         if (surface->Update()) return true;
-        commandBuffer.Begin();
+        if (commandBuffer.Begin() != Sierra::CommandResult::Success) return true;
 
         const ApplicationFrame applicationFrame = Bind();
         const CommandFrame commandFrame = renderingContext.Bind(commandBuffer);
@@ -195,10 +196,10 @@ namespace SierraEngine
         editor->Render(commandFrame, *drawScene);
         surface->Render(commandFrame);
 
-        commandBuffer.End();
-        queue->SubmitCommandBuffer(commandBuffer);
+        if (commandBuffer.End() != Sierra::CommandResult::Success) return true;
+        if (queue->SubmitCommandBuffer(commandBuffer) != Sierra::CommandResult::Success) return true;
+        if (surface->Present(commandFrame)) return true;
 
-        surface->Present(commandFrame);
         frameLimiter.EndFrame();
 
         return false;

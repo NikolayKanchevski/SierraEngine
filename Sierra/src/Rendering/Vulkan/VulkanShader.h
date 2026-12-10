@@ -18,9 +18,6 @@ namespace Sierra
     class SIERRA_API VulkanShader final : public Shader, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanShader(const VulkanDevice& device, const ShaderCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] VkShaderModule GetVulkanShaderModule() const { return shaderModule; }
 
@@ -28,6 +25,12 @@ namespace Sierra
         ~VulkanShader() override;
 
     private:
+        friend class VulkanDevice;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanShader() = default;
+
+        /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
 
         VkShaderModule shaderModule = VK_NULL_HANDLE;

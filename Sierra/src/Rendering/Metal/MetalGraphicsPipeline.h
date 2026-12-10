@@ -32,9 +32,6 @@ namespace Sierra
     class SIERRA_API MetalGraphicsPipeline final : public GraphicsPipeline, public MetalResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        MetalGraphicsPipeline(const MetalDevice& device, const GraphicsPipelineCreateInfo& createInfo);
-
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
 
@@ -52,6 +49,12 @@ namespace Sierra
         ~MetalGraphicsPipeline() override;
 
     private:
+        friend class MetalDevice;
+
+        /* --- CONSTRUCTORS --- */
+        MetalGraphicsPipeline() = default;
+
+        /* --- PROPERTIES --- */
         MTLCullMode cullMode = MTLCullModeNone;
         MTLTriangleFillMode triangleFillMode = MTLTriangleFillModeFill;
         MTLWinding winding = MTLWindingCounterClockwise;
