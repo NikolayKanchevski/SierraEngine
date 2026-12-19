@@ -43,7 +43,7 @@ namespace SierraEngine
             ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
         }
 
-        const bool visible = ImGui::Begin(fullscreen ? fullscreenTitle.c_str() : drawInfo.title.data(), nullptr, windowFlags);
+        const bool visible = ImGui::Begin(fullscreen ? fullscreenTitle.c_str() : drawInfo.title, nullptr, windowFlags);
         if (fullscreen) ImGui::PopStyleVar(3);
 
         if (visible)

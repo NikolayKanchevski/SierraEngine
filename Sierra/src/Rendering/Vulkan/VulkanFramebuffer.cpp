@@ -6,7 +6,7 @@
 
 #include "VulkanImage.h"
 #include "VulkanRenderPass.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -62,7 +62,7 @@ namespace Sierra
             const bool depthAttachment = IsImageFormatDepth(vulkanImage.GetFormat());
             if (depthAttachment)
             {
-                vulkanFramebuffer->clearValues[i].depthStencil = { .depth = attachment.clearValue.depth.value, .stencil = 0 };
+                vulkanFramebuffer->clearValues[i].depthStencil = { .depth = attachment.clearValue.depth, .stencil = 0 };
             }
             else
             {
@@ -80,7 +80,7 @@ namespace Sierra
 
                 if (depthAttachment)
                 {
-                    vulkanFramebuffer->clearValues[i].depthStencil = { .depth = attachment.clearValue.depth.value, .stencil = 0 };
+                    vulkanFramebuffer->clearValues[i].depthStencil = { .depth = attachment.clearValue.depth, .stencil = 0 };
                 }
                 else
                 {
@@ -104,8 +104,11 @@ namespace Sierra
         };
 
         // Create framebuffer
-        VkResult result = GetFunctionTable().vkCreateFramebuffer(GetVulkanDevice(), &framebufferCreateInfo, nullptr, &vulkanFramebuffer->framebuffer);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create framebuffer [{0}]", createInfo.name));
+        if (const VkResult result = GetFunctionTable().vkCreateFramebuffer(GetVulkanDevice(), &framebufferCreateInfo, nullptr, &vulkanFramebuffer->framebuffer); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create framebuffer [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(vulkanFramebuffer->framebuffer, VK_OBJECT_TYPE_FRAMEBUFFER, createInfo.name);
 
         // Every subpass with inputs reads them through a descriptor set pointing to this framebuffer's attachments
@@ -137,8 +140,11 @@ namespace Sierra
             .pPoolSizes = &descriptorPoolSize
         };
 
-        result = GetFunctionTable().vkCreateDescriptorPool(GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &vulkanFramebuffer->inputDescriptorPool);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create input descriptor pool of framebuffer [{0}]", createInfo.name));
+        if (const VkResult result = GetFunctionTable().vkCreateDescriptorPool(GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &vulkanFramebuffer->inputDescriptorPool); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create input descriptor pool of framebuffer [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(vulkanFramebuffer->inputDescriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Input descriptor pool of framebuffer [{0}]", createInfo.name));
 
         vulkanFramebuffer->inputDescriptorSets.resize(vulkanTemplateRenderPass.GetSubpassCount());
@@ -156,8 +162,11 @@ namespace Sierra
                 .pSetLayouts = &descriptorSetLayout
             };
 
-            result = GetFunctionTable().vkAllocateDescriptorSets(GetVulkanDevice(), &descriptorSetAllocateInfo, &vulkanFramebuffer->inputDescriptorSets[i]);
-            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not allocate input descriptor set of subpass [{0}] of framebuffer [{1}]", i, createInfo.name));
+            if (const VkResult result = GetFunctionTable().vkAllocateDescriptorSets(GetVulkanDevice(), &descriptorSetAllocateInfo, &vulkanFramebuffer->inputDescriptorSets[i]); result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not allocate input descriptor set of subpass [{0}] of framebuffer [{1}]", i, createInfo.name));
+                return VkResultToDeviceResult(result);
+            }
             SetResourceName(vulkanFramebuffer->inputDescriptorSets[i], VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Input descriptor set of subpass [{0}] of framebuffer [{1}]", i, createInfo.name));
 
             // Layout must match the one the render pass references inputs with

@@ -31,6 +31,12 @@ function(BuildWindowsExecutable SOURCE_FILES)
     # Create executable
     add_executable(${SIERRA_APPLICATION_NAME} WIN32 ${SOURCE_FILES} ${RC_FILE_PATH} ${MANIFEST_SOURCE_FILE})
 
+    # Copy every DLL the executable links (directly or through other libraries, whether built or imported) next to it, as Windows only looks for them there
+    # Modules loaded at run time are linked by nothing, so they are listed in the executable's SIERRA_RUNTIME_MODULES property instead (as $<TARGET_FILE:...> expressions)
+    set(RUNTIME_FILES "$<TARGET_RUNTIME_DLLS:${SIERRA_APPLICATION_NAME}>;$<TARGET_GENEX_EVAL:${SIERRA_APPLICATION_NAME},$<TARGET_PROPERTY:${SIERRA_APPLICATION_NAME},SIERRA_RUNTIME_MODULES>>")
+    set(HAS_RUNTIME_FILES "$<OR:$<BOOL:$<TARGET_RUNTIME_DLLS:${SIERRA_APPLICATION_NAME}>>,$<BOOL:$<TARGET_PROPERTY:${SIERRA_APPLICATION_NAME},SIERRA_RUNTIME_MODULES>>>")
+    add_custom_command(TARGET ${SIERRA_APPLICATION_NAME} POST_BUILD COMMAND "$<${HAS_RUNTIME_FILES}:${CMAKE_COMMAND};-E;copy_if_different;${RUNTIME_FILES};$<TARGET_FILE_DIR:${SIERRA_APPLICATION_NAME}>>" COMMAND_EXPAND_LISTS)
+
     # Copy resources to resources folder
     set(RESOURCES_DIRECTORY_PATH "${CMAKE_SOURCE_DIR}/resources")
     file(GLOB_RECURSE RESOURCES_DIRECTORY_ITEMS "${RESOURCES_DIRECTORY_PATH}/*.*")

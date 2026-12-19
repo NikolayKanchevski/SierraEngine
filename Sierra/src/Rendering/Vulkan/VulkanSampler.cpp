@@ -4,7 +4,7 @@
 
 #include "VulkanSampler.h"
 
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -124,11 +124,14 @@ namespace Sierra
 
         // Create sampler
         if (const VkResult result = functionTable.vkCreateSampler(device, &samplerCreateInfo, nullptr, &sampler->sampler); result != VK_SUCCESS)
-            return ReportVulkanError(result, SR_FORMAT("Could not create sampler [{0}] on device [{1}]", createInfo.name, GetName()));
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create sampler [{0}] on device [{1}]", createInfo.name, GetName()));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(sampler->sampler, VK_OBJECT_TYPE_SAMPLER, createInfo.name);
 
         // Make sampler accessible from shaders
-        sampler->samplerID = resourceTable->AddSampler(sampler->sampler);
+        sampler->samplerID = resourceTable.AddSampler(sampler->sampler);
 
         outSampler = std::move(sampler);
         return DeviceResult::Success;

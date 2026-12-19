@@ -91,7 +91,7 @@ namespace SierraEngine
             const std::string title = SR_FORMAT("Viewport [{0}]", index);
             const ViewportPanelDrawInfo drawInfo
             {
-                .title = title,
+                .title = title.c_str(),
                 .fullscreen = fullscreen
             };
 
@@ -135,7 +135,7 @@ namespace SierraEngine
             }
 
             ImGui::SetNextWindowDockID(dockID, ImGuiCond_FirstUseEver);
-            frameInfoPanel.Draw({ .frameTime = applicationFrame.timeStep, .drawTime = drawTime, .hostMemoryUsage = applicationFrame.platformContext.GetMemoryUsage(), .deviceMemoryUsage = commandFrame.device.GetMemoryUsage() });
+            frameInfoPanel.Draw({ .platformContext = applicationFrame.platformContext, .frameTime = applicationFrame.timeStep, .device = commandFrame.device, .drawTime = drawTime });
         }
 
         modalManager.Draw(applicationFrame, commandFrame);

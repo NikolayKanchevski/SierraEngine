@@ -10,7 +10,7 @@
 #include "VulkanBuffer.h"
 #include "VulkanRenderPass.h"
 #include "VulkanFramebuffer.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 #include "VulkanResourceTable.h"
 #include "VulkanComputePipeline.h"
 #include "VulkanGraphicsPipeline.h"
@@ -20,6 +20,19 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
+
+    CommandResult VkResultToCommandResult(const VkResult result)
+    {
+        switch (result)
+        {
+            case VK_SUCCESS:                        return CommandResult::Success;
+            case VK_ERROR_OUT_OF_HOST_MEMORY:       return CommandResult::InsufficientHostMemory;
+            case VK_ERROR_OUT_OF_DEVICE_MEMORY:     return CommandResult::InsufficientDeviceMemory;
+            default:                                break;
+        }
+
+        return CommandResult::Unknown;
+    }
 
     VkAccessFlags BufferCommandUsageToVkAccessFlags(const BufferCommandUsage bufferCommandUsage)
     {
@@ -66,8 +79,8 @@ namespace Sierra
         switch (imageCommandUsage)
         {
             case ImageCommandUsage::None:               return VK_IMAGE_LAYOUT_UNDEFINED;
-            case ImageCommandUsage::MemoryRead:         return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            case ImageCommandUsage::MemoryWrite:        return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            case ImageCommandUsage::DeviceRead:         return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+            case ImageCommandUsage::DeviceWrite:        return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
             case ImageCommandUsage::ColorRead:
             case ImageCommandUsage::ColorWrite:         return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
             case ImageCommandUsage::DepthRead:          return VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
@@ -75,7 +88,9 @@ namespace Sierra
             case ImageCommandUsage::GraphicsRead:
             case ImageCommandUsage::ComputeRead:        return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             case ImageCommandUsage::GraphicsWrite:
-            case ImageCommandUsage::ComputeWrite:       return VK_IMAGE_LAYOUT_GENERAL;
+            case ImageCommandUsage::ComputeWrite:
+            case ImageCommandUsage::HostRead:
+            case ImageCommandUsage::HostWrite:          return VK_IMAGE_LAYOUT_GENERAL;
             case ImageCommandUsage::Present:            return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
         }
 
@@ -87,17 +102,19 @@ namespace Sierra
         switch (imageCommandUsage)
         {
             case ImageCommandUsage::None:              return VK_ACCESS_NONE;
-            case ImageCommandUsage::MemoryRead:        return VK_ACCESS_TRANSFER_READ_BIT;
+            case ImageCommandUsage::DeviceRead:        return VK_ACCESS_TRANSFER_READ_BIT;
             case ImageCommandUsage::ColorRead:         return VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
             case ImageCommandUsage::DepthRead:         return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
             case ImageCommandUsage::GraphicsRead:
             case ImageCommandUsage::ComputeRead:       return VK_ACCESS_SHADER_READ_BIT;
+            case ImageCommandUsage::HostRead:          return VK_ACCESS_HOST_READ_BIT;
 
-            case ImageCommandUsage::MemoryWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
+            case ImageCommandUsage::DeviceWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
             case ImageCommandUsage::ColorWrite:        return VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
             case ImageCommandUsage::DepthWrite:        return VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
             case ImageCommandUsage::GraphicsWrite:
             case ImageCommandUsage::ComputeWrite:      return VK_ACCESS_SHADER_WRITE_BIT;
+            case ImageCommandUsage::HostWrite:         return VK_ACCESS_HOST_WRITE_BIT;
 
             case ImageCommandUsage::Present:           return VK_ACCESS_NONE;
         }
@@ -111,8 +128,8 @@ namespace Sierra
         {
             case ImageCommandUsage::None:              return VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
 
-            case ImageCommandUsage::MemoryRead:
-            case ImageCommandUsage::MemoryWrite:       return VK_PIPELINE_STAGE_TRANSFER_BIT;
+            case ImageCommandUsage::DeviceRead:
+            case ImageCommandUsage::DeviceWrite:       return VK_PIPELINE_STAGE_TRANSFER_BIT;
 
             case ImageCommandUsage::ColorRead:
             case ImageCommandUsage::ColorWrite:        return VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -125,6 +142,9 @@ namespace Sierra
 
             case ImageCommandUsage::ComputeRead:
             case ImageCommandUsage::ComputeWrite:      return VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+
+            case ImageCommandUsage::HostRead:
+            case ImageCommandUsage::HostWrite:         return VK_PIPELINE_STAGE_HOST_BIT;
 
             case ImageCommandUsage::Present:           return VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
         }
@@ -149,8 +169,11 @@ namespace Sierra
         };
 
         // Create command pool
-        VkResult result = device->GetFunctionTable().vkCreateCommandPool(device->GetVulkanDevice(), &commandPoolCreateInfo, nullptr, &commandBuffer->commandPool);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of command pool failed", createInfo.name));
+        if (const VkResult result = device->GetFunctionTable().vkCreateCommandPool(device->GetVulkanDevice(), &commandPoolCreateInfo, nullptr, &commandBuffer->commandPool); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create command buffer [{0}], as creation of command pool failed", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
         device->SetResourceName(commandBuffer->commandPool, VK_OBJECT_TYPE_COMMAND_POOL, SR_FORMAT("Command pool of command buffer [{0}]", createInfo.name));
 
         // Set up allocate info
@@ -163,13 +186,16 @@ namespace Sierra
         };
 
         // Allocate command buffer
-        result = device->GetFunctionTable().vkAllocateCommandBuffers(device->GetVulkanDevice(), &allocateInfo, &commandBuffer->commandBuffer);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}]", createInfo.name));
+        if (const VkResult result = device->GetFunctionTable().vkAllocateCommandBuffers(device->GetVulkanDevice(), &allocateInfo, &commandBuffer->commandBuffer); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create command buffer [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
         device->SetResourceName(commandBuffer->commandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, createInfo.name);
 
-        // Timestamps can only be written if the queue supports them (otherwise, timestamp regions are still validated, but never measured)
-        const u32 timestampValidBits = device->GetQueueFamilyProperties(GetFamily()).timestampValidBits;
-        if (timestampValidBits > 0)
+        // Timestamps are only written if enabled on the device, and the queue supports them (otherwise, timestamp regions are still validated, but never measured)
+        const u32 timestampValidBits = device->GetDescription().queueFamilyDescriptions[GetFamily()].timestampValidBits;
+        if (device->IsFeatureEnabled(DeviceFeatures::TimestampQueries) && timestampValidBits > 0)
         {
             // Set up query pool create info
             constexpr VkQueryPoolCreateInfo queryPoolCreateInfo
@@ -180,11 +206,14 @@ namespace Sierra
             };
 
             // Create query pool
-            result = device->GetFunctionTable().vkCreateQueryPool(device->GetVulkanDevice(), &queryPoolCreateInfo, nullptr, &commandBuffer->timestampQueryPool);
-            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create command buffer [{0}], as creation of timestamp query pool failed", createInfo.name));
+            if (const VkResult result = device->GetFunctionTable().vkCreateQueryPool(device->GetVulkanDevice(), &queryPoolCreateInfo, nullptr, &commandBuffer->timestampQueryPool); result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create command buffer [{0}], as creation of timestamp query pool failed", createInfo.name));
+                return VkResultToDeviceResult(result);
+            }
             device->SetResourceName(commandBuffer->timestampQueryPool, VK_OBJECT_TYPE_QUERY_POOL, SR_FORMAT("Timestamp query pool of command buffer [{0}]", createInfo.name));
 
-            commandBuffer->timestampPeriod = static_cast<f64>(device->GetPhysicalDeviceProperties().limits.timestampPeriod);
+            commandBuffer->timestampPeriod = static_cast<f64>(device->GetDescription().timestampPeriod);
             commandBuffer->timestampMask = timestampValidBits >= 64 ? std::numeric_limits<u64>::max() : (static_cast<u64>(1) << timestampValidBits) - 1;
         }
 
@@ -203,12 +232,11 @@ namespace Sierra
             return result;
 
         // The previous recording has finished executing by now (as a pending command buffer cannot be begun), so its timestamps are available
-        VkResult result = ReadTimestampRegions();
-        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("reading timestamps failed with {0}", string_VkResult(result)));
+        if (const VkResult result = ReadTimestampRegions(); result != VK_SUCCESS)
+            return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("reading timestamps failed with {0}", string_VkResult(result)));
 
         // Reset command buffer
-        result = queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0);
-        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("resetting command pool failed with {0}", string_VkResult(result)));
+        if (const VkResult result = queue->GetDevice().GetFunctionTable().vkResetCommandPool(queue->GetDevice().GetVulkanDevice(), commandPool, 0); result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", SR_FORMAT("resetting command pool failed with {0}", string_VkResult(result)));
 
         // Set up begin info
         constexpr VkCommandBufferBeginInfo beginInfo
@@ -218,8 +246,7 @@ namespace Sierra
         };
 
         // Begin command buffer
-        result = queue->GetDevice().GetFunctionTable().vkBeginCommandBuffer(commandBuffer, &beginInfo);
-        if (result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", string_VkResult(result));
+        if (const VkResult result = queue->GetDevice().GetFunctionTable().vkBeginCommandBuffer(commandBuffer, &beginInfo); result != VK_SUCCESS) return Fail(VkResultToCommandResult(result), "Begin", string_VkResult(result));
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
         acquisitionSemaphoreValues.clear();
@@ -415,7 +442,7 @@ namespace Sierra
             }
         };
 
-        // Record copy, which expects image to have been synchronized for ImageCommandUsage::MemoryRead
+        // Record copy, which expects image to have been synchronized for ImageCommandUsage::DeviceRead
         WriteTimestampRegionStart();
         queue->GetDevice().GetFunctionTable().vkCmdCopyImageToBuffer(commandBuffer, vulkanSourceImage.GetVulkanImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkanDestinationBuffer.GetVulkanBuffer(), 1, &copyRegion);
         operations |= QueueOperations::Transfer;

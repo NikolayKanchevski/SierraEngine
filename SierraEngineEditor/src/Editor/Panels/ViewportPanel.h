@@ -15,7 +15,7 @@ namespace SierraEngine
 
     struct ViewportPanelDrawInfo
     {
-        std::string_view title = "Viewport";
+        const char* title = "Viewport";
         bool fullscreen = false;
     };
 

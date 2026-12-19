@@ -173,10 +173,10 @@ namespace Sierra
                 case ImageChannelSwizzling::Green:      return MTLTextureSwizzleGreen;
                 case ImageChannelSwizzling::Blue:       return MTLTextureSwizzleBlue;
                 case ImageChannelSwizzling::Alpha:      return MTLTextureSwizzleAlpha;
-                default:                                break;
+                case ImageChannelSwizzling::Identity:   break;
             }
 
-            return MTLTextureSwizzleZero;
+            std::unreachable();
         };
 
         return MTLTextureSwizzleChannelsMake(
@@ -191,8 +191,8 @@ namespace Sierra
     {
         switch (memoryLocation)
         {
-            case ImageMemoryLocation::RAM:      return MTLStorageModeShared;
-            case ImageMemoryLocation::VRAM:      return MTLStorageModePrivate;
+            case ImageMemoryLocation::Host:        return MTLStorageModeShared;
+            case ImageMemoryLocation::Device:      return MTLStorageModePrivate;
         }
 
         std::unreachable();
@@ -202,8 +202,8 @@ namespace Sierra
     {
         switch (memoryLocation)
         {
-            case ImageMemoryLocation::RAM:      return MTLCPUCacheModeDefaultCache;
-            case ImageMemoryLocation::VRAM:      return MTLCPUCacheModeWriteCombined;
+            case ImageMemoryLocation::Host:        return MTLCPUCacheModeDefaultCache;
+            case ImageMemoryLocation::Device:      return MTLCPUCacheModeWriteCombined;
         }
 
         std::unreachable();
@@ -233,7 +233,7 @@ namespace Sierra
         [textureDescriptor setUsage: ImageUsageToTextureUsage(createInfo.usage)];
         [textureDescriptor setSampleCount: ImageSamplingToUInteger(createInfo.sampling)];
         [textureDescriptor setSwizzle: ImageSwizzlingToTextureSwizzleChannels(createInfo.swizzling)];
-        [textureDescriptor setStorageMode: createInfo.usage & ImageUsage::TransientAttachment ? MTLStorageModeMemoryless : ImageMemoryLocationToStorageMode(createInfo.memoryLocation)];
+        [textureDescriptor setStorageMode: /* createInfo.usage & ImageUsage::TransientAttachment ? MTLStorageModeMemoryless : */ ImageMemoryLocationToStorageMode(createInfo.memoryLocation)]; // TODO: Figure out a way to handle memoryless attachments
         [textureDescriptor setCpuCacheMode: ImageMemoryLocationToCPUCacheMode(createInfo.memoryLocation)];
         [textureDescriptor setHazardTrackingMode: MTLHazardTrackingModeUntracked];
 

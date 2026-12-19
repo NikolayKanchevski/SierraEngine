@@ -54,10 +54,17 @@ namespace Sierra
         if (const DeviceResult result = Device::CreateGraphicsPipeline(createInfo, outGraphicsPipeline); result != DeviceResult::Success)
             return result;
 
+        ShadeMode shadeMode = createInfo.preferredShadeMode;
+        if (shadeMode == ShadeMode::Wireframe && !IsFeatureEnabled(DeviceFeatures::WireframeShading))
+        {
+            SR_WARNING("Cannot create Graphics Pipeline [{0}] using [ShadeMode::Wireframe], as device [{1}] does not have [DeviceFeatures::WireframeShading] enabled", createInfo.name, GetName());
+            shadeMode = ShadeMode::Fill;
+        }
+
         std::unique_ptr<MetalGraphicsPipeline> graphicsPipeline(new MetalGraphicsPipeline());
         graphicsPipeline->name = createInfo.name;
         graphicsPipeline->cullMode = CullModeToCullMode(createInfo.cullMode);
-        graphicsPipeline->triangleFillMode = ShadeModeToTriangleFillMode(createInfo.shadeMode);
+        graphicsPipeline->triangleFillMode = ShadeModeToTriangleFillMode(shadeMode);
         graphicsPipeline->winding = FrontFaceModeToWinding(createInfo.frontFaceMode);
 
         const MetalShader& metalVertexShader = static_cast<const MetalShader&>(createInfo.vertexShader);
@@ -87,7 +94,7 @@ namespace Sierra
             const MTLRenderPipelineColorAttachmentDescriptor* const colorAttachment = [renderPipelineDescriptor.colorAttachments objectAtIndexedSubscript: i];
             [colorAttachment setPixelFormat: ImageFormatToPixelFormat(metalRenderPass.GetSubpassColorAttachmentFormat(createInfo.subpassIndex, i))];
             [colorAttachment setBlendingEnabled:createInfo.blendMode != BlendMode::None];
-            [colorAttachment setRgbBlendOperation:MTLBlendOperationAdd];
+            [colorAttachment setRgbBlendOperation: MTLBlendOperationAdd];
             [colorAttachment setSourceRGBBlendFactor: MTLBlendFactorSourceAlpha];
             [colorAttachment setDestinationRGBBlendFactor: MTLBlendFactorOneMinusSourceAlpha];
             [colorAttachment setAlphaBlendOperation: MTLBlendOperationAdd];
@@ -128,7 +135,7 @@ namespace Sierra
                 case VertexInput::Int8_2D:       { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatChar2];             vertexStride += 2 * 1; break; }
                 case VertexInput::UInt8_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2];            vertexStride += 2 * 1; break; }
                 case VertexInput::Norm8_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatChar2Normalized];   vertexStride += 2 * 1; break; }
-                case VertexInput::UNorm8_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2Normalized];  vertexStride += 2 * 1; break; }<
+                case VertexInput::UNorm8_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUChar2Normalized];  vertexStride += 2 * 1; break; }
                 case VertexInput::Int16_2D:      { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatShort2];            vertexStride += 2 * 2; break; }
                 case VertexInput::UInt16_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUShort2];           vertexStride += 2 * 2; break; }
                 case VertexInput::Norm16_2D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatShort2Normalized];  vertexStride += 2 * 2; break; }
@@ -164,6 +171,11 @@ namespace Sierra
                 case VertexInput::UInt32_4D:     { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatUInt4];             vertexStride += 4 * 4; break; }
                 case VertexInput::Float32_4D:    { [[vertexDescriptor.attributes objectAtIndexedSubscript: i] setFormat: MTLVertexFormatFloat4];            vertexStride += 4 * 4; break; }
             }
+        }
+
+        for (const VertexInput vertexInput : createInfo.vertexInputPadding)
+        {
+            vertexStride += VertexInputToMemorySize(vertexInput);
         }
         [[vertexDescriptor.layouts objectAtIndexedSubscript: MetalResourceTable::VERTEX_BUFFER_INDEX] setStride: vertexStride];
         [renderPipelineDescriptor setVertexDescriptor: vertexDescriptor];

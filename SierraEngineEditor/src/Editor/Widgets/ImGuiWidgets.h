@@ -14,6 +14,8 @@ namespace SierraEngine
     {
         ImGuiTableFlags tableFlags = ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_BordersInner | ImGuiTableFlags_PadOuterX;
         ImGuiTableColumnFlags labelColumnFlags = ImGuiTableColumnFlags_None;
+        f32 labelColumnWidth = 0.0f;
+        std::optional<ImVec4> labelColor = std::nullopt;
         ImGuiTableColumnFlags valueColumnFlags = ImGuiTableColumnFlags_WidthStretch;
     };
 
@@ -62,7 +64,7 @@ namespace SierraEngine
         const void* step = nullptr;
         const void* min = nullptr;
         const void* max = nullptr;
-        std::string_view format = { };
+        const char* format = nullptr;
         ImGuiSliderFlags dragFlags = ImGuiSliderFlags_None;      // Used by NumericInput()
         ImGuiInputTextFlags enterFlags = ImGuiInputTextFlags_None; // Used by NumericEnterInput()
 
@@ -118,7 +120,7 @@ namespace SierraEngine
 
     struct ImGuiDropdownOption
     {
-        std::string_view text = "Option";
+        const char* text = "Option";
         bool disabled = false;
     };
 
@@ -128,6 +130,30 @@ namespace SierraEngine
         ImGuiComboFlags flags = ImGuiComboFlags_None;
 
         f32 width = ImGui::GetContentRegionAvail().x;
+    };
+
+    struct ImGuiBadgeInfo
+    {
+        ImVec4 color = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
+    };
+
+    struct ImGuiProgressBarInfo
+    {
+        std::string_view overlay = { };
+        ImVec4 color = ImGui::GetStyleColorVec4(ImGuiCol_PlotHistogram);
+
+        f32 width = ImGui::GetContentRegionAvail().x;
+    };
+
+    struct ImGuiGraphInfo
+    {
+        size oldestSampleIndex = 0;
+        f64 sampleRate = 0.0;
+        std::string_view unit = { };
+        ImVec4 color = ImGui::GetStyleColorVec4(ImGuiCol_PlotLines);
+
+        f32 width = ImGui::GetContentRegionAvail().x;
+        f32 height = 96.0f;
     };
 
     using ImGuiListInputLabelCallback = std::function<std::string(u32 index)>;
@@ -178,21 +204,25 @@ namespace SierraEngine
         void EndProperty();
         void EndPropertyTable();
 
-        bool TextInput(std::string_view label, std::string& value, const ImGuiTextInputInfo& inputInfo = { });
+        bool TextInput(const char* label, std::string& value, const ImGuiTextInputInfo& inputInfo = { });
         bool FileSelectInput(std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiFileSelectInputInfo& inputInfo = { });
         bool FileSaveInput(std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiFileSaveInputInfo& inputInfo = { });
-        bool NumericInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
-        bool NumericEnterInput(std::string_view label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
+        bool NumericInput(const char* label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
+        bool NumericEnterInput(const char* label, void* value, ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo = { });
         bool VectorInput(std::string_view label, void* value, size length, ImGuiDataType dataType, const ImGuiVectorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, f32x3& value, const ImGuiColorInputInfo& inputInfo = { });
-        bool ColorInput(std::string_view label, f32x4& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(const char* label, f32x3& value, const ImGuiColorInputInfo& inputInfo = { });
+        bool ColorInput(const char* label, f32x4& value, const ImGuiColorInputInfo& inputInfo = { });
         bool ImageInput(std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo = { });
 
-        bool Button(std::string_view label, const ImGuiButtonInfo& buttonInfo = { });
-        bool Dropdown(std::string_view label, u32& value, const ImGuiDropdownInfo& dropdownInfo);
+        bool Button(const char* label, const ImGuiButtonInfo& buttonInfo = { });
+        bool Dropdown(const char* label, u32& value, const ImGuiDropdownInfo& dropdownInfo);
+
+        void Badge(std::string_view text, const ImGuiBadgeInfo& badgeInfo = { });
+        void ProgressBar(f32 fraction, const ImGuiProgressBarInfo& progressBarInfo = { });
+        void Graph(std::string_view label, std::span<const f32> samples, const ImGuiGraphInfo& graphInfo = { });
 
         template<NumericType Numeric>
-        bool NumericInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
+        bool NumericInput(const char* const label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
         {
             const ImGuiNumericInputInfo inputInfo
             {
@@ -205,7 +235,7 @@ namespace SierraEngine
         }
 
         template<NumericType Numeric>
-        bool NumericEnterInput(const std::string_view label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
+        bool NumericEnterInput(const char* const label, Numeric& value, const Numeric min = std::numeric_limits<Numeric>::lowest(), const Numeric max = std::numeric_limits<Numeric>::max(), const Numeric step = Numeric(1))
         {
             const ImGuiNumericInputInfo inputInfo
             {

@@ -29,7 +29,7 @@ namespace SierraEngine
         Modal() = default;
 
         /* --- POLLING METHODS --- */
-        bool BeginWizard(std::string_view title) const;
+        bool BeginWizard(const char* title) const;
         void EndWizard() const;
 
     };

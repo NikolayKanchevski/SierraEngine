@@ -51,12 +51,13 @@ namespace SierraEngine
     {
         APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Early Depth Pipeline",
-            .vertexInputs = {{ Sierra::VertexInput::Position_3D, Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
+            .vertexInputs = {{ Sierra::VertexInput::Position_3D }},
+            .vertexInputPadding = {{ Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
             .vertexShader = *vertexShader,
             .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass),
-            .cullMode = Sierra::CullMode::None
+            .cullMode = Sierra::CullMode::Back
         }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Early Depth Pipeline"));
     }
 

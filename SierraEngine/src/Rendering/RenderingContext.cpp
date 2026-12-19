@@ -11,7 +11,7 @@ namespace SierraEngine
 
     RenderingContext::RenderingContext(const RenderingContextCreateInfo& createInfo)
     {
-        device = createInfo.renderingInstance.CreateDevice({ .name = "Rendering Context Device" });
+        APP_THROW_IF(createInfo.renderingInstance.CreateDevice({ .name = "Rendering Context Device", .optionalFeatures = Sierra::DeviceFeatures::TimestampQueries | Sierra::DeviceFeatures::WireframeShading }, device) != Sierra::InstanceResult::Success, Sierra::InvalidOperationError("Could not create rendering context device"));
         APP_THROW_IF(device->CreateDestructionScheduler({ .name = "Rendering Context Destruction Scheduler" }, destructionScheduler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create rendering context destruction scheduler"));
     }
 

@@ -18,15 +18,12 @@ namespace Sierra
 
     protected:
         /* --- TYPE DEFINITIONS --- */
-        using VkHandle32 = u64;
-        using VkHandle64 = void*;
+        using VkNumericHandle = u64;
+        using VkPointerHandle = void*;
 
         /* --- CONSTRUCTORS --- */
         VulkanResource() = default;
         explicit VulkanResource(std::string_view name);
-
-        /* --- POLLING METHODS --- */
-        void AddToPNextChain(void* mainStruct, void* newStruct) const;
 
         /* --- PROPERTIES --- */
         std::string name = { };

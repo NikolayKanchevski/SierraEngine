@@ -6,42 +6,92 @@
 
 #include <numeric>
 
+#include "../Widgets/ImGuiWidgets.h"
+
 namespace SierraEngine
 {
 
     namespace
     {
-        constexpr f32 GRAPH_HEIGHT = 80.0f;
+        constexpr f32x4 HOST_COLOR = { 0.33f, 0.67f, 0.86f, 1.0f };
+        constexpr f32x4 DEVICE_COLOR = { 0.68f, 0.55f, 0.95f, 1.0f };
+        constexpr f32x4 LABEL_COLOR = { 0.62f, 0.62f, 0.62f, 1.0f };
+
+        constexpr f32x4 GOOD_COLOR = { 0.40f, 0.78f, 0.48f, 1.0f };
+        constexpr f32x4 WARNING_COLOR = { 0.95f, 0.72f, 0.30f, 1.0f };
+        constexpr f32x4 CRITICAL_COLOR = { 0.92f, 0.36f, 0.36f, 1.0f };
+
+        constexpr std::array PROPERTY_LABELS = { "Frame Time", "Memory", "Name", "Backend", "Draw Time" };
+
+        [[nodiscard]] f32x4 WithAlpha(f32x4 color, const f32 alpha)
+        {
+            color.w = alpha;
+            return color;
+        }
 
         [[nodiscard]] f32 GetAverage(const std::span<const f32> samples)
         {
             return std::accumulate(samples.begin(), samples.end(), 0.0f) / static_cast<f32>(samples.size());
         }
 
-        void DrawGraph(const char* label, const std::span<const f32> samples, const size oldestSampleIndex, const bool drawFramesPerSecond = false)
+        [[nodiscard]] f32x4 GetFramesPerSecondColor(const u32 framesPerSecond)
         {
-            const f32 highestSample = *std::ranges::max_element(samples);
-            const f32 average = GetAverage(samples);
-
-
-            const u32 framesPerSecond = average > 0.0f ? static_cast<u32>(1000.0f / average) : 0U;
-            const std::string overlay = SR_FORMAT("Average: {0:.3f} ms{1}", average, drawFramesPerSecond ? SR_FORMAT(" | {0} FPS", framesPerSecond) : "");
-
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
-            ImGui::PlotLines(label, samples.data(), static_cast<int>(samples.size()), static_cast<int>(oldestSampleIndex), overlay.c_str(), 0.0f, glm::max(highestSample * 1.25f, 0.001f), { 0.0f, GRAPH_HEIGHT });
+            if (framesPerSecond >= 55) return GOOD_COLOR;
+            if (framesPerSecond >= 28) return WARNING_COLOR;
+            return CRITICAL_COLOR;
         }
 
-        void DrawMemoryUsage(const char* label, const u64 usedMemorySize, const u64 budgetMemorySize)
+        [[nodiscard]] f32x4 GetMemoryUsageColor(const f32 usedFraction)
         {
-            // Show how much of its budget memory is used
-            constexpr f64 BYTES_IN_MEGABYTE = 1024.0 * 1024.0;
-            const f64 usedMegabytes = static_cast<f64>(usedMemorySize) / BYTES_IN_MEGABYTE;
-            const f64 budgetMegabytes = static_cast<f64>(budgetMemorySize) / BYTES_IN_MEGABYTE;
-            ImGui::Text("%s: %.1f / %.1f MB", label, usedMegabytes, budgetMegabytes);
+            if (usedFraction < 0.75f) return GOOD_COLOR;
+            if (usedFraction < 0.90f) return WARNING_COLOR;
+            return CRITICAL_COLOR;
+        }
 
-            const f32 usedFraction = budgetMegabytes > 0.0 ? static_cast<f32>(usedMegabytes / budgetMegabytes) : 0.0f;
-            const std::string overlay = SR_FORMAT("{0:.1f}%", usedFraction * 100.0f);
-            ImGui::ProgressBar(usedFraction, { ImGui::GetContentRegionAvail().x, 0.0f }, overlay.c_str());
+        [[nodiscard]] std::string FormatMemorySize(const u64 memorySize)
+        {
+            constexpr f64 BYTES_IN_MEGABYTE = 1024.0 * 1024.0;
+            constexpr f64 BYTES_IN_GIGABYTE = BYTES_IN_MEGABYTE * 1024.0;
+
+            const f64 bytes = static_cast<f64>(memorySize);
+            if (bytes >= BYTES_IN_GIGABYTE) return SR_FORMAT("{0:.2f} GB", bytes / BYTES_IN_GIGABYTE);
+            return SR_FORMAT("{0:.0f} MB", bytes / BYTES_IN_MEGABYTE);
+        }
+
+        [[nodiscard]] bool BeginSection(const char* label)
+        {
+            const ImGuiStyle& style = ImGui::GetStyle();
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { style.FramePadding.x * 1.5f, style.FramePadding.y * 1.5f });
+            const bool open = ImGui::TreeNodeEx(label, ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_FramePadding);
+            ImGui::PopStyleVar();
+            return open;
+        }
+
+        void EndSection()
+        {
+            ImGui::TreePop();
+            ImGui::Spacing();
+        }
+
+        void PropertyText(const std::string_view text, const f32x4 color = ImGui::GetStyleColorVec4(ImGuiCol_Text))
+        {
+            ImGui::AlignTextToFramePadding();
+            ImGui::PushStyleColor(ImGuiCol_Text, color);
+            ImGui::TextUnformatted(text.data(), text.data() + text.size());
+            ImGui::PopStyleColor();
+        }
+
+        void DrawMemoryUsage(const u64 usedMemorySize, const u64 budgetMemorySize)
+        {
+            if (budgetMemorySize == 0)
+            {
+                PropertyText("Unavailable", ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                return;
+            }
+
+            const f32 usedFraction = glm::clamp(static_cast<f32>(static_cast<f64>(usedMemorySize) / static_cast<f64>(budgetMemorySize)), 0.0f, 1.0f);
+            const std::string overlay = SR_FORMAT("{0} / {1}  ({2:.0f}%)", FormatMemorySize(usedMemorySize), FormatMemorySize(budgetMemorySize), usedFraction * 100.0f);
+            ImGuiWidgets::ProgressBar(usedFraction, { .overlay = overlay, .color = WithAlpha(GetMemoryUsageColor(usedFraction), 0.70f) });
         }
     }
 
@@ -66,28 +116,81 @@ namespace SierraEngine
 
         if (ImGui::Begin("Frame Info", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoNav))
         {
-            const u32 framesPerSecond = frameMilliseconds > 0.0f ? static_cast<u32>(1000.0f / frameMilliseconds) : 0U;
-            ImGui::Text("CPU Frame Time: %.3f ms (%u FPS)", static_cast<double>(frameMilliseconds), framesPerSecond);
-            DrawGraph("##FrameTimeGraph", frameTimeSamples, currentSampleIndex, true);
+            // Values are averaged over the graphs' history, as per-frame ones flicker too much to read
+            const f32 averageFrameMilliseconds = GetAverage(frameTimeSamples);
+            const u32 framesPerSecond = averageFrameMilliseconds > 0.0f ? static_cast<u32>(std::lround(1000.0f / averageFrameMilliseconds)) : 0U;
 
-            ImGui::Separator();
+            // Tables of all sections share the width of the widest label, so their values line up
+            f32 labelColumnWidth = 0.0f;
+            for (const char* label : PROPERTY_LABELS) labelColumnWidth = glm::max(labelColumnWidth, ImGui::CalcTextSize(label).x);
 
-            if (drawInfo.drawTime.has_value())
+            const ImGuiPropertyTableInfo tableInfo = { .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner, .labelColumnWidth = labelColumnWidth, .labelColor = LABEL_COLOR };
+            const ImVec2 cellPadding = ImGui::GetStyle().CellPadding * 2.0f;
+
+            if (BeginSection("Host"))
             {
-                ImGui::Text("GPU Draw Time: %.3f ms", static_cast<double>(drawMilliseconds));
-                DrawGraph("##DrawTimeGraph", drawTimeSamples, currentSampleIndex);
+                ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
+                if (ImGuiWidgets::BeginPropertyTable(tableInfo))
+                {
+                    ImGuiWidgets::BeginProperty("Frame Time");
+                    {
+                        PropertyText(SR_FORMAT("{0:.2f} ms |", averageFrameMilliseconds));
+                        ImGui::SameLine();
+                        PropertyText(SR_FORMAT("{0} FPS", framesPerSecond), GetFramesPerSecondColor(framesPerSecond));
+                    }
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::BeginProperty("Memory");
+                    {
+                        const Sierra::HostMemoryUsage hostMemoryUsage = drawInfo.platformContext.GetMemoryUsage();
+                        DrawMemoryUsage(hostMemoryUsage.usedMemorySize, hostMemoryUsage.budgetMemorySize);
+                    }
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::EndPropertyTable();
+                }
+                ImGui::PopStyleVar();
+
+                ImGuiWidgets::Graph("CPU##FrameTimeGraph", frameTimeSamples, { .oldestSampleIndex = currentSampleIndex, .sampleRate = SAMPLE_RATE, .unit = "ms", .color = HOST_COLOR });
+                EndSection();
             }
-            else
+
+            if (BeginSection("Device"))
             {
-                ImGui::TextUnformatted("GPU Draw Time: Unavailable");
+                ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
+                if (ImGuiWidgets::BeginPropertyTable(tableInfo))
+                {
+                    ImGuiWidgets::BeginProperty("Name");
+                    PropertyText(drawInfo.device.GetHardwareName());
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::BeginProperty("Backend");
+                    ImGuiWidgets::Badge(RenderingBackendTypeToString(drawInfo.device.GetBackendType()), { .color = DEVICE_COLOR });
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::BeginProperty("Memory");
+                    {
+                        // Device memory is shared system memory on integrated GPUs
+                        const Sierra::DeviceMemoryUsage deviceMemoryUsage = drawInfo.device.GetMemoryUsage();
+                        DrawMemoryUsage(deviceMemoryUsage.usedMemorySize, deviceMemoryUsage.budgetMemorySize);
+                    }
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::BeginProperty("Draw Time");
+                    if (drawInfo.drawTime.has_value()) PropertyText(SR_FORMAT("{0:.2f} ms", GetAverage(drawTimeSamples)));
+                    else PropertyText("Unavailable", ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                    ImGuiWidgets::EndProperty();
+
+                    ImGuiWidgets::EndPropertyTable();
+                }
+                ImGui::PopStyleVar();
+
+                if (drawInfo.drawTime.has_value())
+                {
+                    ImGuiWidgets::Graph("GPU##DrawTimeGraph", drawTimeSamples, { .oldestSampleIndex = currentSampleIndex, .sampleRate = SAMPLE_RATE, .unit = "ms", .color = DEVICE_COLOR });
+                }
+                EndSection();
             }
-
-            ImGui::Separator();
-
-            DrawMemoryUsage("RAM", drawInfo.hostMemoryUsage.usedMemorySize, drawInfo.hostMemoryUsage.budgetMemorySize);
-
-            // Device memory is shared system memory on integrated GPUs
-            DrawMemoryUsage("GPU Memory", drawInfo.deviceMemoryUsage.usedMemorySize, drawInfo.deviceMemoryUsage.budgetMemorySize);
         }
         ImGui::End();
     }

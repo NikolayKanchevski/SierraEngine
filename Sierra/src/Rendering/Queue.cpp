@@ -13,7 +13,7 @@ namespace Sierra
 
     DeviceResult Device::CreateQueue(const QueueCreateInfo& createInfo, std::unique_ptr<Queue>&) const
     {
-        if (createInfo.operations == QueueOperations::None)
+        if (createInfo.requirements.operations == QueueOperations::None)
         {
             SR_ERROR("Cannot create queue [{0}], as its operations must not be [QueueOperations::None]", createInfo.name);
             return DeviceResult::InvalidCreateInfo;

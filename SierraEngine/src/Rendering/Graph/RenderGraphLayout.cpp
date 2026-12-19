@@ -88,7 +88,7 @@ namespace SierraEngine
     {
         const std::string* const imageName = FindImageName(image);
         APP_THROW_IF(imageName == nullptr, Sierra::InvalidValueError(SR_FORMAT("Cannot export render graph image [{0}], as it does not exist", image.GetValue())));
-        APP_THROW_IF(usage != Sierra::ImageCommandUsage::MemoryRead && usage != Sierra::ImageCommandUsage::GraphicsRead, Sierra::InvalidValueError(SR_FORMAT("Cannot export render graph image [{0}], as its usage must be either [ImageCommandUsage::MemoryRead] or [ImageCommandUsage::GraphicsRead]", *imageName)));
+        APP_THROW_IF(usage != Sierra::ImageCommandUsage::DeviceRead && usage != Sierra::ImageCommandUsage::GraphicsRead, Sierra::InvalidValueError(SR_FORMAT("Cannot export render graph image [{0}], as its usage must be either [ImageCommandUsage::DeviceRead] or [ImageCommandUsage::GraphicsRead]", *imageName)));
 
         // Image is left in a single usage once the graph executes, so everyone reading it must agree on it
         ImageDeclaration& declaration = images[image.GetValue()];

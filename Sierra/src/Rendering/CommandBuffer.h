@@ -55,8 +55,8 @@ namespace Sierra
     enum class ImageCommandUsage : u8
     {
         None,
-        MemoryRead,
-        MemoryWrite,
+        DeviceRead,
+        DeviceWrite,
         ColorRead,
         ColorWrite,
         DepthRead,
@@ -65,6 +65,8 @@ namespace Sierra
         GraphicsWrite,
         ComputeRead,
         ComputeWrite,
+        HostRead,
+        HostWrite,
         Present
     };
 
@@ -194,6 +196,7 @@ namespace Sierra
 
         [[nodiscard]] virtual const RenderPass* GetCurrentRenderPass() const = 0;
         [[nodiscard]] virtual u32 GetCurrentSubpass() const = 0;
+
         [[nodiscard]] virtual const GraphicsPipeline* GetCurrentGraphicsPipeline() const = 0;
         [[nodiscard]] virtual const ComputePipeline* GetCurrentComputePipeline() const = 0;
         [[nodiscard]] virtual const Buffer* GetCurrentIndexBuffer() const = 0;

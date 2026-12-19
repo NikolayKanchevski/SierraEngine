@@ -7,7 +7,7 @@
 #include "VulkanImage.h"
 #include "VulkanShader.h"
 #include "VulkanRenderPass.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -46,6 +46,69 @@ namespace Sierra
         }
 
         return VK_FRONT_FACE_CLOCKWISE;
+    }
+
+    namespace
+    {
+        [[nodiscard]] VkFormat VertexInputToVkFormat(const VertexInput vertexInput)
+        {
+            switch (vertexInput)
+            {
+                case VertexInput::Int8:          return VK_FORMAT_R8_SINT;
+                case VertexInput::UInt8:         return VK_FORMAT_R8_UINT;
+                case VertexInput::Norm8:         return VK_FORMAT_R8_SNORM;
+                case VertexInput::UNorm8:        return VK_FORMAT_R8_UNORM;
+                case VertexInput::Int16:         return VK_FORMAT_R16_SINT;
+                case VertexInput::UInt16:        return VK_FORMAT_R16_UINT;
+                case VertexInput::Norm16:        return VK_FORMAT_R16_SNORM;
+                case VertexInput::UNorm16:       return VK_FORMAT_R16_UNORM;
+                case VertexInput::Float16:       return VK_FORMAT_R16_SFLOAT;
+                case VertexInput::Int32:         return VK_FORMAT_R32_SINT;
+                case VertexInput::UInt32:        return VK_FORMAT_R32_UINT;
+                case VertexInput::Float32:       return VK_FORMAT_R32_SFLOAT;
+
+                case VertexInput::Int8_2D:       return VK_FORMAT_R8G8_SINT;
+                case VertexInput::UInt8_2D:      return VK_FORMAT_R8G8_UINT;
+                case VertexInput::Norm8_2D:      return VK_FORMAT_R8G8_SNORM;
+                case VertexInput::UNorm8_2D:     return VK_FORMAT_R8G8_UNORM;
+                case VertexInput::Int16_2D:      return VK_FORMAT_R16G16_SINT;
+                case VertexInput::UInt16_2D:     return VK_FORMAT_R16G16_UINT;
+                case VertexInput::Norm16_2D:     return VK_FORMAT_R16G16_SNORM;
+                case VertexInput::UNorm16_2D:    return VK_FORMAT_R16G16_UNORM;
+                case VertexInput::Float16_2D:    return VK_FORMAT_R16G16_SFLOAT;
+                case VertexInput::Int32_2D:      return VK_FORMAT_R32G32_SINT;
+                case VertexInput::UInt32_2D:     return VK_FORMAT_R32G32_UINT;
+                case VertexInput::Float32_2D:    return VK_FORMAT_R32G32_SFLOAT;
+
+                case VertexInput::Int8_3D:       return VK_FORMAT_R8G8B8_SINT;
+                case VertexInput::UInt8_3D:      return VK_FORMAT_R8G8B8_UINT;
+                case VertexInput::Norm8_3D:      return VK_FORMAT_R8G8B8_SNORM;
+                case VertexInput::UNorm8_3D:     return VK_FORMAT_R8G8B8_UNORM;
+                case VertexInput::Int16_3D:      return VK_FORMAT_R16G16B16_SINT;
+                case VertexInput::UInt16_3D:     return VK_FORMAT_R16G16B16_UINT;
+                case VertexInput::Norm16_3D:     return VK_FORMAT_R16G16B16_SNORM;
+                case VertexInput::UNorm16_3D:    return VK_FORMAT_R16G16B16_UNORM;
+                case VertexInput::Float16_3D:    return VK_FORMAT_R16G16B16_SFLOAT;
+                case VertexInput::Int32_3D:      return VK_FORMAT_R32G32B32_SINT;
+                case VertexInput::UInt32_3D:     return VK_FORMAT_R32G32B32_UINT;
+                case VertexInput::Float32_3D:    return VK_FORMAT_R32G32B32_SFLOAT;
+
+                case VertexInput::Int8_4D:       return VK_FORMAT_R8G8B8A8_SINT;
+                case VertexInput::UInt8_4D:      return VK_FORMAT_R8G8B8A8_UINT;
+                case VertexInput::Norm8_4D:      return VK_FORMAT_R8G8B8A8_SNORM;
+                case VertexInput::UNorm8_4D:     return VK_FORMAT_R8G8B8A8_UNORM;
+                case VertexInput::Int16_4D:      return VK_FORMAT_R16G16B16A16_SINT;
+                case VertexInput::UInt16_4D:     return VK_FORMAT_R16G16B16A16_UINT;
+                case VertexInput::Norm16_4D:     return VK_FORMAT_R16G16B16A16_SNORM;
+                case VertexInput::UNorm16_4D:    return VK_FORMAT_R16G16B16A16_UNORM;
+                case VertexInput::Float16_4D:    return VK_FORMAT_R16G16B16A16_SFLOAT;
+                case VertexInput::Int32_4D:      return VK_FORMAT_R32G32B32A32_SINT;
+                case VertexInput::UInt32_4D:     return VK_FORMAT_R32G32B32A32_UINT;
+                case VertexInput::Float32_4D:    return VK_FORMAT_R32G32B32A32_SFLOAT;
+            }
+
+            std::unreachable();
+        }
     }
 
     /* --- CONSTRUCTORS --- */
@@ -89,8 +152,11 @@ namespace Sierra
                 .pPushConstantRanges = createInfo.pushConstantMemorySize != 0 ? &pushConstantRange : nullptr
             };
 
-            const VkResult result = GetFunctionTable().vkCreatePipelineLayout(GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &graphicsPipeline->inputPipelineLayout);
-            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create pipeline layout of graphics pipeline [{0}]", createInfo.name));
+            if (const VkResult result = GetFunctionTable().vkCreatePipelineLayout(GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &graphicsPipeline->inputPipelineLayout); result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create pipeline layout of graphics pipeline [{0}]", createInfo.name));
+                return VkResultToDeviceResult(result);
+            }
             SetResourceName(graphicsPipeline->inputPipelineLayout, VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout of graphics pipeline [{0}]", createInfo.name));
         }
 
@@ -111,67 +177,24 @@ namespace Sierra
         }
 
         // Set up vertex attributes
-        size vertexStride = 0;
+        u32 vertexStride = 0;
         std::vector<VkVertexInputAttributeDescription> vertexInputAttributes(createInfo.vertexInputs.size());
         for (size i = 0; i < createInfo.vertexInputs.size(); i++)
         {
-            vertexInputAttributes[i].binding = 0;
-            vertexInputAttributes[i].location = static_cast<u32>(i);
-            vertexInputAttributes[i].offset = static_cast<u32>(vertexStride);
-            switch (createInfo.vertexInputs[i])
-            {
-                case VertexInput::Int8:          { vertexInputAttributes[i].format = VK_FORMAT_R8_SINT;    vertexStride += 1 * 1; break; }
-                case VertexInput::UInt8:         { vertexInputAttributes[i].format = VK_FORMAT_R8_UINT;    vertexStride += 1 * 1; break; }
-                case VertexInput::Norm8:         { vertexInputAttributes[i].format = VK_FORMAT_R8_SNORM;   vertexStride += 1 * 1; break; }
-                case VertexInput::UNorm8:        { vertexInputAttributes[i].format = VK_FORMAT_R8_UNORM;   vertexStride += 1 * 1; break; }
-                case VertexInput::Int16:         { vertexInputAttributes[i].format = VK_FORMAT_R16_SINT;   vertexStride += 1 * 2; break; }
-                case VertexInput::UInt16:        { vertexInputAttributes[i].format = VK_FORMAT_R16_UINT;   vertexStride += 1 * 2; break; }
-                case VertexInput::Norm16:        { vertexInputAttributes[i].format = VK_FORMAT_R16_SNORM;  vertexStride += 1 * 2; break; }
-                case VertexInput::UNorm16:       { vertexInputAttributes[i].format = VK_FORMAT_R16_UNORM;  vertexStride += 1 * 2; break; }
-                case VertexInput::Float16:       { vertexInputAttributes[i].format = VK_FORMAT_R16_SFLOAT; vertexStride += 1 * 2; break; }
-                case VertexInput::Int32:         { vertexInputAttributes[i].format = VK_FORMAT_R32_SINT;   vertexStride += 1 * 4; break; }
-                case VertexInput::UInt32:        { vertexInputAttributes[i].format = VK_FORMAT_R32_UINT;   vertexStride += 1 * 4; break; }
-                case VertexInput::Float32:       { vertexInputAttributes[i].format = VK_FORMAT_R32_SFLOAT; vertexStride += 1 * 4; break; }
+            const VertexInput vertexInput = createInfo.vertexInputs[i];
+            VkVertexInputAttributeDescription& attribute = vertexInputAttributes[i];
 
-                case VertexInput::Int8_2D:       { vertexInputAttributes[i].format = VK_FORMAT_R8G8_SINT;     vertexStride += 2 * 1; break; }
-                case VertexInput::UInt8_2D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8_UINT;     vertexStride += 2 * 1; break; }
-                case VertexInput::Norm8_2D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8_SNORM;    vertexStride += 2 * 1; break; }
-                case VertexInput::UNorm8_2D:     { vertexInputAttributes[i].format = VK_FORMAT_R8G8_UNORM;    vertexStride += 2 * 1; break; }
-                case VertexInput::Int16_2D:      { vertexInputAttributes[i].format = VK_FORMAT_R16G16_SINT;   vertexStride += 2 * 2; break; }
-                case VertexInput::UInt16_2D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16_UINT;   vertexStride += 2 * 2; break; }
-                case VertexInput::Norm16_2D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16_SNORM;  vertexStride += 2 * 2; break; }
-                case VertexInput::UNorm16_2D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16_UNORM;  vertexStride += 2 * 2; break; }
-                case VertexInput::Float16_2D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16_SFLOAT; vertexStride += 2 * 2; break; }
-                case VertexInput::Int32_2D:      { vertexInputAttributes[i].format = VK_FORMAT_R32G32_SINT;   vertexStride += 2 * 4; break; }
-                case VertexInput::UInt32_2D:     { vertexInputAttributes[i].format = VK_FORMAT_R32G32_UINT;   vertexStride += 2 * 4; break; }
-                case VertexInput::Float32_2D:    { vertexInputAttributes[i].format = VK_FORMAT_R32G32_SFLOAT; vertexStride += 2 * 4; break; }
+            attribute.binding = 0;
+            attribute.location = static_cast<u32>(i);
+            attribute.format = VertexInputToVkFormat(vertexInput);
+            attribute.offset = vertexStride;
 
-                case VertexInput::Int8_3D:       { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8_SINT;      vertexStride += 3 * 1; break; }
-                case VertexInput::UInt8_3D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8_UINT;      vertexStride += 3 * 1; break; }
-                case VertexInput::Norm8_3D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8_SNORM;     vertexStride += 3 * 1; break; }
-                case VertexInput::UNorm8_3D:     { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8_UNORM;     vertexStride += 3 * 1; break; }
-                case VertexInput::Int16_3D:      { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16_SINT;   vertexStride += 3 * 2; break; }
-                case VertexInput::UInt16_3D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16_UINT;   vertexStride += 3 * 2; break; }
-                case VertexInput::Norm16_3D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16_SNORM;  vertexStride += 3 * 2; break; }
-                case VertexInput::UNorm16_3D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16_UNORM;  vertexStride += 3 * 2; break; }
-                case VertexInput::Float16_3D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16_SFLOAT; vertexStride += 3 * 2; break; }
-                case VertexInput::Int32_3D:      { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32_SINT;   vertexStride += 3 * 4; break; }
-                case VertexInput::UInt32_3D:     { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32_UINT;   vertexStride += 3 * 4; break; }
-                case VertexInput::Float32_3D:    { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32_SFLOAT; vertexStride += 3 * 4; break; }
+            vertexStride += VertexInputToMemorySize(vertexInput);
+        }
 
-                case VertexInput::Int8_4D:       { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8A8_SINT;       vertexStride += 4 * 1; break; }
-                case VertexInput::UInt8_4D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8A8_UINT;       vertexStride += 4 * 1; break; }
-                case VertexInput::Norm8_4D:      { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8A8_SNORM;      vertexStride += 4 * 1; break; }
-                case VertexInput::UNorm8_4D:     { vertexInputAttributes[i].format = VK_FORMAT_R8G8B8A8_UNORM;      vertexStride += 4 * 1; break; }
-                case VertexInput::Int16_4D:      { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16A16_SINT;   vertexStride += 4 * 2; break; }
-                case VertexInput::UInt16_4D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16A16_UINT;   vertexStride += 4 * 2; break; }
-                case VertexInput::Norm16_4D:     { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16A16_SNORM;  vertexStride += 4 * 2; break; }
-                case VertexInput::UNorm16_4D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16A16_UNORM;  vertexStride += 4 * 2; break; }
-                case VertexInput::Float16_4D:    { vertexInputAttributes[i].format = VK_FORMAT_R16G16B16A16_SFLOAT; vertexStride += 4 * 2; break; }
-                case VertexInput::Int32_4D:      { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32A32_SINT;   vertexStride += 4 * 4; break; }
-                case VertexInput::UInt32_4D:     { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32A32_UINT;   vertexStride += 4 * 4; break; }
-                case VertexInput::Float32_4D:    { vertexInputAttributes[i].format = VK_FORMAT_R32G32B32A32_SFLOAT; vertexStride += 4 * 4; break; }
-            }
+        for (const VertexInput vertexInput : createInfo.vertexInputPadding)
+        {
+            vertexStride += VertexInputToMemorySize(vertexInput);
         }
 
         // Set up vertex input binding
@@ -210,13 +233,20 @@ namespace Sierra
             .pScissors = nullptr
         };
 
+        ShadeMode shadeMode = createInfo.preferredShadeMode;
+        if (shadeMode == ShadeMode::Wireframe && !IsFeatureEnabled(DeviceFeatures::WireframeShading))
+        {
+            SR_WARNING("Cannot create Graphics Pipeline [{0}] using [ShadeMode::Wireframe], as device [{1}] does not have [DeviceFeatures::WireframeShading] enabled, or it is unsupported", createInfo.name, GetName());
+            shadeMode = ShadeMode::Fill;
+        }
+
         // Set up rasterization state
         const VkPipelineRasterizationStateCreateInfo rasterizationStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
             .depthClampEnable = VK_FALSE,
             .rasterizerDiscardEnable = VK_FALSE,
-            .polygonMode = ShadeModeToVkPolygonMode(createInfo.shadeMode),
+            .polygonMode = ShadeModeToVkPolygonMode(shadeMode),
             .cullMode = CullModeToVkCullMode(createInfo.cullMode),
             .frontFace = FrontFaceModeToVkFrontFace(createInfo.frontFaceMode),
             .depthBiasEnable = VK_FALSE,
@@ -224,7 +254,7 @@ namespace Sierra
         };
 
         // Set up multisampling state
-        const bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && GetPhysicalDeviceFeatures().sampleRateShading;
+        const bool enableSampleRateShading = createInfo.sampling != ImageSampling::x1 && GetDescription().features.sampleRateShading;
         const VkPipelineMultisampleStateCreateInfo multisampleStateCreateInfo
         {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -310,8 +340,11 @@ namespace Sierra
         };
 
         // Create pipeline
-        const VkResult result = GetFunctionTable().vkCreateGraphicsPipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &graphicsPipeline->pipeline);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create graphics pipeline [{0}]", createInfo.name));
+        if (const VkResult result = GetFunctionTable().vkCreateGraphicsPipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &graphicsPipeline->pipeline); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create graphics pipeline [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
 
         // Set object name
         SetResourceName(graphicsPipeline->pipeline, VK_OBJECT_TYPE_PIPELINE, createInfo.name);

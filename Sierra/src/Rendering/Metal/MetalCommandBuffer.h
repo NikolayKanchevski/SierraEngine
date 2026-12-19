@@ -75,7 +75,7 @@ namespace Sierra
 
         [[nodiscard]] id<MTLCommandBuffer> GetMetalCommandBuffer() const { return commandBuffer; }
         [[nodiscard]] const MetalQueue& GetQueue() const { return *queue; }
-        [[nodiscard]] u64 GetCompletionSemaphoreSignalValue() const { return completionSemaphoreSignalValue; }
+        [[nodiscard]] const MetalSemaphoreValue& GetCompletionSemaphoreValue() const { return completionSemaphoreValue; }
 
         /* --- DESTRUCTOR --- */
         ~MetalCommandBuffer() override;
@@ -92,7 +92,7 @@ namespace Sierra
         id<MTLCommandBuffer> commandBuffer = nil;
         bool recording = false;
 
-        mutable u64 completionSemaphoreSignalValue = 0; // Only ever set by the queue it is submitted to (none until first submitted)
+        mutable MetalSemaphoreValue completionSemaphoreValue = { }; // Only ever set by the queue it is submitted to (none until first submitted)
 
         #if !defined(__OBJC__)
             using MTLRenderCommandEncoder = void;

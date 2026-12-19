@@ -38,7 +38,7 @@ namespace SierraEngine
         const Transform& eye;
     };
 
-    class SceneRenderer : public RenderGraphRenderer
+    class SceneRenderer final : public RenderGraphRenderer
     {
     public:
         /* --- CONSTRUCTORS --- */

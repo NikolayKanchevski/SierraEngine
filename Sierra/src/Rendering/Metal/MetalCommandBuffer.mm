@@ -19,16 +19,16 @@ namespace Sierra
         switch (bufferCommandUsage)
         {
             case BufferCommandUsage::None:
-            case BufferCommandUsage::MemoryRead:
-            case BufferCommandUsage::MemoryWrite:
+            case BufferCommandUsage::DeviceRead:
+            case BufferCommandUsage::DeviceWrite:
             case BufferCommandUsage::ComputeRead:
             case BufferCommandUsage::ComputeWrite:
             case BufferCommandUsage::HostRead:
             case BufferCommandUsage::HostWrite:          return 0;
             case BufferCommandUsage::VertexRead:
-            case BufferCommandUsage::IndexRead:          return MTLRenderStageVertex;
-            case BufferCommandUsage::GraphicsWrite:
-            case BufferCommandUsage::GraphicsRead:       return MTLRenderStageFragment;
+            case BufferCommandUsage::IndexRead:
+            case BufferCommandUsage::GraphicsRead:       return MTLRenderStageVertex;
+            case BufferCommandUsage::GraphicsWrite:      return MTLRenderStageFragment;
             default:                                     break;
         }
 
@@ -40,10 +40,12 @@ namespace Sierra
         switch (imageCommandUsage)
         {
             case ImageCommandUsage::None:
-            case ImageCommandUsage::MemoryRead:
-            case ImageCommandUsage::MemoryWrite:
+            case ImageCommandUsage::DeviceRead:
+            case ImageCommandUsage::DeviceWrite:
             case ImageCommandUsage::ComputeRead:
-            case ImageCommandUsage::ComputeWrite:       return 0;
+            case ImageCommandUsage::ComputeWrite:
+            case ImageCommandUsage::HostRead:
+            case ImageCommandUsage::HostWrite:          return 0;
             case ImageCommandUsage::ColorRead:
             case ImageCommandUsage::ColorWrite:
             case ImageCommandUsage::DepthRead:
@@ -69,7 +71,7 @@ namespace Sierra
 
         // Timestamps are sampled at the boundaries of the stages of encoders, which is the only sampling point Apple GPUs support
         const id<MTLDevice> metalDevice = device->GetMetalDevice();
-        if ([metalDevice supportsCounterSampling: MTLCounterSamplingPointAtStageBoundary])
+        if (device->IsFeatureEnabled(DeviceFeatures::TimestampQueries))
         {
             id<MTLCounterSet> timestampCounterSet = nil;
             for (id<MTLCounterSet> counterSet in [metalDevice counterSets])
@@ -129,7 +131,7 @@ namespace Sierra
         queue->GetDevice().SetResourceName(commandBuffer, GetName());
 
         // NOTE: Its completion value is only assigned once submitted (as values must be signalled in the order of submission, which can differ from that of beginning), so until then, it remains that of its previous submission, which has completed
-        recordingBeginSemaphoreSignalValue = completionSemaphoreSignalValue;
+        recordingBeginSemaphoreSignalValue = completionSemaphoreValue.value;
 
         // Both clocks are sampled together, so that once the recording has executed, how many nanoseconds its GPU ticks amount to can be determined
         timestampSampleCount = 0;
@@ -222,12 +224,16 @@ namespace Sierra
         const MetalBuffer& metalSourceBuffer = static_cast<const MetalBuffer&>(sourceBuffer);
         const MetalImage& metalDestinationImage = static_cast<const MetalImage&>(destinationImage);
 
+        // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's, and compressed formats store a row of whole blocks
+        const u8 blockSize = ImageFormatToBlockSize(destinationImage.GetFormat());
+        const u64 sourceBytesPerRow = static_cast<u64>((copyInfo.pixelRange.width + blockSize - 1) / blockSize) * ImageFormatToBlockMemorySize(destinationImage.GetFormat());
+
         UpdateBlitEncoder();
 
         [currentBlitEncoder optimizeContentsForGPUAccess: metalDestinationImage.GetMetalTexture() slice: copyInfo.layer level: copyInfo.level];
         [currentBlitEncoder copyFromBuffer: metalSourceBuffer.GetMetalBuffer()
             sourceOffset: copyInfo.sourceOffset
-            sourceBytesPerRow: static_cast<u64>(static_cast<f32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(destinationImage.GetFormat())) * Sierra::ImageFormatToPixelMemorySize(destinationImage.GetFormat())) // Source rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), not to the image's
+            sourceBytesPerRow: sourceBytesPerRow
             sourceBytesPerImage: 0
             sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
             toTexture: metalDestinationImage.GetMetalTexture()
@@ -247,6 +253,10 @@ namespace Sierra
         const MetalImage& metalSourceImage = static_cast<const MetalImage&>(sourceImage);
         const MetalBuffer& metalDestinationBuffer = static_cast<const MetalBuffer&>(destinationBuffer);
 
+        // Destination rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0), and compressed formats store a row of whole blocks
+        const u8 blockSize = ImageFormatToBlockSize(sourceImage.GetFormat());
+        const u64 destinationBytesPerRow = static_cast<u64>((copyInfo.pixelRange.width + blockSize - 1) / blockSize) * ImageFormatToBlockMemorySize(sourceImage.GetFormat());
+
         UpdateBlitEncoder();
         [currentBlitEncoder copyFromTexture: metalSourceImage.GetMetalTexture()
             sourceSlice: copyInfo.layer
@@ -255,7 +265,7 @@ namespace Sierra
             sourceSize: MTLSizeMake(copyInfo.pixelRange.width, copyInfo.pixelRange.height, copyInfo.pixelRange.depth)
             toBuffer: metalDestinationBuffer.GetMetalBuffer()
             destinationOffset: copyInfo.destinationOffset
-            destinationBytesPerRow: static_cast<u64>(static_cast<f32>(copyInfo.pixelRange.width * ImageFormatToBlockSize(sourceImage.GetFormat())) * ImageFormatToPixelMemorySize(sourceImage.GetFormat())) // Destination rows are tightly packed to the copied width (as on Vulkan, where bufferRowLength is 0)
+            destinationBytesPerRow: destinationBytesPerRow
             destinationBytesPerImage: 0
         ];
 
@@ -321,12 +331,28 @@ namespace Sierra
                     case ImageFormat::D16_UNorm:
                     case ImageFormat::D32_Float:
                     {
-                        [reinterpret_cast<MTLRenderPassDepthAttachmentDescriptor*>(renderPassAttachmentDescriptor) setClearDepth: attachment.clearDepth];
+                        [reinterpret_cast<MTLRenderPassDepthAttachmentDescriptor*>(renderPassAttachmentDescriptor) setClearDepth: attachment.clearValue.depth];
                         break;
                     }
                     default:
                     {
-                        [reinterpret_cast<MTLRenderPassColorAttachmentDescriptor*>(renderPassAttachmentDescriptor) setClearColor: MTLClearColorMake(attachment.clearColor.r, attachment.clearColor.g, attachment.clearColor.b, attachment.clearColor.a)];
+                        const ClearColorValue& color = attachment.clearValue.color;
+
+                        MTLClearColor clearColor;
+                        if (IsImageFormatUnsignedInteger(metalImage.GetFormat()))
+                        {
+                            clearColor = MTLClearColorMake(color.unsignedInteger[0], color.unsignedInteger[1], color.unsignedInteger[2], color.unsignedInteger[3]);
+                        }
+                        else if (IsImageFormatSignedInteger(metalImage.GetFormat()))
+                        {
+                            clearColor = MTLClearColorMake(color.signedInteger[0], color.signedInteger[1], color.signedInteger[2], color.signedInteger[3]);
+                        }
+                        else
+                        {
+                            clearColor = MTLClearColorMake(color.floatingPoint[0], color.floatingPoint[1], color.floatingPoint[2], color.floatingPoint[3]);
+                        }
+
+                        [reinterpret_cast<MTLRenderPassColorAttachmentDescriptor*>(renderPassAttachmentDescriptor) setClearColor: clearColor];
                         break;
                     }
                 }
@@ -502,7 +528,7 @@ namespace Sierra
             // Begin encoding compute commands, once everything encoded before is done
             currentComputeEncoder = [commandBuffer computeCommandEncoderWithDescriptor: computePassDescriptor];
             queue->GetDevice().SetResourceName(currentComputeEncoder, SR_FORMAT("Compute encoder of command buffer [{0}]", GetName()));
-            [currentComputeEncoder waitForFence: queue->GetDevice().GetEncoderFence()];
+            [currentComputeEncoder waitForFence: queue->GetEncoderFence()];
 
             // Bind bindless argument buffer (every resource accessible from shaders lives in the one of the device, so it is always bound)
             queue->GetDevice().GetResourceTable().BindToComputeEncoder(currentComputeEncoder);
@@ -617,7 +643,7 @@ namespace Sierra
 
         currentBlitEncoder = [commandBuffer blitCommandEncoderWithDescriptor: blitPassDescriptor];
         queue->GetDevice().SetResourceName(currentBlitEncoder, "Transfer encoder");
-        [currentBlitEncoder waitForFence: queue->GetDevice().GetEncoderFence()];
+        [currentBlitEncoder waitForFence: queue->GetEncoderFence()];
     }
 
     void MetalCommandBuffer::BeginSubpassEncoder()
@@ -652,7 +678,7 @@ namespace Sierra
             [sampleBufferAttachment setEndOfFragmentSampleIndex: MTLCounterDontSample];
         }
         queue->GetDevice().SetResourceName(currentRenderEncoder, SR_FORMAT("Render encoder for render pass [{0}]", GetName()));
-        [currentRenderEncoder waitForFence: queue->GetDevice().GetEncoderFence() beforeStages: MTLRenderStageVertex | MTLRenderStageFragment];
+        [currentRenderEncoder waitForFence: queue->GetEncoderFence() beforeStages: MTLRenderStageVertex | MTLRenderStageFragment];
 
         // Bind inputs at the texture indices of their order within the subpass, which is where shaders read them from (see SIERRA_INPUT_ATTACHMENT in Sierra.slang)
         const std::span<const u32> inputs = currentRenderPass->GetSubpassInputs(currentSubpass);
@@ -699,7 +725,7 @@ namespace Sierra
     {
         if (currentRenderEncoder == nil) return;
 
-        [currentRenderEncoder updateFence: queue->GetDevice().GetEncoderFence() afterStages: MTLRenderStageVertex | MTLRenderStageFragment];
+        [currentRenderEncoder updateFence: queue->GetEncoderFence() afterStages: MTLRenderStageVertex | MTLRenderStageFragment];
         [currentRenderEncoder endEncoding];
         currentRenderEncoder = nil;
 
@@ -710,7 +736,7 @@ namespace Sierra
     {
         if (currentComputeEncoder == nil) return;
 
-        [currentComputeEncoder updateFence: queue->GetDevice().GetEncoderFence()];
+        [currentComputeEncoder updateFence: queue->GetEncoderFence()];
         [currentComputeEncoder endEncoding];
         currentComputeEncoder = nil;
 
@@ -721,7 +747,7 @@ namespace Sierra
     {
         if (currentBlitEncoder == nil) return;
 
-        [currentBlitEncoder updateFence: queue->GetDevice().GetEncoderFence()];
+        [currentBlitEncoder updateFence: queue->GetEncoderFence()];
         [currentBlitEncoder endEncoding];
         currentBlitEncoder = nil;
     }
@@ -798,7 +824,7 @@ namespace Sierra
         timestampRegions.clear();
 
         // Samples are only written once the recording has been submitted and has finished executing
-        const bool recordingExecuted = completionSemaphoreSignalValue != recordingBeginSemaphoreSignalValue && queue->GetDevice().GetSemaphore().signaledValue >= completionSemaphoreSignalValue;
+        const bool recordingExecuted = completionSemaphoreValue.semaphore != nil && completionSemaphoreValue.value != recordingBeginSemaphoreSignalValue && completionSemaphoreValue.semaphore.signaledValue >= completionSemaphoreValue.value;
         if (timestampSampleBuffer == nil || timestampSampleCount == 0 || !recordingExecuted)
         {
             recordedTimestampRegions.clear();

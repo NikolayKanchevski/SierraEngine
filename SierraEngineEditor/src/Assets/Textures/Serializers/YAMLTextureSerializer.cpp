@@ -32,10 +32,10 @@ namespace SierraEngine
                 case TextureType::Specular: return "Specular";
                 case TextureType::Normal:   return "Normal";
                 case TextureType::Skybox:   return "Skybox";
-                default:                    break;
+                case TextureType::Unknown:  return "Unknown";
             }
 
-            return "Unknown";
+            std::unreachable();
         }
 
         std::string_view TextureFilterToString(const TextureFilter filter)

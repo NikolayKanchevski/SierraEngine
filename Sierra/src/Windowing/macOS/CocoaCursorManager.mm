@@ -52,6 +52,9 @@ namespace Sierra
 
     void CocoaCursorManager::SetCursorPosition(const i32x2 position)
     {
+        // NOTE: Cursor is only moved while hidden, which sets where it is to reappear, the same way as on Wayland (where visible cursors cannot be moved)
+        if (cursorShown) return;
+
         // Convert position from backing pixels to points, relative to the bottom left corner of the window
         const NSPoint windowPosition = [window convertPointFromBacking: NSMakePoint(position.x, position.y)];
 

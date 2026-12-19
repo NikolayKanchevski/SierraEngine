@@ -33,7 +33,7 @@ namespace SierraEngine
             switch (serializeInfo.compressionSettings.compression)
             {
                 case TextureCompression::BasisUniversal:  { compressor = std::make_unique<BasisUniversalCompressor>(); break; }
-                default:                                  break;
+                case TextureCompression::None:            std::unreachable();
             }
 
             std::optional<CompressedImage> compressedImage = compressor->Compress({ .levels = serializeInfo.levels, .compressionLevel = serializeInfo.compressionSettings.aggressiveness, .qualityLevel = serializeInfo.compressionSettings.quality });

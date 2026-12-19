@@ -13,10 +13,11 @@ namespace SierraEngine
 
     struct FrameInfoPanelDrawInfo
     {
+        const Sierra::PlatformContext& platformContext;
         Sierra::TimeStep frameTime = { };
-        std::optional<Sierra::TimeStep> drawTime = std::nullopt; // None if the GPU time could not be measured
-        Sierra::HostMemoryUsage hostMemoryUsage = { };
-        Sierra::DeviceMemoryUsage deviceMemoryUsage = { };
+
+        const Sierra::Device& device;
+        std::optional<Sierra::TimeStep> drawTime = std::nullopt;
     };
 
     class FrameInfoPanel

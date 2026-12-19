@@ -4,7 +4,7 @@
 
 #include "VulkanShader.h"
 
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -18,10 +18,10 @@ namespace Sierra
             case ShaderType::Vertex:        return VK_SHADER_STAGE_VERTEX_BIT;
             case ShaderType::Fragment:      return VK_SHADER_STAGE_FRAGMENT_BIT;
             case ShaderType::Compute:       return VK_SHADER_STAGE_COMPUTE_BIT;
-            default:                        break;
+            case ShaderType::Undefined:     break;
         }
 
-        return VK_SHADER_STAGE_ALL;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -51,7 +51,10 @@ namespace Sierra
 
         // Create shader module
         if (const VkResult result = functionTable.vkCreateShaderModule(device, &shaderModuleCreateInfo, nullptr, &shader->shaderModule); result != VK_SUCCESS)
-            return ReportVulkanError(result, SR_FORMAT("Could not create shader [{0}] on device [{1}]", createInfo.name, GetName()));
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create shader [{0}] on device [{1}]", createInfo.name, GetName()));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(shader->shaderModule, VK_OBJECT_TYPE_SHADER_MODULE, createInfo.name);
 
         outShader = std::move(shader);

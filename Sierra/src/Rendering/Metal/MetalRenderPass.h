@@ -28,7 +28,7 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] u32 GetSubpassCount() const override { return subpasses.size(); }
+        [[nodiscard]] u32 GetSubpassCount() const override { return static_cast<u32>(subpasses.size()); }
 
         [[nodiscard]] u32 GetColorAttachmentCount() const override { return colorAttachmentCount; }
         [[nodiscard]] bool HasDepthAttachment() const override { return hasDepthAttachment; }

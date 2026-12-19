@@ -31,7 +31,7 @@ namespace SierraEngine
         }, stagingBuffer) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create staging buffer of texture [{0}]", image->GetName())));
         stagingBuffer->Write(0, createInfo.buffer);
 
-        createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });
+        createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::None, .nextUsage = Sierra::ImageCommandUsage::DeviceWrite, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });
 
         // Copy levels of every layer, which buffer holds one after another
         const u32 blockSize = Sierra::ImageFormatToBlockSize(createInfo.properties.format);
@@ -50,7 +50,7 @@ namespace SierraEngine
             }
         }
 
-        createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });
+        createInfo.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::DeviceWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead, .levelCount = createInfo.properties.levelCount, .layerCount = createInfo.properties.layerCount });
         createInfo.destructionScheduler.QueueResource(std::move(stagingBuffer));
     }
 

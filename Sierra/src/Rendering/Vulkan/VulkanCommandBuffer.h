@@ -21,6 +21,7 @@ namespace Sierra
 {
 
     /* --- CONVERSIONS --- */
+    [[nodiscard]] CommandResult VkResultToCommandResult(VkResult result);
     [[nodiscard]] SIERRA_API VkAccessFlags BufferCommandUsageToVkAccessFlags(BufferCommandUsage bufferCommandUsage);
     [[nodiscard]] SIERRA_API VkPipelineStageFlags BufferCommandUsageToVkPipelineStageFlags(BufferCommandUsage bufferCommandUsage);
     [[nodiscard]] SIERRA_API VkImageLayout ImageCommandUsageToVkLayout(ImageCommandUsage imageCommandUsage);

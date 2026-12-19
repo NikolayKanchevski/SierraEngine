@@ -19,7 +19,7 @@ namespace Sierra
 
     };
 
-    class SIERRA_API ScreenReorientEvent : public ScreenEvent
+    class SIERRA_API ScreenReorientEvent final : public ScreenEvent
     {
     public:
         /* --- CONSTRUCTORS --- */

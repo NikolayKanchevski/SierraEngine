@@ -35,7 +35,7 @@ namespace SierraEngine
             .usage = USAGE
         }, image) != Sierra::DeviceResult::Success)
             return std::nullopt;
-        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
+        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .nextUsage = Sierra::ImageCommandUsage::DeviceWrite });
 
         std::unique_ptr<Sierra::Buffer> stagingBuffer = nullptr;
         if (commandFrame.device.CreateBuffer({
@@ -50,7 +50,7 @@ namespace SierraEngine
         commandFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, *image, { .pixelRange = {image->GetWidth(), image->GetHeight(), image->GetDepth() } });
         commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
 
-        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
+        commandFrame.commandBuffer.SynchronizeImageUsage(*image, { .previousUsage = Sierra::ImageCommandUsage::DeviceWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
 
         ImagePreview preview
         {

@@ -5,141 +5,10 @@
 #include "VulkanResourceTable.h"
 
 #include "VulkanDevice.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
-
-    /* --- CONSTRUCTORS --- */
-
-    VulkanResourceTable::VulkanResourceTable(const VulkanDevice& givenDevice)
-        : device(&givenDevice)
-    {
-        const DeviceLimits limits = device->GetLimits();
-
-        // Create descriptor pool
-        {
-            const std::array poolSizes
-            {
-                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = limits.uniformBufferCapacity },
-                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = limits.storageBufferCapacity },
-                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = limits.sampledImageCapacity },
-                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = limits.storageImageCapacity },
-                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_SAMPLER, .descriptorCount = limits.samplerCapacity }
-            };
-
-            // Set up pool create info (descriptors are written whenever resources are created, which happens while command buffers using the set are being recorded, or are executing)
-            const VkDescriptorPoolCreateInfo descriptorPoolCreateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-                .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT,
-                .maxSets = 1,
-                .poolSizeCount = poolSizes.size(),
-                .pPoolSizes = poolSizes.data()
-            };
-
-            // Create descriptor pool
-            device->GetFunctionTable().vkCreateDescriptorPool(device->GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &descriptorPool);
-//            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as creation of descriptor pool failed", device->GetName()));
-            device->SetResourceName(descriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Descriptor Pool of Device [{0}]", device->GetName()));
-        }
-
-        // Create descriptor set layout
-        {
-            const std::array descriptorSetBindings
-            {
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_UNIFORM_BUFFER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-                    .descriptorCount = limits.uniformBufferCapacity,
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_STORAGE_BUFFER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                    .descriptorCount = limits.storageBufferCapacity,
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_SAMPLED_IMAGE_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-                    .descriptorCount = limits.sampledImageCapacity,
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_STORAGE_IMAGE_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-                    .descriptorCount = limits.storageImageCapacity,
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr,
-                },
-                VkDescriptorSetLayoutBinding {
-                    .binding = BINDLESS_SAMPLER_BINDING,
-                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
-                    .descriptorCount = limits.samplerCapacity,
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr
-                }
-            };
-
-            // Set up flags (resources write themselves to the set once created, which happens while it is bound to command buffers being recorded, or executed, so bindings are updatable while
-            // bound, and while their unused slots are pending, and slots of resources never used, or already destroyed, need not hold valid descriptors)
-            constexpr VkDescriptorBindingFlagsEXT BINDING_FLAGS = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT_EXT;
-
-            // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so their binding is only kept updatable while unused slots are pending
-            VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT };
-            device->GetPhysicalDeviceFeatures2(&descriptorIndexingFeatures);
-
-            const std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> bindingFlags
-            {
-                descriptorIndexingFeatures.descriptorBindingUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~static_cast<VkDescriptorBindingFlagsEXT>(VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT)),
-                BINDING_FLAGS,
-                BINDING_FLAGS,
-                BINDING_FLAGS,
-                BINDING_FLAGS
-            };
-
-            // Set up flags create info
-            const VkDescriptorSetLayoutBindingFlagsCreateInfoEXT bindingFlagsCreateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO_EXT,
-                .bindingCount = bindingFlags.size(),
-                .pBindingFlags = bindingFlags.data()
-            };
-
-            // Set up layout create info
-            const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-                .pNext = &bindingFlagsCreateInfo,
-                .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
-                .bindingCount = descriptorSetBindings.size(),
-                .pBindings = descriptorSetBindings.data()
-            };
-
-            // Create bindless descriptor set layout
-            device->GetFunctionTable().vkCreateDescriptorSetLayout(device->GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayout);
-//            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of descriptor set layout failed", createInfo.name));
-            device->SetResourceName(descriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Bindless Descriptor Set Layout of Device [{0}]", device->GetName()));
-        }
-
-        {
-            const VkDescriptorSetAllocateInfo descriptorSetAllocateInfo
-            {
-                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-                .descriptorPool = descriptorPool,
-                .descriptorSetCount = 1,
-                .pSetLayouts = &descriptorSetLayout
-            };
-
-            device->GetFunctionTable().vkAllocateDescriptorSets(device->GetVulkanDevice(), &descriptorSetAllocateInfo, &descriptorSet);
-//            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create resource table of device [{0}], as allocation of descriptor set failed", device->GetName()));
-            device->SetResourceName(descriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Bindless Descriptor Set of Device [{0}]", device->GetName()));
-        }
-    }
 
     /* --- POLLING METHODS --- */
 
@@ -268,14 +137,6 @@ namespace Sierra
         // NOTE: Resources are only destroyed once the GPU is done with them, so nothing can be reading the slot anymore, and its (now dangling) descriptor is left as is, which partially bound bindings allow
         const std::lock_guard lock(mutex);
         IDs.RemoveItem(resourceID);
-    }
-
-    /* --- DESTRUCTOR --- */
-
-    VulkanResourceTable::~VulkanResourceTable()
-    {
-        device->GetFunctionTable().vkDestroyDescriptorSetLayout(device->GetVulkanDevice(), descriptorSetLayout, nullptr);
-        device->GetFunctionTable().vkDestroyDescriptorPool(device->GetVulkanDevice(), descriptorPool, nullptr);
     }
 
 }

@@ -94,7 +94,7 @@ namespace SierraEngine
         }
 
         // Picks a project asset of given type by name, optionally allowing none
-        bool AssetDropdown(const std::string_view label, std::optional<AssetID>& value, const AssetType type, const EditorAssetManager& assetManager, const bool allowNone)
+        bool AssetDropdown(const char* const label, std::optional<AssetID>& value, const AssetType type, const EditorAssetManager& assetManager, const bool allowNone)
         {
             constexpr std::string_view NONE_TEXT = "None";
 
@@ -107,7 +107,7 @@ namespace SierraEngine
 
             bool modified = false;
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
-            if (ImGui::BeginCombo(label.data(), preview.c_str()))
+            if (ImGui::BeginCombo(label, preview.c_str()))
             {
                 if (allowNone && ImGui::Selectable(NONE_TEXT.data(), !value.has_value()))
                 {
@@ -203,17 +203,17 @@ namespace SierraEngine
         }
 
         template<ComponentType Component>
-        void DrawComponent(const EntityID entityID, const std::string_view name, const ComponentDrawInfo<Component>& componentDrawInfo, const PropertiesPanelDrawInfo& drawInfo)
+        void DrawComponent(const EntityID entityID, const char* const name, const ComponentDrawInfo<Component>& componentDrawInfo, const PropertiesPanelDrawInfo& drawInfo)
         {
             Scene& scene = drawInfo.scene;
             if (!scene.EntityHasComponent<Component>(entityID)) return;
 
             const ImGuiStyle style = ImGui::GetStyle();
-            ImGui::PushID(name.data(), name.data() + name.size());
+            ImGui::PushID(name);
 
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { style.FramePadding.x * 1.5f, style.FramePadding.y * 1.5f });
             constexpr ImGuiTreeNodeFlags TREE_FLAGS = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_FramePadding;
-            const bool open = ImGui::TreeNodeEx(name.data(), TREE_FLAGS);
+            const bool open = ImGui::TreeNodeEx(name, TREE_FLAGS);
             ImGui::PopStyleVar();
 
             constexpr std::string_view COMPONENT_SETTINGS_ID = "ComponentSettings";

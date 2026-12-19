@@ -9,6 +9,7 @@
         #include <algorithm>
         #include <array>
         #include <atomic>
+        #include <bit>
         #define _LIBCPP_HAS_NO_LOCALIZATION // For some reason <chrono> imports <format>, which is only supported as of iOS 16.3, so we use fmt instead
             #include <chrono>
         #undef _LIBCPP_HAS_NO_LOCALIZATION
@@ -24,6 +25,7 @@
             #define NOMINMAX
         #endif
         #include <limits>
+        #include <mdspan>
         #include <memory>
         #include <mutex>
         #include <optional>

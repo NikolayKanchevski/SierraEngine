@@ -9,20 +9,7 @@
 namespace Sierra
 {
 
-    enum class [[nodiscard]] DeviceResult : u8
-    {
-        Unknown,
-        Success,
-        InvalidCreateInfo,
-        LimitExceeded,
-        InsufficientRAM,
-        InsufficientVRAM,
-        UnsupportedFeature,
-        UnsupportedFormat
-    };
-
-    /* --- CONVERSIONS --- */
-    [[nodiscard]] SIERRA_API std::string_view DeviceResultToString(DeviceResult result);
+    enum class [[nodiscard]] DeviceResult : u8;
 
     class SIERRA_API RenderingResource
     {

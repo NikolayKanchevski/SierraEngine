@@ -6,23 +6,23 @@
 
 struct PushConstant
 {
-    float exposure;
+    f32 exposure;
 };
-SIERRA_PUSH_CONSTANT(PushConstant, pushConstant);
+SIERRA_PUSH_CONSTANT(PushConstant);
 
-SIERRA_INPUT_ATTACHMENT(float4, sceneColorInput, 0);
+SIERRA_INPUT_ATTACHMENT(f32x4, sceneColorInput, 0);
 
 struct VertexOutput
 {
-    float4 position : SV_Position;
+    f32x4 position : SV_Position;
 };
 
 [shader("fragment")]
-float4 fragmentMain(const VertexOutput input) : SV_Target
+f32x4 fragmentMain(const VertexOutput input) : SV_Target
 {
-    const float3 sceneColor = sceneColorInput.SubpassLoad().rgb * pushConstant.exposure;
-    const float3 displayColor = GetSRGB(GetACESFilmic(sceneColor));
+    const f32x3 sceneColor = sceneColorInput.SubpassLoad().rgb * pushConstant.exposure;
+    const f32x3 displayColor = GetSRGB(GetACESFilmic(sceneColor));
 
     // Take luma of the encoded color, as FXAA's thresholds are meant for perceived brightness
-    return float4(displayColor, GetLuma(displayColor));
+    return f32x4(displayColor, GetLuma(displayColor));
 }

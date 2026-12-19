@@ -17,25 +17,18 @@
 #endif
 
 #include "MetalResource.h"
-#include "../ResourceID.h"
-#include "../../Core/HandleManager.hpp"
 
-#import "../Buffer.h"
-#import "../Image.h"
-#import "../Sampler.h"
+#include "../DeviceResourceID.h"
+#include "../../Core/HandleManager.hpp"
 
 namespace Sierra
 {
 
     class MetalDevice;
 
-    // Bindless argument buffer of a device, which resources accessible from shaders write themselves to once created, and remove themselves from once destroyed (see ResourceID.h)
     class SIERRA_API MetalResourceTable final
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        explicit MetalResourceTable(const MetalDevice& device);
-
         /* --- POLLING METHODS --- */
         [[nodiscard]] UniformBufferID AddUniformBuffer(id<MTLBuffer> buffer);
         [[nodiscard]] StorageBufferID AddStorageBuffer(id<MTLBuffer> buffer);
@@ -70,14 +63,13 @@ namespace Sierra
         constexpr static u32 STORAGE_IMAGE_CAPACITY          = 8192;
         constexpr static u32 SAMPLER_CAPACITY                = 1024;
 
-        /* --- COPY SEMANTICS --- */
-        MetalResourceTable(const MetalResourceTable&) = delete;
-        MetalResourceTable& operator=(const MetalResourceTable&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~MetalResourceTable();
-
     private:
+        friend class MetalDevice;
+        friend class MetalInstance;
+
+        /* --- CONSTRUCTORS --- */
+        MetalResourceTable() = default;
+
         constexpr static u32 UNIFORM_BUFFER_INDEX        = 0;
         constexpr static u32 STORAGE_BUFFER_INDEX        = UNIFORM_BUFFER_INDEX + UNIFORM_BUFFER_CAPACITY;
         constexpr static u32 SAMPLED_IMAGE_INDEX         = STORAGE_BUFFER_INDEX + STORAGE_BUFFER_CAPACITY;

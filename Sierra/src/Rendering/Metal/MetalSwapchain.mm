@@ -119,7 +119,7 @@ namespace Sierra
             return result;
 
         const MetalCommandBuffer& metalCommandBuffer = static_cast<const MetalCommandBuffer&>(commandBuffer);
-        if (metalCommandBuffer.GetCompletionSemaphoreSignalValue() == 0)
+        if (metalCommandBuffer.GetCompletionSemaphoreValue().semaphore == nil)
         {
             SR_ERROR("Cannot present swapchain [{0}] using command buffer [{1}], as it has never been submitted", GetName(), metalCommandBuffer.GetName());
             return SwapchainResult::CommandBufferNotSubmitted;
@@ -128,7 +128,7 @@ namespace Sierra
         // Record presentation commands to a new command buffer (width a dependency to passed one)
         const id<MTLCommandBuffer> presentationCommandBuffer = [metalCommandBuffer.GetQueue().GetMetalCommandQueue() commandBuffer];
         device->SetResourceName(presentationCommandBuffer, SR_FORMAT("Presentation command buffer of swapchain [{0}]", GetName()));
-        [presentationCommandBuffer encodeWaitForEvent: device->GetSemaphore() value: metalCommandBuffer.GetCompletionSemaphoreSignalValue()];
+        [presentationCommandBuffer encodeWaitForEvent: metalCommandBuffer.GetCompletionSemaphoreValue().semaphore value: metalCommandBuffer.GetCompletionSemaphoreValue().value];
         [presentationCommandBuffer presentDrawable: metalDrawable];
         [presentationCommandBuffer addCompletedHandler: ^(id<MTLCommandBuffer> executedCommandBuffer)
         {

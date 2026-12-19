@@ -4,7 +4,7 @@
 
 #include "VulkanImage.h"
 
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -251,7 +251,10 @@ namespace Sierra
 
         // Create and allocate image
         if (const VkResult result = vmaCreateImage(vmaAllocator, &imageCreateInfo, &allocationCreateInfo, &image->image, &image->allocation, nullptr); result != VK_SUCCESS)
-            return ReportVulkanError(result, SR_FORMAT("Could not create image [{0}] on device [{1}]", createInfo.name, GetName()));
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create image [{0}] on device [{1}]", createInfo.name, GetName()));
+            return VkResultToDeviceResult(result);
+        }
 
         // Set up image view create info
         const VkImageViewCreateInfo imageViewCreateInfo
@@ -277,15 +280,18 @@ namespace Sierra
 
         // Create the image view
         if (const VkResult result = functionTable.vkCreateImageView(device, &imageViewCreateInfo, nullptr, &image->imageView); result != VK_SUCCESS)
-            return ReportVulkanError(result, SR_FORMAT("Could not create view of image [{0}] on device [{1}]", createInfo.name, GetName()));
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create view of image [{0}] on device [{1}]", createInfo.name, GetName()));
+            return VkResultToDeviceResult(result);
+        }
 
         // Set object names
         SetResourceName(image->image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
         SetResourceName(image->imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
 
         // Make image accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & ImageUsage::Sample) image->sampledID = resourceTable->AddSampledImage(image->imageView);
-        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable->AddStorageImage(image->imageView);
+        if (createInfo.usage & ImageUsage::Sample) image->sampledID = resourceTable.AddSampledImage(image->imageView);
+        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable.AddStorageImage(image->imageView);
 
         outImage = std::move(image);
         return DeviceResult::Success;

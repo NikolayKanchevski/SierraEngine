@@ -21,7 +21,7 @@ namespace SierraEngine
 
     bool TextDialog::Draw(const ApplicationFrame&, const CommandFrame&)
     {
-        bool open = BeginWizard(title);
+        bool open = BeginWizard(title.c_str());
         if (open)
         {
             ImGui::TextUnformatted(text.data(), text.data() + text.size());
@@ -43,7 +43,7 @@ namespace SierraEngine
             const ImGuiStyle& style = ImGui::GetStyle();
             const f32 buttonWidth = availableWidth / 4 - (2 * style.FramePadding.x + style.ItemSpacing.x);
 
-            const bool confirmed = ImGui::Button(confirmationText.data(), { buttonWidth, 0 }) || submitted;
+            const bool confirmed = ImGui::Button(confirmationText.c_str(), { buttonWidth, 0 }) || submitted;
             ImGui::SameLine();
             const bool cancelled = ImGui::Button("Cancel", { buttonWidth, 0.0f }) || ImGui::IsKeyPressed(ImGuiKey_Escape, false);
 

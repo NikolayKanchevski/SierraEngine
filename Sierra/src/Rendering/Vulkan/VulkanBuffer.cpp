@@ -4,7 +4,7 @@
 
 #include "VulkanBuffer.h"
 
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -29,10 +29,9 @@ namespace Sierra
         {
             case BufferMemoryLocation::Host:       return VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
             case BufferMemoryLocation::Device:      return VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
-            default:                              break;
         }
 
-        return VMA_MEMORY_USAGE_AUTO;
+        std::unreachable();
     }
 
     /* --- CONSTRUCTORS --- */
@@ -67,22 +66,28 @@ namespace Sierra
 
         // Create and allocate buffer
         if (const VkResult result = vmaCreateBuffer(vmaAllocator, &bufferCreateInfo, &allocationCreateInfo, &buffer->buffer, &buffer->allocation, nullptr); result != VK_SUCCESS)
-            return ReportVulkanError(result, SR_FORMAT("Could not create buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(buffer->buffer, VK_OBJECT_TYPE_BUFFER, createInfo.name);
 
         // Map and reset memory if CPU-visible, flushing reset, so it is not written back over what device later writes to non-coherent memory
         if (createInfo.memoryLocation == BufferMemoryLocation::Host)
         {
             if (const VkResult result = vmaMapMemory(vmaAllocator, buffer->allocation, &buffer->mappedMemory); result != VK_SUCCESS)
-                return ReportVulkanError(result, SR_FORMAT("Could not map memory of buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not map memory of buffer [{0}] on device [{1}]", createInfo.name, GetName()));
+                return VkResultToDeviceResult(result);
+            }
 
             std::memset(buffer->mappedMemory, 0, createInfo.memorySize);
             static_cast<void>(vmaFlushAllocation(vmaAllocator, buffer->allocation, 0, VK_WHOLE_SIZE));
         }
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformID = resourceTable->AddUniformBuffer(buffer->buffer, createInfo.memorySize);
-        if (createInfo.usage & BufferUsage::Storage) buffer->storageID = resourceTable->AddStorageBuffer(buffer->buffer, createInfo.memorySize);
+        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformID = resourceTable.AddUniformBuffer(buffer->buffer, createInfo.memorySize);
+        if (createInfo.usage & BufferUsage::Storage) buffer->storageID = resourceTable.AddStorageBuffer(buffer->buffer, createInfo.memorySize);
 
         outBuffer = std::move(buffer);
         return DeviceResult::Success;

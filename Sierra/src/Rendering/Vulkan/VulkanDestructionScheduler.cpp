@@ -5,7 +5,7 @@
 #include "VulkanDestructionScheduler.h"
 
 #include "VulkanBuffer.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -41,8 +41,11 @@ namespace Sierra
             for (const VulkanSemaphoreValue& semaphoreValue : scheduledResourceBatches.front().semaphoreValuesToWait)
             {
                 u64 currentValue = 0;
-                const VkResult result = device->GetFunctionTable().vkGetSemaphoreCounterValue(device->GetVulkanDevice(), semaphoreValue.semaphore, &currentValue);
-                if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not flush destruction scheduler [{0}], as reading the value of a semaphore failed", GetName()));
+                if (const VkResult result = device->GetFunctionTable().vkGetSemaphoreCounterValue(device->GetVulkanDevice(), semaphoreValue.semaphore, &currentValue); result != VK_SUCCESS)
+                {
+                    HandleVulkanResult(result, SR_FORMAT("Could not flush destruction scheduler [{0}], as reading the value of a semaphore failed", GetName()));
+                    return VkResultToDeviceResult(result);
+                }
 
                 completed = currentValue >= semaphoreValue.value;
                 if (!completed) break;

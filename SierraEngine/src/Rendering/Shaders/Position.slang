@@ -4,7 +4,7 @@
 
 #pragma once
 
-[[NoDiscard]] float4 GetWorldPosition(const float3 position, const float4x4 model, const float4x4 viewProjection)
+[[NoDiscard]] f32x4 GetWorldPosition(const f32x3 position, const f32x4x4 model, const f32x4x4 viewProjection)
 {
-    return mul(viewProjection, mul(model, float4(position, 1.0)));
+    return mul(viewProjection, mul(model, f32x4(position, 1.0)));
 }

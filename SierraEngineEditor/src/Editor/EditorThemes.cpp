@@ -148,7 +148,6 @@ namespace SierraEngine
         {
             case EditorTheme::Light:    { ApplyLightThemeToStyle(style); break; }
             case EditorTheme::Dark:     { ApplyDarkThemeToStyle(style); break; }
-            default:                    break;
         }
 
         return style;

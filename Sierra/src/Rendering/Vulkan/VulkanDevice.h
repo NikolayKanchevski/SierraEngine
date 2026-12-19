@@ -16,12 +16,6 @@
 namespace Sierra
 {
 
-    struct VulkanQueueDescription
-    {
-        u32 family = 0;
-        QueueOperations operations = QueueOperations::None;
-    };
-
     struct VulkanSemaphoreValue
     {
         VkSemaphore semaphore = VK_NULL_HANDLE;
@@ -30,17 +24,34 @@ namespace Sierra
 
     struct VulkanQueueSubmitInfo
     {
-        u32 family = 0;
+        u32 queueIndex = 0;
         std::span<const VulkanSemaphoreValue> semaphoresToWait = { }; // Waited for prior to any work of the submission
         std::span<const VkCommandBuffer> commandBuffers = { };
-        std::span<const VkSemaphore> binarySemaphoresToSignal = { }; // Signalled alongside the timeline semaphore of the family
+        std::span<const VkSemaphore> binarySemaphoresToSignal = { }; // Signalled alongside the timeline semaphore of the queue
     };
+
+    struct VulkanQueueDescription
+    {
+        u32 family = 0;
+        QueueOperations operations = QueueOperations::None;
+
+        VkQueue queue = VK_NULL_HANDLE;
+        VkSemaphore timelineSemaphore = VK_NULL_HANDLE;
+
+        mutable u64 lastSignalValue = 0;
+        mutable std::mutex mutex = { };
+
+        mutable u32 referenceCount = 0;
+    };
+
+    /* --- CONVERSIONS --- */
+    SIERRA_API DeviceResult VkResultToDeviceResult(VkResult result);
 
     class SIERRA_API VulkanDevice final : public Device, public VulkanResource
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        VulkanDevice(const VulkanInstance& instance, VkPhysicalDevice physicalDevice, std::span<const char*> extensions, std::span<const VulkanQueueDescription> queueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo);
+        /* --- CONSTANTS --- */
+        constexpr static u32 PUSH_CONSTANT_ALIGNMENT = 16;
 
         /* --- POLLING METHODS --- */
         DeviceResult CreateBuffer(const BufferCreateInfo& createInfo, std::unique_ptr<Buffer>& outBuffer) const override;
@@ -59,89 +70,65 @@ namespace Sierra
         DeviceResult CreateDestructionScheduler(const DestructionSchedulerCreateInfo& createInfo, std::unique_ptr<DestructionScheduler>& outDestructionScheduler) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] std::string_view GetHardwareName() const override { return hardwareName; }
-
-        [[nodiscard]] Version GetBackendVersion() const override { return vulkanVersion; }
-        [[nodiscard]] Version GetDriverVersion() const override { return driverVersion; }
+        [[nodiscard]] std::string_view GetHardwareName() const override;
+        [[nodiscard]] Version GetBackendVersion() const override;
+        [[nodiscard]] Version GetDriverVersion() const override;
         [[nodiscard]] DeviceLimits GetLimits() const override;
+        [[nodiscard]] DeviceFeatures GetEnabledFeatures() const override { return enabledFeatures; }
         [[nodiscard]] DeviceMemoryUsage GetMemoryUsage() const override;
 
         [[nodiscard]] bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const override;
-        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const override;
-        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const override;
 
-        [[nodiscard]] const VulkanDeviceFunctionTable& GetFunctionTable() const { return functionTable; }
-        [[nodiscard]] bool IsExtensionLoaded(const std::string_view extensionName) const { return std::ranges::contains(loadedExtensions, std::hash<std::string_view>{}(extensionName.data())); }
+        [[nodiscard]] const VulkanDeviceDescription& GetDescription() const { return instance->GetDeviceDescriptions()[descriptionIndex]; }
+        [[nodiscard]] bool IsExtensionLoaded(std::string_view extensionName) const;
 
-        [[nodiscard]] VkPhysicalDevice GetVulkanPhysicalDevice() const { return physicalDevice; }
+        [[nodiscard]] VkPhysicalDevice GetVulkanPhysicalDevice() const { return GetDescription().physicalDevice; }
         [[nodiscard]] VkDevice GetVulkanDevice() const { return device; }
-
+        [[nodiscard]] const VulkanDeviceFunctionTable& GetFunctionTable() const { return functionTable; }
         [[nodiscard]] VmaAllocator GetVulkanMemoryAllocator() const { return vmaAllocator; }
-        [[nodiscard]] std::span<const std::shared_ptr<VulkanQueueDescription>> GetQueueDescriptions() const { return queueDescriptions; }
+        [[nodiscard]] std::span<const VulkanQueueDescription> GetQueueDescriptions() const { return queueDescriptions; }
 
-        // NOTE: Every queue of a family is the first VkQueue of it, so all submissions (and presentations) to it go through here, where they are externally synchronized (as Vulkan
-        // requires), and where each signals the timeline semaphore of the family with a value greater than any before it (output here, as what to wait for to know it has completed)
+        // NOTE: A VkQueue can be shared by any number of queues (and swapchains), so all submissions (and presentations) to it go through here, where they are externally synchronized (as Vulkan
+        // requires), and where each signals the timeline semaphore of the VkQueue with a value greater than any before it (output here, as what to wait for to know it has completed)
         [[nodiscard]] VkResult SubmitToQueue(const VulkanQueueSubmitInfo& submitInfo, VulkanSemaphoreValue& outSignalledSemaphoreValue) const;
-        [[nodiscard]] VkResult PresentToQueue(u32 family, const VkPresentInfoKHR& presentInfo) const;
+        [[nodiscard]] VkResult PresentToQueue(u32 queueIndex, const VkPresentInfoKHR& presentInfo) const;
         void WaitForQueuesIdle() const;
 
-        [[nodiscard]] VkQueue GetQueue(u32 family) const;
-        [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every family, as of the last submission to it
+        [[nodiscard]] std::vector<VulkanSemaphoreValue> GetLastQueueSignalledSemaphoreValues() const; // Of the timeline semaphore of every VkQueue, as of the last submission to it
 
-        [[nodiscard]] VulkanResourceTable& GetResourceTable() const { return *resourceTable; }
+        [[nodiscard]] VulkanResourceTable& GetResourceTable() const { return resourceTable; }
         [[nodiscard]] VkPipelineLayout GetPipelineLayout(const u16 pushConstantMemorySize) const { return pipelineLayouts[pushConstantMemorySize / 4]; }
 
-        [[nodiscard]] VkPhysicalDeviceProperties GetPhysicalDeviceProperties() const;
-        VkPhysicalDeviceProperties2 GetPhysicalDeviceProperties2(void* pNext = nullptr) const;
-
-        [[nodiscard]] VkPhysicalDeviceFeatures GetPhysicalDeviceFeatures() const;
-        VkPhysicalDeviceFeatures2 GetPhysicalDeviceFeatures2(void* pNext = nullptr) const;
-
-        [[nodiscard]] VkQueueFamilyProperties GetQueueFamilyProperties(u32 family) const;
-
         /* --- SETTER METHODS --- */
-        void SetResourceName(VkHandle64 object, VkObjectType type, std::string_view name) const;
-        void SetResourceName(VkHandle32 object, VkObjectType type, std::string_view name) const;
-
-        /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const VulkanDevice& other) const;
-        [[nodiscard]] bool operator!=(const VulkanDevice& other) const;
+        bool SetResourceName(VkPointerHandle resource, VkObjectType type, std::string_view name) const;
+        bool SetResourceName(VkNumericHandle resource, VkObjectType type, std::string_view name) const;
 
         /* --- DESTRUCTOR --- */
         ~VulkanDevice() override;
 
     private:
+        friend class VulkanInstance;
+        friend class VulkanQueue;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanDevice() = default;
+
+        /* --- PROPERTIES --- */
+        u32 descriptionIndex = 0;
         const VulkanInstance* instance = nullptr;
 
-        std::string hardwareName;
-        Version vulkanVersion = { 1, 0, 0 };
-        Version driverVersion = { 1, 0, 0 };
-
-        VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
         VkDevice device = VK_NULL_HANDLE;
-
-        VmaAllocator vmaAllocator = VK_NULL_HANDLE;
-        std::vector<std::shared_ptr<VulkanQueueDescription>> queueDescriptions = { };
-
         VulkanDeviceFunctionTable functionTable = { };
-        std::vector<size> loadedExtensions = { };
+        VmaAllocator vmaAllocator = VK_NULL_HANDLE;
 
-        struct QueueTimeline
-        {
-            u32 family = 0;
-            VkQueue queue = VK_NULL_HANDLE;
+        DeviceFeatures enabledFeatures = DeviceFeatures::None;
+        std::vector<const char*> extensions = { };
 
-            VkSemaphore semaphore = VK_NULL_HANDLE; // Signalled by every submission to the queue, with values increasing in the order they are submitted in
-            u64 lastSignalValue = 0;
-            std::mutex mutex = { }; // Guards the queue (which must be externally synchronized) and the last signal value
-        };
-        std::vector<std::unique_ptr<QueueTimeline>> queueTimelines = { };
-        [[nodiscard]] QueueTimeline& GetQueueTimeline(u32 family) const;
+        std::vector<VulkanQueueDescription> queueDescriptions = { };
+        mutable VulkanResourceTable resourceTable = { };
 
-        constexpr static u32 PUSH_CONSTANT_ALIGNMENT = 16;
         std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };
 
-        std::unique_ptr<VulkanResourceTable> resourceTable = nullptr;
 
         template<typename T>
         struct DestructionQueueEntry

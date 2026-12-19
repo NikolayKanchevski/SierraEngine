@@ -22,6 +22,15 @@
 namespace Sierra
 {
 
+    enum class DeviceType : u8
+    {
+        Unknown,
+        Integrated,
+        Discrete,
+        Virtual,
+        CPU
+    };
+
     struct DeviceLimits
     {
         u64 maxUniformBufferMemorySize = 0;
@@ -51,16 +60,51 @@ namespace Sierra
         u64 budgetMemorySize = 0;
     };
 
+    enum class DeviceFeatures : u16
+    {
+        None                = 0x0000,
+        TimestampQueries    = 0x0001,
+        WireframeShading    = 0x0002
+    };
+    SR_DEFINE_ENUM_FLAG_OPERATORS(DeviceFeatures);
+
     struct DeviceRequirements
     {
         DeviceLimits limits = { };
+        QueueOperations operations = QueueOperations::All;
+        DeviceFeatures features = DeviceFeatures::None;
+    };
+
+    enum class DeviceSharing : bool
+    {
+        Exclusive,
+        Shared
     };
 
     struct DeviceCreateInfo
     {
         std::string_view name = "Device";
         DeviceRequirements requirements = { };
+
+        DeviceType preferredType = DeviceType::Discrete;
+        DeviceSharing preferredSharing = DeviceSharing::Exclusive;
+        DeviceFeatures optionalFeatures = DeviceFeatures::None;
     };
+
+    enum class [[nodiscard]] DeviceResult : u8
+    {
+        Unknown,
+        Success,
+        InvalidCreateInfo,
+        LimitExceeded,
+        InsufficientRAM,
+        InsufficientVRAM,
+        UnsupportedFeature,
+        UnsupportedFormat
+    };
+
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] SIERRA_API std::string_view DeviceResultToString(DeviceResult result);
 
     class SIERRA_API Device : public virtual RenderingResource
     {
@@ -88,13 +132,16 @@ namespace Sierra
         [[nodiscard]] virtual DeviceLimits GetLimits() const = 0;
         [[nodiscard]] virtual DeviceMemoryUsage GetMemoryUsage() const = 0;
 
+        [[nodiscard]] virtual DeviceFeatures GetEnabledFeatures() const = 0;
+        [[nodiscard]] bool IsFeatureEnabled(DeviceFeatures features) const;
+
         [[nodiscard]] virtual bool IsImageFormatSupported(ImageFormat format, ImageUsage usage) const = 0;
         [[nodiscard]] std::optional<ImageFormat> GetSupportedImageFormat(ImageFormat preferredFormat, ImageUsage usage) const;
 
-        [[nodiscard]] virtual bool IsImageSamplingSupported(ImageSampling sampling) const = 0;
+        [[nodiscard]] bool IsImageSamplingSupported(ImageSampling sampling) const;
         [[nodiscard]] ImageSampling GetHighestImageSamplingSupported() const;
 
-        [[nodiscard]] virtual bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const = 0;
+        [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const;
         [[nodiscard]] SamplerAnisotropy GetHighestSamplerAnisotropySupported() const;
 
         /* --- CONSTANTS --- */
@@ -102,7 +149,7 @@ namespace Sierra
 
     protected:
         /* --- CONSTRUCTORS --- */
-        explicit Device(const DeviceCreateInfo& createInfo);
+        Device() = default;
 
     };
 

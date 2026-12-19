@@ -43,8 +43,9 @@ namespace SierraEngine
                 }
             }
             ImGuiWidgets::EndProperty();
+
+            ImGuiWidgets::EndPropertyTable();
         }
-        ImGuiWidgets::EndPropertyTable();
     }
 
     /* --- SETTER METHODS --- */

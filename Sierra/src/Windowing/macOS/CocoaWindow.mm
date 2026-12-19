@@ -449,7 +449,7 @@ namespace Sierra
 
     void CocoaWindow::SetTitle(const std::string_view title)
     {
-        [window setTitle: [NSString stringWithCString: title.data() encoding: NSUTF8StringEncoding]];
+        [window setTitle: [[[NSString alloc] initWithBytes: title.data() length: title.size() encoding: NSUTF8StringEncoding] autorelease]];
     }
 
     void CocoaWindow::SetPosition(const i32x2 position)

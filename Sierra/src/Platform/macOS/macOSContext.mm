@@ -20,7 +20,8 @@ namespace Sierra
             {
                 if (extension.size() <= 1) continue;
 
-                UTType* const contentType = [UTType typeWithFilenameExtension: [NSString stringWithCString: extension.substr(1).data() encoding: NSUTF8StringEncoding]];
+                const std::string_view extensionName = extension.substr(1);
+                UTType* const contentType = [UTType typeWithFilenameExtension: [[[NSString alloc] initWithBytes: extensionName.data() length: extensionName.size() encoding: NSUTF8StringEncoding] autorelease]];
                 if (contentType != nil) [contentTypes addObject: contentType];
             }
 
@@ -42,11 +43,11 @@ namespace Sierra
     {
         NSAlert* const alert = [[NSAlert alloc] init];
 
-        [alert setMessageText: [NSString stringWithCString: openInfo.title.data() encoding: NSUTF8StringEncoding]];
-        if (!openInfo.message.empty()) [alert setInformativeText: [NSString stringWithCString: openInfo.message.data() encoding: NSUTF8StringEncoding]];
+        [alert setMessageText: [[[NSString alloc] initWithBytes: openInfo.title.data() length: openInfo.title.size() encoding: NSUTF8StringEncoding] autorelease]];
+        if (!openInfo.message.empty()) [alert setInformativeText: [[[NSString alloc] initWithBytes: openInfo.message.data() length: openInfo.message.size() encoding: NSUTF8StringEncoding] autorelease]];
 
-        [alert addButtonWithTitle: [NSString stringWithCString: openInfo.acceptButton.text.data() encoding: NSUTF8StringEncoding]];
-        if (!openInfo.rejectButton.text.empty()) [alert addButtonWithTitle: [NSString stringWithCString: openInfo.rejectButton.text.data() encoding: NSUTF8StringEncoding]];
+        [alert addButtonWithTitle: [[[NSString alloc] initWithBytes: openInfo.acceptButton.text.data() length: openInfo.acceptButton.text.size() encoding: NSUTF8StringEncoding] autorelease]];
+        if (!openInfo.rejectButton.text.empty()) [alert addButtonWithTitle: [[[NSString alloc] initWithBytes: openInfo.rejectButton.text.data() length: openInfo.rejectButton.text.size() encoding: NSUTF8StringEncoding] autorelease]];
 
         switch (openInfo.severity)
         {
@@ -71,8 +72,8 @@ namespace Sierra
             [panel setDirectoryURL: [NSURL fileURLWithPath: [NSString stringWithCString: openInfo.directoryPath->GetString().data() encoding: NSUTF8StringEncoding]]];
         }
 
-        if (!openInfo.message.empty()) [panel setMessage: [NSString stringWithCString: openInfo.message.data() encoding: NSUTF8StringEncoding]];
-        if (!openInfo.buttonText.empty()) [panel setPrompt: [NSString stringWithCString: openInfo.buttonText.data() encoding: NSUTF8StringEncoding]];
+        if (!openInfo.message.empty()) [panel setMessage: [[[NSString alloc] initWithBytes: openInfo.message.data() length: openInfo.message.size() encoding: NSUTF8StringEncoding] autorelease]];
+        if (!openInfo.buttonText.empty()) [panel setPrompt: [[[NSString alloc] initWithBytes: openInfo.buttonText.data() length: openInfo.buttonText.size() encoding: NSUTF8StringEncoding] autorelease]];
 
         [panel setCanChooseFiles: openInfo.allowFiles];
         [panel setCanChooseDirectories: openInfo.allowDirectories];
@@ -106,10 +107,10 @@ namespace Sierra
             [panel setDirectoryURL: [NSURL fileURLWithPath: [NSString stringWithCString: openInfo.directoryPath->GetString().data() encoding: NSUTF8StringEncoding]]];
         }
 
-        if (!openInfo.message.empty()) [panel setMessage: [NSString stringWithCString: openInfo.message.data() encoding: NSUTF8StringEncoding]];
-        if (!openInfo.buttonText.empty()) [panel setPrompt: [NSString stringWithCString: openInfo.buttonText.data() encoding: NSUTF8StringEncoding]];
+        if (!openInfo.message.empty()) [panel setMessage: [[[NSString alloc] initWithBytes: openInfo.message.data() length: openInfo.message.size() encoding: NSUTF8StringEncoding] autorelease]];
+        if (!openInfo.buttonText.empty()) [panel setPrompt: [[[NSString alloc] initWithBytes: openInfo.buttonText.data() length: openInfo.buttonText.size() encoding: NSUTF8StringEncoding] autorelease]];
 
-        if (!openInfo.pathName.empty()) [panel setNameFieldStringValue: [NSString stringWithCString: openInfo.pathName.data() encoding: NSUTF8StringEncoding]];
+        if (!openInfo.pathName.empty()) [panel setNameFieldStringValue: [[[NSString alloc] initWithBytes: openInfo.pathName.data() length: openInfo.pathName.size() encoding: NSUTF8StringEncoding] autorelease]];
 
         [panel setExtensionHidden: !openInfo.showExtension];
         [panel setAllowsOtherFileTypes: YES];

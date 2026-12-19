@@ -31,17 +31,19 @@ namespace Sierra
 
     DeviceResult MetalDestructionScheduler::Flush()
     {
-        // Destroy resources whose value the semaphore has reached (batches are in the order they were scheduled in, so their values only ever grow)
-        const u64 currentValue = device->GetSemaphore().signaledValue;
-        while (!scheduledResourceBatches.empty() && scheduledResourceBatches.front().semaphoreValueToWait <= currentValue)
+        // Destroy resources whose every semaphore has reached its value (batches are in the order they were scheduled in, so values within each only ever grow)
+        while (!scheduledResourceBatches.empty())
         {
+            const bool completed = std::ranges::all_of(scheduledResourceBatches.front().semaphoreValuesToWait, [](const MetalSemaphoreValue& semaphoreValue) -> bool { return semaphoreValue.semaphore.signaledValue >= semaphoreValue.value; });
+            if (!completed) break;
+
             scheduledResourceBatches.pop_front();
         }
 
         // Resources queued since the last flush were used by command buffers submitted since (which flushes must therefore happen after, as they do between frames), so they are destroyed once everything submitted so far completes
         if (!unscheduledResources.empty())
         {
-            scheduledResourceBatches.push_back({ .semaphoreValueToWait = device->GetLastSemaphoreSignalValue(), .resources = std::move(unscheduledResources) });
+            scheduledResourceBatches.push_back({ .semaphoreValuesToWait = device->GetLastQueueSignalledSemaphoreValues(), .resources = std::move(unscheduledResources) });
             unscheduledResources.clear();
         }
 

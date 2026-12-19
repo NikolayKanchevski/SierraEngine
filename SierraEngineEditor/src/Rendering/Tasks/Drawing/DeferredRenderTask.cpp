@@ -72,7 +72,7 @@ namespace SierraEngine
         });
 
         // Keep entity IDs past the graph, so entities under the cursor can be copied out of them and picked
-        layout.ExportImage(entityIDs, Sierra::ImageCommandUsage::MemoryRead);
+        layout.ExportImage(entityIDs, Sierra::ImageCommandUsage::DeviceRead);
 
         blackboard.Add<RenderGraphEntityIDs>({ .image = entityIDs });
         blackboard.Add<RenderGraphNormals>({ .image = normalShininess });

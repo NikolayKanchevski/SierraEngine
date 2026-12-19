@@ -44,7 +44,7 @@
     - (instancetype) initWithTitle: (const std::string_view) title width: (const u32) width height: (const u32) height
     {
         self = [super initWithContentRect: NSMakeRect(0.0f, 0.0f, static_cast<f32>(width), static_cast<f32>(height)) styleMask: NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing: NSBackingStoreBuffered defer: NO];
-        [self setTitle: [NSString stringWithCString: title.data() encoding: NSUTF8StringEncoding]];
+        [self setTitle: [[[NSString alloc] initWithBytes: title.data() length: title.size() encoding: NSUTF8StringEncoding] autorelease]];
         return self;
     }
 

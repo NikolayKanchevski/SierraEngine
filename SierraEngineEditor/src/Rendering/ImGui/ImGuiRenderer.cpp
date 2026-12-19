@@ -181,9 +181,9 @@ namespace SierraEngine
                 }
             }
 
-            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = initialUpload ? Sierra::ImageCommandUsage::None : Sierra::ImageCommandUsage::GraphicsRead, .nextUsage = Sierra::ImageCommandUsage::MemoryWrite });
+            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = initialUpload ? Sierra::ImageCommandUsage::None : Sierra::ImageCommandUsage::GraphicsRead, .nextUsage = Sierra::ImageCommandUsage::DeviceWrite });
             commandFrame.commandBuffer.CopyBufferToImage(*stagingBuffer, image, { .destinationPixelOffset = { rect.x, rect.y, 0 }, .pixelRange = { rect.w, rect.h, 1 } });
-            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = Sierra::ImageCommandUsage::MemoryWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
+            commandFrame.commandBuffer.SynchronizeImageUsage(image, { .previousUsage = Sierra::ImageCommandUsage::DeviceWrite, .nextUsage = Sierra::ImageCommandUsage::GraphicsRead });
 
             commandFrame.destructionScheduler.QueueResource(std::move(stagingBuffer));
             return true;

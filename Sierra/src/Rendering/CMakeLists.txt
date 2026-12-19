@@ -8,8 +8,6 @@ target_sources(Sierra PRIVATE
     DestructionScheduler.h
     Device.cpp
     Device.h
-    DeviceErrors.cpp
-    DeviceErrors.h
     Framebuffer.cpp
     Framebuffer.h
     GraphicsPipeline.cpp
@@ -18,6 +16,7 @@ target_sources(Sierra PRIVATE
     Image.h
     Queue.cpp
     Queue.h
+    RenderingBackendType.cpp
     RenderingBackendType.h
     RenderingInstance.cpp
     RenderingInstance.h

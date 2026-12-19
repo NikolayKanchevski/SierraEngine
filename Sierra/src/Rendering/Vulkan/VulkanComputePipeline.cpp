@@ -6,7 +6,7 @@
 
 #include "VulkanShader.h"
 
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -45,8 +45,11 @@ namespace Sierra
         };
 
         // Create pipeline
-        const VkResult result = GetFunctionTable().vkCreateComputePipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &computePipelineCreateInfo, nullptr, &computePipeline->pipeline);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create compute pipeline [{0}]", createInfo.name));
+        if (const VkResult result = GetFunctionTable().vkCreateComputePipelines(GetVulkanDevice(), VK_NULL_HANDLE, 1, &computePipelineCreateInfo, nullptr, &computePipeline->pipeline); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create compute pipeline [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
 
         outComputePipeline = std::move(computePipeline);
         return DeviceResult::Success;

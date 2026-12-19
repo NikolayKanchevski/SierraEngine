@@ -29,7 +29,7 @@ namespace SierraEngine
             case ImageLoadChannels::RG:         { channelLoadCount = 2; break; }
             case ImageLoadChannels::RGB:        { channelLoadCount = 3; break; }
             case ImageLoadChannels::RGBA:       { channelLoadCount = 4; break; }
-            default:                            break;
+            case ImageLoadChannels::All:        break;
         }
 
         // Load HDR images as floats, so their values above one are kept

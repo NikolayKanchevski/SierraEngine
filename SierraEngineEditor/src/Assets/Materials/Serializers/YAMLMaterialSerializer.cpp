@@ -26,10 +26,9 @@ namespace SierraEngine
             {
                 case AlphaMode::Opaque:         return "Opaque";
                 case AlphaMode::Transparent:    return "Transparent";
-                default:                        break;
             }
 
-            return "Undefined";
+            std::unreachable();
         }
 
         std::string_view MaterialCullModeToString(const CullMode cullMode)
@@ -38,10 +37,9 @@ namespace SierraEngine
             {
                 case CullMode::SingleSided:     return "SingleSided";
                 case CullMode::DoubleSided:     return "DoubleSided";
-                default:                                break;
             }
 
-            return "Undefined";
+            std::unreachable();
         }
 
         void SerializeSettings(ryml::NodeRef rootNode, const MaterialSettings& settings)

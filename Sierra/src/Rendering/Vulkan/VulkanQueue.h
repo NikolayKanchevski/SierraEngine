@@ -21,14 +21,18 @@ namespace Sierra
         CommandResult WaitForCommandBuffer(const CommandBuffer& commandBuffer) const override;
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] QueueOperations GetOperations() const override { return description->operations; }
+        [[nodiscard]] QueueOperations GetOperations() const override { return GetDescription().operations; }
 
-        [[nodiscard]] u32 GetFamily() const { return description->family; }
+        [[nodiscard]] u32 GetFamily() const { return GetDescription().family; }
         [[nodiscard]] const VulkanDevice& GetDevice() const { return *device; }
+        [[nodiscard]] const VulkanQueueDescription& GetDescription() const { return device->GetQueueDescriptions()[queueIndex]; }
 
         /* --- OPERATORS --- */
-        [[nodiscard]] bool operator==(const VulkanQueue& other) const { return description->family == other.description->family; }
+        [[nodiscard]] bool operator==(const VulkanQueue& other) const { return device == other.device && queueIndex == other.queueIndex; }
         [[nodiscard]] bool operator!=(const VulkanQueue& other) const { return !(*this == other); }
+
+        /* --- DESTRUCTOR --- */
+        ~VulkanQueue() override;
 
     private:
         friend class VulkanDevice;
@@ -38,9 +42,7 @@ namespace Sierra
 
         /* --- PROPERTIES --- */
         const VulkanDevice* device = nullptr;
-
-        VkQueue queue = VK_NULL_HANDLE;
-        std::shared_ptr<VulkanQueueDescription> description = nullptr;
+        u32 queueIndex = 0;
 
     };
 

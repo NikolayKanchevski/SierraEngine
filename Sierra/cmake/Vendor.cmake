@@ -34,9 +34,20 @@ function(SierraAddVendorLibrary)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
     set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
 
+    # Let variables set before the call configure the library's options, even in projects requiring a CMake older than 3.13
+    set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+
     # Add targets of library's own project, building only those which end up linked
+    # NOTE: Only the linked targets are made system ones, as making the whole project so would turn its own includes into -isystem ones, which Apple Clang searches after /usr/local/include (where SDKs install older copies of headers the library bundles)
     if(VENDOR_TARGETS)
-        add_subdirectory(${VENDOR_DIRECTORY} ${CMAKE_BINARY_DIR}/vendor/${VENDOR_NAME} SYSTEM EXCLUDE_FROM_ALL)
+        add_subdirectory(${VENDOR_DIRECTORY} ${CMAKE_BINARY_DIR}/vendor/${VENDOR_NAME} EXCLUDE_FROM_ALL)
+        foreach(VENDOR_TARGET ${VENDOR_TARGETS})
+            get_target_property(VENDOR_ALIASED_TARGET ${VENDOR_TARGET} ALIASED_TARGET)
+            if(VENDOR_ALIASED_TARGET)
+                set(VENDOR_TARGET ${VENDOR_ALIASED_TARGET})
+            endif()
+            set_target_properties(${VENDOR_TARGET} PROPERTIES SYSTEM ON)
+        endforeach()
     endif()
 
     # Build loose files as a static library, or expose headers through an interface one
@@ -88,6 +99,9 @@ function(SierraSetTargetOptions TARGET)
             # Silence MSVC's warnings about inheritance via dominance, and about exported classes holding non-exported members
             $<$<CXX_COMPILER_ID:MSVC>:/wd4250 /wd4251>
         >
+
+        # Objective-C++ classes derive from C++ ones, whose type information C++ files no longer emit, so they must not need it either
+        $<$<COMPILE_LANGUAGE:OBJCXX>:-fno-rtti>
     )
 
     # Check standard library usage (bounds and such) in debug builds, which MSVC already does through its iterator debugging

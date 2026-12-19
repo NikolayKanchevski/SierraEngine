@@ -5,66 +5,9 @@
 #include "MetalResourceTable.h"
 
 #include "MetalDevice.h"
-#include "../DeviceErrors.h"
 
 namespace Sierra
 {
-
-    /* --- CONSTRUCTORS --- */
-
-    MetalResourceTable::MetalResourceTable(const MetalDevice& givenDevice)
-        : device(&givenDevice)
-    {
-        SR_THROW_IF(device->GetMetalDevice().argumentBuffersSupport != MTLArgumentBuffersTier2, UnsupportedFeatureError(SR_FORMAT("Cannot create resource table of device [{0}], as it does not support tier 2 argument buffers", device->GetName())));
-
-        // Set up argument descriptors
-        constexpr u32 ARGUMENT_BUFFER_INDEX_COUNT = 5;
-        NSMutableArray<MTLArgumentDescriptor*>* const argumentDescriptors = [NSMutableArray arrayWithCapacity: ARGUMENT_BUFFER_INDEX_COUNT];
-
-        [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setDataType: MTLDataTypePointer];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setIndex: UNIFORM_BUFFER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_UNIFORM_BUFFER_INDEX] setArrayLength: UNIFORM_BUFFER_CAPACITY];
-
-        [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setDataType: MTLDataTypePointer];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setIndex: STORAGE_BUFFER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setAccess: MTLBindingAccessReadWrite];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_BUFFER_INDEX] setArrayLength: STORAGE_BUFFER_CAPACITY];
-
-        [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setIndex: SAMPLED_IMAGE_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLED_IMAGE_INDEX] setArrayLength: SAMPLED_IMAGE_CAPACITY];
-
-        [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setDataType: MTLDataTypeTexture];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setIndex: STORAGE_IMAGE_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setAccess: MTLBindingAccessReadWrite];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setTextureType: MTLTextureTypeCube]; // This covers all texture types
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_STORAGE_IMAGE_INDEX] setArrayLength: STORAGE_IMAGE_CAPACITY];
-
-        [argumentDescriptors addObject: [MTLArgumentDescriptor argumentDescriptor]];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setDataType: MTLDataTypeSampler];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setIndex: SAMPLER_INDEX];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setAccess: MTLBindingAccessReadOnly];
-        [[argumentDescriptors objectAtIndex: MetalResourceTable::BINDLESS_ARGUMENT_BUFFER_SAMPLER_INDEX] setArrayLength: SAMPLER_CAPACITY];
-
-        // Create encoder
-        argumentEncoder = [device->GetMetalDevice() newArgumentEncoderWithArguments: argumentDescriptors];
-        device->SetResourceName(argumentEncoder, SR_FORMAT("Argument encoder of resource table of device [{0}]", device->GetName()));
-
-        // Create argument buffer
-        argumentBuffer = [device->GetMetalDevice() newBufferWithLength: [argumentEncoder encodedLength] options: MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked];
-        SR_THROW_IF(argumentBuffer == nil, UnknownDeviceError(SR_FORMAT("Could not create resource table of device [{0}], as creation of argument buffer failed", device->GetName())));
-        device->SetResourceName(argumentBuffer, SR_FORMAT("Argument buffer of resource table of device [{0}]", device->GetName()));
-
-        // Assign argument buffer
-        [argumentEncoder setArgumentBuffer: argumentBuffer offset: 0];
-    }
 
     /* --- POLLING METHODS --- */
 
@@ -203,14 +146,6 @@ namespace Sierra
         storageBuffers.ForEach([computeEncoder](const id<MTLBuffer> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
         sampledImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead]; });
         storageImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
-    }
-
-    /* --- DESTRUCTOR --- */
-
-    MetalResourceTable::~MetalResourceTable()
-    {
-        [argumentEncoder release];
-        [argumentBuffer release];
     }
 
 }

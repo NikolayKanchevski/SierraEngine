@@ -6,8 +6,6 @@
 
 #include "MetalImage.h"
 
-// TODO: Only make transient attachments who are never used within more than a single subpass
-
 namespace Sierra
 {
 
@@ -83,24 +81,24 @@ namespace Sierra
 
             // Configure a dedicated render pass for every subpass, because Metal lacks support for them
             MTLRenderPassDescriptor* const subpassDescriptor = subpass.renderPass = [[MTLRenderPassDescriptor alloc] init];
-            for (const u32 renderTargetIndex : subpassDescription.renderTargets)
+            for (const u32 outputIndex : subpassDescription.outputs)
             {
-                const RenderPassAttachment& renderTarget = createInfo.attachments[renderTargetIndex];
+                const RenderPassAttachment& output = createInfo.attachments[outputIndex];
 
                 MTLRenderPassAttachmentDescriptor* attachmentDescriptor = nullptr;
 
-                const bool depthAttachment = IsImageFormatDepth(renderTarget.format);
+                const bool depthAttachment = IsImageFormatDepth(output.format);
                 if (!depthAttachment)
                 {
                     // NOTE: Color attachments are indexed by their order within the subpass (which is what fragment outputs and pipeline color formats use), and not by their index within the render pass
                     attachmentDescriptor = [[subpassDescriptor colorAttachments] objectAtIndexedSubscript: subpass.colorFormats.size()];
-                    subpass.colorFormats.emplace_back(renderTarget.format);
+                    subpass.colorFormats.emplace_back(output.format);
                     metalRenderPass->colorAttachmentCount++;
                 }
                 else
                 {
                     attachmentDescriptor = [subpassDescriptor depthAttachment];
-                    subpass.depthFormat = renderTarget.format;
+                    subpass.depthFormat = output.format;
                     subpass.writesDepthAttachment = true;
 
                     metalRenderPass->hasDepthAttachment = true;
@@ -108,16 +106,16 @@ namespace Sierra
                 }
 
                 // Configure attachment
-                metalRenderPass->attachmentReferences[renderTargetIndex].emplace_back(attachmentDescriptor);
-                if (renderTarget.sampling == ImageSampling::x1)
+                metalRenderPass->attachmentReferences[outputIndex].emplace_back(attachmentDescriptor);
+                if (output.sampling == ImageSampling::x1)
                 {
-                    [attachmentDescriptor setLoadAction: GetLoadAction(renderTargetIndex, i)];
-                    [attachmentDescriptor setStoreAction: GetStoreAction(renderTargetIndex, i)];
+                    [attachmentDescriptor setLoadAction: GetLoadAction(outputIndex, i)];
+                    [attachmentDescriptor setStoreAction: GetStoreAction(outputIndex, i)];
                 }
                 else
                 {
-                    [attachmentDescriptor setLoadAction: GetLoadAction(renderTargetIndex, i)];
-                    [attachmentDescriptor setStoreAction: i == lastUses[renderTargetIndex] ? MTLStoreActionMultisampleResolve : MTLStoreActionStoreAndMultisampleResolve];
+                    [attachmentDescriptor setLoadAction: GetLoadAction(outputIndex, i)];
+                    [attachmentDescriptor setStoreAction: i == lastUses[outputIndex] ? MTLStoreActionMultisampleResolve : MTLStoreActionStoreAndMultisampleResolve];
                 }
             }
 
@@ -164,9 +162,7 @@ namespace Sierra
 
     ImageFormat MetalRenderPass::GetSubpassColorAttachmentFormat(const size subpassIndex, const size attachmentIndex) const
     {
-
         const MetalSubpass& subpass = subpasses[subpassIndex];
-
         return subpass.colorFormats[attachmentIndex];
     }
 

@@ -78,6 +78,9 @@ namespace Sierra
         Color           = ColorRGBA8
     };
 
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] u16 VertexInputToMemorySize(VertexInput vertexInput);
+
     enum class ShadeMode : bool
     {
         Fill,
@@ -108,6 +111,8 @@ namespace Sierra
         std::string_view name = "Graphics Pipeline";
 
         std::span<const VertexInput> vertexInputs = { };
+        std::span<const VertexInput> vertexInputPadding = { };
+
         const Shader& vertexShader;
         const Shader* fragmentShader = nullptr;
 
@@ -117,7 +122,7 @@ namespace Sierra
         const RenderPass& templateRenderPass;
         u32 subpassIndex = 0;
 
-        ShadeMode shadeMode = ShadeMode::Fill;
+        ShadeMode preferredShadeMode = ShadeMode::Fill;
         BlendMode blendMode = BlendMode::None;
         CullMode cullMode = CullMode::None;
         FrontFaceMode frontFaceMode = FrontFaceMode::CounterClockwise;

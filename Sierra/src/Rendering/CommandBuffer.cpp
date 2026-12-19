@@ -9,6 +9,31 @@
 namespace Sierra
 {
 
+    /* --- CONVERSIONS --- */
+
+    std::string_view CommandResultToString(const CommandResult result)
+    {
+        switch (result)
+        {
+        case CommandResult::Unknown:                        return "Unknown";
+        case CommandResult::Success:                        return "Success";
+        case CommandResult::NotRecording:                   return "Not recording";
+        case CommandResult::AlreadyRecording:               return "Already recording";
+        case CommandResult::RenderPassActive:               return "Render pass active";
+        case CommandResult::RenderPassInactive:             return "Render pass inactive";
+        case CommandResult::PipelineNotBound:               return "Pipeline not bound";
+        case CommandResult::IndexBufferNotBound:            return "Index buffer not bound";
+        case CommandResult::RegionMismatch:                 return "Region mismatch";
+        case CommandResult::InvalidValue:                   return "Invalid value";
+        case CommandResult::InvalidRange:                   return "Invalid range";
+        case CommandResult::LimitExceeded:                  return "Limit exceeded";
+        case CommandResult::InsufficientHostMemory:         return "Insufficient Host Memory";
+        case CommandResult::InsufficientDeviceMemory:       return "Insufficient Device Memory";
+        }
+
+        std::unreachable();
+    }
+
     /* --- POLLING METHODS --- */
 
     CommandResult CommandBuffer::Begin()
@@ -451,31 +476,6 @@ namespace Sierra
 
         if (firstError == CommandResult::Success) firstError = result;
         return result;
-    }
-
-    /* --- CONVERSIONS --- */
-
-    std::string_view CommandResultToString(const CommandResult result)
-    {
-        switch (result)
-        {
-            case CommandResult::Unknown:                        return "Unknown";
-            case CommandResult::Success:                        return "Success";
-            case CommandResult::NotRecording:                   return "Not recording";
-            case CommandResult::AlreadyRecording:               return "Already recording";
-            case CommandResult::RenderPassActive:               return "Render pass active";
-            case CommandResult::RenderPassInactive:             return "Render pass inactive";
-            case CommandResult::PipelineNotBound:               return "Pipeline not bound";
-            case CommandResult::IndexBufferNotBound:            return "Index buffer not bound";
-            case CommandResult::RegionMismatch:                 return "Region mismatch";
-            case CommandResult::InvalidValue:                   return "Invalid value";
-            case CommandResult::InvalidRange:                   return "Invalid range";
-            case CommandResult::LimitExceeded:                  return "Limit exceeded";
-            case CommandResult::InsufficientHostMemory:         return "Insufficient Host Memory";
-            case CommandResult::InsufficientDeviceMemory:       return "Insufficient Device Memory";
-        }
-
-        std::unreachable();
     }
 
 }

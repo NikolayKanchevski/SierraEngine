@@ -31,10 +31,10 @@ namespace Sierra
         // Resources queued since the last flush, which are yet to be given the value to wait for
         std::vector<std::unique_ptr<RenderingResource>> unscheduledResources = { };
 
-        // Resources to destroy once the semaphore of the device reaches the value it had when they were scheduled
+        // Resources to destroy once the semaphore of every queue reaches the value it had when they were scheduled
         struct ResourceBatch
         {
-            u64 semaphoreValueToWait = 0;
+            std::vector<MetalSemaphoreValue> semaphoreValuesToWait = { };
             std::vector<std::unique_ptr<RenderingResource>> resources = { };
         };
         std::deque<ResourceBatch> scheduledResourceBatches = { };

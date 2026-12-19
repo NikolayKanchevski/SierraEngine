@@ -4,11 +4,22 @@
 
 #include "ImGuiWidgets.h"
 
+#include <numeric>
+
 namespace SierraEngine
 {
 
     namespace
     {
+        // Label colors of the property tables being drawn, innermost last, as tables can be nested within properties of others
+        std::vector<std::optional<ImVec4>> propertyTableLabelColors = { };
+
+        [[nodiscard]] ImVec4 WithAlpha(ImVec4 color, const f32 alpha)
+        {
+            color.w = alpha;
+            return color;
+        }
+
         struct FrameInfo
         {
             ImGuiCol color = ImGuiCol_FrameBg;
@@ -104,8 +115,8 @@ namespace SierraEngine
             const ImGuiStyle& style = ImGui::GetStyle();
             ImGui::PushID(label.data(), label.data() + label.size());
 
-            constexpr std::string_view BROWSE_BUTTON_LABEL = "Browse";
-            f32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2.0f * style.FramePadding.x;
+            constexpr const char* BROWSE_BUTTON_LABEL = "Browse";
+            f32 buttonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL).x + 2.0f * style.FramePadding.x;
             const f32 pathWidth = width - (buttonWidth + style.ItemSpacing.x);
 
             // Without room for path, button takes up the whole width
@@ -205,9 +216,10 @@ namespace SierraEngine
     {
         if (ImGui::BeginTable("PropertyTable", 2, tableInfo.tableFlags))
         {
-            ImGui::TableSetupColumn("PropertyTableLabelColumn", tableInfo.labelColumnFlags);
+            ImGui::TableSetupColumn("PropertyTableLabelColumn", tableInfo.labelColumnFlags, tableInfo.labelColumnWidth);
             ImGui::TableSetupColumn("PropertyTableValueColumn", tableInfo.valueColumnFlags);
 
+            propertyTableLabelColors.push_back(tableInfo.labelColor);
             return true;
         }
 
@@ -221,15 +233,18 @@ namespace SierraEngine
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
 
+        const std::optional<ImVec4> labelColor = !propertyTableLabelColors.empty() ? propertyTableLabelColors.back() : std::nullopt;
+        if (labelColor.has_value()) ImGui::PushStyleColor(ImGuiCol_Text, *labelColor);
         ImGui::AlignTextToFramePadding();
         ImGui::TextEx(label.data(), label.data() + label.size());
+        if (labelColor.has_value()) ImGui::PopStyleColor();
 
         if (!tooltip.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
         {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, ImGui::GetStyle().FrameRounding * 1.5f);
             {
                 ImGui::BeginTooltip();
-                ImGui::TextUnformatted(tooltip.data());
+                ImGui::TextUnformatted(tooltip.data(), tooltip.data() + tooltip.size());
                 ImGui::EndTooltip();
             }
             ImGui::PopStyleVar();
@@ -246,13 +261,14 @@ namespace SierraEngine
 
     void ImGuiWidgets::EndPropertyTable()
     {
+        propertyTableLabelColors.pop_back();
         ImGui::EndTable();
     }
 
-    bool ImGuiWidgets::TextInput(const std::string_view label, std::string& value, const ImGuiTextInputInfo& inputInfo)
+    bool ImGuiWidgets::TextInput(const char* const label, std::string& value, const ImGuiTextInputInfo& inputInfo)
     {
         ImGui::SetNextItemWidth(inputInfo.width);
-        return ImGui::InputText(label.data(), &value, inputInfo.flags, inputInfo.CharacterCallback, inputInfo.userData);
+        return ImGui::InputText(label, &value, inputInfo.flags, inputInfo.CharacterCallback, inputInfo.userData);
     }
 
     bool ImGuiWidgets::FileSelectInput(const std::string_view label, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiFileSelectInputInfo& inputInfo)
@@ -302,21 +318,20 @@ namespace SierraEngine
         return true;
     }
 
-    bool ImGuiWidgets::NumericInput(const std::string_view label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
+    bool ImGuiWidgets::NumericInput(const char* const label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
     {
         const f32 speed = inputInfo.step != nullptr ? DataTypeToFloat(dataType, inputInfo.step) : 1.0f;
-        const char* format = !inputInfo.format.empty() ? inputInfo.format.data() : nullptr;
 
         return FramedItem({ .width = inputInfo.width, .drawFlags = inputInfo.drawFlags, .rounding = inputInfo.rounding }, [&]() -> bool
         {
             ImGui::SetNextItemWidth(inputInfo.width);
-            return ImGui::DragScalar(label.data(), dataType, value, speed, inputInfo.min, inputInfo.max, format, inputInfo.dragFlags);
+            return ImGui::DragScalar(label, dataType, value, speed, inputInfo.min, inputInfo.max, inputInfo.format, inputInfo.dragFlags);
         });
     }
 
-    bool ImGuiWidgets::NumericEnterInput(const std::string_view label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
+    bool ImGuiWidgets::NumericEnterInput(const char* const label, void* value, const ImGuiDataType dataType, const ImGuiNumericInputInfo& inputInfo)
     {
-        const bool result = ImGui::InputScalar(label.data(), dataType, value, inputInfo.step, nullptr, inputInfo.format.data(), inputInfo.enterFlags);
+        const bool result = ImGui::InputScalar(label, dataType, value, inputInfo.step, nullptr, inputInfo.format, inputInfo.enterFlags);
         ImGui::DataTypeClamp(dataType, value, inputInfo.min, inputInfo.max);
         return result;
     }
@@ -351,7 +366,7 @@ namespace SierraEngine
             }
         }
 
-        std::string_view format = { };
+        const char* format = nullptr;
         if (dataType == ImGuiDataType_Float || dataType == ImGuiDataType_Double)
         {
             const f32 characterWidth = ImGui::CalcTextSize("0").x;
@@ -386,7 +401,7 @@ namespace SierraEngine
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, BUTTON_COLORS[i]);
 
                 const char symbol[2] = { SYMBOLS[i % SYMBOLS.size()], '\0' };
-                if (Button(std::string_view(symbol, 1), { .width = buttonWidth, .drawFlags = ImDrawFlags_RoundCornersLeft }))
+                if (Button(symbol, { .width = buttonWidth, .drawFlags = ImDrawFlags_RoundCornersLeft }))
                 {
                     std::memcpy(reinterpret_cast<u8*>(value) + (i * dataTypeSize), reinterpret_cast<const u8*>(inputInfo.resetValues) + (i * dataTypeSize), dataTypeSize);
                     modified = true;
@@ -429,14 +444,14 @@ namespace SierraEngine
         return modified;
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, f32x3& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const char* const label, f32x3& value, const ImGuiColorInputInfo& inputInfo)
     {
-        return ImGui::ColorEdit3(label.data(), &value[0], inputInfo.flags);
+        return ImGui::ColorEdit3(label, &value[0], inputInfo.flags);
     }
 
-    bool ImGuiWidgets::ColorInput(const std::string_view label, f32x4& value, const ImGuiColorInputInfo& inputInfo)
+    bool ImGuiWidgets::ColorInput(const char* const label, f32x4& value, const ImGuiColorInputInfo& inputInfo)
     {
-        return ImGui::ColorEdit4(label.data(), &value[0], inputInfo.flags);
+        return ImGui::ColorEdit4(label, &value[0], inputInfo.flags);
     }
 
     bool ImGuiWidgets::ImageInput(const std::string_view, Sierra::Path& value, const Sierra::PlatformContext& platformContext, const ImGuiImageInputInfo& inputInfo)
@@ -484,10 +499,10 @@ namespace SierraEngine
             window->DrawList->AddImage(ImTextureRef(inputInfo.previewID->GetValue()), imageRect.Min, imageRect.Max);
         }
 
-        constexpr std::string_view BROWSE_BUTTON_LABEL = "Browse";
-        const f32 browseButtonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL.data(), BROWSE_BUTTON_LABEL.data() + BROWSE_BUTTON_LABEL.size()).x + 2 * style.FramePadding.x;
+        constexpr const char* BROWSE_BUTTON_LABEL = "Browse";
+        const f32 browseButtonWidth = ImGui::CalcTextSize(BROWSE_BUTTON_LABEL).x + 2 * style.FramePadding.x;
 
-        ImGuiWidgets::BeginHorizontalPadding((size - browseButtonWidth) / 2.0f);
+        BeginHorizontalPadding((size - browseButtonWidth) / 2.0f);
 
         const ImGuiFileSelectInputInfo filePathInputInfo
         {
@@ -495,13 +510,13 @@ namespace SierraEngine
             .allowedFileExtensions = inputInfo.allowedFileExtensions,
             .width = browseButtonWidth
         };
-        const bool result = ImGuiWidgets::FileSelectInput("##ImageInputFileSelectInput", value, platformContext, filePathInputInfo);
+        const bool result = FileSelectInput("##ImageInputFileSelectInput", value, platformContext, filePathInputInfo);
 
-        ImGuiWidgets::EndPadding();
+        EndPadding();
         return result;
     }
 
-    bool ImGuiWidgets::Button(const std::string_view label, const ImGuiButtonInfo& buttonInfo)
+    bool ImGuiWidgets::Button(const char* const label, const ImGuiButtonInfo& buttonInfo)
     {
         const FrameInfo frameInfo
         {
@@ -513,16 +528,16 @@ namespace SierraEngine
             .rounding = buttonInfo.rounding
         };
 
-        return FramedItem(frameInfo, [&]() -> bool { return ImGui::ButtonEx(label.data(), { buttonInfo.width, 0.0f }, buttonInfo.flags); });
+        return FramedItem(frameInfo, [&]() -> bool { return ImGui::ButtonEx(label, { buttonInfo.width, 0.0f }, buttonInfo.flags); });
     }
 
-    bool ImGuiWidgets::Dropdown(const std::string_view label, u32& value, const ImGuiDropdownInfo& dropdownInfo)
+    bool ImGuiWidgets::Dropdown(const char* const label, u32& value, const ImGuiDropdownInfo& dropdownInfo)
     {
         bool modified = false;
 
         // Preview is left empty, so selected option can be drawn centered instead
         ImGui::SetNextItemWidth(dropdownInfo.width);
-        if (ImGui::BeginCombo(label.data(), "", dropdownInfo.flags))
+        if (ImGui::BeginCombo(label, "", dropdownInfo.flags))
         {
             for (u32 i = 0; i < dropdownInfo.options.size(); i++)
             {
@@ -530,7 +545,7 @@ namespace SierraEngine
                 const bool selected = value == i;
 
                 ImGui::BeginDisabled(option.disabled);
-                if (ImGui::Selectable(option.text.data(), selected) && !selected)
+                if (ImGui::Selectable(option.text, selected) && !selected)
                 {
                     value = i;
                     modified = true;
@@ -558,6 +573,146 @@ namespace SierraEngine
         }
 
         return modified;
+    }
+
+    void ImGuiWidgets::Badge(const std::string_view text, const ImGuiBadgeInfo& badgeInfo)
+    {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const ImVec2 textSize = ImGui::CalcTextSize(text.data(), text.data() + text.size());
+
+        const ImVec2 min = ImGui::GetCursorScreenPos();
+        const ImVec2 max = { min.x + textSize.x + style.FramePadding.x * 2.0f, min.y + ImGui::GetFrameHeight() };
+        const f32 rounding = (max.y - min.y) * 0.5f;
+
+        ImDrawList* const drawList = ImGui::GetWindowDrawList();
+        drawList->AddRectFilled(min, max, ImGui::GetColorU32(WithAlpha(badgeInfo.color, badgeInfo.color.w * 0.16f)), rounding);
+        drawList->AddRect(min, max, ImGui::GetColorU32(WithAlpha(badgeInfo.color, badgeInfo.color.w * 0.55f)), rounding);
+        drawList->AddText({ min.x + style.FramePadding.x, min.y + style.FramePadding.y }, ImGui::GetColorU32(badgeInfo.color), text.data(), text.data() + text.size());
+
+        ImGui::Dummy({ max.x - min.x, max.y - min.y });
+    }
+
+    void ImGuiWidgets::ProgressBar(const f32 fraction, const ImGuiProgressBarInfo& progressBarInfo)
+    {
+        const std::string overlay = std::string(progressBarInfo.overlay);
+
+        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, progressBarInfo.color);
+        ImGui::ProgressBar(glm::clamp(fraction, 0.0f, 1.0f), { progressBarInfo.width, 0.0f }, !overlay.empty() ? overlay.c_str() : nullptr);
+        ImGui::PopStyleColor();
+    }
+
+    void ImGuiWidgets::Graph(const std::string_view label, const std::span<const f32> samples, const ImGuiGraphInfo& graphInfo)
+    {
+        const size sampleCount = samples.size();
+        if (sampleCount < 2) return;
+
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const ImGuiID ID = ImGui::GetID(label.data(), label.data() + label.size());
+        const std::string unitSuffix = !graphInfo.unit.empty() ? SR_FORMAT(" {0}", graphInfo.unit) : std::string();
+
+        const f32 highestSample = *std::ranges::max_element(samples);
+        const f32 average = std::accumulate(samples.begin(), samples.end(), 0.0f) / static_cast<f32>(sampleCount);
+
+        // Ease the vertical scale towards the highest sample, so the graph does not jump whenever a spike enters or leaves it (but never let a sample go past the top), keeping it between frames in the window's storage
+        f32 scale = 0.0f;
+        {
+            ImGuiStorage& storage = *ImGui::GetStateStorage();
+            const ImGuiID scaleID = ImHashStr("Scale", 0, ID);
+
+            const f32 targetScale = glm::max(highestSample * 1.25f, 1e-6f);
+            scale = storage.GetFloat(scaleID, 0.0f);
+            scale = scale <= 0.0f ? targetScale : glm::mix(scale, targetScale, glm::clamp(ImGui::GetIO().DeltaTime * 3.0f, 0.0f, 1.0f));
+            scale = glm::max(scale, highestSample * 1.05f);
+            storage.SetFloat(scaleID, scale);
+        }
+
+        const ImVec2 min = ImGui::GetCursorScreenPos();
+        const ImVec2 max = { min.x + graphInfo.width, min.y + graphInfo.height };
+        const ImRect boundingBox = { min, max };
+        ImGui::ItemSize(boundingBox);
+        if (!ImGui::ItemAdd(boundingBox, ID)) return;
+        const bool hovered = ImGui::IsItemHovered();
+
+        ImDrawList* const drawList = ImGui::GetWindowDrawList();
+        drawList->AddRectFilled(min, max, ImGui::GetColorU32(ImGuiCol_FrameBg), style.FrameRounding);
+        drawList->AddRect(min, max, ImGui::GetColorU32(ImGuiCol_Border), style.FrameRounding);
+
+        // Title (the label up to any "##") on the left, and peak on the right, above the plot
+        const f32 textTop = min.y + style.FramePadding.y;
+        const char* const titleEnd = ImGui::FindRenderedTextEnd(label.data(), label.data() + label.size());
+        drawList->AddText({ min.x + style.FramePadding.x, textTop }, ImGui::GetColorU32(graphInfo.color), label.data(), titleEnd);
+
+        const std::string peakText = SR_FORMAT("peak {0:.2f}{1}", highestSample, unitSuffix);
+        const f32 peakWidth = ImGui::CalcTextSize(peakText.c_str()).x;
+        drawList->AddText({ max.x - style.FramePadding.x - peakWidth, textTop }, ImGui::GetColorU32(ImGuiCol_TextDisabled), peakText.c_str());
+
+        const ImVec2 plotMin = { min.x + style.FrameRounding, textTop + ImGui::GetTextLineHeight() + style.FramePadding.y };
+        const ImVec2 plotMax = { max.x - style.FrameRounding, max.y - style.FramePadding.y };
+        const f32 plotHeight = plotMax.y - plotMin.y;
+
+        std::vector<ImVec2> points(sampleCount);
+        for (size i = 0; i < sampleCount; i++)
+        {
+            const f32 value = samples[(graphInfo.oldestSampleIndex + i) % sampleCount];
+            const f32 x = plotMin.x + (plotMax.x - plotMin.x) * static_cast<f32>(i) / static_cast<f32>(sampleCount - 1);
+            points[i] = { x, plotMax.y - glm::clamp(value / scale, 0.0f, 1.0f) * plotHeight };
+        }
+
+        // Fill under the line with a vertical gradient, fading out towards the bottom (two vertices per sample, joined into a strip of quads)
+        // NOTE: Opacity follows height within the whole plot, rather than within each column, as only then do both triangles of a quad blend alike, leaving no seams between them
+        {
+            const f32 fillAlpha = graphInfo.color.w * 0.45f;
+            const ImVec2 whitePixel = ImGui::GetFontTexUvWhitePixel();
+            const ImU32 bottomColor = ImGui::GetColorU32(WithAlpha(graphInfo.color, 0.0f));
+
+            drawList->PrimReserve(static_cast<int>((sampleCount - 1) * 6), static_cast<int>(sampleCount * 2));
+            const u32 baseIndex = drawList->_VtxCurrentIdx;
+            for (const ImVec2 point : points)
+            {
+                const f32 height = (plotMax.y - point.y) / plotHeight;
+                drawList->PrimWriteVtx(point, whitePixel, ImGui::GetColorU32(WithAlpha(graphInfo.color, fillAlpha * height)));
+                drawList->PrimWriteVtx({ point.x, plotMax.y }, whitePixel, bottomColor);
+            }
+            for (u32 i = 0; i + 1 < static_cast<u32>(sampleCount); i++)
+            {
+                const u32 top = baseIndex + i * 2;
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top));
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top + 1));
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top + 3));
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top));
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top + 3));
+                drawList->PrimWriteIdx(static_cast<ImDrawIdx>(top + 2));
+            }
+        }
+
+        // Dashed average line
+        {
+            constexpr f32 DASH_LENGTH = 4.0f;
+            const f32 averageY = plotMax.y - glm::clamp(average / scale, 0.0f, 1.0f) * plotHeight;
+            const ImU32 averageColor = ImGui::GetColorU32(WithAlpha(graphInfo.color, graphInfo.color.w * 0.45f));
+            for (f32 x = plotMin.x; x < plotMax.x; x += DASH_LENGTH * 2.0f)
+            {
+                drawList->AddLine({ x, averageY }, { glm::min(x + DASH_LENGTH, plotMax.x), averageY }, averageColor);
+            }
+        }
+
+        drawList->AddPolyline(points.data(), static_cast<int>(sampleCount), ImGui::GetColorU32(graphInfo.color), ImDrawFlags_None, 1.5f);
+
+        // Mark the hovered sample, and tell its value (and age, if known)
+        if (hovered)
+        {
+            const f32 hoveredFraction = glm::clamp((ImGui::GetIO().MousePos.x - plotMin.x) / (plotMax.x - plotMin.x), 0.0f, 1.0f);
+            const size hoveredIndex = static_cast<size>(std::lround(hoveredFraction * static_cast<f32>(sampleCount - 1)));
+            const ImVec2 point = points[hoveredIndex];
+
+            drawList->AddLine({ point.x, plotMin.y }, { point.x, plotMax.y }, ImGui::GetColorU32(ImGuiCol_Text, 0.20f));
+            drawList->AddCircleFilled(point, 3.5f, ImGui::GetColorU32(graphInfo.color));
+
+            const f32 value = samples[(graphInfo.oldestSampleIndex + hoveredIndex) % sampleCount];
+            std::string tooltip = SR_FORMAT("{0:.3f}{1}", value, unitSuffix);
+            if (graphInfo.sampleRate > 0.0) tooltip += SR_FORMAT("\n{0:.2f} s ago", static_cast<f64>(sampleCount - 1 - hoveredIndex) / graphInfo.sampleRate);
+            ImGui::SetTooltip("%s", tooltip.c_str());
+        }
     }
 
 }

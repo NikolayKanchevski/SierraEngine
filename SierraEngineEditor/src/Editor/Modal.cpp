@@ -14,7 +14,7 @@ namespace SierraEngine
 
     /* --- POLLING METHODS --- */
 
-    bool Modal::BeginWizard(const std::string_view title) const
+    bool Modal::BeginWizard(const char* const title) const
     {
         if (ImGui::IsKeyPressed(ImGuiKey_Escape))
             return false;
@@ -26,9 +26,9 @@ namespace SierraEngine
         ImGui::SetNextWindowPos({ viewport->WorkPos.x + viewport->WorkSize.x * 0.5f, viewport->WorkPos.y + viewport->WorkSize.y * 0.5f }, ImGuiCond_Always, { 0.5f, 0.5f });
 
         ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImGui::GetStyle().CellPadding * 2);
-        ImGui::OpenPopup(title.data());
+        ImGui::OpenPopup(title);
 
-        if (bool open = true; ImGui::BeginPopupModal(title.data(), &open, MODAL_WINDOW_FLAGS))
+        if (bool open = true; ImGui::BeginPopupModal(title, &open, MODAL_WINDOW_FLAGS))
         {
             return true;
         }

@@ -5,10 +5,36 @@
 #include "VulkanQueue.h"
 
 #include "VulkanCommandBuffer.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
+
+    namespace
+    {
+        [[nodiscard]] bool QueueDescriptionSatisfactory(const VulkanQueueDescription& description, const QueueRequirements& requirements)
+        {
+            if ((description.operations & requirements.operations) != std::to_underlying(requirements.operations))
+                return false;
+
+            return true;
+        }
+
+        [[nodiscard]] u32 GetQueueDescriptionScore(const VulkanQueueDescription& description, const QueueCreateInfo& createInfo)
+        {
+            // NOTE: Each term outweighs everything after it combined: being unused (only when an exclusive queue is preferred, as only separate VkQueues let work run concurrently on
+            // the GPU), then fewer operations beyond those requested (so queues of more capable families are left to those that need them), then fewer users
+            u32 score = 0;
+            if (createInfo.preferredSharing == QueueSharing::Exclusive && description.referenceCount == 0)
+                score += 10'000;
+
+            const u8 extraOperations = static_cast<u8>(std::to_underlying(description.operations) & ~std::to_underlying(createInfo.requirements.operations));
+            score += static_cast<u32>(3 - std::popcount(extraOperations)) * 1'000;
+
+            score += 999 - glm::min(description.referenceCount, 999U);
+            return score;
+        }
+    }
 
     /* --- CONSTRUCTORS --- */
 
@@ -17,40 +43,38 @@ namespace Sierra
         if (const DeviceResult result = Device::CreateQueue(createInfo, outQueue); result != DeviceResult::Success)
             return result;
 
-        std::unique_ptr<VulkanQueue> queue(new VulkanQueue());
-        queue->name = createInfo.name;
-        queue->device = this;
-
-        // Prefer a family no other queue uses yet if a dedicated one is requested, and otherwise (or if there is none) the least used one supporting requested operations
-        const std::shared_ptr<VulkanQueueDescription>* selectedDescription = nullptr;
-        if (createInfo.priority == QueuePriority::Dedicated)
+        std::optional<u32> selectedDescriptionIndex = std::nullopt;
         {
-            for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : GetQueueDescriptions())
+            u32 selectedDescriptionScore = 0;
+            for (u32 i = 0; i < queueDescriptions.size(); i++)
             {
-                if (queueDescription.use_count() != 1 || !(queueDescription->operations & createInfo.operations)) continue;
+                const VulkanQueueDescription& description = queueDescriptions[i];
 
-                selectedDescription = &queueDescription;
-                break;
+                if (!QueueDescriptionSatisfactory(description, createInfo.requirements))
+                    continue;
+
+                const u32 score = GetQueueDescriptionScore(description, createInfo);
+                if (!selectedDescriptionIndex.has_value() || selectedDescriptionScore < score)
+                {
+                    selectedDescriptionIndex = i;
+                    selectedDescriptionScore = score;
+                }
             }
+
+            if (selectedDescriptionIndex.has_value())
+                queueDescriptions[*selectedDescriptionIndex].referenceCount++;
         }
 
-        if (selectedDescription == nullptr)
-        {
-            for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : GetQueueDescriptions())
-            {
-                if (!(queueDescription->operations & createInfo.operations)) continue;
-                if (selectedDescription == nullptr || queueDescription.use_count() < selectedDescription->use_count()) selectedDescription = &queueDescription;
-            }
-        }
-
-        if (selectedDescription == nullptr)
+        if (!selectedDescriptionIndex.has_value())
         {
             SR_ERROR("Cannot create queue [{0}], as device [{1}] has no queues supporting its operations", createInfo.name, GetName());
             return DeviceResult::UnsupportedFeature;
         }
 
-        queue->description = *selectedDescription;
-        GetFunctionTable().vkGetDeviceQueue(GetVulkanDevice(), queue->description->family, 0, &queue->queue);
+        std::unique_ptr<VulkanQueue> queue(new VulkanQueue());
+        queue->name = createInfo.name;
+        queue->device = this;
+        queue->queueIndex = *selectedDescriptionIndex;
 
         outQueue = std::move(queue);
         return DeviceResult::Success;
@@ -64,7 +88,7 @@ namespace Sierra
             return result;
 
         const VulkanCommandBuffer& vulkanCommandBuffer = static_cast<const VulkanCommandBuffer&>(commandBuffer);
-        if ((description->operations | vulkanCommandBuffer.GetOperations()) != description->operations)
+        if ((GetOperations() | vulkanCommandBuffer.GetOperations()) != GetOperations())
         {
             SR_ERROR("Cannot submit command buffer [{0}] to queue [{1}], as the queue does not support all operations recorded in it", vulkanCommandBuffer.GetName(), GetName());
             return CommandResult::InvalidValue;
@@ -94,8 +118,11 @@ namespace Sierra
         // Submit command buffer, which gives it the point of the timeline of the queue to wait for to know it has completed
         const VkCommandBuffer vkCommandBuffer = vulkanCommandBuffer.GetVulkanCommandBuffer();
         VulkanSemaphoreValue completionSemaphoreValue = { };
-        const VkResult result = device->SubmitToQueue({ .family = GetFamily(), .semaphoresToWait = semaphoresToWait, .commandBuffers = { &vkCommandBuffer, 1 } }, completionSemaphoreValue);
-        if (result != VK_SUCCESS) return ReportVulkanCommandError(result, SR_FORMAT("Could not submit command buffer [{0}] to queue [{1}]", vulkanCommandBuffer.GetName(), GetName()));
+        if (const VkResult result = device->SubmitToQueue({ .queueIndex = queueIndex, .semaphoresToWait = semaphoresToWait, .commandBuffers = { &vkCommandBuffer, 1 } }, completionSemaphoreValue); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not submit command buffer [{0}] to queue [{1}]", vulkanCommandBuffer.GetName(), GetName()));
+            return VkResultToCommandResult(result);
+        }
 
         vulkanCommandBuffer.completionSemaphoreValue = completionSemaphoreValue;
         device->SetResourceName(vkCommandBuffer, VK_OBJECT_TYPE_COMMAND_BUFFER, SR_FORMAT("{0} - {1}", vulkanCommandBuffer.GetName(), completionSemaphoreValue.value));
@@ -123,9 +150,20 @@ namespace Sierra
         };
 
         // Wait for semaphore
-        const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max());
-        if (result != VK_SUCCESS) return ReportVulkanCommandError(result, SR_FORMAT("Could not wait for command buffer [{0}] to complete", vulkanCommandBuffer.GetName()));
+        if (const VkResult result = device->GetFunctionTable().vkWaitSemaphores(device->GetVulkanDevice(), &waitInfo, std::numeric_limits<u64>::max()); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not wait for command buffer [{0}] to complete", vulkanCommandBuffer.GetName()));
+            return VkResultToCommandResult(result);
+        }
 
         return CommandResult::Success;
     }
+
+    /* --- DESTRUCTOR --- */
+
+    VulkanQueue::~VulkanQueue()
+    {
+        device->GetQueueDescriptions()[queueIndex].referenceCount--;
+    }
+
 }

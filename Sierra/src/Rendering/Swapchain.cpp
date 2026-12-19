@@ -42,10 +42,10 @@ namespace Sierra
         {
             case SwapchainResult::Unknown:                      return "Unknown";
             case SwapchainResult::Success:                      return "Success";
-            case SwapchainResult::WindowClosed:                 return "Window closed";
-            case SwapchainResult::CommandBufferNotSubmitted:    return "Command buffer not submitted";
-            case SwapchainResult::SurfaceLost:                  return "Surface lost";
-            case SwapchainResult::DeviceLost:                   return "Device lost";
+            case SwapchainResult::WindowClosed:                 return "Window Closed";
+            case SwapchainResult::CommandBufferNotSubmitted:    return "Command Buffer Not Submitted";
+            case SwapchainResult::SurfaceLost:                  return "Surface Lost";
+            case SwapchainResult::DeviceLost:                   return "Device Lost";
         }
 
         std::unreachable();

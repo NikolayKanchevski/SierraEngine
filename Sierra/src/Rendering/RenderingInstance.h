@@ -19,11 +19,19 @@ namespace Sierra
         Version applicationVersion = { 1, 0, 0 };
     };
 
+    enum class [[nodiscard]] InstanceResult : u8
+    {
+        Unknown,
+        Success,
+        UnsupportedFeature
+    };
+    [[nodiscard]] SIERRA_API std::string_view InstanceResultToString(InstanceResult result);
+
     class SIERRA_API RenderingInstance : public virtual RenderingResource
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] virtual std::unique_ptr<Device> CreateDevice(const DeviceCreateInfo& createInfo) const = 0;
+        virtual InstanceResult CreateDevice(const DeviceCreateInfo& createInfo, std::unique_ptr<Device>& outDevice) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual Version GetBackendVersion() const = 0;

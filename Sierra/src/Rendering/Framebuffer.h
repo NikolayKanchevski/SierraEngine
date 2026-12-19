@@ -18,22 +18,19 @@ namespace Sierra
         i32x4 signedInteger;
     };
 
-    union ClearDepthValue
-    {
-        f32 value = 1.0f;
-    };
+    using ClearDepthValue = f32;
 
     struct ClearValue
     {
         ClearColorValue color = { };
-        ClearDepthValue depth = { };
+        ClearDepthValue depth = 1.0f;
     };
 
     /* --- CONVERSIONS --- */
     [[nodiscard]] constexpr ClearValue ColorToClearValue(const f32 r, const f32 g = 0.0f, const f32 b = 0.0f, const f32 a = 1.0f) { return { .color = { .floatingPoint = { r, g, b, a } } }; }
     [[nodiscard]] constexpr ClearValue ColorToClearValue(const u32 r, const u32 g = 0, const u32 b = 0, const u32 a = 0) { return { .color = { .unsignedInteger = { r, g, b, a } } }; }
     [[nodiscard]] constexpr ClearValue ColorToClearValue(const i32 r, const i32 g = 0, const i32 b = 0, const i32 a = 0) { return { .color = { .signedInteger = { r, g, b, a } } }; }
-    [[nodiscard]] constexpr ClearValue DepthToClearValue(const f32 value) { return { .depth = { .value = value } }; }
+    [[nodiscard]] constexpr ClearValue DepthToClearValue(const f32 value) { return { .depth = value }; }
 
     struct FramebufferAttachment
     {

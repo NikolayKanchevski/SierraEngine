@@ -22,7 +22,7 @@ namespace SierraEngine
         {
             switch (usage)
             {
-                case Sierra::ImageCommandUsage::MemoryRead:       return Sierra::ImageUsage::SourceMemory;
+                case Sierra::ImageCommandUsage::DeviceRead:       return Sierra::ImageUsage::SourceMemory;
                 case Sierra::ImageCommandUsage::GraphicsRead:     return Sierra::ImageUsage::Sample;
                 default:                                          break;
             }
@@ -78,9 +78,6 @@ namespace SierraEngine
         const RenderGraphLayout::ImageDeclaration& outputDeclaration = layout.images[output->GetValue()];
         APP_THROW_IF(outputDeclaration.exportUsage != Sierra::ImageCommandUsage::None && outputDeclaration.exportUsage != Sierra::ImageCommandUsage::GraphicsRead, Sierra::InvalidValueError(SR_FORMAT("Cannot create render graph [{0}], as its output image [{1}] is exported with a usage other than [ImageCommandUsage::GraphicsRead], which outputs are sampled with", name, outputDeclaration.name)));
 
-        // Metal encodes every subpass on its own, so its memoryless images cannot outlive a single pass
-        const bool transientImagesSpanSubpasses = createInfo.device.GetBackendType() != Sierra::RenderingBackendType::Metal; // TODO: Change once Metal transient attachments are figured out, so it is platform-independent
-
         images.resize(layout.images.size());
         for (size i = 0; i < images.size(); i++)
         {
@@ -92,11 +89,8 @@ namespace SierraEngine
             if (exportUsage != Sierra::ImageCommandUsage::None) imageUsages[i] |= GetExportImageUsage(exportUsage);
 
             // Images, which are never sampled, exported, nor leave a single render pass, need no memory outside of it
-            const bool transient = exportUsage == Sierra::ImageCommandUsage::None && !(imageUsages[i] & Sierra::ImageUsage::Sample) && firstRenderPasses[i] == lastRenderPasses[i] && (transientImagesSpanSubpasses || passCounts[i] == 1);
-            if (transient)
-            {
-                imageUsages[i] |= Sierra::ImageUsage::TransientAttachment;
-            }
+            const bool transient = exportUsage == Sierra::ImageCommandUsage::None && !(imageUsages[i] & Sierra::ImageUsage::Sample) && firstRenderPasses[i] == lastRenderPasses[i];
+            if (transient) imageUsages[i] |= Sierra::ImageUsage::TransientAttachment;
 
             // Replace preferred format with one the device supports for the image's usage
             const std::optional<Sierra::ImageFormat> format = createInfo.device.GetSupportedImageFormat(image.format, imageUsages[i]);

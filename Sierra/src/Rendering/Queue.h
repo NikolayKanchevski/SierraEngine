@@ -21,17 +21,22 @@ namespace Sierra
     };
     SR_DEFINE_ENUM_FLAG_OPERATORS(QueueOperations);
 
-    enum class QueuePriority : bool
+    struct QueueRequirements
     {
-        LeastUsed,
-        Dedicated
+        QueueOperations operations = QueueOperations::All;
+    };
+
+    enum class QueueSharing : bool
+    {
+        Exclusive,
+        Shared
     };
 
     struct QueueCreateInfo
     {
         std::string_view name = "Queue";
-        QueueOperations operations = QueueOperations::All;
-        QueuePriority priority = QueuePriority::LeastUsed;
+        QueueRequirements requirements = { };
+        QueueSharing preferredSharing = QueueSharing::Exclusive;
     };
 
     class SIERRA_API Queue : public virtual RenderingResource
@@ -39,6 +44,7 @@ namespace Sierra
     public:
         /* --- POLLING METHODS --- */
         virtual DeviceResult CreateCommandBuffer(const CommandBufferCreateInfo& createInfo, std::unique_ptr<CommandBuffer>& outCommandBuffer) const = 0;
+
         [[nodiscard]] CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer) const;
         [[nodiscard]] virtual CommandResult SubmitCommandBuffer(const CommandBuffer& commandBuffer, std::span<const std::reference_wrapper<const CommandBuffer>> commandBuffersToWait) const;
         virtual CommandResult WaitForCommandBuffer(const CommandBuffer& commandBuffer) const;

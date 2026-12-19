@@ -4,45 +4,44 @@
 
 #include "SierraEngine.slang"
 
-#include "../../Common/DrawScene.slang"
+#include "../../src/Rendering/Shaders/DrawScene.slang"
 
-static const float DEFAULT_SPECULAR_STRENGTH = 0.5;
+static const f32 DEFAULT_SPECULAR_STRENGTH = 0.5;
 
 struct PushConstant
 {
-    uint sceneStorageBufferID;
-    uint viewIndex;
-    uint meshIndex;
-    uint _;
+    u32 sceneStorageBufferID;
+    u32 viewIndex;
+    u32 meshIndex;
 };
-SIERRA_PUSH_CONSTANT(PushConstant, pushConstant);
+SIERRA_PUSH_CONSTANT(PushConstant);
 
 struct VertexInput
 {
-    [[vk::location(0)]] float3 position;
-    [[vk::location(1)]] float3 normal;
-    [[vk::location(2)]] float2 UV;
+    [[vk::location(0)]] f32x3 position;
+    [[vk::location(1)]] f32x3 normal;
+    [[vk::location(2)]] f32x2 UV;
 };
 
 struct VertexOutput
 {
-    float4 position : SV_Position;
-    [[vk::location(0)]] float3 normal;
-    [[vk::location(1)]] float2 UV;
+    f32x4 position : SV_Position;
+    [[vk::location(0)]] f32x3 normal;
+    [[vk::location(1)]] f32x2 UV;
 };
 
 struct FragmentOutput
 {
-    uint entityIDs : SV_Target0;
-    float4 albedo : SV_Target1;
-    float4 normalShininess : SV_Target2;
+    u32 entityIDs : SV_Target0;
+    f32x4 albedo : SV_Target1;
+    f32x4 normalShininess : SV_Target2;
 };
 
 [shader("vertex")]
 VertexOutput vertexMain(const VertexInput input)
 {
     const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
-    const float4x4 model = sceneBuffer[0].meshes[pushConstant.meshIndex].model;
+    const f32x4x4 model = sceneBuffer[0].meshes[pushConstant.meshIndex].model;
 
     VertexOutput output;
     output.position = GetWorldPosition(input.position, model, sceneBuffer[0].views[pushConstant.viewIndex].viewProjection);
@@ -58,14 +57,14 @@ FragmentOutput fragmentMain(const VertexOutput input)
     const MaterialData material = sceneBuffer[0].materials[sceneBuffer[0].meshes[pushConstant.meshIndex].materialIndex];
 
     // Texture, if material has one, is tinted by material's color
-    float3 albedo = material.albedoTint;
+    f32x3 albedo = material.albedoTint;
     if (material.albedoImageID != NO_MATERIAL_IMAGE_ID)
     {
         albedo *= Sierra::GetSampledImage2D(material.albedoImageID).Sample(Sierra::GetSampler(material.samplerID), input.UV).rgb;
     }
 
     // TODO: Replace with PBR metallic-roughness; strength is read from R, as specular maps are usually grayscale
-    float specularStrength = DEFAULT_SPECULAR_STRENGTH;
+    f32 specularStrength = DEFAULT_SPECULAR_STRENGTH;
     if (material.specularImageID != NO_MATERIAL_IMAGE_ID)
     {
         specularStrength = Sierra::GetSampledImage2D(material.specularImageID).Sample(Sierra::GetSampler(material.samplerID), input.UV).r;
@@ -73,7 +72,7 @@ FragmentOutput fragmentMain(const VertexOutput input)
 
     FragmentOutput output;
     output.entityIDs = sceneBuffer[0].meshes[pushConstant.meshIndex].ID;
-    output.albedo = float4(albedo, specularStrength);
-    output.normalShininess = float4(normalize(input.normal), material.shininess);
+    output.albedo = f32x4(albedo, specularStrength);
+    output.normalShininess = f32x4(normalize(input.normal), material.shininess);
     return output;
 }

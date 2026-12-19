@@ -43,18 +43,38 @@
     template<size Length, NumericType Numeric>
     using Vector = glm::vec<Length, Numeric>;
 
-    using f32x2 = Vector<2, f32>;
-    using f32x3 = Vector<3, f32>;
-    using f32x4 = Vector<4, f32>;
-    using f64x2 = Vector<2, f64>;
-    using f64x3 = Vector<3, f64>;
-    using f64x4 = Vector<4, f64>;
+    using i8x2 = Vector<2, i8>;
+    using i16x2 = Vector<2, i16>;
     using i32x2 = Vector<2, i32>;
-    using i32x3 = Vector<3, i32>;
-    using i32x4 = Vector<4, i32>;
+    using i64x2 = Vector<2, i64>;
+    using u8x2 = Vector<2, u8>;
+    using u16x2 = Vector<2, u16>;
     using u32x2 = Vector<2, u32>;
+    using u64x2 = Vector<2, u64>;
+    using f32x2 = Vector<2, f32>;
+    using f64x2 = Vector<2, f64>;
+
+    using i8x3 = Vector<3, i8>;
+    using i16x3 = Vector<3, i16>;
+    using i32x3 = Vector<3, i32>;
+    using i64x3 = Vector<3, i64>;
+    using u8x3 = Vector<3, u8>;
+    using u16x3 = Vector<3, u16>;
     using u32x3 = Vector<3, u32>;
+    using u64x3 = Vector<3, u64>;
+    using f32x3 = Vector<3, f32>;
+    using f64x3 = Vector<3, f64>;
+
+    using i8x4 = Vector<4, i8>;
+    using i16x4 = Vector<4, i16>;
+    using i32x4 = Vector<4, i32>;
+    using i64x4 = Vector<4, i64>;
+    using u8x4 = Vector<4, u8>;
+    using u16x4 = Vector<4, u16>;
     using u32x4 = Vector<4, u32>;
+    using u64x4 = Vector<4, u64>;
+    using f32x4 = Vector<4, f32>;
+    using f64x4 = Vector<4, f64>;
 
     // Rows x columns like Slang, flipped for GLM
     template<size Rows, size Columns, NumericType Numeric>

@@ -45,7 +45,7 @@ namespace Sierra
         Window* window = nullptr;
 
         VkSurfaceKHR surface = VK_NULL_HANDLE;
-        u32 presentationQueueFamily = std::numeric_limits<u32>::max();
+        u32 presentationQueueIndex = std::numeric_limits<u32>::max();
 
         SwapchainPresentationMode preferredPresentationMode = SwapchainPresentationMode::VSync;
         SwapchainBuffering preferredBuffering = SwapchainBuffering::DoubleBuffering;

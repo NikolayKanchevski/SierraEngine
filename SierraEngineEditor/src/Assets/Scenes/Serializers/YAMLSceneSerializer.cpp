@@ -26,10 +26,9 @@ namespace SierraEngine
             {
                 case ProjectionType::Perspective:       return "Perspective";
                 case ProjectionType::Orthographic:      return "Orthographic";
-                default:                                break;
             }
 
-            return "Undefined";
+            std::unreachable();
         }
 
         // Unlike YAML::SerializeNumeric(), floats are written in full, so that transforms come back exactly as they were

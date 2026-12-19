@@ -32,4 +32,7 @@ namespace Sierra
         #endif
     };
 
+    /* --- CONVERSIONS --- */
+    [[nodiscard]] std::string_view RenderingBackendTypeToString(RenderingBackendType type);
+
 }

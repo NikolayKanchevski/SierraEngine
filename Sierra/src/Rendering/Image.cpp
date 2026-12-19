@@ -35,7 +35,55 @@ namespace Sierra
             case D32_Float:             
             case BC6_HDR_RGB_Float:             
             case BC6_HDR_RGB_UFloat:                  return true;
+            default:                                  break;
+        }
+
+        return false;
+    }
+
+    bool IsImageFormatUnsignedInteger(const ImageFormat format)
+    {
+        using enum ImageFormat;
+
+        switch (format)
+        {
+            case R8_UInt:
+            case R8G8_UInt:
+            case R8G8B8_UInt:
+            case R8G8B8A8_UInt:
+            case R16_UInt:
+            case R16G16_UInt:
+            case R16G16B16_UInt:
+            case R16G16B16A16_UInt:
+            case R32_UInt:
+            case R32G32_UInt:
+            case R32G32B32_UInt:
+            case R32G32B32A32_UInt:                     return true;
             default:                                    break;
+        }
+
+        return false;
+    }
+
+    bool IsImageFormatSignedInteger(const ImageFormat format)
+    {
+        using enum ImageFormat;
+
+        switch (format)
+        {
+            case R8_Int:
+            case R8G8_Int:
+            case R8G8B8_Int:
+            case R8G8B8A8_Int:
+            case R16_Int:
+            case R16G16_Int:
+            case R16G16B16_Int:
+            case R16G16B16A16_Int:
+            case R32_Int:
+            case R32G32_Int:
+            case R32G32B32_Int:
+            case R32G32B32A32_Int:                     return true;
+            default:                                   break;
         }
 
         return false;

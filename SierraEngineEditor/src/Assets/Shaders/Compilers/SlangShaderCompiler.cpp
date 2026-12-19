@@ -350,15 +350,20 @@ namespace SierraEngine
             compilerOptions.emplace_back(compilerOption);
         }
 
+        std::vector<std::string> definitionStrings = { };
+        definitionStrings.reserve(compileInfo.definitions.size() * 2);
         for (const ShaderDefinition definition : compileInfo.definitions)
         {
+            const std::string& name = definitionStrings.emplace_back(definition.name);
+            const std::string& value = definitionStrings.emplace_back(definition.value);
+
             const slang::CompilerOptionEntry compilerOption
             {
                 .name = slang::CompilerOptionName::MacroDefine,
                 .value = {
                     .kind = slang::CompilerOptionValueKind::String,
-                    .stringValue0 = definition.name.data(),
-                    .stringValue1 = definition.value.data()
+                    .stringValue0 = name.c_str(),
+                    .stringValue1 = value.c_str()
                 }
             };
 

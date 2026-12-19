@@ -37,7 +37,7 @@ namespace SierraEngine
     private:
         struct ShaderPair
         {
-            Sierra::ShaderType type = Sierra::ShaderType::Undefined; // TODO: Undefined vs unknown
+            Sierra::ShaderType type = Sierra::ShaderType::Undefined;
             std::unique_ptr<Sierra::Shader> shader = nullptr;
         };
         std::vector<ShaderPair> shaderPairs = { };

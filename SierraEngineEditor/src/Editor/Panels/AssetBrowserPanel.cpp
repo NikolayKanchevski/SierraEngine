@@ -137,7 +137,7 @@ namespace SierraEngine
             return SR_FORMAT("{0} - {1}", AssetBrowserEntryTypeToString(entry.type), FormatSize(entry.memorySize));
         }
 
-        bool DrawBreadcrumb(const int ID, const std::string_view label, const bool removeLeadingSlash = false)
+        bool DrawBreadcrumb(const int ID, const char* const label, const bool removeLeadingSlash = false)
         {
             if (!removeLeadingSlash)
             {
@@ -147,7 +147,7 @@ namespace SierraEngine
             }
 
             ImGui::PushID(ID);
-            const bool result = ImGui::Button(label.data());
+            const bool result = ImGui::Button(label);
             ImGui::PopID();
 
             return result;
@@ -870,7 +870,7 @@ namespace SierraEngine
 
         i32 i = 0;
         const std::string rootDirectoryName = rootDirectoryPath.GetStem();
-        if (DrawBreadcrumb(i, rootDirectoryName, true))
+        if (DrawBreadcrumb(i, rootDirectoryName.c_str(), true))
         {
             if (NavigateTo(applicationFrame, { }))
             {
@@ -885,7 +885,7 @@ namespace SierraEngine
             currentRelativeDirectoryPath /= segment;
 
             const std::string  directoryName = segment.GetStem();
-            if (DrawBreadcrumb(i, directoryName))
+            if (DrawBreadcrumb(i, directoryName.c_str()))
             {
                 if (NavigateTo(applicationFrame, currentRelativeDirectoryPath))
                 {
@@ -1097,7 +1097,7 @@ namespace SierraEngine
     void AssetBrowserPanel::DrawEmptyEntries()
     {
         const std::string message = searchText.empty() ? std::string("This folder is empty") : SR_FORMAT("No assets match [{0}]", searchText);
-        const std::string_view hint = searchText.empty() ? "Add items to the folder or right-click to create them now" : "Clear the search to browse this folder";
+        const char* const hint = searchText.empty() ? "Add items to the folder or right-click to create them now" : "Clear the search to browse this folder";
 
         const ImVec2 available = ImGui::GetContentRegionAvail();
         ImGui::SetCursorPosY(ImGui::GetCursorPosY() + available.y * 0.35f);
@@ -1105,8 +1105,8 @@ namespace SierraEngine
         ImGui::SetCursorPosX(std::max(0.0f, (available.x - ImGui::CalcTextSize(message.c_str()).x) * 0.5f));
         ImGui::TextUnformatted(message.c_str());
 
-        ImGui::SetCursorPosX(std::max(0.0f, (available.x - ImGui::CalcTextSize(hint.data()).x) * 0.5f));
-        ImGui::TextDisabled("%s", hint.data());
+        ImGui::SetCursorPosX(std::max(0.0f, (available.x - ImGui::CalcTextSize(hint).x) * 0.5f));
+        ImGui::TextDisabled("%s", hint);
     }
 
     void AssetBrowserPanel::DrawGridEntries(const ApplicationFrame& applicationFrame)
@@ -1404,7 +1404,7 @@ namespace SierraEngine
                 case Sierra::AlertSeverity::Info:    {  color = INFO_COLOR; break; }
                 case Sierra::AlertSeverity::Warning: {  color = WARNING_COLOR; break; }
                 case Sierra::AlertSeverity::Error:   {  color = ERROR_COLOR; break; }
-                default:                     break;
+                case Sierra::AlertSeverity::Question: break;
             }
 
             ImGui::TextColored(color, "|  %s", statusMessage.c_str());

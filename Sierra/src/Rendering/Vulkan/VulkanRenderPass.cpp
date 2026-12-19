@@ -5,7 +5,7 @@
 #include "VulkanRenderPass.h"
 
 #include "VulkanImage.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 
 namespace Sierra
 {
@@ -138,7 +138,7 @@ namespace Sierra
 
                 uses[i][renderTarget] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
                 if (vulkanRenderPass->attachments[renderTarget].resolved) uses[i][resolveDescriptionIndices[renderTarget]] = { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT };
-                subpass.colorAttachmentCount++;
+                subpass.colorAttachmentFormats.push_back(createInfo.attachments[renderTarget].format);
             }
 
             if (subpassDepthAttachments[i].has_value())
@@ -232,18 +232,25 @@ namespace Sierra
                 if (j == 0)
                 {
                     AddSubpassDependency(subpassDependencies, VK_SUBPASS_EXTERNAL, usingSubpasses[j], GetExternalUse(boundaryLayout), use);
-                    if ((use.access & WRITE_ACCESS) != 0) lastWritingUse = j;
+                    if ((use.access & WRITE_ACCESS) != 0)
+                        lastWritingUse = j;
+
                     continue;
                 }
 
                 // Reads following reads in the same layout need no ordering among them, but still need ordering after the last write
                 const AttachmentUse previousUse = GetUse(j - 1);
-                if (((previousUse.access | use.access) & WRITE_ACCESS) != 0 || previousUse.layout != use.layout) AddSubpassDependency(subpassDependencies, usingSubpasses[j - 1], usingSubpasses[j], previousUse, use);
-                else if (lastWritingUse.has_value()) AddSubpassDependency(subpassDependencies, usingSubpasses[*lastWritingUse], usingSubpasses[j], GetUse(*lastWritingUse), use);
-                if ((use.access & WRITE_ACCESS) != 0) lastWritingUse = j;
+                if (((previousUse.access | use.access) & WRITE_ACCESS) != 0 || previousUse.layout != use.layout)
+                    AddSubpassDependency(subpassDependencies, usingSubpasses[j - 1], usingSubpasses[j], previousUse, use);
+                else if (lastWritingUse.has_value())
+                    AddSubpassDependency(subpassDependencies, usingSubpasses[*lastWritingUse], usingSubpasses[j], GetUse(*lastWritingUse), use);
+
+                if ((use.access & WRITE_ACCESS) != 0)
+                    lastWritingUse = j;
 
                 // Contents are otherwise undefined within subpasses, which do not use the attachment, between ones that do
-                for (u32 k = usingSubpasses[j - 1] + 1; k < usingSubpasses[j]; k++) preserveAttachments[k].push_back(i);
+                for (u32 k = usingSubpasses[j - 1] + 1; k < usingSubpasses[j]; k++)
+                    preserveAttachments[k].push_back(i);
             }
 
             if (!usingSubpasses.empty())
@@ -310,8 +317,11 @@ namespace Sierra
         };
 
         // Create render pass
-        VkResult result = GetFunctionTable().vkCreateRenderPass(GetVulkanDevice(), &renderPassCreateInfo, nullptr, &vulkanRenderPass->renderPass);
-        if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create render pass [{0}]", createInfo.name));
+        if (const VkResult result = GetFunctionTable().vkCreateRenderPass(GetVulkanDevice(), &renderPassCreateInfo, nullptr, &vulkanRenderPass->renderPass); result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create render pass [{0}]", createInfo.name));
+            return VkResultToDeviceResult(result);
+        }
         SetResourceName(vulkanRenderPass->renderPass, VK_OBJECT_TYPE_RENDER_PASS, createInfo.name);
 
         // Inputs of a subpass are read through a descriptor set of their own, with one binding per input, in the order the subpass lists them (framebuffers allocate and write the sets)
@@ -333,8 +343,11 @@ namespace Sierra
                 .pBindings = inputBindings.data()
             };
 
-            result = GetFunctionTable().vkCreateDescriptorSetLayout(GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &subpass.inputDescriptorSetLayout);
-            if (result != VK_SUCCESS) return ReportVulkanError(result, SR_FORMAT("Could not create input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+            if (const VkResult result = GetFunctionTable().vkCreateDescriptorSetLayout(GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &subpass.inputDescriptorSetLayout); result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
+                return VkResultToDeviceResult(result);
+            }
             SetResourceName(subpass.inputDescriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Input descriptor set layout of subpass [{0}] of render pass [{1}]", i, createInfo.name));
         }
 

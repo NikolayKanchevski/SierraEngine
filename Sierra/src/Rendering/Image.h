@@ -122,6 +122,8 @@ namespace Sierra
 
     [[nodiscard]] SIERRA_API bool IsImageFormatDepth(ImageFormat format);
     [[nodiscard]] SIERRA_API bool IsImageFormatFloatingPoint(ImageFormat format);
+    [[nodiscard]] SIERRA_API bool IsImageFormatUnsignedInteger(ImageFormat format);
+    [[nodiscard]] SIERRA_API bool IsImageFormatSignedInteger(ImageFormat format);
 
     /* --- CONVERSIONS --- */
     [[nodiscard]] SIERRA_API f32 ImageFormatToPixelMemorySize(ImageFormat format);

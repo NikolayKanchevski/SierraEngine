@@ -32,7 +32,8 @@ namespace Sierra
         [[nodiscard]] ImageSampling GetAttachmentSampling(const u32 attachmentIndex) const { return attachments[attachmentIndex].sampling; }
         [[nodiscard]] bool IsAttachmentResolved(const u32 attachmentIndex) const { return attachments[attachmentIndex].resolved; } // Multisampled color attachments, which get rendered to, are resolved into the resolve images framebuffers specify for them
 
-        [[nodiscard]] u32 GetSubpassColorAttachmentCount(const u32 subpassIndex) const { return subpasses[subpassIndex].colorAttachmentCount; }
+        [[nodiscard]] u32 GetSubpassColorAttachmentCount(const u32 subpassIndex) const { return static_cast<u32>(subpasses[subpassIndex].colorAttachmentFormats.size()); }
+        [[nodiscard]] ImageFormat GetSubpassColorAttachmentFormat(const u32 subpassIndex, const u32 attachmentIndex) const { return subpasses[subpassIndex].colorAttachmentFormats[attachmentIndex]; }
         [[nodiscard]] bool SubpassHasDepthAttachment(const u32 subpassIndex) const { return subpasses[subpassIndex].hasDepthAttachment; }
         [[nodiscard]] bool SubpassWritesDepthAttachment(const u32 subpassIndex) const { return subpasses[subpassIndex].writesDepthAttachment; }
         [[nodiscard]] std::span<const u32> GetSubpassInputs(const u32 subpassIndex) const { return subpasses[subpassIndex].inputs; }
@@ -65,7 +66,7 @@ namespace Sierra
 
         struct Subpass
         {
-            u32 colorAttachmentCount = 0;
+            std::vector<ImageFormat> colorAttachmentFormats = { };
             bool hasDepthAttachment = false;
             bool writesDepthAttachment = false;
 

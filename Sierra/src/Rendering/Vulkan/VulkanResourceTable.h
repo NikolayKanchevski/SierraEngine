@@ -4,9 +4,8 @@
 
 #pragma once
 
-#include "../Buffer.h"
-#include "../Image.h"
-#include "../Sampler.h"
+#include "../DeviceResourceID.h"
+
 #include "VulkanDeviceFunctionTable.h"
 #include "../../Core/HandleManager.hpp"
 
@@ -18,9 +17,6 @@ namespace Sierra
     class SIERRA_API VulkanResourceTable final
     {
     public:
-        /* --- CONSTRUCTORS --- */
-        explicit VulkanResourceTable(const VulkanDevice& device);
-
         /* --- POLLING METHODS --- */
         [[nodiscard]] UniformBufferID AddUniformBuffer(VkBuffer buffer, u64 memorySize);
         [[nodiscard]] StorageBufferID AddStorageBuffer(VkBuffer buffer, u64 memorySize);
@@ -55,14 +51,13 @@ namespace Sierra
         constexpr static u32 MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE   = 8192;
         constexpr static u32 MAX_SAMPLERS_PER_RESOURCE_TABLE         = 8192;
 
-        /* --- COPY SEMANTICS --- */
-        VulkanResourceTable(const VulkanResourceTable&) = delete;
-        VulkanResourceTable& operator=(const VulkanResourceTable&) = delete;
-
-        /* --- DESTRUCTOR --- */
-        ~VulkanResourceTable();
-
     private:
+        friend class VulkanDevice;
+        friend class VulkanInstance;
+
+        /* --- CONSTRUCTORS --- */
+        VulkanResourceTable() = default;
+
         const VulkanDevice* device = nullptr;
 
         VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;

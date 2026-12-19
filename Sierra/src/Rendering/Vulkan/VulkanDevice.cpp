@@ -7,142 +7,107 @@
 #include "VulkanImage.h"
 #include "VulkanQueue.h"
 #include "VulkanBuffer.h"
-#include "VulkanShader.h"
-#include "VulkanSampler.h"
 #include "VulkanSwapchain.h"
-#include "VulkanRenderPass.h"
-#include "VulkanFramebuffer.h"
-#include "VulkanErrorHandler.h"
+#include "VulkanErrors.h"
 #include "VulkanResourceTable.h"
-#include "VulkanComputePipeline.h"
-#include "VulkanGraphicsPipeline.h"
-#include "VulkanDestructionScheduler.h"
 
 namespace Sierra
 {
 
-    /* --- CONSTRUCTORS --- */
+    /* --- CONVERSIONS --- */
 
-    VulkanDevice::VulkanDevice(const VulkanInstance& givenInstance, VkPhysicalDevice givenPhysicalDevice, const std::span<const char*> extensions, std::span<const VulkanQueueDescription> givenQueueDescriptions, const void* pNext, const DeviceCreateInfo& createInfo)
-        : Device(createInfo), VulkanResource(createInfo.name), instance(&givenInstance), physicalDevice(givenPhysicalDevice)
+    DeviceResult VkResultToDeviceResult(const VkResult result)
     {
-        SR_THROW_IF(givenPhysicalDevice == VK_NULL_HANDLE, InvalidValueError(SR_FORMAT("Cannot create Vulkan device [{0}], as specified physical device must not be null", createInfo.name)));
-
-        // Define queue data
-        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos = { };
-        queueCreateInfos.reserve(givenQueueDescriptions.size());
-        queueDescriptions.reserve(givenQueueDescriptions.size());
-
-        // Set up queue data
-        constexpr f32 QUEUE_PRIORITY = 1.0f;
-        for (const VulkanQueueDescription& queueDescription : givenQueueDescriptions)
+        switch (result)
         {
-            const VkDeviceQueueCreateInfo queueCreateInfo
+            case VK_SUCCESS:                        return DeviceResult::Success;
+            case VK_ERROR_OUT_OF_HOST_MEMORY:       return DeviceResult::InsufficientRAM;
+            case VK_ERROR_OUT_OF_DEVICE_MEMORY:     return DeviceResult::InsufficientVRAM;
+            case VK_ERROR_FEATURE_NOT_PRESENT:      return DeviceResult::UnsupportedFeature;
+            case VK_ERROR_FORMAT_NOT_SUPPORTED:     return DeviceResult::UnsupportedFormat;
+            default:                                break;
+        }
+
+        return DeviceResult::Unknown;
+    }
+
+    namespace
+    {
+        [[nodiscard]] bool DeviceDescriptionSatisfactory(const VulkanDeviceDescription& description, const DeviceRequirements& requirements)
+        {
+            if (!description.supportsRequiredFeatures || !description.supportsRequiredExtensions)
+                return false;
+
+            if ((description.operations & requirements.operations) != std::to_underlying(requirements.operations))
+                return false;
+
+            if ((description.supportedFeatures & requirements.features) != std::to_underlying(requirements.features))
+                return false;
+
+            if (
+                description.limits.maxUniformBufferMemorySize < requirements.limits.maxUniformBufferMemorySize ||
+                description.limits.uniformBufferCapacity < requirements.limits.uniformBufferCapacity ||
+                description.limits.maxStorageBufferMemorySize < requirements.limits.maxStorageBufferMemorySize ||
+                description.limits.storageBufferCapacity < requirements.limits.storageBufferCapacity ||
+                description.limits.maxLineImageDimensions < requirements.limits.maxLineImageDimensions ||
+                description.limits.maxPlaneImageDimensions < requirements.limits.maxPlaneImageDimensions ||
+                description.limits.maxVolumeImageDimensions < requirements.limits.maxVolumeImageDimensions ||
+                description.limits.maxCubeImageDimensions < requirements.limits.maxCubeImageDimensions ||
+                description.limits.sampledImageCapacity < requirements.limits.sampledImageCapacity ||
+                description.limits.storageImageCapacity < requirements.limits.storageImageCapacity ||
+                description.limits.samplerCapacity < requirements.limits.samplerCapacity ||
+                description.limits.maxFramebufferWidth < requirements.limits.maxFramebufferWidth ||
+                description.limits.maxFramebufferHeight < requirements.limits.maxFramebufferHeight ||
+                description.limits.maxWorkGroupSize.x < requirements.limits.maxWorkGroupSize.x ||
+                description.limits.maxWorkGroupSize.y < requirements.limits.maxWorkGroupSize.y ||
+                description.limits.maxWorkGroupSize.z < requirements.limits.maxWorkGroupSize.z ||
+                description.limits.highestImageSampling < requirements.limits.highestImageSampling ||
+                description.limits.highestSamplerAnisotropy < requirements.limits.highestSamplerAnisotropy
+            )
             {
-                .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-                .queueFamilyIndex = queueDescription.family,
-                .queueCount = 1,
-                .pQueuePriorities = &QUEUE_PRIORITY
-            };
+                return false;
+            }
 
-            queueCreateInfos.emplace_back(queueCreateInfo);
-            queueDescriptions.emplace_back(std::make_shared<VulkanQueueDescription>(queueDescription));
+            return true;
         }
 
-        const VkDeviceCreateInfo deviceCreateInfo
+        [[nodiscard]] u32 GetDeviceDescriptionScore(const VulkanDeviceDescription& description)
         {
-            .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-            .pNext = pNext,
-            .queueCreateInfoCount = static_cast<u32>(queueCreateInfos.size()),
-            .pQueueCreateInfos = queueCreateInfos.data(),
-            .enabledLayerCount = 0,
-            .ppEnabledLayerNames = nullptr,
-            .enabledExtensionCount = static_cast<u32>(extensions.size()),
-            .ppEnabledExtensionNames = extensions.data(),
-            .pEnabledFeatures = nullptr
-        };
+            // NOTE: Type outweighs everything else combined (the gap between any two types is larger than the most all other terms can add up to), so a better type always wins, and the rest only rank devices of the same type
+            u32 score = 0;
+            switch (description.type)
+            {
+                case DeviceType::Discrete:      score += 40'000; break;
+                case DeviceType::Integrated:    score += 30'000; break;
+                case DeviceType::Virtual:       score += 20'000; break;
+                case DeviceType::CPU:           score += 10'000; break;
+                case DeviceType::Unknown:       break;
+            }
 
-        // Create device
-        VkResult result = instance->GetFunctionTable().vkCreateDevice(physicalDevice, &deviceCreateInfo, nullptr, &device);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not create device [{0}]", createInfo.name));
-        SetResourceName(device, VK_OBJECT_TYPE_DEVICE, SR_FORMAT("Logical device of device [{0}]", createInfo.name));
+            // Memory is capped, as integrated GPUs report shared system RAM, and past a point more of it says little about performance
+            constexpr u64 GIBIBYTE = 1024ULL * 1024ULL * 1024ULL;
+            score += static_cast<u32>(glm::min(description.deviceLocalMemorySize / GIBIBYTE, 32ULL)) * 100;
 
-        // Retrieve hardware name
-        {
-            VkPhysicalDeviceProperties physicalDeviceProperties = { };
-            instance->GetFunctionTable().vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
+            // Families with compute or transfer, but no graphics, can run work asynchronously alongside rendering
+            for (const VulkanQueueFamilyDescription& queueFamilyDescription : description.queueFamilyDescriptions)
+            {
+                if (!(queueFamilyDescription.operations & QueueOperations::Graphics) && queueFamilyDescription.operations & (QueueOperations::Compute | QueueOperations::Transfer))
+                {
+                    score += 250;
+                }
+            }
 
-            hardwareName = physicalDeviceProperties.deviceName;
-            SetResourceName(physicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE, hardwareName);
+            score += static_cast<u32>(std::popcount(std::to_underlying(description.supportedFeatures))) * 200;
 
-            vulkanVersion = Version({ static_cast<u8>(VK_VERSION_MAJOR(physicalDeviceProperties.apiVersion)), static_cast<u8>(VK_VERSION_MINOR(physicalDeviceProperties.apiVersion)), static_cast<u8>(VK_VERSION_PATCH(physicalDeviceProperties.apiVersion)) });
-            driverVersion = Version({ static_cast<u8>(VK_VERSION_MAJOR(physicalDeviceProperties.driverVersion)), static_cast<u8>(VK_VERSION_MINOR(physicalDeviceProperties.driverVersion)), static_cast<u8>(VK_VERSION_PATCH(physicalDeviceProperties.driverVersion)) });
+            score += glm::min(description.limits.maxPlaneImageDimensions / 1024, 32U) * 10;
+            score += static_cast<u32>(std::to_underlying(description.limits.highestImageSampling)) * 20;
+            score += static_cast<u32>(std::to_underlying(description.limits.highestSamplerAnisotropy)) * 20;
+
+            return score;
         }
 
-        // Save loaded extensions
-        loadedExtensions.reserve(extensions.size());
-        for (const char* extension : extensions)
+        InstanceResult LoadQueueDescriptions(const VulkanDevice& device, const std::span<const VkDeviceQueueCreateInfo> queueCreateInfos, const u32 queueCount, std::vector<VulkanQueueDescription>& outQueueDescriptions)
         {
-            loadedExtensions.emplace_back(std::hash<std::string_view>{}(extension));
-        }
-
-        // Load function pointers
-        functionTable = LoadVulkanDeviceFunctionTable(device);
-
-        const VmaVulkanFunctions vulkanFunctions
-        {
-            .vkGetInstanceProcAddr = vkGetInstanceProcAddr,
-            .vkGetDeviceProcAddr = vkGetDeviceProcAddr,
-            .vkGetPhysicalDeviceProperties = instance->GetFunctionTable().vkGetPhysicalDeviceProperties,
-            .vkGetPhysicalDeviceMemoryProperties = instance->GetFunctionTable().vkGetPhysicalDeviceMemoryProperties,
-            .vkAllocateMemory = functionTable.vkAllocateMemory,
-            .vkFreeMemory = functionTable.vkFreeMemory,
-            .vkMapMemory = functionTable.vkMapMemory,
-            .vkUnmapMemory = functionTable.vkUnmapMemory,
-            .vkFlushMappedMemoryRanges = functionTable.vkFlushMappedMemoryRanges,
-            .vkInvalidateMappedMemoryRanges = functionTable.vkInvalidateMappedMemoryRanges,
-            .vkBindBufferMemory = functionTable.vkBindBufferMemory,
-            .vkBindImageMemory = functionTable.vkBindImageMemory,
-            .vkGetBufferMemoryRequirements = functionTable.vkGetBufferMemoryRequirements,
-            .vkGetImageMemoryRequirements = functionTable.vkGetImageMemoryRequirements,
-            .vkCreateBuffer = functionTable.vkCreateBuffer,
-            .vkDestroyBuffer = functionTable.vkDestroyBuffer,
-            .vkCreateImage = functionTable.vkCreateImage,
-            .vkDestroyImage = functionTable.vkDestroyImage,
-            .vkCmdCopyBuffer = functionTable.vkCmdCopyBuffer,
-            .vkGetBufferMemoryRequirements2KHR = functionTable.vkGetBufferMemoryRequirements2 != nullptr ? functionTable.vkGetBufferMemoryRequirements2 : functionTable.vkGetBufferMemoryRequirements2KHR,
-            .vkGetImageMemoryRequirements2KHR = functionTable.vkGetImageMemoryRequirements2 != nullptr ? functionTable.vkGetImageMemoryRequirements2 : functionTable.vkGetImageMemoryRequirements2KHR,
-            .vkBindBufferMemory2KHR = functionTable.vkBindBufferMemory2 != nullptr ? functionTable.vkBindBufferMemory2 : functionTable.vkBindBufferMemory2KHR,
-            .vkBindImageMemory2KHR = functionTable.vkBindImageMemory2 != nullptr ? functionTable.vkBindImageMemory2 : functionTable.vkBindImageMemory2KHR,
-            .vkGetPhysicalDeviceMemoryProperties2KHR = instance->GetFunctionTable().vkGetPhysicalDeviceMemoryProperties2 != nullptr ? instance->GetFunctionTable().vkGetPhysicalDeviceMemoryProperties2 : instance->GetFunctionTable().vkGetPhysicalDeviceMemoryProperties2KHR,
-            .vkGetDeviceBufferMemoryRequirements = functionTable.vkGetDeviceBufferMemoryRequirements,
-            .vkGetDeviceImageMemoryRequirements = functionTable.vkGetDeviceImageMemoryRequirements,
-            #if SR_PLATFORM_WINDOWS
-                .vkGetMemoryWin32HandleKHR = functionTable.vkGetMemoryWin32HandleKHR,
-            #endif
-            .vkGetPhysicalDeviceProperties2KHR = instance->GetFunctionTable().vkGetPhysicalDeviceProperties2 != nullptr ? instance->GetFunctionTable().vkGetPhysicalDeviceProperties2 : instance->GetFunctionTable().vkGetPhysicalDeviceProperties2KHR
-        };
-
-        // Set up allocator create info
-        const Version version = instance->GetBackendVersion();
-        const VmaAllocatorCreateInfo vmaCreteInfo
-        {
-            .flags = IsExtensionLoaded(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) ? static_cast<VmaAllocatorCreateFlags>(VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT) : 0,
-            .physicalDevice = physicalDevice,
-            .device = device,
-            .pVulkanFunctions = &vulkanFunctions,
-            .instance = instance->GetVulkanInstance(),
-            .vulkanApiVersion = VK_MAKE_API_VERSION(0, version.major, version.minor, version.patch)
-        };
-
-        // Create allocator
-        result = vmaCreateAllocator(&vmaCreteInfo, &vmaAllocator);
-        if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of memory allocator failed", createInfo.name));
-
-        // Create a timeline semaphore for the queue of every family, as submissions to different queues execute in no particular order relative to each other, while values of a timeline semaphore must only ever increase
-        {
-            SR_THROW_IF(!IsExtensionLoaded(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME), UnsupportedFeatureError(SR_FORMAT("Cannot create device Vulkan device [{0}], as it does not support the [{1}] extension", createInfo.name, VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME)));
-
             // Set up semaphore type
             constexpr VkSemaphoreTypeCreateInfo semaphoreTypeCreateInfo
             {
@@ -158,28 +123,40 @@ namespace Sierra
                 .pNext = &semaphoreTypeCreateInfo
             };
 
-            queueTimelines.reserve(queueDescriptions.size());
-            for (const std::shared_ptr<VulkanQueueDescription>& queueDescription : queueDescriptions)
+            u32 queueIndex = 0;
+            std::vector<VulkanQueueDescription> queueDescriptions(queueCount);
+            for (const VkDeviceQueueCreateInfo& queueCreateInfo : queueCreateInfos)
             {
-                if (std::ranges::any_of(queueTimelines, [&queueDescription](const std::unique_ptr<QueueTimeline>& queueTimeline) -> bool { return queueTimeline->family == queueDescription->family; })) continue;
+                for (u32 i = 0; i < queueCreateInfo.queueCount; i++)
+                {
+                    VulkanQueueDescription& queueDescription = queueDescriptions[queueIndex];
+                    queueIndex++;
 
-                std::unique_ptr<QueueTimeline>& queueTimeline = queueTimelines.emplace_back(std::make_unique<QueueTimeline>());
-                queueTimeline->family = queueDescription->family;
-                functionTable.vkGetDeviceQueue(device, queueTimeline->family, 0, &queueTimeline->queue);
+                    queueDescription.family = queueCreateInfo.queueFamilyIndex;
+                    queueDescription.operations = device.GetDescription().queueFamilyDescriptions[queueDescription.family].operations;
 
-                // Create semaphore
-                result = functionTable.vkCreateSemaphore(device, &semaphoreCreateInfo, nullptr, &queueTimeline->semaphore);
-                if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of timeline semaphore of queue family [{1}] failed", createInfo.name, queueTimeline->family));
-                SetResourceName(queueTimeline->semaphore, VK_OBJECT_TYPE_SEMAPHORE, SR_FORMAT("Timeline semaphore of queue family [{0}] of device [{1}]", queueTimeline->family, createInfo.name));
+                    device.GetFunctionTable().vkGetDeviceQueue(device.GetVulkanDevice(), queueDescription.family, i, &queueDescription.queue);
+                    device.SetResourceName(queueDescription.queue, VK_OBJECT_TYPE_QUEUE, SR_FORMAT("Queue [{0}] of family [{1}] of device [{2}]", i, queueDescription.family, device.GetName()));
+
+                    // Create semaphore
+                    const VkResult result = device.GetFunctionTable().vkCreateSemaphore(device.GetVulkanDevice(), &semaphoreCreateInfo, nullptr, &queueDescription.timelineSemaphore);
+                    if (result != VK_SUCCESS)
+                    {
+                        HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as creation of timeline semaphore of queue [{1}] of family [{2}] failed", device.GetName(), i, queueDescription.family));
+                        return VkResultToInstanceResult(result);
+                    }
+                    device.SetResourceName(queueDescription.timelineSemaphore, VK_OBJECT_TYPE_SEMAPHORE, SR_FORMAT("Timeline semaphore of queue [{0}] of family [{1}] of device [{2}]", i, queueDescription.family, device.GetName()));
+                }
             }
+
+            outQueueDescriptions = std::move(queueDescriptions);
+            return InstanceResult::Success;
         }
 
-        resourceTable = std::make_unique<VulkanResourceTable>(*this);
-
-        // Create all pipeline layout variants in advance (pipelines using input attachments would still need separate layout)
+        InstanceResult CreatePipelineLayouts(const VulkanDevice& device, const std::span<VkPipelineLayout> outPipelineLayouts)
         {
             // Set up pipeline layout create info (push constant ranges are to be updated)
-            VkDescriptorSetLayout descriptorSetLayout = resourceTable->GetDescriptorSetLayout();
+            VkDescriptorSetLayout descriptorSetLayout = device.GetResourceTable().GetDescriptorSetLayout();
             VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
             {
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
@@ -197,21 +174,268 @@ namespace Sierra
             };
 
             // Create layouts
-            pipelineLayoutCreateInfo.pPushConstantRanges = &pushConstantRange;
-            for (size i = 0; i < pipelineLayouts.size(); i++)
+            for (size i = 0; i < outPipelineLayouts.size(); i++)
             {
-                pushConstantRange.size = static_cast<u32>(i * PUSH_CONSTANT_ALIGNMENT);
+                pushConstantRange.size = static_cast<u32>(i * VulkanDevice::PUSH_CONSTANT_ALIGNMENT);
                 pipelineLayoutCreateInfo.pushConstantRangeCount = i != 0;
                 pipelineLayoutCreateInfo.pPushConstantRanges = i != 0 ? &pushConstantRange : nullptr;
 
-                result = functionTable.vkCreatePipelineLayout(device, &pipelineLayoutCreateInfo, nullptr, &pipelineLayouts[i]);
-                if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Cannot create Vulkan device [{0}], as creation of pipeline layout [{1}] failed", createInfo.name, i));
-                SetResourceName(pipelineLayouts[i], VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout [{0}] of device [{1}]", i, createInfo.name));
+                const VkResult result = device.GetFunctionTable().vkCreatePipelineLayout(device.GetVulkanDevice(), &pipelineLayoutCreateInfo, nullptr, &outPipelineLayouts[i]);
+                if (result != VK_SUCCESS)
+                {
+                    HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as creation of pipeline layout [{1}] failed", device.GetName(), i));
+                    return VkResultToInstanceResult(result);
+                }
+                device.SetResourceName(outPipelineLayouts[i], VK_OBJECT_TYPE_PIPELINE_LAYOUT, SR_FORMAT("Pipeline layout [{0}] of device [{1}]", i, device.GetName()));
             }
+
+            return InstanceResult::Success;
         }
     }
 
+    /* --- CONSTRUCTORS --- */
+
+    InstanceResult VulkanInstance::CreateDevice(const DeviceCreateInfo& createInfo, std::unique_ptr<Device>& outDevice) const
+    {
+        if (const InstanceResult result = RenderingInstance::CreateDevice(createInfo, outDevice); result != InstanceResult::Success)
+            return result;
+
+        // The selected device is counted as used right away, so that devices created concurrently see it is, and the device gives the count back once destroyed (which it also is if any step after this fails)
+        std::optional<u32> selectedDescriptionIndex = std::nullopt;
+        {
+            u32 selectedDescriptionScore = 0;
+            for (u32 i = 0; i < deviceDescriptions.size(); i++)
+            {
+                const VulkanDeviceDescription& description = deviceDescriptions[i];
+
+                if (!DeviceDescriptionSatisfactory(description, createInfo.requirements))
+                    continue;
+
+                const u32 score = GetDeviceDescriptionScore(description);
+                if (!selectedDescriptionIndex.has_value() || selectedDescriptionScore < score)
+                {
+                    selectedDescriptionIndex = i;
+                    selectedDescriptionScore = score;
+                }
+            }
+
+            if (!selectedDescriptionIndex.has_value())
+            {
+                SR_ERROR("Cannot create device [{0}], as rendering context [{1}] found no GPU on the system, which meets its requirements", createInfo.name, GetName());
+                return InstanceResult::UnsupportedFeature;
+            }
+
+            deviceDescriptions[*selectedDescriptionIndex].referenceCount++;
+        }
+
+        auto device = std::unique_ptr<VulkanDevice>(new VulkanDevice());
+        const VulkanDeviceDescription& description = deviceDescriptions[*selectedDescriptionIndex];
+
+        device->name = createInfo.name;
+        device->instance = this;
+        device->descriptionIndex = *selectedDescriptionIndex;
+
+        // Enable required features, and optional ones the device supports, along with extensions they (or none) need
+        device->enabledFeatures = createInfo.requirements.features | static_cast<DeviceFeatures>(description.supportedFeatures & createInfo.optionalFeatures);
+
+        device->extensions.reserve(description.extensions.size());
+        for (const VulkanDeviceExtensionDescription& extension : description.extensions)
+        {
+            if (extension.features == DeviceFeatures::None || extension.features & device->enabledFeatures) device->extensions.emplace_back(extension.name);
+        }
+
+        // Set up features
+        VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES_KHR,
+            .timelineSemaphore = VK_TRUE
+        };
+
+        VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR uniformBufferStandardLayoutFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR,
+            .pNext = &timelineSemaphoreFeatures,
+            .uniformBufferStandardLayout = VK_TRUE
+        };
+
+        // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so it is only requested where supported (see VulkanResourceTable, which checks for it)
+        VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT,
+            .pNext = &uniformBufferStandardLayoutFeatures,
+            .descriptorBindingUniformBufferUpdateAfterBind = description.supportsUniformBufferUpdateAfterBind,
+            .descriptorBindingSampledImageUpdateAfterBind = VK_TRUE,
+            .descriptorBindingStorageImageUpdateAfterBind = VK_TRUE,
+            .descriptorBindingStorageBufferUpdateAfterBind = VK_TRUE,
+            .descriptorBindingUpdateUnusedWhilePending = VK_TRUE,
+            .descriptorBindingPartiallyBound = VK_TRUE,
+            .runtimeDescriptorArray = VK_TRUE
+        };
+
+        VkPhysicalDeviceFeatures2 features2
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+            .pNext = &descriptorIndexingFeatures,
+            .features =
+            {
+                .sampleRateShading = description.features.sampleRateShading,
+                .fillModeNonSolid = device->IsFeatureEnabled(DeviceFeatures::WireframeShading) ? VK_TRUE : VK_FALSE,
+                .samplerAnisotropy = description.features.samplerAnisotropy
+            }
+        };
+
+        #if SR_PLATFORM_APPLE
+            VkPhysicalDevicePortabilitySubsetFeaturesKHR portabilitySubsetFeatures
+            {
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR,
+                .pNext = features2.pNext,
+                .imageViewFormatSwizzle = VK_TRUE
+            };
+            if (device->IsExtensionLoaded(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME)) features2.pNext = &portabilitySubsetFeatures;
+        #endif
+
+        // Set up every queue of every family with operations of use
+        u32 maxFamilyQueueCount = 0;
+        for (const VulkanQueueFamilyDescription& queueFamilyDescription : description.queueFamilyDescriptions) maxFamilyQueueCount = glm::max(maxFamilyQueueCount, queueFamilyDescription.queueCount);
+        const std::vector<f32> queuePriorities(maxFamilyQueueCount, 1.0f);
+
+        u32 queueCount = 0;
+        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos = { };
+        queueCreateInfos.reserve(description.queueFamilyDescriptions.size());
+        for (const VulkanQueueFamilyDescription& queueFamilyDescription : description.queueFamilyDescriptions)
+        {
+            if (queueFamilyDescription.operations == QueueOperations::None)
+                continue;
+
+            queueCreateInfos.push_back({
+                .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+                .queueFamilyIndex = queueFamilyDescription.family,
+                .queueCount = queueFamilyDescription.queueCount,
+                .pQueuePriorities = queuePriorities.data()
+            });
+
+            queueCount += queueCreateInfos.back().queueCount;
+        }
+
+        // Set up device create info
+        const VkDeviceCreateInfo deviceCreateInfo
+        {
+            .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+            .pNext = &features2,
+            .queueCreateInfoCount = static_cast<u32>(queueCreateInfos.size()),
+            .pQueueCreateInfos = queueCreateInfos.data(),
+            .enabledLayerCount = 0,
+            .ppEnabledLayerNames = nullptr,
+            .enabledExtensionCount = static_cast<u32>(device->extensions.size()),
+            .ppEnabledExtensionNames = device->extensions.data(),
+            .pEnabledFeatures = nullptr
+        };
+
+        // Create device
+        VkResult result = functionTable.vkCreateDevice(description.physicalDevice, &deviceCreateInfo, nullptr, &device->device);
+        if (result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}]", createInfo.name));
+            return VkResultToInstanceResult(result);
+        }
+        device->SetResourceName(device->device, VK_OBJECT_TYPE_DEVICE, SR_FORMAT("Logical device of device [{0}]", createInfo.name));
+        device->SetResourceName(description.physicalDevice, VK_OBJECT_TYPE_PHYSICAL_DEVICE, description.name);
+
+        // Load function pointers
+        device->functionTable = LoadVulkanDeviceFunctionTable(device->device);
+
+        const VmaVulkanFunctions vulkanFunctions
+        {
+            .vkGetInstanceProcAddr = vkGetInstanceProcAddr,
+            .vkGetDeviceProcAddr = vkGetDeviceProcAddr,
+            .vkGetPhysicalDeviceProperties = functionTable.vkGetPhysicalDeviceProperties,
+            .vkGetPhysicalDeviceMemoryProperties = functionTable.vkGetPhysicalDeviceMemoryProperties,
+            .vkAllocateMemory = device->functionTable.vkAllocateMemory,
+            .vkFreeMemory = device->functionTable.vkFreeMemory,
+            .vkMapMemory = device->functionTable.vkMapMemory,
+            .vkUnmapMemory = device->functionTable.vkUnmapMemory,
+            .vkFlushMappedMemoryRanges = device->functionTable.vkFlushMappedMemoryRanges,
+            .vkInvalidateMappedMemoryRanges = device->functionTable.vkInvalidateMappedMemoryRanges,
+            .vkBindBufferMemory = device->functionTable.vkBindBufferMemory,
+            .vkBindImageMemory = device->functionTable.vkBindImageMemory,
+            .vkGetBufferMemoryRequirements = device->functionTable.vkGetBufferMemoryRequirements,
+            .vkGetImageMemoryRequirements = device->functionTable.vkGetImageMemoryRequirements,
+            .vkCreateBuffer = device->functionTable.vkCreateBuffer,
+            .vkDestroyBuffer = device->functionTable.vkDestroyBuffer,
+            .vkCreateImage = device->functionTable.vkCreateImage,
+            .vkDestroyImage = device->functionTable.vkDestroyImage,
+            .vkCmdCopyBuffer = device->functionTable.vkCmdCopyBuffer,
+            .vkGetBufferMemoryRequirements2KHR = device->functionTable.vkGetBufferMemoryRequirements2 != nullptr ? device->functionTable.vkGetBufferMemoryRequirements2 : device->functionTable.vkGetBufferMemoryRequirements2KHR,
+            .vkGetImageMemoryRequirements2KHR = device->functionTable.vkGetImageMemoryRequirements2 != nullptr ? device->functionTable.vkGetImageMemoryRequirements2 : device->functionTable.vkGetImageMemoryRequirements2KHR,
+            .vkBindBufferMemory2KHR = device->functionTable.vkBindBufferMemory2 != nullptr ? device->functionTable.vkBindBufferMemory2 : device->functionTable.vkBindBufferMemory2KHR,
+            .vkBindImageMemory2KHR = device->functionTable.vkBindImageMemory2 != nullptr ? device->functionTable.vkBindImageMemory2 : device->functionTable.vkBindImageMemory2KHR,
+            .vkGetPhysicalDeviceMemoryProperties2KHR = functionTable.vkGetPhysicalDeviceMemoryProperties2 != nullptr ? functionTable.vkGetPhysicalDeviceMemoryProperties2 : functionTable.vkGetPhysicalDeviceMemoryProperties2KHR,
+            .vkGetDeviceBufferMemoryRequirements = device->functionTable.vkGetDeviceBufferMemoryRequirements,
+            .vkGetDeviceImageMemoryRequirements = device->functionTable.vkGetDeviceImageMemoryRequirements,
+            #if SR_PLATFORM_WINDOWS
+                .vkGetMemoryWin32HandleKHR = device->functionTable.vkGetMemoryWin32HandleKHR,
+            #endif
+            .vkGetPhysicalDeviceProperties2KHR = functionTable.vkGetPhysicalDeviceProperties2 != nullptr ? functionTable.vkGetPhysicalDeviceProperties2 : functionTable.vkGetPhysicalDeviceProperties2KHR
+        };
+
+        // Set up allocator create info
+        const VmaAllocatorCreateInfo vmaCreteInfo
+        {
+            .flags = (device->IsExtensionLoaded(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) ? static_cast<VmaAllocatorCreateFlags>(VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT) : 0),
+            .physicalDevice = description.physicalDevice,
+            .device = device->device,
+            .pVulkanFunctions = &vulkanFunctions,
+            .instance = instance,
+            .vulkanApiVersion = VK_MAKE_API_VERSION(0, vulkanVersion.major, vulkanVersion.minor, vulkanVersion.patch)
+        };
+
+        // Create allocator
+        result = vmaCreateAllocator(&vmaCreteInfo, &device->vmaAllocator);
+        if (result != VK_SUCCESS)
+        {
+            HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as creation of its memory allocator failed", createInfo.name));
+            return VkResultToInstanceResult(result);
+        }
+
+        // Retrieve every queue, and create a timeline semaphore for each, as submissions to different queues execute in no particular order relative to each other, while values of a timeline semaphore must only ever increase
+        if (const InstanceResult queueResult = LoadQueueDescriptions(*device, queueCreateInfos, queueCount, device->queueDescriptions); queueResult != InstanceResult::Success)
+            return queueResult;
+
+        // Create bindless resource table, which every pipeline layout uses
+        if (const InstanceResult resourceTableResult = CreateResourceTable(*device, device->GetResourceTable()); resourceTableResult != InstanceResult::Success)
+            return resourceTableResult;
+
+        // Create all pipeline layout variants in advance (pipelines using input attachments would still need separate layout)
+        if (const InstanceResult pipelineLayoutsResult = CreatePipelineLayouts(*device, device->pipelineLayouts); pipelineLayoutsResult != InstanceResult::Success)
+            return pipelineLayoutsResult;
+
+        outDevice = std::move(device);
+        return InstanceResult::Success;
+    }
+
+    /* --- POLLING METHODS --- */
+
     /* --- GETTER METHODS --- */
+
+    std::string_view VulkanDevice::GetHardwareName() const
+    {
+        return GetDescription().name;
+    }
+
+    Version VulkanDevice::GetBackendVersion() const
+    {
+        return GetDescription().vulkanVersion;
+    }
+
+    Version VulkanDevice::GetDriverVersion() const
+    {
+        return GetDescription().driverVersion;
+    }
+
+    DeviceLimits VulkanDevice::GetLimits() const
+    {
+        return GetDescription().limits;
+    }
 
     DeviceMemoryUsage VulkanDevice::GetMemoryUsage() const
     {
@@ -236,37 +460,11 @@ namespace Sierra
         return memoryUsage;
     }
 
-    DeviceLimits VulkanDevice::GetLimits() const
-    {
-        VkPhysicalDeviceDescriptorIndexingPropertiesEXT descriptorIndexingProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES_EXT };
-        VkPhysicalDeviceProperties2 physicalDeviceProperties = GetPhysicalDeviceProperties2(&descriptorIndexingProperties);
-
-        return
-        {
-            .maxUniformBufferMemorySize = physicalDeviceProperties.properties.limits.maxUniformBufferRange,
-            .uniformBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers, VulkanResourceTable::MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE),
-            .maxStorageBufferMemorySize = physicalDeviceProperties.properties.limits.maxStorageBufferRange,
-            .storageBufferCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers, VulkanResourceTable::MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE),
-            .maxLineImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension1D,
-            .maxPlaneImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension2D,
-            .maxVolumeImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimension3D,
-            .maxCubeImageDimensions = physicalDeviceProperties.properties.limits.maxImageDimensionCube,
-            .sampledImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSampledImages, VulkanResourceTable::MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE),
-            .storageImageCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindStorageImages, VulkanResourceTable::MAX_STORAGE_IMAGES_PER_RESOURCE_TABLE),
-            .samplerCapacity = glm::min(descriptorIndexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers, VulkanResourceTable::MAX_SAMPLERS_PER_RESOURCE_TABLE),
-            .maxFramebufferWidth = physicalDeviceProperties.properties.limits.maxFramebufferWidth,
-            .maxFramebufferHeight = physicalDeviceProperties.properties.limits.maxFramebufferHeight,
-            .maxWorkGroupSize = { physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[0], physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[1], physicalDeviceProperties.properties.limits.maxComputeWorkGroupSize[2] },
-            .highestImageSampling = GetHighestImageSamplingSupported(),
-            .highestSamplerAnisotropy = GetHighestSamplerAnisotropySupported()
-        };
-    }
-
     bool VulkanDevice::IsImageFormatSupported(const ImageFormat format, const ImageUsage usage) const
     {
         // Get format properties
         VkFormatProperties formatProperties = { };
-        instance->GetFunctionTable().vkGetPhysicalDeviceFormatProperties(physicalDevice, ImageFormatToVkFormat(format), &formatProperties);
+        instance->GetFunctionTable().vkGetPhysicalDeviceFormatProperties(GetVulkanPhysicalDevice(), ImageFormatToVkFormat(format), &formatProperties);
 
         // Check support
         if (usage & ImageUsage::SourceMemory        && !(formatProperties.linearTilingFeatures  & VK_FORMAT_FEATURE_TRANSFER_SRC_BIT               )) return false;
@@ -280,34 +478,9 @@ namespace Sierra
         return true;
     }
 
-    bool VulkanDevice::IsImageSamplingSupported(const ImageSampling sampling) const
-    {
-        const VkPhysicalDeviceProperties physicalDeviceProperties = GetPhysicalDeviceProperties();
-        return physicalDeviceProperties.limits.framebufferDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling)) && physicalDeviceProperties.limits.sampledImageDepthSampleCounts & static_cast<VkSampleCountFlags>(ImageSamplingToVkSampleCountFlags(sampling));
-    }
-
-    bool VulkanDevice::IsSamplerAnisotropySupported(const SamplerAnisotropy anisotropy) const
-    {
-        const VkPhysicalDeviceProperties physicalDeviceProperties = GetPhysicalDeviceProperties();
-        if (!GetPhysicalDeviceFeatures().samplerAnisotropy) return anisotropy == SamplerAnisotropy::x1;
-
-        switch (anisotropy)
-        {
-            case SamplerAnisotropy::x64:    return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 64.0f;
-            case SamplerAnisotropy::x32:    return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 32.0f;
-            case SamplerAnisotropy::x16:    return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 16.0f;
-            case SamplerAnisotropy::x8:     return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 8.0f;
-            case SamplerAnisotropy::x4:     return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 4.0f;
-            case SamplerAnisotropy::x2:     return physicalDeviceProperties.limits.maxSamplerAnisotropy >= 2.0f;
-            case SamplerAnisotropy::x1:     break;
-        }
-
-        return true;
-    }
-
     VkResult VulkanDevice::SubmitToQueue(const VulkanQueueSubmitInfo& submitInfo, VulkanSemaphoreValue& outSignalledSemaphoreValue) const
     {
-        QueueTimeline& queueTimeline = GetQueueTimeline(submitInfo.family);
+        const VulkanQueueDescription& queueDescription = queueDescriptions[submitInfo.queueIndex];
 
         // Every wait happens before all of the work of the submission
         std::vector<VkSemaphore> waitSemaphores(submitInfo.semaphoresToWait.size());
@@ -320,10 +493,10 @@ namespace Sierra
         }
 
         // The value is only reserved once the queue is locked, so that values are signalled in the same order submissions are made in
-        const std::lock_guard lock(queueTimeline.mutex);
-        const u64 signalValue = queueTimeline.lastSignalValue + 1;
+        const std::lock_guard lock(queueDescription.mutex);
+        const u64 signalValue = queueDescription.lastSignalValue + 1;
 
-        std::vector<VkSemaphore> signalSemaphores = { queueTimeline.semaphore };
+        std::vector<VkSemaphore> signalSemaphores = { queueDescription.timelineSemaphore };
         signalSemaphores.insert(signalSemaphores.end(), submitInfo.binarySemaphoresToSignal.begin(), submitInfo.binarySemaphoresToSignal.end());
         const std::vector<u64> signalValues(signalSemaphores.size(), signalValue); // Values of binary semaphores are ignored
 
@@ -352,150 +525,221 @@ namespace Sierra
         };
 
         // Submit, and only count the value as used if it actually will be signalled
-        const VkResult result = functionTable.vkQueueSubmit(queueTimeline.queue, 1, &vkSubmitInfo, VK_NULL_HANDLE);
+        const VkResult result = functionTable.vkQueueSubmit(queueDescription.queue, 1, &vkSubmitInfo, VK_NULL_HANDLE);
         if (result != VK_SUCCESS) return result;
 
-        queueTimeline.lastSignalValue = signalValue;
-        outSignalledSemaphoreValue = { .semaphore = queueTimeline.semaphore, .value = signalValue };
+        queueDescription.lastSignalValue = signalValue;
+        outSignalledSemaphoreValue = { .semaphore = queueDescription.timelineSemaphore, .value = signalValue };
         return VK_SUCCESS;
     }
 
-    VkResult VulkanDevice::PresentToQueue(const u32 family, const VkPresentInfoKHR& presentInfo) const
+    VkResult VulkanDevice::PresentToQueue(const u32 queueIndex, const VkPresentInfoKHR& presentInfo) const
     {
-        QueueTimeline& queueTimeline = GetQueueTimeline(family);
+        const VulkanQueueDescription& queueDescription = queueDescriptions[queueIndex];
 
-        const std::lock_guard lock(queueTimeline.mutex);
-        return functionTable.vkQueuePresentKHR(queueTimeline.queue, &presentInfo);
+        const std::lock_guard lock(queueDescription.mutex);
+        return functionTable.vkQueuePresentKHR(queueDescription.queue, &presentInfo);
     }
 
     void VulkanDevice::WaitForQueuesIdle() const
     {
-        for (const std::unique_ptr<QueueTimeline>& queueTimeline : queueTimelines)
+        for (size i = 0; i < queueDescriptions.size(); i++)
         {
-            const std::lock_guard lock(queueTimeline->mutex);
-            const VkResult result = functionTable.vkQueueWaitIdle(queueTimeline->queue);
-            if (result != VK_SUCCESS) HandleVulkanError(result, SR_FORMAT("Could not wait for queue of family [{0}] of device [{1}] to become idle", queueTimeline->family, GetName()));
-        }
-    }
+            const VulkanQueueDescription& queueDescription = queueDescriptions[i];
+            const std::lock_guard lock(queueDescription.mutex);
 
-    VkQueue VulkanDevice::GetQueue(const u32 family) const
-    {
-        return GetQueueTimeline(family).queue;
+            const VkResult result = functionTable.vkQueueWaitIdle(queueDescription.queue);
+            if (result != VK_SUCCESS) HandleVulkanResult(result, SR_FORMAT("Could not wait for queue [{0}] of family [{1}] of device [{2}] to become idle", i, queueDescription.family, GetName()));
+        }
     }
 
     std::vector<VulkanSemaphoreValue> VulkanDevice::GetLastQueueSignalledSemaphoreValues() const
     {
-        std::vector<VulkanSemaphoreValue> semaphoreValues(queueTimelines.size());
-        for (size i = 0; i < queueTimelines.size(); i++)
+        std::vector<VulkanSemaphoreValue> semaphoreValues(queueDescriptions.size());
+        for (size i = 0; i < queueDescriptions.size(); i++)
         {
-            const std::lock_guard lock(queueTimelines[i]->mutex);
-            semaphoreValues[i] = { .semaphore = queueTimelines[i]->semaphore, .value = queueTimelines[i]->lastSignalValue };
+            const std::lock_guard lock(queueDescriptions[i].mutex);
+            semaphoreValues[i] = { .semaphore = queueDescriptions[i].timelineSemaphore, .value = queueDescriptions[i].lastSignalValue };
         }
 
         return semaphoreValues;
     }
 
-    VulkanDevice::QueueTimeline& VulkanDevice::GetQueueTimeline(const u32 family) const
+    bool VulkanDevice::IsExtensionLoaded(const std::string_view extensionName) const
     {
-        const auto iterator = std::ranges::find_if(queueTimelines, [family](const std::unique_ptr<QueueTimeline>& queueTimeline) -> bool { return queueTimeline->family == family; });
-        SR_THROW_IF(iterator == queueTimelines.end(), InvalidValueError(SR_FORMAT("Cannot get queue of family [{0}] of device [{1}], as no queue of it was created", family, GetName())));
-
-        return **iterator;
-    }
-
-    VkQueueFamilyProperties VulkanDevice::GetQueueFamilyProperties(const u32 family) const
-    {
-        u32 queueFamilyPropertiesCount = 0;
-        instance->GetFunctionTable().vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, nullptr);
-
-        std::vector<VkQueueFamilyProperties> queueFamilyProperties(queueFamilyPropertiesCount);
-        instance->GetFunctionTable().vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, queueFamilyProperties.data());
-
-        return family < queueFamilyPropertiesCount ? queueFamilyProperties[family] : VkQueueFamilyProperties { };
-    }
-
-    VkPhysicalDeviceProperties VulkanDevice::GetPhysicalDeviceProperties() const
-    {
-        VkPhysicalDeviceProperties physicalDeviceProperties = { };
-        instance->GetFunctionTable().vkGetPhysicalDeviceProperties(physicalDevice, &physicalDeviceProperties);
-        return physicalDeviceProperties;
-    }
-
-    VkPhysicalDeviceProperties2 VulkanDevice::GetPhysicalDeviceProperties2(void* pNext) const
-    {
-        VkPhysicalDeviceProperties2 physicalDeviceProperties = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2_KHR, .pNext = pNext };
-        instance->GetFunctionTable().vkGetPhysicalDeviceProperties2(physicalDevice, &physicalDeviceProperties);
-        return physicalDeviceProperties;
-    }
-
-    VkPhysicalDeviceFeatures VulkanDevice::GetPhysicalDeviceFeatures() const
-    {
-        VkPhysicalDeviceFeatures physicalDeviceFeatures = { };
-        instance->GetFunctionTable().vkGetPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
-        return physicalDeviceFeatures;
-    }
-
-    VkPhysicalDeviceFeatures2 VulkanDevice::GetPhysicalDeviceFeatures2(void* const pNext) const
-    {
-        VkPhysicalDeviceFeatures2 physicalDeviceFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR, .pNext = pNext };
-        instance->GetFunctionTable().vkGetPhysicalDeviceFeatures2(physicalDevice, &physicalDeviceFeatures);
-        return physicalDeviceFeatures;
+        return std::ranges::any_of(extensions, [extensionName](const char* loadedExtension) -> bool { return extensionName == loadedExtension; });
     }
 
     /* --- SETTER METHODS --- */
 
-    void VulkanDevice::SetResourceName(VkHandle64 object, const VkObjectType type, const std::string_view resourceName) const
+    bool VulkanDevice::SetResourceName(const VkPointerHandle resource, const VkObjectType type, const std::string_view name) const
     {
-        SetResourceName(reinterpret_cast<VkHandle32>(object), type, resourceName);
+        return instance->SetResourceName(device, reinterpret_cast<VkNumericHandle>(resource), type, name);
     }
 
-    void VulkanDevice::SetResourceName(const VkHandle32 object, const VkObjectType type, const std::string_view resourceName) const
+    bool VulkanDevice::SetResourceName(const VkNumericHandle resource, const VkObjectType type, const std::string_view name) const
     {
-        if (!instance->IsExtensionLoaded(VK_EXT_DEBUG_UTILS_EXTENSION_NAME)) return;
-
-        // Set up object name info
-        const VkDebugUtilsObjectNameInfoEXT objectNameInfo
-        {
-            .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
-            .objectType = type,
-            .objectHandle = static_cast<u64>(object),
-            .pObjectName = resourceName.data()
-        };
-
-        // Assign resource name
-        instance->GetFunctionTable().vkSetDebugUtilsObjectNameEXT(device, &objectNameInfo);
-    }
-
-    /* --- OPERATORS --- */
-
-    bool VulkanDevice::operator==(const VulkanDevice& other) const
-    {
-        VkPhysicalDeviceProperties thisPhysicalDeviceProperties = { };
-        instance->GetFunctionTable().vkGetPhysicalDeviceProperties(physicalDevice, &thisPhysicalDeviceProperties);
-
-        VkPhysicalDeviceProperties otherPhysicalDeviceProperties = { };
-        other.instance->GetFunctionTable().vkGetPhysicalDeviceProperties(other.physicalDevice, &otherPhysicalDeviceProperties);
-
-        return thisPhysicalDeviceProperties.deviceID == otherPhysicalDeviceProperties.deviceID;
-    }
-
-    bool VulkanDevice::operator!=(const VulkanDevice& other) const
-    {
-        return !(*this == other);
+        return instance->SetResourceName(device, resource, type, name);
     }
 
     /* --- DESTRUCTOR --- */
 
     VulkanDevice::~VulkanDevice()
     {
-        resourceTable.reset();
+        GetDescription().referenceCount--;
 
         for (const VkPipelineLayout& pipelineLayout : pipelineLayouts) functionTable.vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
 
-        for (const std::unique_ptr<QueueTimeline>& queueTimeline : queueTimelines) functionTable.vkDestroySemaphore(device, queueTimeline->semaphore, nullptr);
+        functionTable.vkDestroyDescriptorSetLayout(device, resourceTable.descriptorSetLayout, nullptr);
+        functionTable.vkDestroyDescriptorPool(device, resourceTable.descriptorPool, nullptr);
+
+        for (const VulkanQueueDescription& queueDescription : queueDescriptions) functionTable.vkDestroySemaphore(device, queueDescription.timelineSemaphore, nullptr);
 
         vmaDestroyAllocator(vmaAllocator);
         functionTable.vkDestroyDevice(device, nullptr);
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    InstanceResult VulkanInstance::CreateResourceTable(const VulkanDevice& device, VulkanResourceTable& outResourceTable) const
+    {
+        const DeviceLimits& limits = device.GetLimits();
+        outResourceTable.device = &device;
+
+        // Create descriptor pool
+        {
+            const std::array poolSizes
+            {
+                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = limits.uniformBufferCapacity },
+                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = limits.storageBufferCapacity },
+                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, .descriptorCount = limits.sampledImageCapacity },
+                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, .descriptorCount = limits.storageImageCapacity },
+                VkDescriptorPoolSize { .type = VK_DESCRIPTOR_TYPE_SAMPLER, .descriptorCount = limits.samplerCapacity }
+            };
+
+            // Set up pool create info (descriptors are written whenever resources are created, which happens while command buffers using the set are being recorded, or are executing)
+            const VkDescriptorPoolCreateInfo descriptorPoolCreateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+                .flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT,
+                .maxSets = 1,
+                .poolSizeCount = poolSizes.size(),
+                .pPoolSizes = poolSizes.data()
+            };
+
+            // Create descriptor pool
+            const VkResult result = device.GetFunctionTable().vkCreateDescriptorPool(device.GetVulkanDevice(), &descriptorPoolCreateInfo, nullptr, &outResourceTable.descriptorPool);
+            if (result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as creation of descriptor pool of its resource table failed", device.GetName()));
+                return VkResultToInstanceResult(result);
+            }
+            device.SetResourceName(outResourceTable.descriptorPool, VK_OBJECT_TYPE_DESCRIPTOR_POOL, SR_FORMAT("Descriptor Pool of Device [{0}]", device.GetName()));
+        }
+
+        // Create descriptor set layout
+        {
+            const std::array descriptorSetBindings
+            {
+                VkDescriptorSetLayoutBinding {
+                    .binding = VulkanResourceTable::BINDLESS_UNIFORM_BUFFER_BINDING,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                    .descriptorCount = limits.uniformBufferCapacity,
+                    .stageFlags = VK_SHADER_STAGE_ALL,
+                    .pImmutableSamplers = nullptr
+                },
+                VkDescriptorSetLayoutBinding {
+                    .binding = VulkanResourceTable::BINDLESS_STORAGE_BUFFER_BINDING,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                    .descriptorCount = limits.storageBufferCapacity,
+                    .stageFlags = VK_SHADER_STAGE_ALL,
+                    .pImmutableSamplers = nullptr
+                },
+                VkDescriptorSetLayoutBinding {
+                    .binding = VulkanResourceTable::BINDLESS_SAMPLED_IMAGE_BINDING,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                    .descriptorCount = limits.sampledImageCapacity,
+                    .stageFlags = VK_SHADER_STAGE_ALL,
+                    .pImmutableSamplers = nullptr
+                },
+                VkDescriptorSetLayoutBinding {
+                    .binding = VulkanResourceTable::BINDLESS_STORAGE_IMAGE_BINDING,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+                    .descriptorCount = limits.storageImageCapacity,
+                    .stageFlags = VK_SHADER_STAGE_ALL,
+                    .pImmutableSamplers = nullptr,
+                },
+                VkDescriptorSetLayoutBinding {
+                    .binding = VulkanResourceTable::BINDLESS_SAMPLER_BINDING,
+                    .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
+                    .descriptorCount = limits.samplerCapacity,
+                    .stageFlags = VK_SHADER_STAGE_ALL,
+                    .pImmutableSamplers = nullptr
+                }
+            };
+
+            // Set up flags (resources write themselves to the set once created, which happens while it is bound to command buffers being recorded, or executed, so bindings are updatable while
+            // bound, and while their unused slots are pending, and slots of resources never used, or already destroyed, need not hold valid descriptors)
+            constexpr VkDescriptorBindingFlagsEXT BINDING_FLAGS = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT_EXT;
+
+            // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so their binding is only kept updatable while unused slots are pending
+            const std::array<VkDescriptorBindingFlagsEXT, descriptorSetBindings.size()> bindingFlags
+            {
+                device.GetDescription().supportsUniformBufferUpdateAfterBind ? BINDING_FLAGS : (BINDING_FLAGS & ~static_cast<VkDescriptorBindingFlagsEXT>(VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT_EXT)),
+                BINDING_FLAGS,
+                BINDING_FLAGS,
+                BINDING_FLAGS,
+                BINDING_FLAGS
+            };
+
+            // Set up flags create info
+            const VkDescriptorSetLayoutBindingFlagsCreateInfoEXT bindingFlagsCreateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO_EXT,
+                .bindingCount = bindingFlags.size(),
+                .pBindingFlags = bindingFlags.data()
+            };
+
+            // Set up layout create info
+            const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+                .pNext = &bindingFlagsCreateInfo,
+                .flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT,
+                .bindingCount = descriptorSetBindings.size(),
+                .pBindings = descriptorSetBindings.data()
+            };
+
+            // Create bindless descriptor set layout
+            const VkResult result = device.GetFunctionTable().vkCreateDescriptorSetLayout(device.GetVulkanDevice(), &descriptorSetLayoutCreateInfo, nullptr, &outResourceTable.descriptorSetLayout);
+            if (result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as creation of descriptor set layout of its resource table failed", device.GetName()));
+                return VkResultToInstanceResult(result);
+            }
+            device.SetResourceName(outResourceTable.descriptorSetLayout, VK_OBJECT_TYPE_DESCRIPTOR_SET_LAYOUT, SR_FORMAT("Bindless Descriptor Set Layout of Device [{0}]", device.GetName()));
+        }
+
+        // Allocate descriptor set
+        {
+            const VkDescriptorSetAllocateInfo descriptorSetAllocateInfo
+            {
+                .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                .descriptorPool = outResourceTable.descriptorPool,
+                .descriptorSetCount = 1,
+                .pSetLayouts = &outResourceTable.descriptorSetLayout
+            };
+
+            const VkResult result = device.GetFunctionTable().vkAllocateDescriptorSets(device.GetVulkanDevice(), &descriptorSetAllocateInfo, &outResourceTable.descriptorSet);
+            if (result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create device [{0}], as allocation of descriptor set of its resource table failed", device.GetName()));
+                return VkResultToInstanceResult(result);
+            }
+            device.SetResourceName(outResourceTable.descriptorSet, VK_OBJECT_TYPE_DESCRIPTOR_SET, SR_FORMAT("Bindless Descriptor Set of Device [{0}]", device.GetName()));
+        }
+
+        return InstanceResult::Success;
     }
 
 }
