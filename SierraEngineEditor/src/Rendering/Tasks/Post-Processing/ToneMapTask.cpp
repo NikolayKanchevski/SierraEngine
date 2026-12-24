@@ -4,17 +4,14 @@
 
 #include "ToneMapTask.h"
 
+#include "Shaders/ToneMap.slang"
+
 namespace SierraEngine
 {
 
     namespace
     {
         constexpr Sierra::ImageFormat PREFERRED_DISPLAY_COLOR_LUMINANCE_IMAGE_FORMAT = Sierra::ImageFormat::R8G8B8A8_UNorm;
-
-        struct alignas(16) PushConstant
-        {
-            f32 exposure = 1.0f;
-        };
     }
 
     /* --- CONSTRUCTORS --- */
@@ -52,7 +49,7 @@ namespace SierraEngine
             .name = "Tone Map Pipeline",
             .vertexShader = *vertexShader,
             .fragmentShader = fragmentShader,
-            .pushConstantMemorySize = sizeof(PushConstant),
+            .pushConstantMemorySize = sizeof(ToneMapPushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass)
         }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Tone Map Pipeline"));
@@ -72,7 +69,7 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = recordInfo.commandBuffer;
         commandBuffer.BindPipeline(*pipeline);
 
-        const PushConstant pushConstant
+        const ToneMapPushConstant pushConstant
         {
             .exposure = exposure
         };

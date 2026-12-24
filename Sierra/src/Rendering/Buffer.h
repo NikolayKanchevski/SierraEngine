@@ -6,6 +6,7 @@
 
 #include "RenderingResource.h"
 #include "DeviceResourceID.h"
+#include "../../include/Sierra/Sierra.slang"
 
 namespace Sierra
 {
@@ -46,13 +47,13 @@ namespace Sierra
         bool Write(u64 offset, std::span<const u8> buffer);
         bool Read(u64 offset, u64 memorySize, std::span<const u8>& outBuffer);
 
-        template<typename T>
+        template<ShaderDataType T>
         bool WriteAs(const u64 offset, const T& value)
         {
             return Write(offset, { reinterpret_cast<const u8*>(&value), sizeof(T) });
         }
 
-        template<typename T>
+        template<ShaderDataType T>
         bool ReadAs(const u64 offset, T*& outValue)
         {
             std::span<const u8> buffer = { };
@@ -66,7 +67,7 @@ namespace Sierra
         [[nodiscard]] virtual u64 GetMemorySize() const = 0;
         [[nodiscard]] virtual void* GetMappedMemory() const = 0;
 
-        template<typename T>
+        template<ShaderDataType T>
         [[nodiscard]] T* GetMappedMemoryAs() const
         {
             if (sizeof(T) > GetMemorySize())

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "SierraEngine.slang"
+#include <SierraEngine/SierraEngine.slang>
 
 struct VertexOutput
 {

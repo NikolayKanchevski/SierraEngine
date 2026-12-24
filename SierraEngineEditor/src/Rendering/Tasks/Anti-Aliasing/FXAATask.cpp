@@ -7,16 +7,6 @@
 namespace SierraEngine
 {
 
-    namespace
-    {
-        struct PushConstant
-        {
-            Sierra::SampledImageID imageID = { };
-            Sierra::SamplerID samplerID = { };
-            FXAAQuality quality = { };
-        };
-    }
-
     /* --- CONSTRUCTORS --- */
 
     FXAATask::FXAATask(const FXAATaskCreateInfo& createInfo)
@@ -59,7 +49,7 @@ namespace SierraEngine
             .name = "Anti-Alias (FXAA) Pipeline",
             .vertexShader = *vertexShader,
             .fragmentShader = fragmentShader,
-            .pushConstantMemorySize = sizeof(PushConstant),
+            .pushConstantMemorySize = sizeof(FXAAPushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass)
         }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create Anti-Alias (FXAA) Pipeline"));
@@ -70,10 +60,10 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = recordInfo.commandBuffer;
         commandBuffer.BindPipeline(*pipeline);
 
-        const PushConstant pushConstant
+        const FXAAPushConstant pushConstant
         {
-            .imageID = *recordInfo.target.GetImage(input).GetSampledID(),
-            .samplerID = sampler->GetID(),
+            .image = *recordInfo.target.GetImage(input).GetSampledID(),
+            .sampler = sampler->GetID(),
             .quality = quality
         };
 

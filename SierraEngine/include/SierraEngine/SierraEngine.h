@@ -20,6 +20,7 @@
 #include "../../src/Rendering/Primitives/Vertex.h"
 
 #include "../../src/Rendering/Objects/ArenaAllocator.h"
+#include "../../src/Rendering/Objects/ArenaBuffer.h"
 #include "../../src/Rendering/Objects/DrawScene.h"
 
 #include "../../src/Rendering/Graph/RenderGraph.h"

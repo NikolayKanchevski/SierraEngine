@@ -5,6 +5,7 @@
 #pragma once
 
 #include "../DeviceResourceID.h"
+#include "../../../include/Sierra/Sierra.slang"
 
 #include "VulkanDeviceFunctionTable.h"
 #include "../../Core/HandleManager.hpp"
@@ -36,15 +37,6 @@ namespace Sierra
         [[nodiscard]] VkDescriptorSet GetDescriptorSet() const { return descriptorSet; }
 
         /* --- CONSTANTS --- */
-        constexpr static u32 BINDLESS_UNIFORM_BUFFER_BINDING         = 0;
-        constexpr static u32 BINDLESS_STORAGE_BUFFER_BINDING         = 1;
-        constexpr static u32 BINDLESS_SAMPLED_IMAGE_BINDING          = 2;
-        constexpr static u32 BINDLESS_STORAGE_IMAGE_BINDING          = 3;
-        constexpr static u32 BINDLESS_SAMPLER_BINDING                = 4;
-
-        constexpr static u32 BINDLESS_SET                            = 0;
-        constexpr static u32 INPUT_ATTACHMENT_SET                    = 1;
-
         constexpr static u32 MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE  = 8192;
         constexpr static u32 MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE  = 8192;
         constexpr static u32 MAX_SAMPLED_IMAGES_PER_RESOURCE_TABLE   = 8192;

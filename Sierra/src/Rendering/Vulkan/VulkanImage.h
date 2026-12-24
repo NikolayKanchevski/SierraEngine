@@ -66,6 +66,7 @@ namespace Sierra
 
         VkImage image = VK_NULL_HANDLE;
         VkImageView imageView = VK_NULL_HANDLE;
+        VkImageView storageImageView = VK_NULL_HANDLE;
         VmaAllocation allocation = nullptr;
 
         std::optional<SampledImageID> sampledID = std::nullopt;

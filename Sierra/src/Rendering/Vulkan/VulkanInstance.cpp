@@ -131,6 +131,11 @@ namespace Sierra
             VulkanDeviceExtension
             {
                 // Core in Vulkan 1.2
+                .name = VK_EXT_SCALAR_BLOCK_LAYOUT_EXTENSION_NAME
+            },
+            VulkanDeviceExtension
+            {
+                // Core in Vulkan 1.2
                 .name = VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME
             },
             VulkanDeviceExtension
@@ -276,12 +281,18 @@ namespace Sierra
             };
         }
 
-        [[nodiscard]] bool VkPhysicalDeviceFeaturesSatisfactory(const VkPhysicalDeviceFeatures&, const VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR& standardLayoutFeatures, const VkPhysicalDeviceTimelineSemaphoreFeaturesKHR& timelineSemaphoreFeatures, const VkPhysicalDeviceDescriptorIndexingFeaturesEXT& indexingFeatures)
+        [[nodiscard]] bool VkPhysicalDeviceFeaturesSatisfactory(const VkPhysicalDeviceFeatures& features, const VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR& standardLayoutFeatures, const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& scalarBlockLayoutFeatures, const VkPhysicalDeviceTimelineSemaphoreFeaturesKHR& timelineSemaphoreFeatures, const VkPhysicalDeviceDescriptorIndexingFeaturesEXT& indexingFeatures)
         {
             return
+                features.shaderStorageImageReadWithoutFormat &&
+                features.shaderStorageImageWriteWithoutFormat &&
                 standardLayoutFeatures.uniformBufferStandardLayout &&
+                scalarBlockLayoutFeatures.scalarBlockLayout &&
                 timelineSemaphoreFeatures.timelineSemaphore &&
                 indexingFeatures.runtimeDescriptorArray &&
+                indexingFeatures.shaderSampledImageArrayNonUniformIndexing &&
+                indexingFeatures.shaderStorageImageArrayNonUniformIndexing &&
+                indexingFeatures.shaderStorageBufferArrayNonUniformIndexing &&
                 indexingFeatures.descriptorBindingPartiallyBound &&
                 indexingFeatures.descriptorBindingUpdateUnusedWhilePending &&
                 indexingFeatures.descriptorBindingSampledImageUpdateAfterBind &&
@@ -357,7 +368,8 @@ namespace Sierra
 
                 // Set up device features
                 VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR standardLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR };
-                VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES_KHR, .pNext = &standardLayoutFeatures };
+                VkPhysicalDeviceScalarBlockLayoutFeaturesEXT scalarBlockLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES_EXT, .pNext = &standardLayoutFeatures };
+                VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES_KHR, .pNext = &scalarBlockLayoutFeatures };
                 VkPhysicalDeviceDescriptorIndexingFeaturesEXT indexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT, .pNext = &timelineSemaphoreFeatures };
                 VkPhysicalDeviceFeatures2 features2 { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &indexingFeatures };
 
@@ -368,22 +380,23 @@ namespace Sierra
                 if (properties.limits.timestampComputeAndGraphics) supportedFeatures |= DeviceFeatures::TimestampQueries;
                 if (features.fillModeNonSolid) supportedFeatures |= DeviceFeatures::WireframeShading;
 
-                VkPhysicalDeviceMemoryProperties memoryProperties = { };
-                functionTable.vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memoryProperties);
+                VkPhysicalDeviceMemoryProperties2 memoryProperties2 = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 };
+                functionTable.vkGetPhysicalDeviceMemoryProperties2(physicalDevice, &memoryProperties2);
+                const VkPhysicalDeviceMemoryProperties& memoryProperties = memoryProperties2.memoryProperties;
 
                 // Retrieve queue family properties count
                 u32 queueFamilyPropertiesCount = 0;
-                functionTable.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, nullptr);
+                functionTable.vkGetPhysicalDeviceQueueFamilyProperties2(physicalDevice, &queueFamilyPropertiesCount, nullptr);
 
                 // Retrieve queue family properties
-                std::vector<VkQueueFamilyProperties> queueFamilyProperties(queueFamilyPropertiesCount);
-                functionTable.vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &queueFamilyPropertiesCount, queueFamilyProperties.data());
+                std::vector<VkQueueFamilyProperties2> queueFamilyProperties(queueFamilyPropertiesCount, { .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2 });
+                functionTable.vkGetPhysicalDeviceQueueFamilyProperties2(physicalDevice, &queueFamilyPropertiesCount, queueFamilyProperties.data());
 
                 QueueOperations deviceOperations = QueueOperations::None;
                 std::vector<VulkanQueueFamilyDescription> queueFamilyDescriptions(queueFamilyProperties.size());
                 for (size j = 0; j < queueFamilyProperties.size(); j++)
                 {
-                    const VkQueueFamilyProperties& queueFamily = queueFamilyProperties[j];
+                    const VkQueueFamilyProperties& queueFamily = queueFamilyProperties[j].queueFamilyProperties;
 
                     // NOTE: Spec says, that graphics and compute support implies support for transfer operations too
                     QueueOperations operations = QueueOperations::None;
@@ -415,16 +428,17 @@ namespace Sierra
                 description =
                 {
                     .name = std::string(properties.deviceName),
-                    .vulkanVersion = { static_cast<u8>(VK_VERSION_MAJOR(properties.apiVersion)), static_cast<u8>(VK_VERSION_MINOR(properties.apiVersion)), static_cast<u8>(VK_VERSION_PATCH(properties.apiVersion)) },
-                    .driverVersion = { static_cast<u8>(VK_VERSION_MAJOR(properties.driverVersion)), static_cast<u8>(VK_VERSION_MINOR(properties.driverVersion)), static_cast<u8>(VK_VERSION_PATCH(properties.driverVersion)) },
+                    .vulkanVersion = { static_cast<u8>(VK_API_VERSION_MAJOR(properties.apiVersion)), static_cast<u8>(VK_API_VERSION_MINOR(properties.apiVersion)), static_cast<u8>(VK_API_VERSION_PATCH(properties.apiVersion)) },
+                    .driverVersion = { static_cast<u8>(VK_API_VERSION_MAJOR(properties.driverVersion)), static_cast<u8>(VK_API_VERSION_MINOR(properties.driverVersion)), static_cast<u8>(VK_API_VERSION_PATCH(properties.driverVersion)) },
                     .type = VkPhysicalDeviceTypeToDeviceType(properties.deviceType),
                     .limits = VkPhysicalDevicePropertiesToDeviceLimits(properties, indexingProperties, features),
                     .deviceLocalMemorySize = GetDeviceLocalMemorySize(memoryProperties),
                     .timestampPeriod = properties.limits.timestampPeriod,
-                    .supportsRequiredFeatures = VkPhysicalDeviceFeaturesSatisfactory(features, standardLayoutFeatures, timelineSemaphoreFeatures, indexingFeatures),
+                    .supportsRequiredFeatures = VkPhysicalDeviceFeaturesSatisfactory(features, standardLayoutFeatures, scalarBlockLayoutFeatures, timelineSemaphoreFeatures, indexingFeatures),
                     .supportsRequiredExtensions = VkPhysicalDeviceExtensionsSatisfactory(deviceExtensions),
                     .features = features,
                     .supportsUniformBufferUpdateAfterBind = indexingFeatures.descriptorBindingUniformBufferUpdateAfterBind == VK_TRUE,
+                    .supportsUniformBufferNonUniformIndexing = indexingFeatures.shaderUniformBufferArrayNonUniformIndexing == VK_TRUE,
                     .extensions = GetSupportedRequestedDeviceExtensions(deviceExtensions),
                     .supportedFeatures = supportedFeatures,
                     .operations = deviceOperations,

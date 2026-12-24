@@ -248,9 +248,21 @@ namespace Sierra
         }
         SetResourceName(image->texture, createInfo.name);
 
+        // Shaders store to cube images as 2D arrays of their faces (see Sierra.slang), which the type of texture they are registered with must match
+        if (createInfo.type == ImageType::Cube && createInfo.usage & ImageUsage::Storage)
+        {
+            image->storageTexture = [image->texture newTextureViewWithPixelFormat: image->texture.pixelFormat textureType: MTLTextureType2DArray levels: NSMakeRange(0, createInfo.levelCount) slices: NSMakeRange(0, createInfo.layerCount)];
+            if (image->storageTexture == nil)
+            {
+                SR_ERROR("Could not create storage view of image [{0}] on device [{1}]", createInfo.name, GetName());
+                return DeviceResult::InsufficientVRAM;
+            }
+            SetResourceName(image->storageTexture, SR_FORMAT("Storage view of image [{0}]", createInfo.name));
+        }
+
         // Make image accessible from shaders, for whichever of its usages they can access it with
         if (createInfo.usage & ImageUsage::Sample) image->sampledImageID = GetResourceTable().AddSampledImage(image->texture);
-        if (createInfo.usage & ImageUsage::Storage) image->storageImageID = GetResourceTable().AddStorageImage(image->texture);
+        if (createInfo.usage & ImageUsage::Storage) image->storageImageID = GetResourceTable().AddStorageImage(image->storageTexture != nil ? image->storageTexture : image->texture);
 
         outImage = std::move(image);
         return DeviceResult::Success;
@@ -304,6 +316,7 @@ namespace Sierra
         if (sampledImageID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledImageID);
         if (storageImageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageImageID);
 
+        if (storageTexture != nil) [storageTexture release];
         if (texture != nil) [texture release];
     }
 

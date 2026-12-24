@@ -2,25 +2,16 @@
 // Created by Nikolay Kanchevski on 03.12.26.
 //
 
-#include "SierraEngine.slang"
+#include <SierraEngine/SierraEngine.slang>
 
-#include "../../src/Rendering/Shaders/DrawScene.slang"
+#include "DeferredRender.slang"
 
-static const f32x3 SKY_COLOR = f32x3(0.30, 0.45, 0.70);
-static const f32 PI = 3.14159265;
+constexpr f32x3 SKY_COLOR = f32x3(0.30, 0.45, 0.70);
+constexpr f32 PI = 3.14159265;
 
-struct PushConstant
-{
-    u32 sceneStorageBufferID;
-    u32 viewIndex;
-
-    f32x3 ambientColor;
-};
-SIERRA_PUSH_CONSTANT(PushConstant);
-
-SIERRA_INPUT_ATTACHMENT(f32x4, depthInput, 0);
-SIERRA_INPUT_ATTACHMENT(f32x4, albedoInput, 1);
-SIERRA_INPUT_ATTACHMENT(f32x4, normalShininessInput, 2);
+[[vk::input_attachment_index(0)]] [[vk::binding(0, Sierra::INPUT_ATTACHMENT_SET)]] SubpassInput<f32x4> depthInput;
+[[vk::input_attachment_index(1)]] [[vk::binding(1, Sierra::INPUT_ATTACHMENT_SET)]] SubpassInput<f32x4> albedoInput;
+[[vk::input_attachment_index(2)]] [[vk::binding(2, Sierra::INPUT_ATTACHMENT_SET)]] SubpassInput<f32x4> normalShininessInput;
 
 f32x3 GetBlinnPhong(const f32x3 normal, const f32x3 viewDirection, const f32x3 lightDirection, const f32x3 radiance, const f32x3 albedo, const f32 specularStrength, const f32 shininess)
 {
@@ -46,19 +37,17 @@ f32x2 GetEquirectangularUV(const f32x3 direction)
     return f32x2(atan2(-direction.x, direction.z) * (0.5 / PI) + 0.5, acos(clamp(direction.y, -1.0, 1.0)) / PI);
 }
 
-f32x3 GetSkyColor(const u32 skyboxImageID, const u32 skyboxSamplerID, const f32x3 direction)
+f32x3 GetSkyColor(const Sierra::ShaderImage2D skyboxImage, const Sierra::ShaderSampler skyboxSampler, const f32x3 direction)
 {
-    if (skyboxImageID == NO_SKYBOX_IMAGE_ID) return SKY_COLOR;
+    if (skyboxImage == Sierra::NULL_IMAGE_2D) return SKY_COLOR;
 
-    const Texture2D skybox = Sierra::GetSampledImage2D(skyboxImageID);
-    u32x2 dimensions;
-    skybox.GetDimensions(dimensions.x, dimensions.y);
+    const u32x2 dimensions = skyboxImage.GetDimensions();
 
     // Keep rows half a texel away from the poles, as sampler wraps vertically too, which would blend top and bottom rows together
     f32x2 uv = GetEquirectangularUV(direction);
     uv.y = clamp(uv.y, 0.5 / dimensions.y, 1.0 - 0.5 / dimensions.y);
 
-    return skybox.SampleLevel(Sierra::GetSampler(skyboxSamplerID), uv, 0).rgb;
+    return skyboxSampler.SampleLevel(skyboxImage, uv, 0).rgb;
 }
 
 // Viewports are flipped, so clip-space Y points up, while pixel rows go down
@@ -69,10 +58,10 @@ f32x2 GetClipPositionFromPosition(const f32x4 position, const f32x2 texelSize)
 }
 
 [shader("fragment")]
-f32x4 fragmentMain(const f32x4 fragmentPosition : SV_Position) : SV_Target
+f32x4 fragmentMain(const f32x4 fragmentPosition : SV_Position, uniform LightingPushConstant pushConstant) : SV_Target
 {
-    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
-    const ViewData view = sceneBuffer[0].views[pushConstant.viewIndex];
+    const SceneData scene = pushConstant.scene.ReadAs<SceneData>();
+    const ViewData view = scene.views[pushConstant.viewIndex];
 
     const f32x4 albedoSpecular = albedoInput.SubpassLoad();
     const f32x3 albedo = albedoSpecular.rgb;
@@ -103,7 +92,7 @@ f32x4 fragmentMain(const f32x4 fragmentPosition : SV_Position) : SV_Target
     f32x3 color = f32x3(0.0);
     if (sky)
     {
-        color = GetSkyColor(sceneBuffer[0].skyboxImageID, sceneBuffer[0].skyboxSamplerID, normalize(position - view.position));
+        color = GetSkyColor(scene.skyboxData.image, scene.skyboxData.sampler, normalize(position - view.position));
     }
     else
     {
@@ -113,15 +102,15 @@ f32x4 fragmentMain(const f32x4 fragmentPosition : SV_Position) : SV_Target
 
         color = albedo * pushConstant.ambientColor;
 
-        for (u32 i = 0; i < sceneBuffer[0].directionalLightCount; i++)
+        for (u32 i = 0; i < scene.directionalLightCount; i++)
         {
-            const DirectionalLightData directionalLight = sceneBuffer[0].directionalLights[i];
+            const DirectionalLightData directionalLight = scene.directionalLights[i];
             color += GetBlinnPhong(normal, viewDirection, -directionalLight.direction, directionalLight.color * directionalLight.intensity, albedo, specularStrength, shininess);
         }
 
-        for (u32 i = 0; i < sceneBuffer[0].pointLightCount; i++)
+        for (u32 i = 0; i < scene.pointLightCount; i++)
         {
-            const PointLightData pointLight = sceneBuffer[0].pointLights[i];
+            const PointLightData pointLight = scene.pointLights[i];
             const f32x3 toLight = pointLight.position - position;
             const f32 lightDistance = length(toLight);
             if (lightDistance >= pointLight.radius) continue;

@@ -54,3 +54,12 @@
 [submodule "SierraEngineEditor/vendor/imguizmo"]
 	path = SierraEngineEditor/vendor/imguizmo
 	url = https://github.com/cedricguillemet/imguizmo
+[submodule "SierraEngineEditor/vendor/--force"]
+	path = SierraEngineEditor/vendor/--force
+	url = https://github.com/khronosgroup/spirv-cross
+[submodule "SierraEngineEditor/vendor/spirv-cross"]
+	path = SierraEngineEditor/vendor/spirv-cross
+	url = https://github.com/khronosgroup/spirv-cross
+[submodule "SierraEngineEditor/vendor/slang"]
+	path = SierraEngineEditor/vendor/slang
+	url = https://github.com/shader-slang/slang

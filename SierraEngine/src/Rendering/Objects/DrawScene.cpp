@@ -22,17 +22,17 @@ namespace SierraEngine
         constexpr f32 MINIMUM_LIGHT_INTENSITY = 0.01f;
         constexpr f32 MINIMUM_POINT_LIGHT_RADIUS = 0.01f;
 
-        constexpr u32 DEFAULT_MATERIAL_INDEX = 0;
+        constexpr u32 INITIAL_MESH_CAPACITY = 256;
+        constexpr u32 INITIAL_MATERIAL_CAPACITY = 64;
 
-        [[nodiscard]] u32 GetMaterialImageID(const AssetManager& assetManager, const std::optional<TextureID> textureID)
+        [[nodiscard]] Sierra::ShaderImage2D GetMaterialImage(const AssetManager& assetManager, const std::optional<TextureID> textureID)
         {
             // Textures which are not imported or uploaded yet are left out, and get picked up by a later update
-            if (!textureID.has_value()) return NO_MATERIAL_IMAGE_ID;
+            if (!textureID.has_value()) return Sierra::NULL_IMAGE_2D;
             const TextureAsset* texture = assetManager.GetTexture(*textureID);
-            if (texture == nullptr) return NO_MATERIAL_IMAGE_ID;
+            if (texture == nullptr) return Sierra::NULL_IMAGE_2D;
 
-            const std::optional<Sierra::SampledImageID> imageID = texture->GetImageID();
-            return imageID.has_value() ? imageID->GetValue() : NO_MATERIAL_IMAGE_ID;
+            return texture->GetImageID().value_or(Sierra::NULL_IMAGE_2D);
         }
 
         [[nodiscard]] MaterialData GetMaterialData(const AssetManager& assetManager, const MaterialSettings& settings, const Sierra::Sampler& sampler)
@@ -40,11 +40,11 @@ namespace SierraEngine
             return
             {
                 .albedoTint = settings.albedo.tint,
-                .albedoImageID = GetMaterialImageID(assetManager, settings.albedo.texture),
+                .albedoImage = GetMaterialImage(assetManager, settings.albedo.texture),
                 .shininess = settings.specular.shininess,
-                .specularImageID = GetMaterialImageID(assetManager, settings.specular.texture),
-                .normalImageID = GetMaterialImageID(assetManager, settings.normal.texture),
-                .samplerID = sampler.GetID().GetValue()
+                .specularImage = GetMaterialImage(assetManager, settings.specular.texture),
+                .normalImage = GetMaterialImage(assetManager, settings.normal.texture),
+                .sampler = sampler.GetID()
             };
         }
     }
@@ -56,15 +56,35 @@ namespace SierraEngine
     {
         APP_THROW_IF(createInfo.concurrentFrameCount == 0, Sierra::InvalidValueError("Cannot create scene resources, as specified concurrent frame count must be greater than [0]"));
 
-        storageBuffers.resize(createInfo.concurrentFrameCount);
+        sceneBuffers.resize(createInfo.concurrentFrameCount);
+        meshBuffers.reserve(createInfo.concurrentFrameCount);
+        materialBuffers.reserve(createInfo.concurrentFrameCount);
         for (u32 i = 0; i < createInfo.concurrentFrameCount; i++)
         {
             APP_THROW_IF(createInfo.device.CreateBuffer({
                 .name = SR_FORMAT("Storage Buffer [{0}] of Scene Resources", i),
-                .memorySize = sizeof(SceneStorageBuffer),
+                .memorySize = sizeof(SceneData),
                 .usage = Sierra::BufferUsage::Storage,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            }, storageBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create storage buffer [{0}] of scene resources", i)));
+            }, sceneBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create storage buffer [{0}] of scene resources", i)));
+
+            const std::string meshBufferName = SR_FORMAT("Mesh Buffer [{0}] of Scene Resources", i);
+            meshBuffers.emplace_back(ArenaBufferCreateInfo {
+                .name = meshBufferName,
+                .initialMemorySize = INITIAL_MESH_CAPACITY * sizeof(MeshData),
+                .usage = Sierra::BufferUsage::Storage,
+                .device = createInfo.device,
+                .destructionScheduler = createInfo.destructionScheduler
+            });
+
+            const std::string materialBufferName = SR_FORMAT("Material Buffer [{0}] of Scene Resources", i);
+            materialBuffers.emplace_back(ArenaBufferCreateInfo {
+                .name = materialBufferName,
+                .initialMemorySize = INITIAL_MATERIAL_CAPACITY * sizeof(MaterialData),
+                .usage = Sierra::BufferUsage::Storage,
+                .device = createInfo.device,
+                .destructionScheduler = createInfo.destructionScheduler
+            });
         }
 
         // Wrap skybox around horizontally, so its seam is filtered like any other column
@@ -88,52 +108,47 @@ namespace SierraEngine
 
     void DrawScene::Update(const Scene& scene)
     {
-        currentFrame = (currentFrame + 1) % static_cast<u32>(storageBuffers.size());
-        Sierra::Buffer& storageBuffer = *storageBuffers[currentFrame];
+        currentFrame = (currentFrame + 1) % static_cast<u32>(sceneBuffers.size());
 
-        SceneStorageBuffer& sceneStorageBuffer = *storageBuffer.GetMappedMemoryAs<SceneStorageBuffer>();
+        ArenaBuffer& meshBuffer = meshBuffers[currentFrame];
+        meshBuffer.Reset();
+
+        ArenaBuffer& materialBuffer = materialBuffers[currentFrame];
+        materialBuffer.Reset();
+
+        Sierra::Buffer& sceneBuffer = *sceneBuffers[currentFrame];
         {
-            // The buffer still holds what was written to it the last time it was used, so its counts start over
-            sceneStorageBuffer.viewCount = 0;
-            sceneStorageBuffer.meshCount = 0;
-            sceneStorageBuffer.materialCount = 0;
-            sceneStorageBuffer.directionalLightCount = 0;
-            sceneStorageBuffer.pointLightCount = 0;
-            meshes.clear();
-            materialIndices.clear();
-
-            sceneStorageBuffer.skyboxImageID = skyboxImageID.has_value() ? skyboxImageID->GetValue() : NO_SKYBOX_IMAGE_ID;
-            sceneStorageBuffer.skyboxSamplerID = skyboxSampler->GetID().GetValue();
+            SceneData& sceneData = *sceneBuffer.GetMappedMemoryAs<SceneData>();
 
             // Meshes without a material, or with one that is not imported, use default material
-            sceneStorageBuffer.materials[DEFAULT_MATERIAL_INDEX] = GetMaterialData(*assetManager, MaterialSettings(), *materialSampler);
-            sceneStorageBuffer.materialCount = DEFAULT_MATERIAL_INDEX + 1;
+            sceneData.defaultMaterial = GetMaterialData(*assetManager, MaterialSettings(), *materialSampler);
 
-            const auto GetMaterialIndex = [this, &sceneStorageBuffer](const std::optional<MaterialID> materialID) -> u32
+            sceneData.skyboxData.image = skyboxImageID.value_or(Sierra::NULL_IMAGE_2D);
+            sceneData.skyboxData.sampler = skyboxSampler->GetID();
+
+            // The buffer still holds what was written to it the last time it was used, so its counts start over
+            sceneData.viewCount = 0;
+            sceneData.directionalLightCount = 0;
+            sceneData.pointLightCount = 0;
+            meshes.clear();
+
+            std::unordered_map<MaterialID, u32> materialIndices = { };
+            const auto GetMaterialIndex = [this, &materialBuffer, &materialIndices](const std::optional<MaterialID> materialID) -> u32
             {
                 if (!materialID.has_value()) return DEFAULT_MATERIAL_INDEX;
 
-                // Write each material once, however many meshes use it, and remember ones which could not be written as well, so they warn only once
+                // Write each material once, however many meshes use it, and remember ones which are not imported as well, so they are looked up only once
                 const auto [iterator, inserted] = materialIndices.try_emplace(*materialID, DEFAULT_MATERIAL_INDEX);
                 if (!inserted) return iterator->second;
 
                 const MaterialAsset* material = assetManager->GetMaterial(*materialID);
                 if (material == nullptr) return DEFAULT_MATERIAL_INDEX;
 
-                if (sceneStorageBuffer.materialCount >= MAX_MATERIAL_COUNT)
-                {
-                    APP_WARNING("Material limit [{0}] exceeded", MAX_MATERIAL_COUNT);
-                    return DEFAULT_MATERIAL_INDEX;
-                }
-
-                sceneStorageBuffer.materials[sceneStorageBuffer.materialCount] = GetMaterialData(*assetManager, material->GetSettings(), *materialSampler);
-                iterator->second = sceneStorageBuffer.materialCount;
-
-                sceneStorageBuffer.materialCount++;
+                iterator->second = materialBuffer.WriteAs(GetMaterialData(*assetManager, material->GetSettings(), *materialSampler));
                 return iterator->second;
             };
 
-            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &sceneStorageBuffer, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
+            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &meshBuffer, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
             {
                 if (!meshRenderer.enabled)
                     return false;
@@ -143,60 +158,57 @@ namespace SierraEngine
                 if (mesh == nullptr)
                     return false;
 
-                if (sceneStorageBuffer.meshCount >= MAX_MESH_COUNT)
+                const MeshData meshData
                 {
-                    APP_WARNING("Mesh Renderer limit [{0}] exceeded", MAX_MESH_COUNT);
-                    return true;
-                }
-
-                MeshData& meshData = sceneStorageBuffer.meshes[sceneStorageBuffer.meshCount];
-                meshData = {
                     .model = worldTransform.matrix,
                     .ID = ID.GetValue(),
                     .materialIndex = GetMaterialIndex(meshRenderer.material)
                 };
+                meshBuffer.WriteAs(meshData);
                 meshes.push_back(mesh->GetView());
-
-                sceneStorageBuffer.meshCount++;
                 return false;
             };
             scene.ForEachEntityComponent(ProcessMeshes);
 
-            const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&sceneStorageBuffer](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
+            // Buffers may have been replaced while growing, so their IDs are only final once everything is written
+            sceneData.meshes = meshBuffer.GetStorageID();
+            sceneData.materials = materialBuffer.GetStorageID();
+
+            const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&sceneData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
             {
                 if (!directionalLight.enabled || directionalLight.intensity < MINIMUM_LIGHT_INTENSITY)
                     return false;
 
-                if (sceneStorageBuffer.directionalLightCount >= MAX_DIRECTIONAL_LIGHT_COUNT)
+                if (sceneData.directionalLightCount >= MAX_DIRECTIONAL_LIGHT_COUNT)
                 {
                     APP_WARNING("Directional Light limit [{0}] exceeded", MAX_DIRECTIONAL_LIGHT_COUNT);
                     return true;
                 }
 
-                DirectionalLightData& directionalLightData = sceneStorageBuffer.directionalLights[sceneStorageBuffer.directionalLightCount];
+                DirectionalLightData& directionalLightData = sceneData.directionalLights[sceneData.directionalLightCount];
                 directionalLightData = {
                     .direction = worldTransform.GetForwardDirection(),
                     .intensity = directionalLight.intensity,
                     .color = directionalLight.color
                 };
 
-                sceneStorageBuffer.directionalLightCount++;
+                sceneData.directionalLightCount++;
                 return false;
             };
             scene.ForEachComponent(ProcessDirectionalLights);
 
-            const Scene::ComponentCallback<const WorldTransform, const PointLight> ProcessPointLights = [&sceneStorageBuffer](const WorldTransform& worldTransform, const PointLight& pointLight) -> bool
+            const Scene::ComponentCallback<const WorldTransform, const PointLight> ProcessPointLights = [&sceneData](const WorldTransform& worldTransform, const PointLight& pointLight) -> bool
             {
                 if (!pointLight.enabled || pointLight.intensity < MINIMUM_LIGHT_INTENSITY || pointLight.radius < MINIMUM_POINT_LIGHT_RADIUS)
                     return false;
 
-                if (sceneStorageBuffer.pointLightCount >= MAX_POINT_LIGHT_COUNT)
+                if (sceneData.pointLightCount >= MAX_POINT_LIGHT_COUNT)
                 {
                     APP_WARNING("Point Light limit [{0}] exceeded", MAX_POINT_LIGHT_COUNT);
                     return true;
                 }
 
-                PointLightData& pointLightData = sceneStorageBuffer.pointLights[sceneStorageBuffer.pointLightCount];
+                PointLightData& pointLightData = sceneData.pointLights[sceneData.pointLightCount];
                 pointLightData = {
                     .position = worldTransform.GetPosition(),
                     .radius = pointLight.radius,
@@ -204,26 +216,26 @@ namespace SierraEngine
                     .intensity = pointLight.intensity
                 };
 
-                sceneStorageBuffer.pointLightCount++;
+                sceneData.pointLightCount++;
                 return false;
             };
             scene.ForEachComponent(ProcessPointLights);
         }
-        storageBuffer.Flush(0, sizeof(sceneStorageBuffer));
+        sceneBuffer.Flush(0, sizeof(SceneData));
     }
 
     std::optional<u32> DrawScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions)
     {
-        Sierra::Buffer& storageBuffer = *storageBuffers[currentFrame];
-        SceneStorageBuffer& sceneStorageBuffer = *storageBuffer.GetMappedMemoryAs<SceneStorageBuffer>();
+        Sierra::Buffer& sceneBuffer = *sceneBuffers[currentFrame];
+        SceneData& sceneData = *sceneBuffer.GetMappedMemoryAs<SceneData>();
 
-        if (sceneStorageBuffer.viewCount >= MAX_VIEW_COUNT)
+        if (sceneData.viewCount >= MAX_VIEW_COUNT)
         {
             APP_WARNING("View limit [{0}] exceeded", MAX_VIEW_COUNT);
             return std::nullopt;
         }
 
-        ViewData& viewData = sceneStorageBuffer.views[sceneStorageBuffer.viewCount];
+        ViewData& viewData = sceneData.views[sceneData.viewCount];
         viewData.viewProjection = camera.GetProjectionMatrix(static_cast<f32>(dimensions.width), static_cast<f32>(dimensions.height)) * camera.GetViewMatrix(eye);
         viewData.inverseViewProjection = glm::inverse(viewData.viewProjection);
 
@@ -235,11 +247,11 @@ namespace SierraEngine
 
         viewData.position = eye.position;
 
-        const u32 index = sceneStorageBuffer.viewCount;
-        sceneStorageBuffer.viewCount++;
+        const u32 index = sceneData.viewCount;
+        sceneData.viewCount++;
 
-        storageBuffer.Flush(offsetof(SceneStorageBuffer, viewCount), sizeof(sceneStorageBuffer.viewCount));
-        storageBuffer.Flush(offsetof(SceneStorageBuffer, views) + index * sizeof(ViewData), sizeof(ViewData));
+        sceneBuffer.Flush(offsetof(SceneData, viewCount), sizeof(sceneData.viewCount));
+        sceneBuffer.Flush(offsetof(SceneData, views) + index * sizeof(ViewData), sizeof(ViewData));
 
         return index;
     }

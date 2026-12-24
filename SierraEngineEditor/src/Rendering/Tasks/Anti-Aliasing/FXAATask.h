@@ -6,23 +6,16 @@
 
 #include <SierraEngine/src/Rendering/Graph/GraphicsTask.h>
 
+#include "Shaders/FXAA.slang"
+
 namespace SierraEngine
 {
-
-    enum class FXAAQuality : u32
-    {
-        Low,
-        Medium,
-        Standard,
-        High,
-        Ultra
-    };
 
     struct FXAATaskCreateInfo
     {
         const Sierra::Shader& vertexShader;
         const Sierra::Shader& fragmentShader;
-        const FXAAQuality quality = FXAAQuality::High;
+        FXAAQuality quality = FXAAQuality::High;
     };
 
     class FXAATask final : public GraphicsTask

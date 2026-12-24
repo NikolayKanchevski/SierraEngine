@@ -4,8 +4,10 @@
 
 #pragma once
 
-#include "../../../Sierra/include/Sierra/Sierra.slang"
+#include <Sierra/Sierra.slang>
 
 #include "../../src/Rendering/Shaders/Color.slang"
 #include "../../src/Rendering/Shaders/Normal.slang"
 #include "../../src/Rendering/Shaders/Position.slang"
+
+#include "../../src/Rendering/Shaders/DrawScene.slang"

@@ -5,6 +5,9 @@
 #include "DeferredRenderTask.h"
 
 #include <SierraEngine/src/Rendering/Objects/DrawScene.h>
+#include <SierraEngine/src/Rendering/Shaders/DrawScene.slang>
+
+#include "Shaders/DeferredRender.slang"
 
 namespace SierraEngine
 {
@@ -15,22 +18,7 @@ namespace SierraEngine
         constexpr Sierra::ImageFormat PREFERRED_NORMAL_SHININESS_IMAGE_FORMAT = Sierra::ImageFormat::R16G16B16A16_Float;
         constexpr Sierra::ImageFormat PREFERRED_SCENE_COLOR_IMAGE_FORMAT = Sierra::ImageFormat::R16G16B16A16_Float;
         constexpr Sierra::ImageFormat PREFERRED_ENTITY_IDS_IMAGE_FORMAT = Sierra::ImageFormat::R32_UInt;
-        constexpr Sierra::ClearValue ENTITY_IDS_IMAGE_CLEAR_VALUE = Sierra::ColorToClearValue(std::numeric_limits<u32>::max());
-
-        struct alignas(16) GeometryPushConstant
-        {
-            u32 sceneStorageBufferID = 0;
-            u32 viewIndex = 0;
-            u32 meshIndex = 0;
-        };
-
-        struct alignas(16) LightingPushConstant
-        {
-            u32 sceneStorageBufferID = 0;
-            u32 viewIndex = 0;
-
-            alignas(16) f32x3 ambientColor = { 0.0f, 0.0f, 0.0f };
-        };
+        constexpr Sierra::ClearValue ENTITY_IDS_IMAGE_CLEAR_VALUE = Sierra::ColorToClearValue(NO_ENTITY_ID);
     }
 
     /* --- CONSTRUCTORS --- */
@@ -129,7 +117,7 @@ namespace SierraEngine
 
             const GeometryPushConstant pushConstant
             {
-                .sceneStorageBufferID = drawScene.GetStorageBufferID().GetValue(),
+                .scene = drawScene.GetStorageBufferID(),
                 .viewIndex = view.viewIndex,
                 .meshIndex = i
             };
@@ -149,7 +137,7 @@ namespace SierraEngine
         const DrawSceneView& view = *foundDrawSceneView;
         const LightingPushConstant pushConstant
         {
-            .sceneStorageBufferID = view.drawScene.GetStorageBufferID().GetValue(),
+            .scene = view.drawScene.GetStorageBufferID(),
             .viewIndex = view.viewIndex,
             .ambientColor = ambientColor
         };

@@ -5,6 +5,7 @@
 #include "SlangShaderCompiler.h"
 
 #include <Sierra/src/Memory/WriteStream.h>
+#include <Sierra/include/Sierra/Sierra.slang>
 
 #include <slang.h>
 #include <slang-com-ptr.h>
@@ -15,8 +16,7 @@ namespace SierraEngine
 
     namespace
     {
-        // Must match the bindless layout of Sierra.slang and the resource tables of the Metal backend (MetalResourceTable.h and MetalDevice.h)
-        constexpr u32 BINDLESS_SET = 0;
+        // Must match the resource tables of the Metal backend (MetalResourceTable.h and MetalDevice.h)
         constexpr u32 PUSH_CONSTANT_BUFFER_INDEX = 1;
 
         constexpr u32 UNIFORM_BUFFER_CAPACITY = 8192;
@@ -25,28 +25,28 @@ namespace SierraEngine
         constexpr u32 STORAGE_IMAGE_CAPACITY = 8192;
         constexpr u32 SAMPLER_CAPACITY = 1024;
 
-        // Must match the input attachment set of Sierra.slang (the Metal backend binds the inputs of a subpass at the texture indices of their order within it)
-        constexpr u32 INPUT_ATTACHMENT_SET = 1;
+        // The Metal backend binds the inputs of a subpass at the texture indices of their order within it
         constexpr u32 MAX_INPUT_ATTACHMENT_COUNT = 8;
 
         // SPIR-V is optimized with SPIRV-Tools (through slang-glslang), while validating it is left to the validation layers, which already check every shader module created
         // Warning 41012 reports every capability an entry point may use beyond the profile, which is noise, as only those actually used are declared
         // Warning 39001 reports overlapping bindings, which bindless resource arrays of different types (all images of a binding, for example) intentionally do
+        // C layout makes every buffer and push constant match how C++ lays out the same struct (see Sierra.slang), for which devices must support scalar block layout
         constexpr std::array DEFAULT_COMPILER_OPTIONS
         {
             slang::CompilerOptionEntry { .name = slang::CompilerOptionName::Optimization, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = SLANG_OPTIMIZATION_LEVEL_HIGH } },
             slang::CompilerOptionEntry { .name = slang::CompilerOptionName::SkipSPIRVValidation, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } },
             slang::CompilerOptionEntry { .name = slang::CompilerOptionName::DisableWarnings, .value = { .kind = slang::CompilerOptionValueKind::String, .stringValue0 = "41012,39001" } },
-            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::VulkanUseGLLayout, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } }
+            slang::CompilerOptionEntry { .name = slang::CompilerOptionName::ForceCLayout, .value = { .kind = slang::CompilerOptionValueKind::Int, .intValue0 = 1 } }
         };
 
         constexpr std::array BINDLESS_BINDINGS
         {
-            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 0, .count = UNIFORM_BUFFER_CAPACITY },
-            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = BINDLESS_SET, .binding = 1, .count = STORAGE_BUFFER_CAPACITY },
-            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::SampledImage, .desc_set = BINDLESS_SET, .binding = 2, .count = SAMPLED_IMAGE_CAPACITY },
-            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Image, .desc_set = BINDLESS_SET, .binding = 3, .count = STORAGE_IMAGE_CAPACITY },
-            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Sampler, .desc_set = BINDLESS_SET, .binding = 4, .count = SAMPLER_CAPACITY }
+            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = Sierra::BINDLESS_SET, .binding = Sierra::BINDLESS_UNIFORM_BUFFER_BINDING, .count = UNIFORM_BUFFER_CAPACITY },
+            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Void, .desc_set = Sierra::BINDLESS_SET, .binding = Sierra::BINDLESS_STORAGE_BUFFER_BINDING, .count = STORAGE_BUFFER_CAPACITY },
+            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::SampledImage, .desc_set = Sierra::BINDLESS_SET, .binding = Sierra::BINDLESS_SAMPLED_IMAGE_BINDING, .count = SAMPLED_IMAGE_CAPACITY },
+            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Image, .desc_set = Sierra::BINDLESS_SET, .binding = Sierra::BINDLESS_STORAGE_IMAGE_BINDING, .count = STORAGE_IMAGE_CAPACITY },
+            spirv_cross::MSLResourceBinding { .basetype = spirv_cross::SPIRType::Sampler, .desc_set = Sierra::BINDLESS_SET, .binding = Sierra::BINDLESS_SAMPLER_BINDING, .count = SAMPLER_CAPACITY }
         };
 
         enum class MetalPlatform : bool
@@ -140,7 +140,7 @@ namespace SierraEngine
                 compiler.set_msl_options(CreateMetalOptions(platform));
 
                 const spv::ExecutionModel executionModel = compiler.get_execution_model();
-                compiler.set_argument_buffer_device_address_space(BINDLESS_SET, true);
+                compiler.set_argument_buffer_device_address_space(Sierra::BINDLESS_SET, true);
 
                 u32 currentIndex = 0;
                 for (spirv_cross::MSLResourceBinding binding : BINDLESS_BINDINGS)
@@ -155,13 +155,13 @@ namespace SierraEngine
                 }
 
                 // Metal renders every subpass separately, so inputs are read as plain textures, rather than through framebuffer fetch
-                compiler.add_discrete_descriptor_set(INPUT_ATTACHMENT_SET);
+                compiler.add_discrete_descriptor_set(Sierra::INPUT_ATTACHMENT_SET);
                 for (u32 i = 0; i < MAX_INPUT_ATTACHMENT_COUNT; i++)
                 {
                     spirv_cross::MSLResourceBinding inputBinding = { };
                     inputBinding.basetype = spirv_cross::SPIRType::Image;
                     inputBinding.stage = executionModel;
-                    inputBinding.desc_set = INPUT_ATTACHMENT_SET;
+                    inputBinding.desc_set = Sierra::INPUT_ATTACHMENT_SET;
                     inputBinding.binding = i;
                     inputBinding.count = 1;
                     inputBinding.msl_texture = i;
@@ -319,16 +319,20 @@ namespace SierraEngine
         }
         source.code = std::string(reinterpret_cast<const char*>(sourceCode.data()), sourceCode.size()); // Slang expects it null-terminated
 
-        // Includes are searched for next to the source, and then within Sierra's include directory, so that any shader can #include "SierraEngine.slang"
+        // Includes are searched for next to the source, and then within Sierra's include directory, so that any shader can #include <SierraEngine/SierraEngine.slang>
         std::vector<std::string> searchPathStrings = { };
         searchPathStrings.reserve(2);
         if (sourceFilePath.HasParentPath())
         {
             searchPathStrings.emplace_back(sourceFilePath.GetParentPath().GetString());
         }
-        if (const Sierra::Path sierraIncludeDirectoryPath = SRE_SHADER_INCLUDE_DIRECTORY_PATH; compileInfo.fileManager.IsDirectory(sierraIncludeDirectoryPath))
+        if (const Sierra::Path sierraIncludeDirectoryPath = SR_SHADER_INCLUDE_DIRECTORY_PATH; compileInfo.fileManager.IsDirectory(sierraIncludeDirectoryPath))
         {
             searchPathStrings.emplace_back(sierraIncludeDirectoryPath.GetString());
+        }
+        if (const Sierra::Path sierraEngineIncludeDirectoryPath = SRE_SHADER_INCLUDE_DIRECTORY_PATH; compileInfo.fileManager.IsDirectory(sierraEngineIncludeDirectoryPath))
+        {
+            searchPathStrings.emplace_back(sierraEngineIncludeDirectoryPath.GetString());
         }
 
         std::vector<const char*> searchPaths = { };

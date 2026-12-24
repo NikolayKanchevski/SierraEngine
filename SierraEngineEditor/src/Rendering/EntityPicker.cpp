@@ -4,14 +4,10 @@
 
 #include "EntityPicker.h"
 
+#include <SierraEngine/src/Rendering/Shaders/DrawScene.slang>
+
 namespace SierraEngine
 {
-
-    namespace
-    {
-        // Pixels, where no entity is drawn, keep the value entity IDs are cleared with
-        constexpr u32 NO_ENTITY_ID = std::numeric_limits<u32>::max();
-    }
 
     /* --- CONSTRUCTORS --- */
 

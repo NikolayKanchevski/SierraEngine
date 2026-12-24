@@ -680,7 +680,7 @@ namespace Sierra
         if (vulkanGraphicsPipeline.ReadsSubpassInputs())
         {
             VkDescriptorSet inputDescriptorSet = currentFramebuffer->GetSubpassInputDescriptorSet(currentSubpass);
-            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), VulkanResourceTable::INPUT_ATTACHMENT_SET, 1, &inputDescriptorSet, 0, nullptr);
+            queue->GetDevice().GetFunctionTable().vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipelineLayout(), INPUT_ATTACHMENT_SET, 1, &inputDescriptorSet, 0, nullptr);
         }
 
         queue->GetDevice().GetFunctionTable().vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanGraphicsPipeline.GetVulkanPipeline());

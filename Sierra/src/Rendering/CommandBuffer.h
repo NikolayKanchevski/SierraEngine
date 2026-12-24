@@ -146,7 +146,7 @@ namespace Sierra
 
         virtual CommandResult PushConstants(std::span<const u8> buffer);
 
-        template<typename T>
+        template<ShaderDataType T>
         CommandResult PushConstantsAs(const T& t)
         {
             return PushConstants({ reinterpret_cast<const u8*>(&t), sizeof(T) });

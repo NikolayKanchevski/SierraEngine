@@ -9,6 +9,7 @@
 #include "../../Assets/AssetManager.h"
 
 #include "ArenaAllocator.h"
+#include "ArenaBuffer.h"
 
 namespace SierraEngine
 {
@@ -16,6 +17,7 @@ namespace SierraEngine
     struct DrawSceneCreateInfo
     {
         const Sierra::Device& device;
+        Sierra::DestructionScheduler& destructionScheduler;
         const AssetManager& assetManager;
         u32 concurrentFrameCount = 0;
     };
@@ -35,20 +37,22 @@ namespace SierraEngine
         void SetSkyboxImage(std::optional<Sierra::SampledImageID> imageID);
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Sierra::StorageBufferID GetStorageBufferID() const { return *storageBuffers[currentFrame]->GetStorageID(); }
+        [[nodiscard]] Sierra::StorageBufferID GetStorageBufferID() const { return *sceneBuffers[currentFrame]->GetStorageID(); }
         [[nodiscard]] std::span<const MeshView> GetMeshes() const { return meshes; }
 
         [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const { return assetManager->GetArenaAllocator(); }
 
     private:
         u32 currentFrame = 0;
-        std::vector<std::unique_ptr<Sierra::Buffer>> storageBuffers = { };
+        std::vector<std::unique_ptr<Sierra::Buffer>> sceneBuffers = { };
 
         const AssetManager* assetManager = nullptr; // Provides geometry, materials and textures, which are shared between scenes
 
         std::vector<MeshView> meshes = { };
-        std::unordered_map<MaterialID, u32> materialIndices = { };
         std::unique_ptr<Sierra::Sampler> materialSampler = nullptr;
+
+        std::vector<ArenaBuffer> meshBuffers = { };
+        std::vector<ArenaBuffer> materialBuffers = { };
 
         std::optional<Sierra::SampledImageID> skyboxImageID = std::nullopt; // Equirectangular image
         std::unique_ptr<Sierra::Sampler> skyboxSampler = nullptr;

@@ -2,32 +2,24 @@
 // Created by Nikolay Kanchevski on 03.12.26.
 //
 
-#include "SierraEngine.slang"
+#include <SierraEngine/SierraEngine.slang>
 
-#include "../../src/Rendering/Shaders/DrawScene.slang"
+#include "DeferredRender.slang"
 
-static const f32 DEFAULT_SPECULAR_STRENGTH = 0.5;
-
-struct PushConstant
-{
-    u32 sceneStorageBufferID;
-    u32 viewIndex;
-    u32 meshIndex;
-};
-SIERRA_PUSH_CONSTANT(PushConstant);
+constexpr f32 DEFAULT_SPECULAR_STRENGTH = 0.5;
 
 struct VertexInput
 {
-    [[vk::location(0)]] f32x3 position;
-    [[vk::location(1)]] f32x3 normal;
-    [[vk::location(2)]] f32x2 UV;
+    f32x3 position;
+    f32x3 normal;
+    f32x2 UV;
 };
 
 struct VertexOutput
 {
     f32x4 position : SV_Position;
-    [[vk::location(0)]] f32x3 normal;
-    [[vk::location(1)]] f32x2 UV;
+    f32x3 normal;
+    f32x2 UV;
 };
 
 struct FragmentOutput
@@ -38,40 +30,46 @@ struct FragmentOutput
 };
 
 [shader("vertex")]
-VertexOutput vertexMain(const VertexInput input)
+VertexOutput vertexMain(const VertexInput input, uniform GeometryPushConstant pushConstant)
 {
-    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
-    const f32x4x4 model = sceneBuffer[0].meshes[pushConstant.meshIndex].model;
+    const SceneData scene = pushConstant.scene.ReadAs<SceneData>();
+    const f32x4x4 model = scene.meshes.ReadAs<MeshData>(pushConstant.meshIndex).model;
 
     VertexOutput output;
-    output.position = GetWorldPosition(input.position, model, sceneBuffer[0].views[pushConstant.viewIndex].viewProjection);
+    output.position = GetWorldPosition(input.position, model, scene.views[pushConstant.viewIndex].viewProjection);
     output.normal = GetWorldNormal(input.normal, model);
     output.UV = input.UV;
     return output;
 }
 
 [shader("fragment")]
-FragmentOutput fragmentMain(const VertexOutput input)
+FragmentOutput fragmentMain(const VertexOutput input, uniform GeometryPushConstant pushConstant)
 {
-    const StructuredBuffer<SceneStorageBuffer> sceneBuffer = sceneStorageBuffers[pushConstant.sceneStorageBufferID];
-    const MaterialData material = sceneBuffer[0].materials[sceneBuffer[0].meshes[pushConstant.meshIndex].materialIndex];
+    const SceneData scene = pushConstant.scene.ReadAs<SceneData>();
+    const MeshData mesh = scene.meshes.ReadAs<MeshData>(pushConstant.meshIndex);
+
+    MaterialData material = scene.defaultMaterial;
+    if (mesh.materialIndex != DEFAULT_MATERIAL_INDEX)
+    {
+        material = scene.materials.ReadAs<MaterialData>(mesh.materialIndex);
+    }
 
     // Texture, if material has one, is tinted by material's color
     f32x3 albedo = material.albedoTint;
-    if (material.albedoImageID != NO_MATERIAL_IMAGE_ID)
+    if (material.albedoImage != Sierra::NULL_IMAGE_2D)
     {
-        albedo *= Sierra::GetSampledImage2D(material.albedoImageID).Sample(Sierra::GetSampler(material.samplerID), input.UV).rgb;
+        albedo *= material.sampler.Sample(material.albedoImage, input.UV).rgb;
     }
 
     // TODO: Replace with PBR metallic-roughness; strength is read from R, as specular maps are usually grayscale
     f32 specularStrength = DEFAULT_SPECULAR_STRENGTH;
-    if (material.specularImageID != NO_MATERIAL_IMAGE_ID)
+    if (material.specularImage != Sierra::NULL_IMAGE_2D)
     {
-        specularStrength = Sierra::GetSampledImage2D(material.specularImageID).Sample(Sierra::GetSampler(material.samplerID), input.UV).r;
+        specularStrength = material.sampler.Sample(material.specularImage, input.UV).r;
     }
 
     FragmentOutput output;
-    output.entityIDs = sceneBuffer[0].meshes[pushConstant.meshIndex].ID;
+    output.entityIDs = mesh.ID;
     output.albedo = f32x4(albedo, specularStrength);
     output.normalShininess = f32x4(normalize(input.normal), material.shininess);
     return output;

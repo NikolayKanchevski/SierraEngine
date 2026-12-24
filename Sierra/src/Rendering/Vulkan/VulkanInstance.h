@@ -43,6 +43,7 @@ namespace Sierra
 
         VkPhysicalDeviceFeatures features = { };
         bool supportsUniformBufferUpdateAfterBind = false;
+        bool supportsUniformBufferNonUniformIndexing = false;
         std::vector<VulkanDeviceExtensionDescription> extensions = { };
         DeviceFeatures supportedFeatures = DeviceFeatures::None;
 

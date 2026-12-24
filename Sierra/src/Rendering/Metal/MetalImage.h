@@ -69,6 +69,7 @@ namespace Sierra
         const MetalDevice* device = nullptr;
 
         id<MTLTexture> texture = nil;
+        id<MTLTexture> storageTexture = nil;
         ImageFormat format = ImageFormat::Undefined;
 
         std::optional<SampledImageID> sampledImageID = std::nullopt;

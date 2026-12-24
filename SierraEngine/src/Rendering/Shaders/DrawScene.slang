@@ -2,21 +2,18 @@
 // Created by Nikolay Kanchevski on 03.12.26.
 //
 
-#include "../../../../Sierra/include/Sierra/Sierra.slang"
-
 #pragma once
 
-static const u32 MAX_VIEW_COUNT = 16;
-static const u32 MAX_MESH_COUNT = 1024;
-static const u32 MAX_MATERIAL_COUNT = 256;
-static const u32 MAX_DIRECTIONAL_LIGHT_COUNT = 4;
-static const u32 MAX_POINT_LIGHT_COUNT = 16;
+#include <Sierra/Sierra.slang>
 
-static const u32 NO_ENTITY_ID = 0xFFFFFFFF;
-static const u32 NO_SKYBOX_IMAGE_ID = 0xFFFFFFFF;
-static const u32 NO_MATERIAL_IMAGE_ID = 0xFFFFFFFF;
+constexpr u32 MAX_VIEW_COUNT = 16;
+constexpr u32 MAX_DIRECTIONAL_LIGHT_COUNT = 1;
+constexpr u32 MAX_POINT_LIGHT_COUNT = 16;
 
-SIERRA_BLOCK ViewData
+constexpr u32 NO_ENTITY_ID = 0xFFFFFFFFu;
+constexpr u32 DEFAULT_MATERIAL_INDEX = 0xFFFFFFFFu;
+
+struct ViewData
 {
     f32x4x4 viewProjection = { };
     f32x4x4 inverseViewProjection = { };
@@ -29,7 +26,7 @@ SIERRA_BLOCK ViewData
     f32x3 position = { };
 };
 
-SIERRA_BLOCK MeshData
+struct MeshData
 {
     f32x4x4 model;
 
@@ -37,18 +34,18 @@ SIERRA_BLOCK MeshData
     u32 materialIndex;
 };
 
-SIERRA_BLOCK MaterialData
+struct MaterialData
 {
     f32x3 albedoTint;
-    u32 albedoImageID;
+    Sierra::ShaderImage2D albedoImage;
 
     f32 shininess;
-    u32 specularImageID;
-    u32 normalImageID;
-    u32 samplerID;
+    Sierra::ShaderImage2D specularImage;
+    Sierra::ShaderImage2D normalImage;
+    Sierra::ShaderSampler sampler;
 };
 
-SIERRA_BLOCK DirectionalLightData
+struct DirectionalLightData
 {
     f32x3 direction;
     f32 intensity;
@@ -56,7 +53,7 @@ SIERRA_BLOCK DirectionalLightData
     f32x3 color;
 };
 
-SIERRA_BLOCK PointLightData
+struct PointLightData
 {
     f32x3 position;
     f32 radius;
@@ -65,21 +62,27 @@ SIERRA_BLOCK PointLightData
     f32 intensity;
 };
 
-SIERRA_BLOCK SceneStorageBuffer
+struct SkyboxData
 {
-    u32 viewCount = 0;
-    u32 meshCount = 0;
-    u32 materialCount = 0;
-    u32 directionalLightCount = 0;
-    u32 pointLightCount = 0;
-    u32 skyboxImageID = NO_SKYBOX_IMAGE_ID; // Equirectangular image
-    u32 skyboxSamplerID = 0;
-
-    ViewData views[MAX_VIEW_COUNT];
-    MeshData meshes[MAX_MESH_COUNT];
-    MaterialData materials[MAX_MATERIAL_COUNT];
-    DirectionalLightData directionalLights[MAX_DIRECTIONAL_LIGHT_COUNT];
-    PointLightData pointLights[MAX_POINT_LIGHT_COUNT];
-    bool a;
+    Sierra::ShaderImage2D image = Sierra::NULL_IMAGE_2D; // Equirectangular image
+    Sierra::ShaderSampler sampler = Sierra::NULL_SAMPLER;
 };
-SIERRA_READ_ONLY_STORAGE_BUFFERS(SceneStorageBuffer, sceneStorageBuffers);
+
+struct SceneData
+{
+    Sierra::ShaderStorageBuffer meshes = Sierra::NULL_STORAGE_BUFFER; // Add template parameter for auto reading
+
+    MaterialData defaultMaterial;
+    Sierra::ShaderStorageBuffer materials = Sierra::NULL_STORAGE_BUFFER;
+
+    SkyboxData skyboxData;
+
+    u32 viewCount = 0;
+    ViewData views[MAX_VIEW_COUNT];
+
+    u32 pointLightCount = 0;
+    PointLightData pointLights[MAX_POINT_LIGHT_COUNT];
+
+    u32 directionalLightCount = 0;
+    DirectionalLightData directionalLights[MAX_DIRECTIONAL_LIGHT_COUNT];
+};

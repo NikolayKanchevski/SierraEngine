@@ -87,6 +87,7 @@ namespace SierraEngine
         // Draw scene is kept across scene changes, as it is rebuilt from whichever scene it is updated with every frame
         drawScene.emplace(DrawSceneCreateInfo {
             .device = renderingContext.GetDevice(),
+            .destructionScheduler = renderingContext.GetDestructionScheduler(),
             .assetManager = assetManager,
             .concurrentFrameCount = surface->GetConcurrentFrameCount()
         });
@@ -127,11 +128,11 @@ namespace SierraEngine
         const SlangShaderCompiler shaderCompiler = { };
         const Sierra::RenderingBackendType backendType = renderingContext.GetDevice().GetBackendType();
         const GraphicsShaders fullscreenTriangleShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/FullscreenTriangle");
-        const GraphicsShaders earlyDepthShader = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/EarlyDepth");
+        const GraphicsShaders earlyDepthShader = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/EarlyDepthTask");
         const GraphicsShaders geometryShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredGeometry");
         const GraphicsShaders lightingShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredLighting");
-        const GraphicsShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Post-Processing/Shaders/ToneMap");
-        const GraphicsShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Anti-Aliasing/Shaders/FXAA");
+        const GraphicsShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Post-Processing/Shaders/ToneMapTask");
+        const GraphicsShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Anti-Aliasing/Shaders/FXAATask");
 
         const auto sceneRenderer = std::make_shared<SceneRenderer>(SceneRendererCreateInfo {
             .device = renderingContext.GetDevice(),

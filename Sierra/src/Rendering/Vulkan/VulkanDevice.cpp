@@ -258,11 +258,22 @@ namespace Sierra
             .uniformBufferStandardLayout = VK_TRUE
         };
 
-        // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so it is only requested where supported (see VulkanResourceTable, which checks for it)
+        VkPhysicalDeviceScalarBlockLayoutFeaturesEXT scalarBlockLayoutFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES_EXT,
+            .pNext = &uniformBufferStandardLayoutFeatures,
+            .scalarBlockLayout = VK_TRUE
+        };
+
+        // NOTE: Some devices (such as NVIDIA's) cannot update uniform buffers after binding, so it is only requested where supported (see VulkanResourceTable, which checks for it), and some (mostly mobile) ones cannot index them non-uniformly either
         VkPhysicalDeviceDescriptorIndexingFeaturesEXT descriptorIndexingFeatures
         {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT,
-            .pNext = &uniformBufferStandardLayoutFeatures,
+            .pNext = &scalarBlockLayoutFeatures,
+            .shaderUniformBufferArrayNonUniformIndexing = description.supportsUniformBufferNonUniformIndexing,
+            .shaderSampledImageArrayNonUniformIndexing = VK_TRUE,
+            .shaderStorageBufferArrayNonUniformIndexing = VK_TRUE,
+            .shaderStorageImageArrayNonUniformIndexing = VK_TRUE,
             .descriptorBindingUniformBufferUpdateAfterBind = description.supportsUniformBufferUpdateAfterBind,
             .descriptorBindingSampledImageUpdateAfterBind = VK_TRUE,
             .descriptorBindingStorageImageUpdateAfterBind = VK_TRUE,
@@ -280,7 +291,9 @@ namespace Sierra
             {
                 .sampleRateShading = description.features.sampleRateShading,
                 .fillModeNonSolid = device->IsFeatureEnabled(DeviceFeatures::WireframeShading) ? VK_TRUE : VK_FALSE,
-                .samplerAnisotropy = description.features.samplerAnisotropy
+                .samplerAnisotropy = description.features.samplerAnisotropy,
+                .shaderStorageImageReadWithoutFormat = VK_TRUE,
+                .shaderStorageImageWriteWithoutFormat = VK_TRUE
             }
         };
 
@@ -642,35 +655,35 @@ namespace Sierra
             const std::array descriptorSetBindings
             {
                 VkDescriptorSetLayoutBinding {
-                    .binding = VulkanResourceTable::BINDLESS_UNIFORM_BUFFER_BINDING,
+                    .binding = BINDLESS_UNIFORM_BUFFER_BINDING,
                     .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
                     .descriptorCount = limits.uniformBufferCapacity,
                     .stageFlags = VK_SHADER_STAGE_ALL,
                     .pImmutableSamplers = nullptr
                 },
                 VkDescriptorSetLayoutBinding {
-                    .binding = VulkanResourceTable::BINDLESS_STORAGE_BUFFER_BINDING,
+                    .binding = BINDLESS_STORAGE_BUFFER_BINDING,
                     .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
                     .descriptorCount = limits.storageBufferCapacity,
                     .stageFlags = VK_SHADER_STAGE_ALL,
                     .pImmutableSamplers = nullptr
                 },
                 VkDescriptorSetLayoutBinding {
-                    .binding = VulkanResourceTable::BINDLESS_SAMPLED_IMAGE_BINDING,
+                    .binding = BINDLESS_SAMPLED_IMAGE_BINDING,
                     .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
                     .descriptorCount = limits.sampledImageCapacity,
                     .stageFlags = VK_SHADER_STAGE_ALL,
                     .pImmutableSamplers = nullptr
                 },
                 VkDescriptorSetLayoutBinding {
-                    .binding = VulkanResourceTable::BINDLESS_STORAGE_IMAGE_BINDING,
+                    .binding = BINDLESS_STORAGE_IMAGE_BINDING,
                     .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
                     .descriptorCount = limits.storageImageCapacity,
                     .stageFlags = VK_SHADER_STAGE_ALL,
                     .pImmutableSamplers = nullptr,
                 },
                 VkDescriptorSetLayoutBinding {
-                    .binding = VulkanResourceTable::BINDLESS_SAMPLER_BINDING,
+                    .binding = BINDLESS_SAMPLER_BINDING,
                     .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
                     .descriptorCount = limits.samplerCapacity,
                     .stageFlags = VK_SHADER_STAGE_ALL,

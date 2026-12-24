@@ -4,7 +4,10 @@ target_sources(SierraEngineEditor PRIVATE
 )
 
 # Locate Sierra's shader include directory, which the compiler searches alongside the directory of the shader being compiled
-target_compile_definitions(SierraEngineEditor PRIVATE "SRE_SHADER_INCLUDE_DIRECTORY_PATH=\"${SIERRA_ENGINE_DIRECTORY_PATH}/include/SierraEngine\"")
+target_compile_definitions(SierraEngineEditor PRIVATE
+    "SR_SHADER_INCLUDE_DIRECTORY_PATH=\"${SIERRA_DIRECTORY_PATH}/include\""
+    "SRE_SHADER_INCLUDE_DIRECTORY_PATH=\"${SIERRA_ENGINE_DIRECTORY_PATH}/include\""
+)
 
 # NOTE: Slang and SPIRV-Cross are linked by the editor's root CMakeLists.txt, which takes them from the Vulkan SDK or builds them from source
 

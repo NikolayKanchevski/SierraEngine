@@ -133,8 +133,8 @@ namespace Sierra
         if (const VkDescriptorSetLayout inputDescriptorSetLayout = vulkanRenderPass.GetSubpassInputDescriptorSetLayout(createInfo.subpassIndex); inputDescriptorSetLayout != VK_NULL_HANDLE)
         {
             std::array<VkDescriptorSetLayout, 2> descriptorSetLayouts = { };
-            descriptorSetLayouts[VulkanResourceTable::BINDLESS_SET] = GetResourceTable().GetDescriptorSetLayout();
-            descriptorSetLayouts[VulkanResourceTable::INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
+            descriptorSetLayouts[BINDLESS_SET] = GetResourceTable().GetDescriptorSetLayout();
+            descriptorSetLayouts[INPUT_ATTACHMENT_SET] = inputDescriptorSetLayout;
 
             const VkPushConstantRange pushConstantRange
             {

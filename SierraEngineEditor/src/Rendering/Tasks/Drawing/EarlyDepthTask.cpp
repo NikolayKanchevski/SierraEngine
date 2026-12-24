@@ -6,19 +6,14 @@
 
 #include <SierraEngine/src/Rendering/Objects/DrawScene.h>
 
+#include "Shaders/EarlyDepth.slang"
+
 namespace SierraEngine
 {
 
     namespace
     {
         constexpr Sierra::ImageFormat PREFERRED_DEPTH_FORMAT = Sierra::ImageFormat::D32_Float;
-
-        struct alignas(16) PushConstant
-        {
-            u32 sceneStorageBufferID = 0;
-            u32 viewIndex = 0;
-            u32 meshIndex = 0;
-        };
     }
 
     /* --- CONSTRUCTORS --- */
@@ -54,7 +49,7 @@ namespace SierraEngine
             .vertexInputs = {{ Sierra::VertexInput::Position_3D }},
             .vertexInputPadding = {{ Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
             .vertexShader = *vertexShader,
-            .pushConstantMemorySize = sizeof(PushConstant),
+            .pushConstantMemorySize = sizeof(EarlyDepthPushConstant),
             .templateRenderPass = graph.GetRenderPass(pass),
             .subpassIndex = graph.GetSubpass(pass),
             .cullMode = Sierra::CullMode::Back
@@ -80,9 +75,9 @@ namespace SierraEngine
             const MeshView& mesh = meshes[i];
             if (mesh.indexCount == 0) continue;
 
-            const PushConstant pushConstant
+            const EarlyDepthPushConstant pushConstant
             {
-                .sceneStorageBufferID = drawScene.GetStorageBufferID().GetValue(),
+                .scene = drawScene.GetStorageBufferID(),
                 .viewIndex = view.viewIndex,
                 .meshIndex = i
             };

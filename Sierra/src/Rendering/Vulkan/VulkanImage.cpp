@@ -285,13 +285,28 @@ namespace Sierra
             return VkResultToDeviceResult(result);
         }
 
+        // Shaders store to cube images as 2D arrays of their faces (see Sierra.slang), which the type of view they are registered with must match, and storage views cannot be swizzled
+        if (createInfo.type == ImageType::Cube && createInfo.usage & ImageUsage::Storage)
+        {
+            VkImageViewCreateInfo storageImageViewCreateInfo = imageViewCreateInfo;
+            storageImageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            storageImageViewCreateInfo.components = { };
+
+            if (const VkResult result = functionTable.vkCreateImageView(device, &storageImageViewCreateInfo, nullptr, &image->storageImageView); result != VK_SUCCESS)
+            {
+                HandleVulkanResult(result, SR_FORMAT("Could not create storage view of image [{0}] on device [{1}]", createInfo.name, GetName()));
+                return VkResultToDeviceResult(result);
+            }
+        }
+
         // Set object names
         SetResourceName(image->image, VK_OBJECT_TYPE_IMAGE, createInfo.name);
         SetResourceName(image->imageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Image view of image [{0}]", createInfo.name));
+        if (image->storageImageView != VK_NULL_HANDLE) SetResourceName(image->storageImageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Storage image view of image [{0}]", createInfo.name));
 
         // Make image accessible from shaders, for whichever of its usages they can access it with
         if (createInfo.usage & ImageUsage::Sample) image->sampledID = resourceTable.AddSampledImage(image->imageView);
-        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable.AddStorageImage(image->imageView);
+        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable.AddStorageImage(image->storageImageView != VK_NULL_HANDLE ? image->storageImageView : image->imageView);
 
         outImage = std::move(image);
         return DeviceResult::Success;
@@ -311,6 +326,7 @@ namespace Sierra
         if (sampledID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledID);
         if (storageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageID);
 
+        if (storageImageView != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), storageImageView, nullptr);
         device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), imageView, nullptr);
         if (allocation != nullptr) vmaDestroyImage(device->GetVulkanMemoryAllocator(), image, allocation);
     }
