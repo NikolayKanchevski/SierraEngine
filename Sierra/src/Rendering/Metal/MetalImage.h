@@ -48,15 +48,19 @@ namespace Sierra
 
         [[nodiscard]] u32 GetLevelCount() const override;
         [[nodiscard]] u32 GetLayerCount() const override;
-        [[nodiscard]] ImageSampling GetSampling() const override;
 
-        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const override { return sampledImageID; }
-        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const override { return storageImageID; }
+        [[nodiscard]] ImageType GetType() const override { return type; }
+        [[nodiscard]] ImageUsage GetUsage() const override { return usage; }
+        [[nodiscard]] ImageSampling GetSampling() const override;
 
         [[nodiscard]] id<MTLTexture> GetMetalTexture() const { return texture; }
 
         /* --- DESTRUCTOR --- */
         ~MetalImage() override;
+
+    protected:
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] std::optional<ImageID> GetResourceID() const override { return resourceID; }
 
     private:
         friend class MetalDevice;
@@ -71,9 +75,10 @@ namespace Sierra
         id<MTLTexture> texture = nil;
         id<MTLTexture> storageTexture = nil;
         ImageFormat format = ImageFormat::Undefined;
+        ImageType type = ImageType::Plane;
+        ImageUsage usage = ImageUsage::Undefined;
 
-        std::optional<SampledImageID> sampledImageID = std::nullopt;
-        std::optional<StorageImageID> storageImageID = std::nullopt;
+        std::optional<ImageID> resourceID = std::nullopt;
 
     };
 

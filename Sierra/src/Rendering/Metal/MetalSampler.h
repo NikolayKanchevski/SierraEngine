@@ -31,9 +31,11 @@ namespace Sierra
     public:
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
-        [[nodiscard]] SamplerID GetID() const override { return samplerID; }
 
         [[nodiscard]] id<MTLSamplerState> GetSamplerState() const { return samplerState; }
+
+        /* --- OPERATORS --- */
+        [[nodiscard]] operator ShaderSampler() const override { return ShaderSampler(std::to_underlying(resourceID)); }
 
         /* --- DESTRUCTOR --- */
         ~MetalSampler() override;
@@ -46,8 +48,9 @@ namespace Sierra
 
         /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
+
         id<MTLSamplerState> samplerState = nil;
-        SamplerID samplerID = { };
+        SamplerID resourceID = { };
 
     };
 

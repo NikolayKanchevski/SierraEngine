@@ -9,6 +9,22 @@
 namespace Sierra
 {
 
+    namespace
+    {
+        [[nodiscard]] std::string_view ImageTypeToString(const ImageType type)
+        {
+            switch (type)
+            {
+                case ImageType::Line:       return "ImageType::Line";
+                case ImageType::Plane:      return "ImageType::Plane";
+                case ImageType::Volume:     return "ImageType::Volume";
+                case ImageType::Cube:       return "ImageType::Cube";
+            }
+
+            std::unreachable();
+        }
+    }
+
     bool IsImageFormatDepth(const ImageFormat format)
     {
         return format == ImageFormat::D16_UNorm || format == ImageFormat::D32_Float;
@@ -508,6 +524,33 @@ namespace Sierra
         const u8 blockSize = ImageFormatToBlockSize(format);
         const u8 blockMemorySize = ImageFormatToBlockMemorySize(format);
         return glm::max(1U, (GetWidth() / blockSize)) * glm::max(1U, (GetHeight() / blockSize)) * glm::max(1U, (GetDepth() / blockSize)) * blockMemorySize;
+    }
+
+    /* --- PRIVATE METHODS --- */
+
+    DeviceResourceID Image::GetShaderResourceID(const ImageType type, const bool storage) const
+    {
+        const std::optional<ImageID> resourceID = GetResourceID();
+        if (!resourceID.has_value() || !(GetUsage() & (storage ? ImageUsage::Storage : ImageUsage::Sample)))
+        {
+            SR_WARNING("Cannot bind image [{0}] to shaders as a {1} image, as its usage does not feature [{2}]", GetName(), storage ? "storage" : "sampled", storage ? "ImageUsage::Storage" : "ImageUsage::Sample");
+            return NULL_RESOURCE_ID;
+        }
+
+        if (GetType() != type)
+        {
+            SR_WARNING("Cannot bind image [{0}] to shaders as an image of type [{1}], as it is of type [{2}]", GetName(), ImageTypeToString(type), ImageTypeToString(GetType()));
+            return NULL_RESOURCE_ID;
+        }
+
+        // Shaders have no image array or multisampled image types, and so cannot access such images correctly
+        if (GetLayerCount() != (type == ImageType::Cube ? 6 : 1) || GetSampling() != ImageSampling::x1)
+        {
+            SR_WARNING("Cannot bind image [{0}] to shaders, as it is either layered, or multisampled", GetName());
+            return NULL_RESOURCE_ID;
+        }
+
+        return std::to_underlying(*resourceID);
     }
 
 }

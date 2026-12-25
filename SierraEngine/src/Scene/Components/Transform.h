@@ -16,7 +16,6 @@ namespace SierraEngine
         f32x3 position = { 0.0f, 0.0f, 0.0f };
         f32x3 rotation = { 0.0f, 0.0f, 0.0f };
         f32x3 scale = { 1.0f, 1.0f, 1.0f };
-        bool enabled = true;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] f32x4x4 GetTransformationMatrix() const;

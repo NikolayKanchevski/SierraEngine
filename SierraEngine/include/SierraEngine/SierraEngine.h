@@ -13,7 +13,7 @@
 #include "../../src/Rendering/CommandFrame.h"
 #include "../../src/Rendering/Renderer.h"
 #include "../../src/Rendering/RenderingContext.h"
-#include "../../src/Rendering/Graph/GraphicsTask.h"
+#include "../../src/Rendering/Graph/RenderTask.h"
 
 #include "../../src/Rendering/Primitives/Mesh.h"
 #include "../../src/Rendering/Primitives/MeshView.h"
@@ -21,7 +21,7 @@
 
 #include "../../src/Rendering/Objects/ArenaAllocator.h"
 #include "../../src/Rendering/Objects/ArenaBuffer.h"
-#include "../../src/Rendering/Objects/DrawScene.h"
+#include "../../src/Rendering/Objects/RenderScene.h"
 
 #include "../../src/Rendering/Graph/RenderGraph.h"
 #include "../../src/Rendering/Graph/RenderGraphExecutionBlackboard.h"
@@ -77,6 +77,7 @@
 #include "../../src/Scene/Components/DirectionalLight.h"
 #include "../../src/Scene/Components/MeshRenderer.h"
 #include "../../src/Scene/Components/PointLight.h"
+#include "../../src/Scene/Components/ShapeRenderer.h"
 #include "../../src/Scene/Components/Relationship.h"
 #include "../../src/Scene/Components/Tag.h"
 #include "../../src/Scene/Components/Transform.h"

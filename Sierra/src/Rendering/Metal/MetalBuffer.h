@@ -33,15 +33,17 @@ namespace Sierra
         [[nodiscard]] std::string_view GetName() const override;
 
         [[nodiscard]] u64 GetMemorySize() const override;
+        [[nodiscard]] BufferUsage GetUsage() const override { return usage; }
         [[nodiscard]] void* GetMappedMemory() const override;
-
-        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const override { return uniformBufferID; }
-        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const override { return storageBufferID; }
 
         [[nodiscard]] id<MTLBuffer> GetMetalBuffer() const { return buffer; }
 
         /* --- DESTRUCTOR --- */
         ~MetalBuffer() override;
+
+    protected:
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] std::optional<BufferID> GetResourceID() const override { return resourceID; }
 
     private:
         friend class MetalDevice;
@@ -52,9 +54,9 @@ namespace Sierra
         /* --- PROPERTIES --- */
         const MetalDevice* device = nullptr;
         id<MTLBuffer> buffer = nil;
+        BufferUsage usage = BufferUsage::Undefined;
 
-        std::optional<UniformBufferID> uniformBufferID = std::nullopt;
-        std::optional<StorageBufferID> storageBufferID = std::nullopt;
+        std::optional<BufferID> resourceID = std::nullopt;
 
     };
 

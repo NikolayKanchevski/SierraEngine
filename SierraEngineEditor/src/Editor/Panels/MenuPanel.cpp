@@ -5,6 +5,7 @@
 #include "MenuPanel.h"
 
 #include <Sierra/src/Memory/ReadStream.h>
+#include <SierraEngine/src/Scene/Components/ShapeRenderer.h>
 
 #include "../Wizards/Assets/MaterialSerializeWizard.h"
 #include "../Wizards/Assets/TextureSerializeWizard.h"
@@ -127,7 +128,7 @@ namespace SierraEngine
             Sierra::ReadStream blob(serializedScene.blob);
             const AutoSceneImporter importer(serializedScene.data, blob);
 
-            const std::optional<ImportedScene> importedScene = importer.Import();
+            const std::optional<ImportedScene> importedScene = importer.Import({ .arenaAllocator = applicationFrame.assetManager.GetArenaAllocator() });
             if (!importedScene.has_value())
             {
                 APP_WARNING("Could not import scene [{0}]", sceneFilePath.GetString());
@@ -135,6 +136,39 @@ namespace SierraEngine
             }
 
             // TODO:
+        }
+
+        void CreateShape(const ApplicationFrame& applicationFrame, Scene& scene, const ShapeType type, const std::string_view name)
+        {
+            const EntityID entity = scene.CreateEntity(name);
+            scene.AddEntityComponent<ShapeRenderer>(entity).SetType(type, applicationFrame.assetManager.GetArenaAllocator());
+        }
+
+        void DrawEntityMenu(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
+        {
+            if (!ImGui::BeginMenu("Entity"))
+                return;
+
+            if (ImGui::BeginMenu("Create Shape", editorFrame.scene != nullptr))
+            {
+                constexpr std::array SHAPES
+                {
+                    std::pair { ShapeType::Cube, "Cube" },
+                    std::pair { ShapeType::Plane, "Plane" },
+                    std::pair { ShapeType::Sphere, "Sphere" },
+                    std::pair { ShapeType::Cylinder, "Cylinder" },
+                    std::pair { ShapeType::Torus, "Torus" }
+                };
+
+                for (const auto& [type, name] : SHAPES)
+                {
+                    if (ImGui::MenuItem(name)) CreateShape(applicationFrame, *editorFrame.scene, type, name);
+                }
+
+                ImGui::EndMenu();
+            }
+
+            ImGui::EndMenu();
         }
 
         void DrawFileMenu(const ApplicationFrame& applicationFrame, const EditorFrame& editorFrame)
@@ -189,6 +223,7 @@ namespace SierraEngine
         if (ImGui::BeginMenuBar())
         {
             DrawFileMenu(applicationFrame, editorFrame);
+            DrawEntityMenu(applicationFrame, editorFrame);
             ImGui::EndMenuBar();
         }
     }

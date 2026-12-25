@@ -57,11 +57,13 @@ namespace Sierra
         CommandResult BindVertexBuffer(const Buffer& vertexBuffer, u64 offset) override;
         CommandResult BindIndexBuffer(const Buffer& indexBuffer, u64 offset) override;
 
-        CommandResult Draw(u32 vertexCount, u64 vertexOffset) override;
-        CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset) override;
+        CommandResult Draw(u32 vertexCount, u64 vertexOffset, u32 firstInstance) override;
+        CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset, u32 firstInstance) override;
+        CommandResult DrawIndirect(const Buffer& buffer, u64 offset, u32 drawCount) override;
+        CommandResult DrawIndexedIndirect(const Buffer& buffer, u64 offset, u32 drawCount) override;
 
         CommandResult BindPipeline(const ComputePipeline& computePipeline) override;
-        CommandResult Dispatch(u32x3 workGroupSize) override;
+        CommandResult Dispatch(u32x3 workGroupCount) override;
 
         CommandResult BeginDebugRegion(std::string_view regionName, f32x4 color) override;
         CommandResult InsertDebugMarker(std::string_view markerName, f32x4 color) override;

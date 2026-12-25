@@ -6,7 +6,6 @@
 
 #include <Sierra/src/Core/Application.h>
 #include <SierraEngine/src/Core/FrameLimiter.h>
-#include <SierraEngine/src/Rendering/Objects/DrawScene.h>
 
 #include "Project.h"
 #include "../Assets/EditorAssetManager.h"
@@ -49,7 +48,6 @@ namespace SierraEngine
         std::optional<EditorSurface> surface;
 
         EditorAssetManager assetManager;
-        std::optional<DrawScene> drawScene = std::nullopt;
         std::optional<Editor> editor = std::nullopt;
         EntityID lightRig = { };
 

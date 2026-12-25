@@ -17,7 +17,7 @@ namespace SierraEngine
 
         // Let tasks declare their images and passes in order, handing each other images through the blackboard
         RenderGraphLayout layout = { };
-        for (const std::shared_ptr<GraphicsTask>& task : tasks)
+        for (const std::shared_ptr<RenderTask>& task : tasks)
         {
             task->Setup(layout, blackboard);
         }
@@ -28,7 +28,7 @@ namespace SierraEngine
         layout.SetOutput(displayColor->image);
 
         graph.emplace(RenderGraphCreateInfo { .name = name, .device = createInfo.device, .layout = layout });
-        for (const std::shared_ptr<GraphicsTask>& task : tasks) task->Build(createInfo.device, *graph);
+        for (const std::shared_ptr<RenderTask>& task : tasks) task->Build(createInfo.device, *graph);
     }
 
     /* --- POLLING METHODS --- */
@@ -53,12 +53,12 @@ namespace SierraEngine
         RenderGraphTarget* renderTarget = renderTargets.GetItem(ID);
         if (renderTarget == nullptr)
         {
-            APP_WARNING("Cannot render with renderer [{0}], as render target [{1}] does not exist", name, ID.GetValue());
+            APP_WARNING("Cannot render with renderer [{0}], as render target [{1}] does not exist", name, std::to_underlying(ID));
             return;
         }
 
         // Renderers, which do not override this, have nothing to hand their tasks
-        graph->Execute(commandFrame.commandBuffer, *renderTarget, RenderGraphExecutionBlackboard());
+        graph->Execute(commandFrame, *renderTarget, RenderGraphExecutionBlackboard());
     }
 
     /* --- GETTER METHODS --- */

@@ -11,7 +11,7 @@
 namespace SierraEngine
 {
 
-    class SIERRA_ENGINE_API GraphicsTask
+    class SIERRA_ENGINE_API RenderTask
     {
     public:
         /* --- POLLING METHODS --- */
@@ -19,18 +19,18 @@ namespace SierraEngine
         virtual void Build(const Sierra::Device& device, const RenderGraph& graph) = 0;
 
         /* --- COPY SEMANTICS --- */
-        GraphicsTask(const GraphicsTask&) = delete;
-        GraphicsTask& operator=(const GraphicsTask&) = delete;
+        RenderTask(const RenderTask&) = delete;
+        RenderTask& operator=(const RenderTask&) = delete;
 
         /* --- DESTRUCTOR --- */
-        virtual ~GraphicsTask() = default;
+        virtual ~RenderTask() = default;
 
     protected:
         /* --- CONSTANTS --- */
         constexpr static u32 FULLSCREEN_TRIANGLE_VERTEX_COUNT = 3;
 
         /* --- CONSTRUCTORS --- */
-        explicit GraphicsTask() = default;
+        explicit RenderTask() = default;
 
     };
 

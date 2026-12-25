@@ -29,6 +29,7 @@ namespace Sierra
         RegionMismatch,
         InvalidValue,
         InvalidRange,
+        UsageMismatch,
         LimitExceeded,
         InsufficientHostMemory,
         InsufficientDeviceMemory
@@ -44,6 +45,7 @@ namespace Sierra
         DeviceWrite,
         VertexRead,
         IndexRead,
+        IndirectRead,
         GraphicsRead,
         GraphicsWrite,
         ComputeRead,
@@ -162,11 +164,15 @@ namespace Sierra
         virtual CommandResult BindVertexBuffer(const Buffer& vertexBuffer, u64 offset);
         virtual CommandResult BindIndexBuffer(const Buffer& indexBuffer, u64 offset);
 
-        virtual CommandResult Draw(u32 vertexCount, u64 vertexOffset);
-        virtual CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset);
+        virtual CommandResult Draw(u32 vertexCount, u64 vertexOffset, u32 firstInstance = 0);
+        virtual CommandResult DrawIndexed(u32 indexCount, u64 indexOffset, u64 vertexOffset, u32 firstInstance = 0);
+
+        // Commands are read from the buffer one after another, starting at the offset (as many as the draw count)
+        virtual CommandResult DrawIndirect(const Buffer& buffer, u64 offset, u32 drawCount);
+        virtual CommandResult DrawIndexedIndirect(const Buffer& buffer, u64 offset, u32 drawCount);
 
         virtual CommandResult BindPipeline(const ComputePipeline& computePipeline);
-        virtual CommandResult Dispatch(u32x3 workGroupSize);
+        virtual CommandResult Dispatch(u32x3 workGroupCount);
 
         virtual CommandResult BeginDebugRegion(std::string_view regionName, f32x4 color);
         virtual CommandResult InsertDebugMarker(std::string_view markerName, f32x4 color);

@@ -278,7 +278,7 @@ namespace SierraEngine
 
         ImportedTexture texture
         {
-            .ID = TextureID(ID->GetValue()),
+            .ID = TextureID(std::to_underlying(*ID)),
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .settings = std::move(*settings),

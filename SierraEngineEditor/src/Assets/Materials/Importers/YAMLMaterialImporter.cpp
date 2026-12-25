@@ -139,7 +139,7 @@ namespace SierraEngine
 
         ImportedMaterial material
         {
-            .ID = MaterialID(ID->GetValue()),
+            .ID = MaterialID(std::to_underlying(*ID)),
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .settings = std::move(*settings)

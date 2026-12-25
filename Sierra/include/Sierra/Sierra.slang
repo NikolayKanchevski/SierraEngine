@@ -5,10 +5,12 @@
 #pragma once
 
 #if defined(__cplusplus)
-    #include <type_traits>
-
     #include "../../src/Core/Types.h"
+    #include "../../src/Rendering/ImageType.h"
     #include "../../src/Rendering/DeviceResourceID.h"
+
+    #define typealias using
+    #define Array std::array
 
     // Shaders see these as objects with functions (see Rendering/Shaders), while C++ sees the resource IDs they hold
     namespace Sierra
@@ -21,70 +23,53 @@
         template<typename T>
         using NonUniform = T;
 
-        using ShaderUniformBuffer = UniformBufferID;
-        using ShaderStorageBuffer = StorageBufferID;
+        // Every way shaders can access a resource is a type of its own, so buffers and images can tell which one a field asks for when converted to it (see Buffer.h and Image.h)
+        struct ShaderUniformBuffer
+        {
+            DeviceResourceID ID;
 
-        using ShaderSampler = SamplerID;
+            /* --- OPERATORS --- */
+            [[nodiscard]] constexpr bool operator==(const ShaderUniformBuffer&) const = default;
+        };
 
-        using ShaderImage1D = SampledImageID;
-        using ShaderImage2D = SampledImageID;
-        using ShaderImage3D = SampledImageID;
-        using ShaderImageCube = SampledImageID;
+        struct ShaderStorageBuffer
+        {
+            DeviceResourceID ID;
 
-        using ShaderStorageImage1D = StorageImageID;
-        using ShaderStorageImage2D = StorageImageID;
-        using ShaderStorageImage3D = StorageImageID;
-        using ShaderStorageImageCube = StorageImageID;
+            /* --- OPERATORS --- */
+            [[nodiscard]] constexpr bool operator==(const ShaderStorageBuffer&) const = default;
+        };
+
+        struct ShaderSampler
+        {
+            DeviceResourceID ID;
+
+            /* --- OPERATORS --- */
+            [[nodiscard]] constexpr bool operator==(const ShaderSampler&) const = default;
+        };
+
+        template<ImageType TYPE, bool STORAGE>
+        struct ShaderImageHandle
+        {
+            DeviceResourceID ID;
+
+            /* --- OPERATORS --- */
+            [[nodiscard]] constexpr bool operator==(const ShaderImageHandle&) const = default;
+        };
+
+        using ShaderImage1D = ShaderImageHandle<ImageType::Line, false>;
+        using ShaderImage2D = ShaderImageHandle<ImageType::Plane, false>;
+        using ShaderImage3D = ShaderImageHandle<ImageType::Volume, false>;
+        using ShaderImageCube = ShaderImageHandle<ImageType::Cube, false>;
+
+        using ShaderStorageImage1D = ShaderImageHandle<ImageType::Line, true>;
+        using ShaderStorageImage2D = ShaderImageHandle<ImageType::Plane, true>;
+        using ShaderStorageImage3D = ShaderImageHandle<ImageType::Volume, true>;
+        using ShaderStorageImageCube = ShaderImageHandle<ImageType::Cube, true>;
     }
 #else
     #define constexpr static const
-
-    typealias i8 = int8_t;
-    typealias i16 = int16_t;
-    typealias i32 = int32_t;
-    typealias i64 = int64_t;
-    typealias u8 = uint8_t;
-    typealias u16 = uint16_t;
-    typealias u32 = uint32_t;
-    typealias u64 = uint64_t;
-    typealias f32 = float32_t;
-    typealias f64 = float64_t;
-
-    typealias i8x2 = int8_t2;
-    typealias i16x2 = int16_t2;
-    typealias i32x2 = int32_t2;
-    typealias i64x2 = int64_t2;
-    typealias u8x2 = uint8_t2;
-    typealias u16x2 = uint16_t2;
-    typealias u32x2 = uint32_t2;
-    typealias u64x2 = uint64_t2;
-    typealias f32x2 = float32_t2;
-    typealias f64x2 = float64_t2;
-
-    typealias i8x3 = int8_t3;
-    typealias i16x3 = int16_t3;
-    typealias i32x3 = int32_t3;
-    typealias i64x3 = int64_t3;
-    typealias u8x3 = uint8_t3;
-    typealias u16x3 = uint16_t3;
-    typealias u32x3 = uint32_t3;
-    typealias u64x3 = uint64_t3;
-    typealias f32x3 = float32_t3;
-    typealias f64x3 = float64_t3;
-
-    typealias i8x4 = int8_t4;
-    typealias i16x4 = int16_t4;
-    typealias i32x4 = int32_t4;
-    typealias i64x4 = int64_t4;
-    typealias u8x4 = uint8_t4;
-    typealias u16x4 = uint16_t4;
-    typealias u32x4 = uint32_t4;
-    typealias u64x4 = uint64_t4;
-    typealias f32x4 = float32_t4;
-    typealias f64x4 = float64_t4;
-
-    typealias f32x3x3 = float32_t3x3;
-    typealias f32x4x4 = float32_t4x4;
+    #include "../../src/Rendering/Shaders/Types.slang"
 #endif
 
 // NOTE: The Vulkan backend and the shader compiler use these directly, while Metal's argument buffer must lay its resources out in this binding order (MetalResourceTable.h)
@@ -147,18 +132,22 @@ namespace Sierra
 
 namespace Sierra
 {
-    constexpr ShaderUniformBuffer NULL_UNIFORM_BUFFER = ShaderUniformBuffer(0xFFFFFFFFu);
-    constexpr ShaderStorageBuffer NULL_STORAGE_BUFFER = ShaderStorageBuffer(0xFFFFFFFFu);
+    constexpr u32 NULL_RESOURCE_ID = 0xFFFFFFFF;
 
-    constexpr ShaderImage1D NULL_IMAGE_1D = ShaderImage1D(0xFFFFFFFFu);
-    constexpr ShaderImage2D NULL_IMAGE_2D = ShaderImage2D(0xFFFFFFFFu);
-    constexpr ShaderImage3D NULL_IMAGE_3D = ShaderImage3D(0xFFFFFFFFu);
-    constexpr ShaderImageCube NULL_IMAGE_CUBE = ShaderImageCube(0xFFFFFFFFu);
+    constexpr ShaderUniformBuffer NULL_UNIFORM_BUFFER = ShaderUniformBuffer(NULL_RESOURCE_ID);
+    constexpr ShaderStorageBuffer NULL_STORAGE_BUFFER = ShaderStorageBuffer(NULL_RESOURCE_ID);
 
-    constexpr ShaderStorageImage1D NULL_STORAGE_IMAGE_1D = ShaderStorageImage1D(0xFFFFFFFFu);
-    constexpr ShaderStorageImage2D NULL_STORAGE_IMAGE_2D = ShaderStorageImage2D(0xFFFFFFFFu);
-    constexpr ShaderStorageImage3D NULL_STORAGE_IMAGE_3D = ShaderStorageImage3D(0xFFFFFFFFu);
-    constexpr ShaderStorageImageCube NULL_STORAGE_IMAGE_CUBE = ShaderStorageImageCube(0xFFFFFFFFu);
+    constexpr ShaderImage1D NULL_IMAGE_1D = ShaderImage1D(NULL_RESOURCE_ID);
+    constexpr ShaderImage2D NULL_IMAGE_2D = ShaderImage2D(NULL_RESOURCE_ID);
+    constexpr ShaderImage3D NULL_IMAGE_3D = ShaderImage3D(NULL_RESOURCE_ID);
+    constexpr ShaderImageCube NULL_IMAGE_CUBE = ShaderImageCube(NULL_RESOURCE_ID);
 
-    constexpr ShaderSampler NULL_SAMPLER = ShaderSampler(0xFFFFFFFFu);
+    constexpr ShaderStorageImage1D NULL_STORAGE_IMAGE_1D = ShaderStorageImage1D(NULL_RESOURCE_ID);
+    constexpr ShaderStorageImage2D NULL_STORAGE_IMAGE_2D = ShaderStorageImage2D(NULL_RESOURCE_ID);
+    constexpr ShaderStorageImage3D NULL_STORAGE_IMAGE_3D = ShaderStorageImage3D(NULL_RESOURCE_ID);
+    constexpr ShaderStorageImageCube NULL_STORAGE_IMAGE_CUBE = ShaderStorageImageCube(NULL_RESOURCE_ID);
+
+    constexpr ShaderSampler NULL_SAMPLER = ShaderSampler(NULL_RESOURCE_ID);
 }
+
+#include "../../src/Rendering/Shaders/DrawIndirect.slang"

@@ -48,7 +48,6 @@ namespace SierraEngine
         }
 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] Sierra::StorageBufferID GetStorageID() const noexcept { return *buffer->GetStorageID(); }
         [[nodiscard]] const Sierra::Buffer& GetBuffer() const noexcept { return *buffer; }
 
         /* --- COPY SEMANTICS --- */

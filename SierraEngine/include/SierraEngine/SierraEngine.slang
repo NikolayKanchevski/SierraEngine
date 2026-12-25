@@ -10,4 +10,4 @@
 #include "../../src/Rendering/Shaders/Normal.slang"
 #include "../../src/Rendering/Shaders/Position.slang"
 
-#include "../../src/Rendering/Shaders/DrawScene.slang"
+#include "../../src/Rendering/Shaders/RenderScene.slang"

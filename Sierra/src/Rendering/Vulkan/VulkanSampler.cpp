@@ -131,7 +131,7 @@ namespace Sierra
         SetResourceName(sampler->sampler, VK_OBJECT_TYPE_SAMPLER, createInfo.name);
 
         // Make sampler accessible from shaders
-        sampler->samplerID = resourceTable.AddSampler(sampler->sampler);
+        sampler->resourceID = resourceTable.AddSampler(sampler->sampler);
 
         outSampler = std::move(sampler);
         return DeviceResult::Success;
@@ -142,7 +142,7 @@ namespace Sierra
     VulkanSampler::~VulkanSampler()
     {
         // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (sampler != VK_NULL_HANDLE) device->GetResourceTable().RemoveSampler(samplerID);
+        if (sampler != VK_NULL_HANDLE) device->GetResourceTable().RemoveSampler(resourceID);
 
         device->GetFunctionTable().vkDestroySampler(device->GetVulkanDevice(), sampler, nullptr);
     }

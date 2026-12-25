@@ -5,7 +5,7 @@
 #pragma once
 
 #include <SierraEngine/src/Rendering/Graph/RenderGraphRenderer.h>
-#include <SierraEngine/src/Rendering/Objects/DrawScene.h>
+#include <SierraEngine/src/Rendering/Objects/RenderScene.h>
 
 #include "../Tasks/Drawing/DeferredRenderTask.h"
 #include "../Tasks/Post-Processing/ToneMapTask.h"
@@ -16,10 +16,12 @@ namespace SierraEngine
     struct SceneRendererCreateInfo
     {
         const Sierra::Device& device;
+        RenderScene& renderScene;
 
         // Vertex shader of the passes, which draw over the whole screen (deferred lighting, tone mapping and FXAA)
         const Sierra::Shader& fullscreenTriangleVertexShader;
 
+        const Sierra::Shader& frustumCullShader;
         const Sierra::Shader& earlyDepthVertexShader;
 
         const Sierra::Shader& geometryVertexShader;
@@ -32,8 +34,6 @@ namespace SierraEngine
 
     struct SceneRendererRenderInfo
     {
-        DrawScene& drawScene;
-
         const Camera& camera;
         const Transform& eye;
     };
@@ -51,6 +51,8 @@ namespace SierraEngine
         [[nodiscard]] const Sierra::Image* GetRenderTargetEntityIDs(RenderTargetID ID) const;
 
     private:
+        RenderScene& renderScene;
+
         void Render(const CommandFrame& commandFrame, RenderTargetID renderTarget) override;
 
     };

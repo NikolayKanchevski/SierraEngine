@@ -18,7 +18,7 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<SceneID> ImportID() const;
         [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const;
-        [[nodiscard]] std::optional<ImportedScene> Import() const;
+        [[nodiscard]] std::optional<ImportedScene> Import(const SceneImportInfo& importInfo) const;
 
     private:
         Sierra::Stream* blob;

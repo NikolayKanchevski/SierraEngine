@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SierraEngine/src/Rendering/Graph/GraphicsTask.h>
+#include <SierraEngine/src/Rendering/Graph/RenderTask.h>
 
 namespace SierraEngine
 {
@@ -15,7 +15,7 @@ namespace SierraEngine
         const Sierra::Shader& fragmentShader;
     };
 
-    class ToneMapTask final : public GraphicsTask
+    class ToneMapTask final : public RenderTask
     {
     public:
         /* --- CONSTRUCTORS --- */

@@ -13,7 +13,6 @@
     #include "../../src/Utilities/ScopeProfiler.h"
 #endif
 #include "../../src/Core/Errors.h"
-#include "../../src/Core/Handle.hpp"
 #include "../../src/Core/HandleManager.hpp"
 #include "../../src/Core/Version.h"
 

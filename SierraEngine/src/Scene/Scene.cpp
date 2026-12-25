@@ -50,7 +50,7 @@ namespace SierraEngine
 
     EntityID Scene::CreateEntity(const std::string_view tag)
     {
-        const auto entityID = EntityID(static_cast<EntityID::ValueType>(registry.create()));
+        const auto entityID = static_cast<EntityID>(registry.create());
         AddRequiredComponents(*this, entityID, tag);
 
         rootEntities.push_back(entityID);
@@ -62,7 +62,7 @@ namespace SierraEngine
         if (EntityExists(ID))
             return false;
 
-        const entt::entity entity = static_cast<entt::entity>(ID.GetValue());
+        const entt::entity entity = static_cast<entt::entity>(ID);
         if (registry.create(entity) != entity)
             return false;
 
@@ -77,7 +77,7 @@ namespace SierraEngine
     {
         if (!EntityExists(entity))
         {
-            APP_WARNING("Cannot destroy invalid entity [{0}]", entity.GetValue());
+            APP_WARNING("Cannot destroy invalid entity [{0}]", std::to_underlying(entity));
             return false;
         }
 
@@ -89,7 +89,7 @@ namespace SierraEngine
             RemoveEntityChild(entity, childID);
         }
 
-        registry.destroy(static_cast<entt::entity>(entity.GetValue()));
+        registry.destroy(static_cast<entt::entity>(entity));
         return true;
     }
 
@@ -160,13 +160,13 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot set parent of invalid entity [{0}]", entityID.GetValue());
+            APP_WARNING("Cannot set parent of invalid entity [{0}]", std::to_underlying(entityID));
             return false;
         }
 
         if (!EntityExists(parentID))
         {
-            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", parentID.GetValue(), GetComponent<Tag>(entityID)->tag);
+            APP_WARNING("Cannot assign invalid entity [{0}] as parent of entity [{1}]", std::to_underlying(parentID), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 
@@ -191,7 +191,7 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot remove parent of invalid entity [{0}]", entityID.GetValue());
+            APP_WARNING("Cannot remove parent of invalid entity [{0}]", std::to_underlying(entityID));
             return false;
         }
 
@@ -209,13 +209,13 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot add child to invalid entity [{0}]", entityID.GetValue());
+            APP_WARNING("Cannot add child to invalid entity [{0}]", std::to_underlying(entityID));
             return false;
         }
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->tag);
+            APP_WARNING("Cannot add invalid child [{0}] to entity [{1}]", std::to_underlying(childID), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 
@@ -242,13 +242,13 @@ namespace SierraEngine
     {
         if (!EntityExists(entityID))
         {
-            APP_WARNING("Cannot remove child of invalid entity [{0}]", entityID.GetValue());
+            APP_WARNING("Cannot remove child of invalid entity [{0}]", std::to_underlying(entityID));
             return false;
         }
 
         if (!EntityExists(childID))
         {
-            APP_WARNING("Cannot remove invalid child [{0}] from entity [{1}]", childID.GetValue(), GetComponent<Tag>(entityID)->tag);
+            APP_WARNING("Cannot remove invalid child [{0}] from entity [{1}]", std::to_underlying(childID), GetComponent<Tag>(entityID)->tag);
             return false;
         }
 

@@ -220,6 +220,8 @@ namespace Sierra
         image->name = createInfo.name;
         image->device = this;
         image->format = createInfo.format;
+        image->type = createInfo.type;
+        image->usage = createInfo.usage;
 
         // Set up texture descriptor
         MTLTextureDescriptor* const textureDescriptor = [[MTLTextureDescriptor alloc] init];
@@ -261,15 +263,18 @@ namespace Sierra
         }
 
         // Make image accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & ImageUsage::Sample) image->sampledImageID = GetResourceTable().AddSampledImage(image->texture);
-        if (createInfo.usage & ImageUsage::Storage) image->storageImageID = GetResourceTable().AddStorageImage(image->storageTexture != nil ? image->storageTexture : image->texture);
+        if (createInfo.usage & (ImageUsage::Sample | ImageUsage::Storage))
+        {
+            const id<MTLTexture> storageTexture = image->storageTexture != nil ? image->storageTexture : image->texture;
+            image->resourceID = GetResourceTable().AddImage(createInfo.usage & ImageUsage::Sample ? image->texture : nil, createInfo.usage & ImageUsage::Storage ? storageTexture : nil);
+        }
 
         outImage = std::move(image);
         return DeviceResult::Success;
     }
 
     MetalImage::MetalImage(const MetalDevice& device, const id<MTLTexture> texture, const ImageCreateInfo& createInfo)
-        : MetalResource(createInfo.name), device(&device), texture(texture), format(createInfo.format)
+        : MetalResource(createInfo.name), device(&device), texture(texture), format(createInfo.format), type(createInfo.type), usage(createInfo.usage)
     {
         device.SetResourceName(texture, createInfo.name);
     }
@@ -313,8 +318,7 @@ namespace Sierra
     MetalImage::~MetalImage()
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (sampledImageID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledImageID);
-        if (storageImageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageImageID);
+        if (resourceID.has_value()) device->GetResourceTable().RemoveImage(*resourceID);
 
         if (storageTexture != nil) [storageTexture release];
         if (texture != nil) [texture release];

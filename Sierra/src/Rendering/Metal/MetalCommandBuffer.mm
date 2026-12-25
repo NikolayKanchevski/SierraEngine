@@ -8,6 +8,7 @@
 #include "MetalImage.h"
 #include "MetalRenderPass.h"
 #include "MetalFramebuffer.h"
+#include "../Shaders/DrawIndirect.slang"
 
 namespace Sierra
 {
@@ -27,6 +28,7 @@ namespace Sierra
             case BufferCommandUsage::HostWrite:          return 0;
             case BufferCommandUsage::VertexRead:
             case BufferCommandUsage::IndexRead:
+            case BufferCommandUsage::IndirectRead:       // Draw arguments are read before vertices are processed, so waiting with vertices waits for them too
             case BufferCommandUsage::GraphicsRead:       return MTLRenderStageVertex;
             case BufferCommandUsage::GraphicsWrite:      return MTLRenderStageFragment;
             default:                                     break;
@@ -462,9 +464,9 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset)
+    CommandResult MetalCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset, const u32 firstInstance)
     {
-        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset, firstInstance); result != CommandResult::Success)
             return result;
 
         const u64 vertexBufferOffset = initialVertexBufferOffset + (vertexOffset * currentGraphicsPipeline->GetVertexStride());
@@ -473,14 +475,14 @@ namespace Sierra
 
         // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
         if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
-        [currentRenderEncoder drawPrimitives: MTLPrimitiveTypeTriangle vertexStart: 0 vertexCount: vertexCount];
+        [currentRenderEncoder drawPrimitives: MTLPrimitiveTypeTriangle vertexStart: 0 vertexCount: vertexCount instanceCount: 1 baseInstance: firstInstance];
 
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset)
+    CommandResult MetalCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset, const u32 firstInstance)
     {
-        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset, firstInstance); result != CommandResult::Success)
             return result;
 
         // Unlike on Vulkan, the offset the index buffer was bound at is applied here, so it is validated together with the index offset
@@ -494,7 +496,50 @@ namespace Sierra
 
         // The offset is always set (even when zero), as the encoder otherwise keeps that of the previous draw
         if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: vertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
-        [currentRenderEncoder drawIndexedPrimitives: MTLPrimitiveTypeTriangle indexCount: indexCount indexType: MTLIndexTypeUInt32 indexBuffer: currentIndexBuffer->GetMetalBuffer() indexBufferOffset: indexBufferOffset instanceCount: 1];
+        [currentRenderEncoder drawIndexedPrimitives: MTLPrimitiveTypeTriangle indexCount: indexCount indexType: MTLIndexTypeUInt32 indexBuffer: currentIndexBuffer->GetMetalBuffer() indexBufferOffset: indexBufferOffset instanceCount: 1 baseVertex: 0 baseInstance: firstInstance];
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::DrawIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        static_assert(sizeof(DrawIndirectCommandData) == sizeof(MTLDrawPrimitivesIndirectArguments), "Layout of [DrawIndirectCommandData] must match that of [MTLDrawPrimitivesIndirectArguments]");
+
+        if (const CommandResult result = CommandBuffer::DrawIndirect(buffer, offset, drawCount); result != CommandResult::Success)
+            return result;
+
+        const MetalBuffer& metalBuffer = static_cast<const MetalBuffer&>(buffer);
+
+        // Commands offset vertices themselves, so the one direct draws may have left on the encoder is undone
+        if (currentVertexBuffer != nullptr)
+            [currentRenderEncoder setVertexBufferOffset: initialVertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
+
+        // Metal reads one command per call, so draws are issued one by one
+        for (u32 i = 0; i < drawCount; i++)
+        {
+            [currentRenderEncoder drawPrimitives: MTLPrimitiveTypeTriangle indirectBuffer: metalBuffer.GetMetalBuffer() indirectBufferOffset: offset + static_cast<u64>(i) * sizeof(DrawIndirectCommandData)];
+        }
+
+        return CommandResult::Success;
+    }
+
+    CommandResult MetalCommandBuffer::DrawIndexedIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        static_assert(sizeof(DrawIndexedIndirectCommandData) == sizeof(MTLDrawIndexedPrimitivesIndirectArguments), "Layout of [DrawIndexedIndirectCommandData] must match that of [MTLDrawIndexedPrimitivesIndirectArguments]");
+
+        if (const CommandResult result = CommandBuffer::DrawIndexedIndirect(buffer, offset, drawCount); result != CommandResult::Success)
+            return result;
+
+        const MetalBuffer& metalBuffer = static_cast<const MetalBuffer&>(buffer);
+
+        // Commands offset vertices themselves (through their base vertex), so the one direct draws may have left on the encoder is undone
+        if (currentVertexBuffer != nullptr) [currentRenderEncoder setVertexBufferOffset: initialVertexBufferOffset atIndex: MetalResourceTable::VERTEX_BUFFER_INDEX];
+
+        // Metal reads one command per call, so draws are issued one by one, each also offset by where the index buffer was bound (commands only hold their first index)
+        for (u32 i = 0; i < drawCount; i++)
+        {
+            [currentRenderEncoder drawIndexedPrimitives: MTLPrimitiveTypeTriangle indexType: MTLIndexTypeUInt32 indexBuffer: currentIndexBuffer->GetMetalBuffer() indexBufferOffset: initialIndexBufferOffset indirectBuffer: metalBuffer.GetMetalBuffer() indirectBufferOffset: offset + static_cast<u64>(i) * sizeof(DrawIndexedIndirectCommandData)];
+        }
 
         return CommandResult::Success;
     }
@@ -541,17 +586,18 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult MetalCommandBuffer::Dispatch(const u32x3 workGroupSize)
+    CommandResult MetalCommandBuffer::Dispatch(const u32x3 workGroupCount)
     {
-        if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::Dispatch(workGroupCount); result != CommandResult::Success)
             return result;
 
-        const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
-        if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
+        const u32x3 maxWorkGroupCount = queue->GetDevice().GetLimits().maxWorkGroupCount;
+        if (workGroupCount.x > maxWorkGroupCount.x || workGroupCount.y > maxWorkGroupCount.y || workGroupCount.z > maxWorkGroupCount.z)
             return Fail(CommandResult::LimitExceeded, "Dispatch");
 
-        // Dispatch work groups
-        [currentComputeEncoder dispatchThreadgroups: MTLSizeMake(workGroupSize.x, workGroupSize.y, workGroupSize.z) threadsPerThreadgroup: MTLSizeMake(1, 1, 1)];
+        // Metal shaders do not declare how many threads their work groups have, so it is given with every dispatch
+        const u32x3 workGroupSize = currentComputePipeline->GetWorkGroupSize();
+        [currentComputeEncoder dispatchThreadgroups: MTLSizeMake(workGroupCount.x, workGroupCount.y, workGroupCount.z) threadsPerThreadgroup: MTLSizeMake(workGroupSize.x, workGroupSize.y, workGroupSize.z)];
 
         return CommandResult::Success;
     }

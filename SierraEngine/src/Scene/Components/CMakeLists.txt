@@ -4,6 +4,8 @@ target_sources(SierraEngine PRIVATE
     DirectionalLight.h
     MeshRenderer.h
     PointLight.h
+    ShapeRenderer.cpp
+    ShapeRenderer.h
     Relationship.h
     Tag.h
     Transform.cpp

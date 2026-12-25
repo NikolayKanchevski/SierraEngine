@@ -9,8 +9,8 @@ namespace SierraEngine
 
     /* --- CONSTRUCTORS --- */
 
-    ModelAsset::ModelAsset(ModelAssetCreateInfo&& createInfo)
-        : nodes(std::move(createInfo.properties.nodes)), meshes(std::move(createInfo.properties.meshes))
+    ModelAsset::ModelAsset(const ModelAssetCreateInfo& createInfo)
+        : nodes(std::move(createInfo.properties.nodes)), meshes(createInfo.properties.meshes)
     {
 
     }

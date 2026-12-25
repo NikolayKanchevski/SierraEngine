@@ -16,6 +16,7 @@ namespace Sierra
 
         std::unique_ptr<MetalShader> shader(new MetalShader());
         shader->name = createInfo.name;
+        shader->workGroupSize = createInfo.workGroupSize;
 
         // Compile library from source (the version must match the one the source was translated to)
         NSString* const source = [[NSString alloc] initWithBytes: createInfo.code.data() length: createInfo.code.size() encoding: NSUTF8StringEncoding];

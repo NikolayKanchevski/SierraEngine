@@ -4,7 +4,6 @@ target_sources(Sierra PRIVATE
     Base.h
     Errors.cpp
     Errors.h
-    Handle.hpp
     HandleManager.hpp
     Types.h
     Version.h

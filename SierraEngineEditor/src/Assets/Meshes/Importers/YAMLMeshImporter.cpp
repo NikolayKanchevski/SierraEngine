@@ -5,6 +5,7 @@
 #include "YAMLMeshImporter.h"
 
 #include "../../Formats/YAML.h"
+#include "SierraEngine/src/Rendering/Primitives/MeshBounds.h"
 
 namespace SierraEngine
 {
@@ -28,16 +29,27 @@ namespace SierraEngine
             return settings;
         }
 
-        [[nodiscard]] std::optional<MeshProperties> ImportProperties(const ryml::ConstNodeRef rootNode)
+        [[nodiscard]] std::optional<MeshProperties> ImportProperties(const ryml::ConstNodeRef rootNode, u32& outVertexCount, u32& outIndexCount)
         {
             const ryml::ConstNodeRef propertiesNode = rootNode.find_child("properties");
             if (propertiesNode.invalid()) return std::nullopt;
 
+            MeshBounds bounds = { };
+            const ryml::ConstNodeRef boundsNode = propertiesNode.find_child("bounds");
+            if (!boundsNode.invalid())
+            {
+                bounds.center = YAML::ImportVector<f32x3>(boundsNode["center"]).value_or(f32x3(0.0f, 0.0f, 0.0f));
+                bounds.radius = YAML::ImportNumeric<f32>(boundsNode["radius"]).value_or(0.0f);
+                bounds.extents = YAML::ImportVector<f32x3>(boundsNode["extents"]).value_or(f32x3(0.0f, 0.0f, 0.0f));
+            }
+
+            outVertexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("vertexCount")).value_or(0);
+            outIndexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("indexCount")).value_or(0);
+
             MeshProperties properties
             {
-                .vertexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("vertexCount")).value_or(0),
-                .indexCount = YAML::ImportNumeric<u32>(propertiesNode.find_child("indexCount")).value_or(0),
-                .compression = YAML::ImportEnum(propertiesNode.find_child("compression"), StringToMeshCompression).value_or(MeshCompression::None)
+                .compression = YAML::ImportEnum(propertiesNode.find_child("compression"), StringToMeshCompression).value_or(MeshCompression::None),
+                .bounds = std::move(bounds)
             };
 
             return properties;
@@ -109,7 +121,8 @@ namespace SierraEngine
             return std::nullopt;
         }
 
-        std::optional<MeshProperties> properties = ImportProperties(rootNode);
+        u32 vertexCount, indexCount;
+        std::optional<MeshProperties> properties = ImportProperties(rootNode, vertexCount, indexCount);
         if (!properties.has_value())
         {
             APP_WARNING("Cannot YAML import mesh [{0}], as its properties are corrupted", metadata->name);
@@ -118,7 +131,7 @@ namespace SierraEngine
 
         std::vector<Vertex> vertices = { };
         std::vector<u32> indices = { };
-        if (ImportBlob(blob, *properties, vertices, indices) != Sierra::StreamResult::Success)
+        if (ImportBlob(blob, *properties, vertexCount, vertices, indexCount, indices) != Sierra::StreamResult::Success)
         {
             APP_WARNING("Could not YAML import mesh [{0}], as its blob is corrupted", metadata->name);
             return std::nullopt;

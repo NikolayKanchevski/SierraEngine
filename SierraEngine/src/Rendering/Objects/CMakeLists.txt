@@ -3,6 +3,6 @@ target_sources(SierraEngine PRIVATE
     ArenaAllocator.h
     ArenaBuffer.cpp
     ArenaBuffer.h
-    DrawScene.cpp
-    DrawScene.h
+    RenderScene.cpp
+    RenderScene.h
 )

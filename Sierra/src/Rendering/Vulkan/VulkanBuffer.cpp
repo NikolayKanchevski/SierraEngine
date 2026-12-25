@@ -20,6 +20,7 @@ namespace Sierra
         if (bufferType & BufferUsage::Storage)                   usageFlags |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
         if (bufferType & BufferUsage::Index)                     usageFlags |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
         if (bufferType & BufferUsage::Vertex)                    usageFlags |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+        if (bufferType & BufferUsage::Indirect)                  usageFlags |= VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
         return usageFlags;
     }
 
@@ -45,6 +46,7 @@ namespace Sierra
         buffer->name = createInfo.name;
         buffer->device = this;
         buffer->memorySize = createInfo.memorySize;
+        buffer->usage = createInfo.usage;
 
         // Set up buffer create info
         const VkBufferCreateInfo bufferCreateInfo
@@ -86,8 +88,10 @@ namespace Sierra
         }
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformID = resourceTable.AddUniformBuffer(buffer->buffer, createInfo.memorySize);
-        if (createInfo.usage & BufferUsage::Storage) buffer->storageID = resourceTable.AddStorageBuffer(buffer->buffer, createInfo.memorySize);
+        if (createInfo.usage & (BufferUsage::Uniform | BufferUsage::Storage))
+        {
+            buffer->resourceID = resourceTable.AddBuffer(createInfo.usage & BufferUsage::Uniform ? buffer->buffer : VK_NULL_HANDLE, createInfo.usage & BufferUsage::Storage ? buffer->buffer : VK_NULL_HANDLE, createInfo.memorySize);
+        }
 
         outBuffer = std::move(buffer);
         return DeviceResult::Success;
@@ -117,8 +121,7 @@ namespace Sierra
 
     VulkanBuffer::~VulkanBuffer()
     {
-        if (uniformID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformID);
-        if (storageID.has_value()) device->GetResourceTable().RemoveStorageBuffer(*storageID);
+        if (resourceID.has_value()) device->GetResourceTable().RemoveBuffer(*resourceID);
 
         if (mappedMemory != nullptr) vmaUnmapMemory(device->GetVulkanMemoryAllocator(), allocation);
         vmaDestroyBuffer(device->GetVulkanMemoryAllocator(), buffer, allocation);

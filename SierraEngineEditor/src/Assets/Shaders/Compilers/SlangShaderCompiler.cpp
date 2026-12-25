@@ -7,6 +7,7 @@
 #include <Sierra/src/Memory/WriteStream.h>
 #include <Sierra/include/Sierra/Sierra.slang>
 
+#undef Array
 #include <slang.h>
 #include <slang-com-ptr.h>
 #include <spirv_msl.hpp>
@@ -118,6 +119,7 @@ namespace SierraEngine
             options.emulate_cube_array = true;
             options.enable_clip_distance_user_varying = true;
             options.ios_use_simdgroup_functions = true;
+            options.ios_support_base_vertex_instance = true; // Opt-in on iOS, as it needs A9+ (always met, since MSL 3.0 already needs newer hardware)
             options.vertex_index_type = spirv_cross::CompilerMSL::Options::IndexType::UInt32;
             options.manual_helper_invocation_updates = true;
             options.readwrite_texture_fences = true;
@@ -275,6 +277,13 @@ namespace SierraEngine
                 {
                     APP_ERROR("Could not compile Slang shader [{0}], as its entry point [{1}] is of unsupported type", source.filePath, entryPoint.name);
                     return std::nullopt;
+                }
+
+                if (entryPoint.type == Sierra::ShaderType::Compute)
+                {
+                    std::array<SlangUInt, 3> workGroupSize = { };
+                    reflection->getComputeThreadGroupSize(workGroupSize.size(), workGroupSize.data());
+                    entryPoint.workGroupSize = { static_cast<u32>(workGroupSize[0]), static_cast<u32>(workGroupSize[1]), static_cast<u32>(workGroupSize[2]) };
                 }
 
                 const std::span<const u32> spirvCode = { static_cast<const u32*>(code->getBufferPointer()), code->getBufferSize() / sizeof(u32) };

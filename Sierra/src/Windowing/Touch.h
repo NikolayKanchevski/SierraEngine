@@ -5,12 +5,11 @@
 #pragma once
 
 #include "../Utilities/TimePoint.h"
-#include "../Core/Handle.hpp"
 
 namespace Sierra
 {
 
-    using TouchID = Handle<size, struct TouchIDTag>;
+    enum class TouchID : size { };
 
     enum class TouchType : bool
     {

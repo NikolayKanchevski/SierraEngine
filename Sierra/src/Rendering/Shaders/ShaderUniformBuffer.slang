@@ -13,7 +13,7 @@ namespace Sierra
         typealias NonUniformType = _ShaderUniformBuffer<true>;
 
         /* --- CONSTANTS --- */
-        const u32 ID;
+        const u32 ID = NULL_RESOURCE_ID;
 
         /* --- CONVERSIONS --- */
         [ForceInline] _ShaderUniformBuffer<true> NonUniform() { return { ID }; }

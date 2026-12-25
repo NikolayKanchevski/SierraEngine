@@ -4,12 +4,12 @@
 
 #pragma once
 
-#include "Handle.hpp"
-
-// TODO: Maybe rewowrk
-
 namespace Sierra
 {
+
+    /* --- CONCEPTS --- */
+    template<typename T>
+    concept HandleType = std::is_scoped_enum_v<T>;
 
     template<HandleType HandleType, typename Item = void>
     class HandleManager
@@ -40,10 +40,10 @@ namespace Sierra
                 outHandle = freedHandles.back();
                 freedHandles.pop_back();
 
-                return items[outHandle.GetValue()].emplace(std::forward<Args>(args)...);
+                return items[std::to_underlying(outHandle)].emplace(std::forward<Args>(args)...);
             }
 
-            outHandle = HandleType(static_cast<HandleType::ValueType>(items.size()));
+            outHandle = static_cast<HandleType>(items.size());
             return items.emplace_back().emplace(std::forward<Args>(args)...);
         }
 
@@ -54,7 +54,7 @@ namespace Sierra
                 return false;
             }
 
-            items[handle.GetValue()].reset();
+            items[std::to_underlying(handle)].reset();
             freedHandles.emplace_back(handle);
             return true;
         }
@@ -80,14 +80,14 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] bool ItemExists(const HandleType handle) const
         {
-            return handle.GetValue() < items.size() && items[handle.GetValue()].has_value();
+            return std::to_underlying(handle) < items.size() && items[std::to_underlying(handle)].has_value();
         }
 
         [[nodiscard]] Item* GetItem(const HandleType handle)
         {
             if (!ItemExists(handle)) return nullptr;
 
-            std::optional<Item>& item = items[handle.GetValue()];
+            std::optional<Item>& item = items[std::to_underlying(handle)];
             if (!item.has_value()) return nullptr;
 
             return &*item;
@@ -97,7 +97,7 @@ namespace Sierra
         {
             if (!ItemExists(handle)) return nullptr;
 
-            const std::optional<Item>& item = items[handle.GetValue()];
+            const std::optional<Item>& item = items[std::to_underlying(handle)];
             if (!item.has_value()) return nullptr;
 
             return &*item;
@@ -128,7 +128,7 @@ namespace Sierra
                 return handle;
             }
 
-            const HandleType handle(static_cast<HandleType::ValueType>(currentHandle));
+            const HandleType handle = static_cast<HandleType>(currentHandle);
             ++currentHandle;
 
             return handle;
@@ -147,11 +147,11 @@ namespace Sierra
 
         [[nodiscard]] bool ItemExists(const HandleType handle) const
         {
-            return handle.GetValue() < currentHandle && !std::ranges::contains(freedHandles, handle);
+            return std::to_underlying(handle) < currentHandle && !std::ranges::contains(freedHandles, handle);
         }
 
     private:
-        HandleType::ValueType currentHandle = 0;
+        std::underlying_type_t<HandleType> currentHandle = 0;
         std::vector<HandleType> freedHandles = { };
 
     };

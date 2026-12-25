@@ -7,7 +7,9 @@
 #include "../AssetSerializer.h"
 
 #include "MeshOptimizer.h"
+
 #include "../AssetMetadata.h"
+#include "../../Rendering/Primitives/MeshBounds.h"
 
 namespace SierraEngine
 {
@@ -37,6 +39,7 @@ namespace SierraEngine
 
         std::span<const Vertex> vertices = { };
         std::span<const u32> indices = { };
+        MeshBounds bounds = { };
     };
 
     using SerializedMesh = SerializedAsset;

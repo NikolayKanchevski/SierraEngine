@@ -25,6 +25,7 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
         [[nodiscard]] id<MTLComputePipelineState> GetComputePipelineState() const { return computePipelineState; }
+        [[nodiscard]] u32x3 GetWorkGroupSize() const { return workGroupSize; }
 
         /* --- DESTRUCTOR --- */
         ~MetalComputePipeline() override;
@@ -37,6 +38,7 @@ namespace Sierra
 
         /* --- PROPERTIES --- */
         id<MTLComputePipelineState> computePipelineState = nil;
+        u32x3 workGroupSize = { 1, 1, 1 };
 
     };
 

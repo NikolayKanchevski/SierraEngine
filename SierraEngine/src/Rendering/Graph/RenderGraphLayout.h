@@ -20,6 +20,14 @@ namespace SierraEngine
         Sierra::ClearValue clearValue = { };
     };
 
+    using RenderGraphBufferMemorySizeCallback = std::function<u64(const RenderGraphExecutionBlackboard&)>;
+
+    struct RenderGraphBufferAddInfo
+    {
+        std::string_view name = "Buffer";
+        const RenderGraphBufferMemorySizeCallback& GetMemorySize;
+    };
+
     struct RenderGraphPassRecordInfo
     {
         Sierra::CommandBuffer& commandBuffer;
@@ -46,6 +54,22 @@ namespace SierraEngine
         std::span<const RenderGraphImage> inputs = { };
         std::span<const RenderGraphImage> outputs = { };
 
+        std::span<const RenderGraphBuffer> indirectBuffers = { };
+        std::span<const RenderGraphBuffer> bufferReads = { };
+
+        const RenderGraphPassRecordCallback& RecordCallback;
+    };
+
+    struct RenderGraphComputePassAddInfo
+    {
+        std::string_view name = "Compute Pass";
+
+        std::span<const RenderGraphBuffer> bufferReads = { };
+        std::span<const RenderGraphBuffer> bufferWrites = { };
+
+        std::span<const RenderGraphImage> imageReads = { };
+        std::span<const RenderGraphImage> imageWrites = { };
+
         const RenderGraphPassRecordCallback& RecordCallback;
     };
 
@@ -57,9 +81,12 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         RenderGraphImage AddImage(const RenderGraphImageAddInfo& addInfo);
+        RenderGraphBuffer AddBuffer(const RenderGraphBufferAddInfo& addInfo);
         RenderGraphPass AddPass(const RenderGraphPassAddInfo& addInfo);
+        RenderGraphPass AddComputePass(const RenderGraphComputePassAddInfo& addInfo);
         void SetOutput(RenderGraphImage image);
         void ExportImage(RenderGraphImage image, Sierra::ImageCommandUsage usage);
+        void ExportBuffer(RenderGraphBuffer buffer, Sierra::BufferCommandUsage usage);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::optional<RenderGraphImage> GetOutput() const { return output; }
@@ -79,9 +106,19 @@ namespace SierraEngine
         };
         std::vector<ImageDeclaration> images = { };
 
+        struct BufferDeclaration
+        {
+            std::string name = { };
+            RenderGraphBufferMemorySizeCallback GetMemorySize = { };
+
+            Sierra::BufferCommandUsage exportUsage = Sierra::BufferCommandUsage::None;
+        };
+        std::vector<BufferDeclaration> buffers = { };
+
         struct PassDeclaration
         {
             std::string name = { };
+            bool compute = false;
 
             std::optional<u32> depth = std::nullopt;
             bool writesDepth = false;
@@ -90,6 +127,13 @@ namespace SierraEngine
             std::vector<u32> inputs = { };
             std::vector<u32> outputs = { };
 
+            std::vector<u32> imageReads = { };
+            std::vector<u32> imageWrites = { };
+
+            std::vector<u32> indirectBuffers = { };
+            std::vector<u32> bufferReads = { };
+            std::vector<u32> bufferWrites = { };
+
             RenderGraphPassRecordCallback RecordCallback = { };
         };
         std::vector<PassDeclaration> passes = { };
@@ -97,6 +141,7 @@ namespace SierraEngine
         std::optional<RenderGraphImage> output = std::nullopt;
 
         [[nodiscard]] const std::string* FindImageName(RenderGraphImage image) const;
+        [[nodiscard]] const std::string* FindBufferName(RenderGraphBuffer buffer) const;
 
     };
 

@@ -24,7 +24,8 @@ namespace SierraEngine
             APP_THROW_IF(createInfo.device.CreateShader({
                 .name = entryPoint.name,
                 .shaderType = entryPoint.type,
-                .code = createInfo.buffer.subspan(entryPoint.codeOffset, entryPoint.codeMemorySize)
+                .code = createInfo.buffer.subspan(entryPoint.codeOffset, entryPoint.codeMemorySize),
+                .workGroupSize = entryPoint.workGroupSize
             }, shader) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create shader [{0}]", entryPoint.name)));
             shaderPairs.emplace_back(entryPoint.type, std::move(shader));
         }

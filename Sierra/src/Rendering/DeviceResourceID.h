@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../Core/Handle.hpp"
+#include "../Core/Base.h"
 
 namespace Sierra
 {
@@ -12,10 +12,8 @@ namespace Sierra
     /* --- TYPE DEFINITIONS --- */
     using DeviceResourceID = u32;
 
-    using UniformBufferID = Handle<DeviceResourceID, struct UniformBufferIDTag>;
-    using StorageBufferID = Handle<DeviceResourceID, struct StorageBufferIDTag>;
-    using SampledImageID = Handle<DeviceResourceID, struct SampledImageIDTag>;
-    using StorageImageID = Handle<DeviceResourceID, struct StorageImageIDTag>;
-    using SamplerID = Handle<DeviceResourceID, struct SamplerIDTag>;
+    enum class BufferID : DeviceResourceID { };
+    enum class ImageID : DeviceResourceID { };
+    enum class SamplerID : DeviceResourceID { };
 
 }

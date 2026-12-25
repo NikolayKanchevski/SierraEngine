@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SierraEngine/src/Rendering/Graph/GraphicsTask.h>
+#include <SierraEngine/src/Rendering/Graph/RenderTask.h>
 
 namespace SierraEngine
 {
@@ -18,7 +18,7 @@ namespace SierraEngine
         const Sierra::Shader& lightingFragmentShader;
     };
 
-    class DeferredRenderTask final : public GraphicsTask
+    class DeferredRenderTask final : public RenderTask
     {
     public:
         /* --- CONSTRUCTORS --- */
@@ -37,6 +37,7 @@ namespace SierraEngine
         const Sierra::Shader* lightingVertexShader = nullptr;
         const Sierra::Shader* lightingFragmentShader = nullptr;
 
+        RenderGraphBuffer draws = { };
         RenderGraphPass geometryPass = { };
         RenderGraphPass lightingPass = { };
 

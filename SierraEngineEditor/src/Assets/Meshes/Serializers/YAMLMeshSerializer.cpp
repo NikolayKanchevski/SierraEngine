@@ -4,8 +4,9 @@
 
 #include "YAMLMeshSerializer.h"
 
-#include <Sierra/src/Memory/WriteStream.h>
 #include <Sierra/src/Utilities/RNG.h>
+#include <Sierra/src/Memory/WriteStream.h>
+#include <SierraEngine/src/Rendering/Primitives/MeshBounds.h>
 
 #include "../../Formats/YAML.h"
 
@@ -17,8 +18,8 @@ namespace SierraEngine
         constexpr size SETTINGS_NODE_COUNT = 1; // Node
         constexpr size SETTINGS_ARENA_SIZE = 0;
 
-        constexpr size PROPERTIES_NODE_COUNT = 1 + 3; // Node + vertex count + index count + compression
-        constexpr size PROPERTIES_ARENA_SIZE = 10 + 10 + 4; // Vertex count + index count + compression
+        constexpr size PROPERTIES_NODE_COUNT = 1 + 3 + (1 + (1 + 3) + 1 + (1 + 3)); // Node + vertex count + index count + compression + bounds (map + center + radius + extents)
+        constexpr size PROPERTIES_ARENA_SIZE = 10 + 10 + 4 + (3 * 16 + 16 + 3 * 16); // Vertex count + index count + compression + bounds (center + radius + extents, each component written exactly)
 
         [[nodiscard]] std::string_view MeshCompressionToString(const MeshCompression compression)
         {
@@ -36,13 +37,23 @@ namespace SierraEngine
             settingsNode.set_map(ryml::FLOW_SPC);
         }
 
-        void SerializeProperties(ryml::NodeRef rootNode, const size vertexCount, const size indexCount, const MeshCompression compression)
+        void SerializeProperties(ryml::NodeRef rootNode, const size vertexCount, const size indexCount, const MeshCompression compression, const MeshBounds& meshBounds)
         {
             ryml::NodeRef propertiesNode = rootNode["properties"];
             propertiesNode.set_map();
 
             YAML::SerializeNumeric(propertiesNode["vertexCount"], vertexCount);
             YAML::SerializeNumeric(propertiesNode["indexCount"], indexCount);
+
+            ryml::NodeRef boundsNode = propertiesNode["bounds"];
+            boundsNode.set_map();
+            {
+                // Written exactly, as rounding could shrink bounds below the mesh they enclose, and get it culled while still visible
+                YAML::SerializeVector(boundsNode["center"], meshBounds.center, std::nullopt);
+                YAML::SerializeNumeric(boundsNode["radius"], meshBounds.radius, std::nullopt);
+                YAML::SerializeVector(boundsNode["extents"], meshBounds.extents, std::nullopt);
+            }
+
             YAML::SerializeEnum(propertiesNode["compression"], compression, MeshCompressionToString);
         }
     }
@@ -60,15 +71,15 @@ namespace SierraEngine
         const std::span<const u32> indices = optimizedMesh.has_value() ? std::span<const u32>(optimizedMesh->indices) : serializeInfo.indices;
 
         ryml::Tree tree(nodeCount, arenaSize);
-        outID = MeshID(Sierra::RNG().Random<MeshID::ValueType>());
+        outID = MeshID(Sierra::RNG().Random<std::underlying_type_t<MeshID>>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
-        SerializeProperties(rootNode, vertices.size(), indices.size(), serializeInfo.compressionSettings.compression);
+        SerializeProperties(rootNode, vertices.size(), indices.size(), serializeInfo.compressionSettings.compression, serializeInfo.bounds);
 
         const std::vector<char> data = ryml::emitrs_yaml<std::vector<char>>(tree);
         if (data.empty())

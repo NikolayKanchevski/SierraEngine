@@ -20,6 +20,7 @@
 
 #include "../DeviceResourceID.h"
 #include "../../Core/HandleManager.hpp"
+#include "../../../include/Sierra/Sierra.slang"
 
 namespace Sierra
 {
@@ -30,16 +31,13 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] UniformBufferID AddUniformBuffer(id<MTLBuffer> buffer);
-        [[nodiscard]] StorageBufferID AddStorageBuffer(id<MTLBuffer> buffer);
-        [[nodiscard]] SampledImageID AddSampledImage(id<MTLTexture> texture);
-        [[nodiscard]] StorageImageID AddStorageImage(id<MTLTexture> texture);
+        // NOTE: A buffer or image takes a single slot, at which each of its given views (nil for ones shaders cannot access it as) is registered in its array, so whichever way shaders access it, its ID is the same
+        [[nodiscard]] BufferID AddBuffer(id<MTLBuffer> uniformBuffer, id<MTLBuffer> storageBuffer);
+        [[nodiscard]] ImageID AddImage(id<MTLTexture> sampledTexture, id<MTLTexture> storageTexture);
         [[nodiscard]] SamplerID AddSampler(id<MTLSamplerState> samplerState);
 
-        void RemoveUniformBuffer(UniformBufferID ID);
-        void RemoveStorageBuffer(StorageBufferID ID);
-        void RemoveSampledImage(SampledImageID ID);
-        void RemoveStorageImage(StorageImageID ID);
+        void RemoveBuffer(BufferID ID);
+        void RemoveImage(ImageID ID);
         void RemoveSampler(SamplerID ID);
 
         // Binds the argument buffer, and makes every resource within it resident, for the duration of the encoder
@@ -81,11 +79,21 @@ namespace Sierra
         id<MTLArgumentEncoder> argumentEncoder = nil;
         id<MTLBuffer> argumentBuffer = nil;
 
+        struct BufferSlot
+        {
+            id<MTLBuffer> uniformBuffer = nil;
+            id<MTLBuffer> storageBuffer = nil;
+        };
+
+        struct ImageSlot
+        {
+            id<MTLTexture> sampledTexture = nil;
+            id<MTLTexture> storageTexture = nil;
+        };
+
         mutable std::mutex mutex = { }; // Guards the encoder and the handle managers, as resources may be created and destroyed (and command buffers be encoded) from any thread
-        HandleManager<UniformBufferID, id<MTLBuffer>> uniformBuffers = { };
-        HandleManager<StorageBufferID, id<MTLBuffer>> storageBuffers = { };
-        HandleManager<SampledImageID, id<MTLTexture>> sampledImages = { };
-        HandleManager<StorageImageID, id<MTLTexture>> storageImages = { };
+        HandleManager<BufferID, BufferSlot> buffers = { };
+        HandleManager<ImageID, ImageSlot> images = { };
         HandleManager<SamplerID> samplers = { }; // NOTE: Sampler states are not resources, so they need not be made resident
 
     };

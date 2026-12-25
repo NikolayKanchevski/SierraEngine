@@ -33,7 +33,7 @@ namespace SierraEngine
         [[nodiscard]] virtual const ShaderAsset* GetShader(ShaderID ID) const = 0;
 
         [[nodiscard]] virtual const ArenaAllocator& GetArenaAllocator() const = 0;
-        [[nodiscard]] virtual Sierra::SamplerID GetSampler(TextureID textureID) const = 0;
+        [[nodiscard]] virtual const Sierra::Sampler& GetSampler(TextureID textureID) const = 0;
 
         /* --- COPY SEMANTICS --- */
         AssetManager(const AssetManager&) = delete;

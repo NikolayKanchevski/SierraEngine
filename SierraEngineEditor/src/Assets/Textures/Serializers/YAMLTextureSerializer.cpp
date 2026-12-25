@@ -210,7 +210,7 @@ namespace SierraEngine
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
         SerializeProperties(rootNode, serializeInfo);

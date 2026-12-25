@@ -4,14 +4,17 @@
 
 #pragma once
 
-#include <Sierra/src/Core/Handle.hpp>
+#include <Sierra/src/Core/Base.h>
 
 #include "../../Core/API.h"
 
 namespace SierraEngine
 {
+    /* --- TYPE DEFINITIONS --- */
+    using RenderGraphResource = u32;
 
-    using RenderGraphImage = Sierra::Handle<u32, struct RenderGraphImageTag>;
-    using RenderGraphPass = Sierra::Handle<u32, struct RenderGraphPassTag>;
+    enum class RenderGraphImage : RenderGraphResource { };
+    enum class RenderGraphBuffer : RenderGraphResource { };
+    enum class RenderGraphPass : RenderGraphResource { };
 
 }

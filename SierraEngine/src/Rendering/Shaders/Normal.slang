@@ -12,3 +12,10 @@
 
     return mul(cofactor, normal) * sign(dot(linear[0], cofactor[0]));
 }
+
+[[NoDiscard]] f32x4 GetWorldTangent(const f32x4 tangent, const f32x4x4 model)
+{
+    // Mirroring flips which way the bitangent rebuilt from normal and tangent faces, so handedness flips along with it
+    const f32x3x3 linear = f32x3x3(model[0].xyz, model[1].xyz, model[2].xyz);
+    return f32x4(mul(model, f32x4(tangent.xyz, 0.0)).xyz, tangent.w * sign(determinant(linear)));
+}

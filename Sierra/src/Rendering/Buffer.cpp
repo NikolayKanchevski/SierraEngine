@@ -81,5 +81,30 @@ namespace Sierra
         return true;
     }
 
+    /* --- OPERATORS --- */
+
+    Buffer::operator ShaderUniformBuffer() const
+    {
+        const std::optional<BufferID> resourceID = GetResourceID();
+        if (!resourceID.has_value() || !(GetUsage() & BufferUsage::Uniform))
+        {
+            SR_WARNING("Cannot bind buffer [{0}] to shaders as a uniform buffer, as its usage does not feature [BufferUsage::Uniform]", GetName());
+            return NULL_UNIFORM_BUFFER;
+        }
+
+        return ShaderUniformBuffer(std::to_underlying(*resourceID));
+    }
+
+    Buffer::operator ShaderStorageBuffer() const
+    {
+        const std::optional<BufferID> resourceID = GetResourceID();
+        if (!resourceID.has_value() || !(GetUsage() & BufferUsage::Storage))
+        {
+            SR_WARNING("Cannot bind buffer [{0}] to shaders as a storage buffer, as its usage does not feature [BufferUsage::Storage]", GetName());
+            return NULL_STORAGE_BUFFER;
+        }
+
+        return ShaderStorageBuffer(std::to_underlying(*resourceID));
+    }
 
 }

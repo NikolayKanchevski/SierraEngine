@@ -75,13 +75,13 @@ namespace SierraEngine
         [[nodiscard]] const MeshAsset* GetMesh(MeshID ID) const override;
         [[nodiscard]] const ModelAsset* GetModel(ModelID ID) const override;
         [[nodiscard]] const ShaderAsset* GetShader(ShaderID ID) const override;
-
         [[nodiscard]] Scene* GetScene(SceneID ID);
+
         [[nodiscard]] const std::unordered_map<AssetID, AssetFile>& GetAssetFiles() const { return assetFiles; }
 
         [[nodiscard]] ArenaAllocator& GetArenaAllocator() { return arenaAllocator; }
         [[nodiscard]] const ArenaAllocator& GetArenaAllocator() const override { return arenaAllocator; }
-        [[nodiscard]] Sierra::SamplerID GetSampler(TextureID textureID) const override;
+        [[nodiscard]] const Sierra::Sampler& GetSampler(TextureID textureID) const override;
 
     private:
         const Sierra::Device* device = nullptr;

@@ -6,9 +6,15 @@
 
 #include "../AssetImporter.h"
 #include "SceneSerializer.h"
+#include "../../Rendering/Objects/ArenaAllocator.h"
 
 namespace SierraEngine
 {
+
+    struct SceneImportInfo
+    {
+        ArenaAllocator& arenaAllocator;
+    };
 
     struct ImportedScene
     {
@@ -27,7 +33,7 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] virtual std::optional<SceneID> ImportID() const = 0;
         [[nodiscard]] virtual std::optional<AssetMetadata> ImportMetadata() const = 0;
-        [[nodiscard]] virtual std::optional<ImportedScene> Import(Sierra::Stream& blob) const = 0;
+        [[nodiscard]] virtual std::optional<ImportedScene> Import(Sierra::Stream& blob, const SceneImportInfo& importInfo) const = 0;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetTypeSignature GetTypeSignature() const override { return TYPE_SIGNATURE; }

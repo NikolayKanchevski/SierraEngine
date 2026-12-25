@@ -1,4 +1,4 @@
-ID: 3908345370424485086
+ID: 13496164826460188020
 metadata:
   name: 88CFA2D5-8732-4901-8401-8B1D3E396207
   author: nikolay
@@ -6,11 +6,11 @@ metadata:
 settings:
   albedo:
     tint: [1.00,  1.00,  1.00]
-    texture: 13565449683277215028
+    texture: 164104164152838151
   specular:
     shininess: 32.00
-    texture: 44994404439081171
+    texture: 8123035632810646584
   normal:
-    texture: 14213597950799468735
+    texture: 4720420650249268579
   alphaMode: Opaque
   cullMode: SingleSided

@@ -18,19 +18,20 @@ namespace SierraEngine
     namespace
     {
         constexpr std::string_view APPLICATION_NAME = "Sierra Editor";
-        const Sierra::Version APPLICATION_VERSION = Sierra::Version({ 1, 0, 0 });
+        constexpr Sierra::Version APPLICATION_VERSION = Sierra::Version({ 1, 0, 0 });
 
         constexpr u32 VIEWPORT_COUNT = 4;
         constexpr f32 LIGHT_RIG_ROTATION_SPEED = 45.0f; // Degrees per second
 
         // Shaders may have just one of the entry points, as stages shared between passes (such as the fullscreen triangle) live in shaders of their own
-        struct GraphicsShaders
+        struct RendererShaders
         {
             const Sierra::Shader* vertexShader = nullptr;
             const Sierra::Shader* fragmentShader = nullptr;
+            const Sierra::Shader* computeShader = nullptr;
         };
 
-        [[nodiscard]] GraphicsShaders LoadRendererShaders(EditorAssetManager& assetManager, const SlangShaderCompiler& compiler, const Sierra::FileManager& fileManager, const Sierra::RenderingBackendType backendType, const std::string_view name)
+        [[nodiscard]] RendererShaders LoadRendererShaders(EditorAssetManager& assetManager, const SlangShaderCompiler& compiler, const Sierra::FileManager& fileManager, const Sierra::RenderingBackendType backendType, const std::string_view name)
         {
             const auto sourceFilePath = Sierra::Path(SRE_EDITOR_SHADERS_DIRECTORY_PATH) / Sierra::Path(SR_FORMAT("{0}.slang", name));
 
@@ -52,9 +53,10 @@ namespace SierraEngine
 
             const Sierra::Shader* vertexShader = assetManager.GetShader(ID)->GetShader(Sierra::ShaderType::Vertex);
             const Sierra::Shader* fragmentShader = assetManager.GetShader(ID)->GetShader(Sierra::ShaderType::Fragment);
-            APP_THROW_IF(vertexShader == nullptr && fragmentShader == nullptr, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it has neither a vertex, nor a fragment entry point", name)));
+            const Sierra::Shader* computeShader = assetManager.GetShader(ID)->GetShader(Sierra::ShaderType::Compute);
+            APP_THROW_IF(vertexShader == nullptr && fragmentShader == nullptr && computeShader == nullptr, Sierra::InvalidOperationError(SR_FORMAT("Cannot load renderer shader [{0}], as it has no vertex, fragment, nor compute entry point", name)));
 
-            return { .vertexShader = vertexShader, .fragmentShader = fragmentShader };
+            return { .vertexShader = vertexShader, .fragmentShader = fragmentShader, .computeShader = computeShader };
         }
     }
 
@@ -84,26 +86,21 @@ namespace SierraEngine
             return false;
         });
 
-        // Draw scene is kept across scene changes, as it is rebuilt from whichever scene it is updated with every frame
-        drawScene.emplace(DrawSceneCreateInfo {
-            .device = renderingContext.GetDevice(),
-            .destructionScheduler = renderingContext.GetDestructionScheduler(),
-            .assetManager = assetManager,
-            .concurrentFrameCount = surface->GetConcurrentFrameCount()
-        });
-
         const ApplicationFrame applicationFrame = Bind();
         editor.emplace(applicationFrame, EditorCreateInfo {
             .window = surface->GetWindow(),
+            .device = renderingContext.GetDevice(),
+            .destructionScheduler = renderingContext.GetDestructionScheduler(),
+            .assetManager = assetManager,
             .concurrentFrameCount = surface->GetConcurrentFrameCount(),
             .scene = assetManager.GetScene(SceneID(6164906554641263864))
         });
 
         // Equirectangular skybox, uploaded with first asset manager update
         constexpr auto skyboxTextureID = TextureID(892107968631867483);
-        if (!assetManager.ImportTexture(skyboxTextureID)) APP_WARNING("Could not import skybox texture [{0}]", skyboxTextureID.GetValue());
+        if (!assetManager.ImportTexture(skyboxTextureID)) APP_WARNING("Could not import skybox texture [{0}]", std::to_underlying(skyboxTextureID));
 
-        constexpr auto modelID = ModelID(15773884220275388766U);
+        constexpr auto modelID = ModelID(12096699373651284834U);
         if (assetManager.ImportModel(modelID))
         {
             if (const std::optional<EntityID> entity = editor->GetScene()->SpawnModel(assetManager, modelID); entity.has_value())
@@ -120,23 +117,26 @@ namespace SierraEngine
 
         assetManager.Update(commandFrame);
         if (const TextureAsset* skyboxTexture = assetManager.GetTexture(skyboxTextureID); skyboxTexture != nullptr)
-            drawScene->SetSkyboxImage(*skyboxTexture->GetImageID());
+            editor->GetRenderScene().SetSkyboxImage(skyboxTexture->GetImage());
 
         APP_THROW_IF(commandBuffer->End() != Sierra::CommandResult::Success, Sierra::InvalidOperationError("Could not record staging command buffer"));
         APP_THROW_IF(queue->SubmitCommandBuffer(*commandBuffer) != Sierra::CommandResult::Success, Sierra::InvalidOperationError("Could not submit staging command buffer"));
 
         const SlangShaderCompiler shaderCompiler = { };
         const Sierra::RenderingBackendType backendType = renderingContext.GetDevice().GetBackendType();
-        const GraphicsShaders fullscreenTriangleShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/FullscreenTriangle");
-        const GraphicsShaders earlyDepthShader = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/EarlyDepthTask");
-        const GraphicsShaders geometryShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredGeometry");
-        const GraphicsShaders lightingShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredLighting");
-        const GraphicsShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Post-Processing/Shaders/ToneMapTask");
-        const GraphicsShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Anti-Aliasing/Shaders/FXAATask");
+        const RendererShaders fullscreenTriangleShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/FullscreenTriangle");
+        const RendererShaders frustumCullShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Culling/Shaders/FrustumCullTask");
+        const RendererShaders earlyDepthShader = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/EarlyDepthTask");
+        const RendererShaders geometryShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredGeometry");
+        const RendererShaders lightingShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Drawing/Shaders/DeferredLighting");
+        const RendererShaders toneMapShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Post-Processing/Shaders/ToneMapTask");
+        const RendererShaders fxaaShaders = LoadRendererShaders(assetManager, shaderCompiler, GetFileManager(), backendType, "Anti-Aliasing/Shaders/FXAATask");
 
         const auto sceneRenderer = std::make_shared<SceneRenderer>(SceneRendererCreateInfo {
             .device = renderingContext.GetDevice(),
+            .renderScene = editor->GetRenderScene(),
             .fullscreenTriangleVertexShader = *fullscreenTriangleShaders.vertexShader,
+            .frustumCullShader = *frustumCullShaders.computeShader,
             .earlyDepthVertexShader = *earlyDepthShader.vertexShader,
             .geometryVertexShader = *geometryShaders.vertexShader,
             .geometryFragmentShader = *geometryShaders.fragmentShader,
@@ -189,12 +189,11 @@ namespace SierraEngine
             }
 
             scene->Update();
-            drawScene->Update(*scene);
         }
 
         surface->BeginFrame(applicationFrame, commandFrame);
         editor->Draw(applicationFrame, commandFrame);
-        editor->Render(commandFrame, *drawScene);
+        editor->Render(commandFrame);
         surface->Render(commandFrame);
 
         if (commandBuffer.End() != Sierra::CommandResult::Success) return true;

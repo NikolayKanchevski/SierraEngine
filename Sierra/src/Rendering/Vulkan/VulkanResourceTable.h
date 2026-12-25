@@ -5,10 +5,9 @@
 #pragma once
 
 #include "../DeviceResourceID.h"
-#include "../../../include/Sierra/Sierra.slang"
-
 #include "VulkanDeviceFunctionTable.h"
 #include "../../Core/HandleManager.hpp"
+#include "../../../include/Sierra/Sierra.slang"
 
 namespace Sierra
 {
@@ -19,16 +18,13 @@ namespace Sierra
     {
     public:
         /* --- POLLING METHODS --- */
-        [[nodiscard]] UniformBufferID AddUniformBuffer(VkBuffer buffer, u64 memorySize);
-        [[nodiscard]] StorageBufferID AddStorageBuffer(VkBuffer buffer, u64 memorySize);
-        [[nodiscard]] SampledImageID AddSampledImage(VkImageView imageView);
-        [[nodiscard]] StorageImageID AddStorageImage(VkImageView imageView);
+        // NOTE: A buffer or image takes a single slot, at which each of its given views (VK_NULL_HANDLE for ones shaders cannot access it as) is written to its binding, so whichever way shaders access it, its ID is the same
+        [[nodiscard]] BufferID AddBuffer(VkBuffer uniformBuffer, VkBuffer storageBuffer, u64 memorySize);
+        [[nodiscard]] ImageID AddImage(VkImageView sampledImageView, VkImageView storageImageView);
         [[nodiscard]] SamplerID AddSampler(VkSampler sampler);
 
-        void RemoveUniformBuffer(UniformBufferID ID);
-        void RemoveStorageBuffer(StorageBufferID ID);
-        void RemoveSampledImage(SampledImageID ID);
-        void RemoveStorageImage(StorageImageID ID);
+        void RemoveBuffer(BufferID ID);
+        void RemoveImage(ImageID ID);
         void RemoveSampler(SamplerID ID);
 
         /* --- GETTER METHODS --- */
@@ -57,14 +53,21 @@ namespace Sierra
         VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
 
         std::mutex mutex = { };
-        HandleManager<UniformBufferID> uniformBuffers = { };
-        HandleManager<StorageBufferID> storageBuffers = { };
-        HandleManager<SampledImageID> sampledImages = { };
-        HandleManager<StorageImageID> storageImages = { };
+        HandleManager<BufferID> buffers = { };
+        HandleManager<ImageID> images = { };
         HandleManager<SamplerID> samplers = { };
 
+        struct Descriptor
+        {
+            u32 binding = 0;
+            u32 capacity = 0;
+            VkDescriptorType descriptorType = VK_DESCRIPTOR_TYPE_MAX_ENUM;
+            VkDescriptorImageInfo imageInfo = { };
+            VkDescriptorBufferInfo bufferInfo = { };
+        };
+
         template<HandleType ID>
-        [[nodiscard]] ID Add(HandleManager<ID>& IDs, u32 capacity, u32 binding, VkDescriptorType descriptorType, const VkDescriptorImageInfo* imageInfo, const VkDescriptorBufferInfo* bufferInfo);
+        [[nodiscard]] ID Add(HandleManager<ID>& IDs, std::span<const Descriptor> descriptors);
 
         template<HandleType ID>
         void Remove(HandleManager<ID>& IDs, ID resourceID);

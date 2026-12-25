@@ -6,9 +6,9 @@
 
 #include <entt/entt.hpp>
 
-#include <Sierra/src/Core/Handle.hpp>
+#include <Sierra/src/Core/Base.h>
 
 namespace SierraEngine
 {
-    using EntityID = Sierra::Handle<ENTT_ID_TYPE, struct EntityIDTag>;
+    enum class EntityID : ENTT_ID_TYPE { };
 }

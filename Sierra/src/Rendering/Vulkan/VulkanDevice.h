@@ -127,7 +127,7 @@ namespace Sierra
         std::vector<VulkanQueueDescription> queueDescriptions = { };
         mutable VulkanResourceTable resourceTable = { };
 
-        std::array<VkPipelineLayout, MAX_PUSH_CONSTANT_SIZE / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };
+        std::array<VkPipelineLayout, DeviceLimits::maxPushConstantSize / PUSH_CONSTANT_ALIGNMENT + 1> pipelineLayouts = { };
 
 
         template<typename T>

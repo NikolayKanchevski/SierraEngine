@@ -62,8 +62,8 @@ namespace SierraEngine
 
         const FXAAPushConstant pushConstant
         {
-            .image = *recordInfo.target.GetImage(input).GetSampledID(),
-            .sampler = sampler->GetID(),
+            .image = recordInfo.target.GetImage(input),
+            .sampler = *sampler,
             .quality = quality
         };
 

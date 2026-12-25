@@ -46,6 +46,8 @@ namespace SierraEngine
         std::vector<u32> pendingIndices = { };
         std::unique_ptr<Sierra::Buffer> indexBuffer = nullptr;
 
+        std::vector<MeshView> freedMeshes = { };
+
     };
 
 }

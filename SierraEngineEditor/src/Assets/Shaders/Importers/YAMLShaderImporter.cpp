@@ -41,6 +41,15 @@ namespace SierraEngine
                 const std::optional<Sierra::ShaderType> type = YAML::ImportEnum(entryPointNode.find_child("type"), StringToShaderType);
                 if (!type.has_value() || *type == Sierra::ShaderType::Undefined) return { };
 
+                // Only compute entry points have work groups, so others go without one
+                u32x3 workGroupSize = { 1, 1, 1 };
+                if (*type == Sierra::ShaderType::Compute)
+                {
+                    const std::optional<u32x3> importedWorkGroupSize = YAML::ImportVector<u32x3>(entryPointNode.find_child("workGroupSize"));
+                    if (!importedWorkGroupSize.has_value()) return { };
+                    workGroupSize = *importedWorkGroupSize;
+                }
+
                 const std::optional<u64> spirvMemorySize = YAML::ImportNumeric<u64>(entryPointNode.find_child("spirvMemorySize"));
                 if (!spirvMemorySize.has_value()) return { };
 
@@ -54,6 +63,7 @@ namespace SierraEngine
                 {
                     .name = std::move(*name),
                     .type = *type,
+                    .workGroupSize = workGroupSize,
                     .spirvCodeOffset = codeOffset,
                     .spirvCodeMemorySize = *spirvMemorySize,
                     .macOSMetalCodeOffset = codeOffset + *spirvMemorySize,
@@ -157,7 +167,7 @@ namespace SierraEngine
 
         ImportedShader shader
         {
-            .ID = ShaderID(ID->GetValue()),
+            .ID = ShaderID(std::to_underlying(*ID)),
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .properties = std::move(properties),

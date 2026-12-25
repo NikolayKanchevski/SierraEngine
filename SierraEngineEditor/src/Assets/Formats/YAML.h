@@ -20,11 +20,32 @@ namespace SierraEngine
 
         [[nodiscard]] std::optional<std::string> ImportString(ryml::ConstNodeRef node);
 
+        // Floating-point values are written with as many decimals as the precision says, or, without one, with however many it takes to read back exactly the same value
+        constexpr std::optional<u8> DEFAULT_PRECISION = 2;
+
+        template<NumericType Numeric>
+        [[nodiscard]] std::string FormatNumeric(const Numeric value, const std::optional<u8> precision)
+        {
+            if constexpr (FloatingPointType<Numeric>)
+            {
+                if (precision.has_value()) return SR_FORMAT("{0:.{1}f}", value, *precision);
+            }
+
+            return SR_FORMAT("{0}", value);
+        }
+
+        template<NumericType Numeric>
+        void SerializeNumeric(ryml::NodeRef node, const Numeric value, const std::optional<u8> precision)
+        {
+            node.save(FormatNumeric(value, precision));
+            node.set_val_style(ryml::VAL_PLAIN);
+        }
+
+        // Overloaded rather than defaulted, so it can still be passed where serializers of a node and value are expected (such as SerializeContainer())
         template<NumericType Numeric>
         void SerializeNumeric(ryml::NodeRef node, const Numeric value)
         {
-            node.save(SR_FORMAT(!FloatingPointType<Numeric> ? "{0}" : "{0:.2f}", value));
-            node.set_val_style(ryml::VAL_PLAIN);
+            SerializeNumeric(node, value, DEFAULT_PRECISION);
         }
 
         template<NumericType Numeric>
@@ -42,7 +63,7 @@ namespace SierraEngine
         }
 
         template<VectorType Vector>
-        void SerializeVector(ryml::NodeRef node, const Vector value)
+        void SerializeVector(ryml::NodeRef node, const Vector value, const std::optional<u8> precision = DEFAULT_PRECISION)
         {
             node.set_seq();
             node.set_container_style(ryml::FLOW_SL | ryml::FLOW_SPC);
@@ -52,7 +73,7 @@ namespace SierraEngine
                 ryml::NodeRef child = node.append_child();
 
                 const std::string_view spacing = i == 0 ? "" : " ";
-                child.save(SR_FORMAT(!FloatingPointType<typename Vector::value_type> ? "{0}{1}" : "{0}{1:.2f}", spacing, value[i]));
+                child.save(SR_FORMAT("{0}{1}", spacing, FormatNumeric(value[i], precision)));
 
                 child.set_val_style(ryml::VAL_PLAIN);
             }

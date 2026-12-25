@@ -12,85 +12,88 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    UniformBufferID VulkanResourceTable::AddUniformBuffer(const VkBuffer buffer, const u64 memorySize)
+    BufferID VulkanResourceTable::AddBuffer(const VkBuffer uniformBuffer, const VkBuffer storageBuffer, const u64 memorySize)
     {
+        std::array<Descriptor, 2> descriptors = { };
+        u32 descriptorCount = 0;
+
         // NOTE: Shaders can only see as much of a uniform buffer as the device allows to be bound at once
-        const VkDescriptorBufferInfo bufferInfo
+        if (uniformBuffer != VK_NULL_HANDLE)
         {
-            .buffer = buffer,
-            .offset = 0,
-            .range = memorySize
-        };
+            descriptors[descriptorCount++] = Descriptor
+            {
+                .binding = BINDLESS_UNIFORM_BUFFER_BINDING,
+                .capacity = device->GetLimits().uniformBufferCapacity,
+                .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                .bufferInfo = { .buffer = uniformBuffer, .offset = 0, .range = memorySize }
+            };
+        }
 
-        return Add(uniformBuffers, device->GetLimits().uniformBufferCapacity, BINDLESS_UNIFORM_BUFFER_BINDING, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, nullptr, &bufferInfo);
+        if (storageBuffer != VK_NULL_HANDLE)
+        {
+            descriptors[descriptorCount++] = Descriptor
+            {
+                .binding = BINDLESS_STORAGE_BUFFER_BINDING,
+                .capacity = device->GetLimits().storageBufferCapacity,
+                .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                .bufferInfo = { .buffer = storageBuffer, .offset = 0, .range = memorySize }
+            };
+        }
+
+        return Add(buffers, std::span(descriptors.data(), descriptorCount));
     }
 
-    StorageBufferID VulkanResourceTable::AddStorageBuffer(const VkBuffer buffer, const u64 memorySize)
+    ImageID VulkanResourceTable::AddImage(const VkImageView sampledImageView, const VkImageView storageImageView)
     {
-        const VkDescriptorBufferInfo bufferInfo
+        std::array<Descriptor, 2> descriptors = { };
+        u32 descriptorCount = 0;
+
+        if (sampledImageView != VK_NULL_HANDLE)
         {
-            .buffer = buffer,
-            .offset = 0,
-            .range = memorySize
-        };
+            descriptors[descriptorCount++] = Descriptor
+            {
+                .binding = BINDLESS_SAMPLED_IMAGE_BINDING,
+                .capacity = device->GetLimits().sampledImageCapacity,
+                .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                .imageInfo = { .sampler = VK_NULL_HANDLE, .imageView = sampledImageView, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }
+            };
+        }
 
-        return Add(storageBuffers, device->GetLimits().storageBufferCapacity, BINDLESS_STORAGE_BUFFER_BINDING, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &bufferInfo);
-    }
-
-    SampledImageID VulkanResourceTable::AddSampledImage(const VkImageView imageView)
-    {
-        const VkDescriptorImageInfo imageInfo
+        if (storageImageView != VK_NULL_HANDLE)
         {
-            .sampler = VK_NULL_HANDLE,
-            .imageView = imageView,
-            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        };
+            descriptors[descriptorCount++] = Descriptor
+            {
+                .binding = BINDLESS_STORAGE_IMAGE_BINDING,
+                .capacity = device->GetLimits().storageImageCapacity,
+                .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+                .imageInfo = { .sampler = VK_NULL_HANDLE, .imageView = storageImageView, .imageLayout = VK_IMAGE_LAYOUT_GENERAL }
+            };
+        }
 
-        return Add(sampledImages, device->GetLimits().sampledImageCapacity, BINDLESS_SAMPLED_IMAGE_BINDING, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, &imageInfo, nullptr);
-    }
-
-    StorageImageID VulkanResourceTable::AddStorageImage(const VkImageView imageView)
-    {
-        const VkDescriptorImageInfo imageInfo
-        {
-            .sampler = VK_NULL_HANDLE,
-            .imageView = imageView,
-            .imageLayout = VK_IMAGE_LAYOUT_GENERAL
-        };
-
-        return Add(storageImages, device->GetLimits().storageImageCapacity, BINDLESS_STORAGE_IMAGE_BINDING, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &imageInfo, nullptr);
+        return Add(images, std::span(descriptors.data(), descriptorCount));
     }
 
     SamplerID VulkanResourceTable::AddSampler(const VkSampler sampler)
     {
-        const VkDescriptorImageInfo imageInfo
+        const Descriptor descriptor
         {
-            .sampler = sampler,
-            .imageView = VK_NULL_HANDLE,
-            .imageLayout = VK_IMAGE_LAYOUT_UNDEFINED
+            .binding = BINDLESS_SAMPLER_BINDING,
+            .capacity = device->GetLimits().samplerCapacity,
+            .descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
+            .imageInfo = { .sampler = sampler, .imageView = VK_NULL_HANDLE, .imageLayout = VK_IMAGE_LAYOUT_UNDEFINED }
         };
 
-        return Add(samplers, device->GetLimits().samplerCapacity, BINDLESS_SAMPLER_BINDING, VK_DESCRIPTOR_TYPE_SAMPLER, &imageInfo, nullptr);
+        return Add(samplers, { &descriptor, 1 });
     }
 
-    void VulkanResourceTable::RemoveUniformBuffer(const UniformBufferID ID)
+    void VulkanResourceTable::RemoveBuffer(const BufferID ID)
     {
-        Remove(uniformBuffers, ID);
+        Remove(buffers, ID);
     }
 
-    void VulkanResourceTable::RemoveStorageBuffer(const StorageBufferID ID)
+    void VulkanResourceTable::RemoveImage(const ImageID ID)
     {
-        Remove(storageBuffers, ID);
-    }
-
-    void VulkanResourceTable::RemoveSampledImage(const SampledImageID ID)
-    {
-        Remove(sampledImages, ID);
-    }
-
-    void VulkanResourceTable::RemoveStorageImage(const StorageImageID ID)
-    {
-        Remove(storageImages, ID);
+        Remove(images, ID);
     }
 
     void VulkanResourceTable::RemoveSampler(const SamplerID ID)
@@ -101,33 +104,41 @@ namespace Sierra
     /* --- PRIVATE METHODS --- */
 
     template<HandleType ID>
-    ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const u32 capacity, const u32 binding, const VkDescriptorType descriptorType, const VkDescriptorImageInfo* const imageInfo, const VkDescriptorBufferInfo* const bufferInfo)
+    ID VulkanResourceTable::Add(HandleManager<ID>& IDs, const std::span<const Descriptor> descriptors)
     {
         const std::lock_guard lock(mutex);
 
         const ID resourceID = IDs.AddItem();
-        if (resourceID.GetValue() >= capacity)
+        for (const Descriptor& descriptor : descriptors)
         {
-            IDs.RemoveItem(resourceID);
-            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add resource to binding [{0}] of resource table of device [{1}], as all [{2}] of its slots are taken", binding, device->GetName(), capacity)));
-            return { };
+            if (std::to_underlying(resourceID) >= descriptor.capacity)
+            {
+                IDs.RemoveItem(resourceID);
+                SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add resource to binding [{0}] of resource table of device [{1}], as all [{2}] of its slots are taken", descriptor.binding, device->GetName(), descriptor.capacity)));
+                return { };
+            }
         }
 
         // NOTE: The slot is free, so no command buffer can be using it, and bindings are created with VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT and VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT,
         // so it can be written while the set is bound to command buffers being recorded, or executed
-        const VkWriteDescriptorSet writeDescriptorSet
+        for (const Descriptor& descriptor : descriptors)
         {
-            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .dstSet = descriptorSet,
-            .dstBinding = binding,
-            .dstArrayElement = resourceID.GetValue(),
-            .descriptorCount = 1,
-            .descriptorType = descriptorType,
-            .pImageInfo = imageInfo,
-            .pBufferInfo = bufferInfo
-        };
+            const bool isBuffer = descriptor.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER || descriptor.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+            const VkWriteDescriptorSet writeDescriptorSet
+            {
+                .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                .dstSet = descriptorSet,
+                .dstBinding = descriptor.binding,
+                .dstArrayElement = std::to_underlying(resourceID),
+                .descriptorCount = 1,
+                .descriptorType = descriptor.descriptorType,
+                .pImageInfo = !isBuffer ? &descriptor.imageInfo : nullptr,
+                .pBufferInfo = isBuffer ? &descriptor.bufferInfo : nullptr
+            };
 
-        device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+            device->GetFunctionTable().vkUpdateDescriptorSets(device->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+        }
+
         return resourceID;
     }
 

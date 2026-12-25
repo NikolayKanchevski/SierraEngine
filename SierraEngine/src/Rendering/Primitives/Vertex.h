@@ -14,6 +14,7 @@ namespace SierraEngine
         f32x3 position = { 0.0f, 0.0f, 0.0f };
         f32x3 normal = { 0.0f, 0.0f, 0.0f };
         f32x2 UV = { 0.0f, 0.0f };
+        f32x4 tangent = { 0.0f, 0.0f, 0.0f, 0.0f };
     };
 
 }

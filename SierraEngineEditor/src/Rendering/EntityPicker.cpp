@@ -4,7 +4,7 @@
 
 #include "EntityPicker.h"
 
-#include <SierraEngine/src/Rendering/Shaders/DrawScene.slang>
+#include <SierraEngine/src/Rendering/Shaders/RenderScene.slang>
 
 namespace SierraEngine
 {

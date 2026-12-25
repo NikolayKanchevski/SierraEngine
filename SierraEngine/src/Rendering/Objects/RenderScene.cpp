@@ -2,7 +2,7 @@
 // Created by Nikolay Kanchevski on 29.11.26.
 //
 
-#include "DrawScene.h"
+#include "RenderScene.h"
 
 #include "../../Scene/Scene.h"
 #include "../../Scene/Components/Camera.h"
@@ -11,8 +11,9 @@
 #include "../../Scene/Components/MeshRenderer.h"
 #include "../../Scene/Components/WorldTransform.h"
 #include "../../Scene/Components/DirectionalLight.h"
+#include "../../Scene/Components/ShapeRenderer.h"
 
-#include "../Shaders/DrawScene.slang"
+#include <Sierra/src/Rendering/Shaders/DrawIndirect.slang>
 
 namespace SierraEngine
 {
@@ -27,59 +28,102 @@ namespace SierraEngine
 
         [[nodiscard]] Sierra::ShaderImage2D GetMaterialImage(const AssetManager& assetManager, const std::optional<TextureID> textureID)
         {
-            // Textures which are not imported or uploaded yet are left out, and get picked up by a later update
             if (!textureID.has_value()) return Sierra::NULL_IMAGE_2D;
+
             const TextureAsset* texture = assetManager.GetTexture(*textureID);
             if (texture == nullptr) return Sierra::NULL_IMAGE_2D;
 
-            return texture->GetImageID().value_or(Sierra::NULL_IMAGE_2D);
+            return texture->GetImage();
         }
 
-        [[nodiscard]] MaterialData GetMaterialData(const AssetManager& assetManager, const MaterialSettings& settings, const Sierra::Sampler& sampler)
+        [[nodiscard]] Sierra::ShaderSampler GetSampler(const AssetManager& assetManager, const std::optional<TextureID> textureID)
+        {
+            if (!textureID.has_value()) return Sierra::NULL_SAMPLER;
+            return assetManager.GetSampler(*textureID);
+        }
+
+        [[nodiscard]] MaterialData GetMaterialData(const AssetManager& assetManager, const MaterialSettings& settings)
         {
             return
             {
                 .albedoTint = settings.albedo.tint,
                 .albedoImage = GetMaterialImage(assetManager, settings.albedo.texture),
+                .albedoSampler = GetSampler(assetManager, settings.albedo.texture),
                 .shininess = settings.specular.shininess,
                 .specularImage = GetMaterialImage(assetManager, settings.specular.texture),
+                .specularSampler = GetSampler(assetManager, settings.specular.texture),
                 .normalImage = GetMaterialImage(assetManager, settings.normal.texture),
-                .sampler = sampler.GetID()
+                .normalSampler = GetSampler(assetManager, settings.normal.texture),
             };
+        }
+
+        [[nodiscard]] FrustumPlanes GetFrustumPlanes(const f32x4x4& viewProjection)
+        {
+            const f32x4x4 matrix = glm::transpose(viewProjection); // Rows of the view-projection matrix
+
+            FrustumPlanes frustumPlanes = { };
+
+            frustumPlanes[0] = matrix[3] + matrix[0];
+            frustumPlanes[0] /= glm::length(f32x3(frustumPlanes[0]));
+
+            frustumPlanes[1] = matrix[3] - matrix[0];
+            frustumPlanes[1] /= glm::length(f32x3(frustumPlanes[1]));
+
+            frustumPlanes[2] = matrix[3] + matrix[1];
+            frustumPlanes[2] /= glm::length(f32x3(frustumPlanes[2]));
+
+            frustumPlanes[3] = matrix[3] - matrix[1];
+            frustumPlanes[3] /= glm::length(f32x3(frustumPlanes[3]));
+
+            frustumPlanes[4] = matrix[2];
+            frustumPlanes[4] /= glm::length(f32x3(frustumPlanes[4]));
+
+            frustumPlanes[5] = matrix[3] - matrix[2];
+            frustumPlanes[5] /= glm::length(f32x3(frustumPlanes[5]));
+
+            return frustumPlanes;
         }
     }
 
     /* --- CONSTRUCTORS --- */
 
-    DrawScene::DrawScene(const DrawSceneCreateInfo& createInfo)
+    RenderScene::RenderScene(const RenderSceneCreateInfo& createInfo)
         : assetManager(&createInfo.assetManager)
     {
         APP_THROW_IF(createInfo.concurrentFrameCount == 0, Sierra::InvalidValueError("Cannot create scene resources, as specified concurrent frame count must be greater than [0]"));
 
         sceneBuffers.resize(createInfo.concurrentFrameCount);
+        drawArenas.reserve(createInfo.concurrentFrameCount);
         meshBuffers.reserve(createInfo.concurrentFrameCount);
         materialBuffers.reserve(createInfo.concurrentFrameCount);
+
         for (u32 i = 0; i < createInfo.concurrentFrameCount; i++)
         {
             APP_THROW_IF(createInfo.device.CreateBuffer({
-                .name = SR_FORMAT("Storage Buffer [{0}] of Scene Resources", i),
+                .name = SR_FORMAT("Scene Buffer [{0}] of Render Scene", i),
                 .memorySize = sizeof(SceneData),
-                .usage = Sierra::BufferUsage::Storage,
+                .usage = Sierra::BufferUsage::Uniform,
                 .memoryLocation = Sierra::BufferMemoryLocation::Host
-            }, sceneBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create storage buffer [{0}] of scene resources", i)));
+            }, sceneBuffers[i]) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError(SR_FORMAT("Could not create scene buffer [{0}] of Render Scene", i)));
 
-            const std::string meshBufferName = SR_FORMAT("Mesh Buffer [{0}] of Scene Resources", i);
+            drawArenas.emplace_back(ArenaBufferCreateInfo {
+                .name = SR_FORMAT("Draw Buffer [{0}] of Render Scene", i),
+                .initialMemorySize = INITIAL_MESH_CAPACITY * sizeof(Sierra::DrawIndexedIndirectCommandData),
+                .usage = Sierra::BufferUsage::Storage | Sierra::BufferUsage::Indirect,
+                .device = createInfo.device,
+                .destructionScheduler = createInfo.destructionScheduler
+            });
+            
             meshBuffers.emplace_back(ArenaBufferCreateInfo {
-                .name = meshBufferName,
+                .name = SR_FORMAT("Mesh Buffer [{0}] of Render Scene", i),
                 .initialMemorySize = INITIAL_MESH_CAPACITY * sizeof(MeshData),
                 .usage = Sierra::BufferUsage::Storage,
                 .device = createInfo.device,
                 .destructionScheduler = createInfo.destructionScheduler
             });
 
-            const std::string materialBufferName = SR_FORMAT("Material Buffer [{0}] of Scene Resources", i);
             materialBuffers.emplace_back(ArenaBufferCreateInfo {
-                .name = materialBufferName,
+                .name = SR_FORMAT("Material Buffer [{0}] of Render Scene", i),
                 .initialMemorySize = INITIAL_MATERIAL_CAPACITY * sizeof(MaterialData),
                 .usage = Sierra::BufferUsage::Storage,
                 .device = createInfo.device,
@@ -89,51 +133,42 @@ namespace SierraEngine
 
         // Wrap skybox around horizontally, so its seam is filtered like any other column
         APP_THROW_IF(createInfo.device.CreateSampler({
-            .name = "Skybox Sampler of Scene Resources",
+            .name = "Skybox Sampler of Render Scene",
             .magFilter = Sierra::SamplerFilter::Linear,
             .minFilter = Sierra::SamplerFilter::Linear,
             .addressMode = Sierra::SamplerAddressMode::Repeat
-        }, skyboxSampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Skybox Sampler of Scene Resources]"));
-
-        // Repeat material textures, so meshes can tile them by going past their UV range
-        APP_THROW_IF(createInfo.device.CreateSampler({
-            .name = "Material Sampler of Scene Resources",
-            .magFilter = Sierra::SamplerFilter::Linear,
-            .minFilter = Sierra::SamplerFilter::Linear,
-            .addressMode = Sierra::SamplerAddressMode::Repeat
-        }, materialSampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Material Sampler of Scene Resources]"));
+        }, skyboxSampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [Skybox Sampler of Render Scene]"));
     }
 
     /* --- POLLING METHODS --- */
 
-    void DrawScene::Update(const Scene& scene)
+    void RenderScene::Update(const Scene& scene)
     {
         currentFrame = (currentFrame + 1) % static_cast<u32>(sceneBuffers.size());
+        viewCount = 0;
 
-        ArenaBuffer& meshBuffer = meshBuffers[currentFrame];
-        meshBuffer.Reset();
+        ArenaBuffer& drawArena = drawArenas[currentFrame];
+        drawArena.Reset();
 
-        ArenaBuffer& materialBuffer = materialBuffers[currentFrame];
-        materialBuffer.Reset();
+        ArenaBuffer& meshArena = meshBuffers[currentFrame];
+        meshArena.Reset();
+
+        ArenaBuffer& materialArena = materialBuffers[currentFrame];
+        materialArena.Reset();
 
         Sierra::Buffer& sceneBuffer = *sceneBuffers[currentFrame];
         {
             SceneData& sceneData = *sceneBuffer.GetMappedMemoryAs<SceneData>();
+            sceneData.skyboxData.image = skyboxImage;
+            sceneData.skyboxData.sampler = *skyboxSampler;
 
-            // Meshes without a material, or with one that is not imported, use default material
-            sceneData.defaultMaterial = GetMaterialData(*assetManager, MaterialSettings(), *materialSampler);
-
-            sceneData.skyboxData.image = skyboxImageID.value_or(Sierra::NULL_IMAGE_2D);
-            sceneData.skyboxData.sampler = skyboxSampler->GetID();
-
-            // The buffer still holds what was written to it the last time it was used, so its counts start over
-            sceneData.viewCount = 0;
+            // The buffer still holds what was written to it the last time it was used, so its counts start over (views persist, and are rewritten by whoever updates them)
             sceneData.directionalLightCount = 0;
             sceneData.pointLightCount = 0;
-            meshes.clear();
+            drawCount = 0;
 
             std::unordered_map<MaterialID, u32> materialIndices = { };
-            const auto GetMaterialIndex = [this, &materialBuffer, &materialIndices](const std::optional<MaterialID> materialID) -> u32
+            const auto GetMaterialIndex = [this, &materialArena, &materialIndices](const std::optional<MaterialID> materialID) -> u32
             {
                 if (!materialID.has_value()) return DEFAULT_MATERIAL_INDEX;
 
@@ -144,35 +179,64 @@ namespace SierraEngine
                 const MaterialAsset* material = assetManager->GetMaterial(*materialID);
                 if (material == nullptr) return DEFAULT_MATERIAL_INDEX;
 
-                iterator->second = materialBuffer.WriteAs(GetMaterialData(*assetManager, material->GetSettings(), *materialSampler));
+                iterator->second = materialArena.WriteAs(GetMaterialData(*assetManager, material->GetSettings()));
                 return iterator->second;
             };
 
-            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &meshBuffer, &GetMaterialIndex](const EntityID ID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
+            const auto WriteMesh = [this, &drawArena, &meshArena, &GetMaterialIndex](const EntityID entityID, const WorldTransform& worldTransform, const MeshView& view, const MeshBounds& bounds, const std::optional<MaterialID> material) -> void
+            {
+                const MeshData meshData
+                {
+                    .model = worldTransform.matrix,
+                    .entityID = std::to_underlying(entityID),
+                    .materialIndex = GetMaterialIndex(material),
+                    .bounds = bounds
+                };
+
+                const u32 meshIndex = meshArena.WriteAs(meshData);
+
+                // Meshes without geometry get no draw, which does not shift the rest, as each draw carries the index of its own mesh
+                if (view.indexCount == 0)
+                    return;
+
+                const Sierra::DrawIndexedIndirectCommandData drawCommand
+                {
+                    .indexCount = view.indexCount,
+                    .instanceCount = 1,
+                    .firstIndex = view.indexOffset,
+                    .vertexOffset = static_cast<i32>(view.vertexOffset),
+                    .firstInstance = meshIndex
+                };
+                drawArena.WriteAs(drawCommand);
+                drawCount++;
+            };
+
+            const Scene::EntityComponentCallback<const WorldTransform, const MeshRenderer> ProcessMeshes = [this, &WriteMesh](const EntityID entityID, const WorldTransform& worldTransform, const MeshRenderer& meshRenderer) -> bool
             {
                 if (!meshRenderer.enabled)
                     return false;
 
                 // Meshes not imported yet are skipped until they are
                 const MeshAsset* mesh = assetManager->GetMesh(meshRenderer.mesh);
-                if (mesh == nullptr)
-                    return false;
+                if (mesh != nullptr) WriteMesh(entityID, worldTransform, mesh->GetMesh(), mesh->GetBounds(), meshRenderer.material);
 
-                const MeshData meshData
-                {
-                    .model = worldTransform.matrix,
-                    .ID = ID.GetValue(),
-                    .materialIndex = GetMaterialIndex(meshRenderer.material)
-                };
-                meshBuffer.WriteAs(meshData);
-                meshes.push_back(mesh->GetView());
                 return false;
             };
             scene.ForEachEntityComponent(ProcessMeshes);
 
+            const Scene::EntityComponentCallback<const WorldTransform, const ShapeRenderer> ProcessShapes = [&WriteMesh](const EntityID entityID, const WorldTransform& worldTransform, const ShapeRenderer& shapeRenderer) -> bool
+            {
+                if (!shapeRenderer.enabled)
+                    return false;
+
+                WriteMesh(entityID, worldTransform, shapeRenderer.GetMesh(), shapeRenderer.GetBounds(), shapeRenderer.material);
+                return false;
+            };
+            scene.ForEachEntityComponent(ProcessShapes);
+
             // Buffers may have been replaced while growing, so their IDs are only final once everything is written
-            sceneData.meshes = meshBuffer.GetStorageID();
-            sceneData.materials = materialBuffer.GetStorageID();
+            sceneData.meshes = meshArena.GetBuffer();
+            sceneData.materials = materialArena.GetBuffer();
 
             const Scene::ComponentCallback<const WorldTransform, const DirectionalLight> ProcessDirectionalLights = [&sceneData](const WorldTransform& worldTransform, const DirectionalLight& directionalLight) -> bool
             {
@@ -224,18 +288,20 @@ namespace SierraEngine
         sceneBuffer.Flush(0, sizeof(SceneData));
     }
 
-    std::optional<u32> DrawScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions)
+    std::optional<RenderSceneView> RenderScene::AddView(const Camera& camera, const Transform& eye, const Sierra::Dimensions2D dimensions)
     {
+        if (viewCount >= MAX_VIEW_COUNT)
+        {
+            APP_WARNING("Cannot add view to render scene, as it already holds the maximum of [{0}] views this frame", MAX_VIEW_COUNT);
+            return std::nullopt;
+        }
+        const u32 viewIndex = viewCount++;
+
+        // Every frame has a scene buffer of its own, so views are written to that of the current one, after it has been updated
         Sierra::Buffer& sceneBuffer = *sceneBuffers[currentFrame];
         SceneData& sceneData = *sceneBuffer.GetMappedMemoryAs<SceneData>();
 
-        if (sceneData.viewCount >= MAX_VIEW_COUNT)
-        {
-            APP_WARNING("View limit [{0}] exceeded", MAX_VIEW_COUNT);
-            return std::nullopt;
-        }
-
-        ViewData& viewData = sceneData.views[sceneData.viewCount];
+        ViewData& viewData = sceneData.views[viewIndex];
         viewData.viewProjection = camera.GetProjectionMatrix(static_cast<f32>(dimensions.width), static_cast<f32>(dimensions.height)) * camera.GetViewMatrix(eye);
         viewData.inverseViewProjection = glm::inverse(viewData.viewProjection);
 
@@ -246,21 +312,17 @@ namespace SierraEngine
         viewData.texelHeight = 1.0f / static_cast<f32>(dimensions.height);
 
         viewData.position = eye.position;
+        viewData.frustumPlanes = GetFrustumPlanes(viewData.viewProjection);
 
-        const u32 index = sceneData.viewCount;
-        sceneData.viewCount++;
-
-        sceneBuffer.Flush(offsetof(SceneData, viewCount), sizeof(sceneData.viewCount));
-        sceneBuffer.Flush(offsetof(SceneData, views) + index * sizeof(ViewData), sizeof(ViewData));
-
-        return index;
+        sceneBuffer.Flush(offsetof(SceneData, views) + viewIndex * sizeof(ViewData), sizeof(ViewData));
+        return RenderSceneView { .renderScene = *this, .viewIndex = viewIndex };
     }
 
     /* --- SETTER METHODS --- */
 
-    void DrawScene::SetSkyboxImage(const std::optional<Sierra::SampledImageID> imageID)
+    void RenderScene::SetSkyboxImage(const Sierra::ShaderImage2D image)
     {
-        skyboxImageID = imageID;
+        skyboxImage = image;
     }
 
 }

@@ -10,7 +10,6 @@ namespace SierraEngine
     struct Tag
     {
         std::string tag = { };
-        bool enabled = true;
     };
 
 }

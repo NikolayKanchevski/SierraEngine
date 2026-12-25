@@ -12,7 +12,6 @@ namespace SierraEngine
     struct WorldTransform
     {
         f32x4x4 matrix = f32x4x4(1.0f);
-        bool enabled = true;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] f32x3 GetPosition() const { return matrix[3]; }

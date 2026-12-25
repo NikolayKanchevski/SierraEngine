@@ -22,6 +22,7 @@ namespace SierraEngine
         : scene(createInfo.scene),
           assetBrowserPanel(applicationFrame, { .rootDirectoryPath = applicationFrame.project.GetAssetDirectoryPath() }),
           logPanel({ .logger = Sierra::Logger::GetApplicationLogger() }),
+          renderScene({ .device = createInfo.device, .destructionScheduler = createInfo.destructionScheduler, .assetManager = createInfo.assetManager, .concurrentFrameCount = createInfo.concurrentFrameCount }),
           entityPicker({ .concurrentFrameCount = createInfo.concurrentFrameCount })
     {
         style = EditorThemeToImGuiStyle(createInfo.theme);
@@ -141,19 +142,22 @@ namespace SierraEngine
         modalManager.Draw(applicationFrame, commandFrame);
     }
 
-    void Editor::Render(const CommandFrame& commandFrame, DrawScene& drawScene)
+    void Editor::Render(const CommandFrame& commandFrame)
     {
         if (!HasScene()) return;
 
+        // Rebuilt from the scene every frame, before viewports update their views of it
+        renderScene.Update(*scene);
+
         u32 viewportIndex = 0;
-        viewportPanels.ForEach([this, &commandFrame, &drawScene, &viewportIndex](ViewportPanel& viewportPanel) -> void
+        viewportPanels.ForEach([this, &commandFrame, &viewportIndex](ViewportPanel& viewportPanel) -> void
         {
             const u32 index = viewportIndex++;
             Viewport& viewport = viewportPanel.GetViewport();
             if (viewport.IsHidden()) return;
 
             commandFrame.commandBuffer.BeginTimestampRegion(SR_FORMAT("Viewport [{0}]", index));
-            viewport.Render(commandFrame, drawScene);
+            viewport.Render(commandFrame);
             commandFrame.commandBuffer.EndTimestampRegion();
 
             // Pick entity where viewport was clicked, now that its entity IDs are drawn

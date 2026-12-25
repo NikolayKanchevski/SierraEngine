@@ -9,11 +9,10 @@
 namespace SierraEngine
 {
 
-    struct MeshRenderer
+    struct MeshRenderer final : Component
     {
         MeshID mesh = { };
         std::optional<MaterialID> material = std::nullopt;
-        bool enabled = true;
     };
 
 }

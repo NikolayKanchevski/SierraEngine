@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <Sierra/src/Core/Handle.hpp>
+#include <Sierra/src/Core/Base.h>
 
 namespace SierraEngine
 {
@@ -12,11 +12,11 @@ namespace SierraEngine
     /* --- TYPE DEFINITIONS --- */
     using AssetID = u64;
 
-    using TextureID = Sierra::Handle<AssetID, struct TextureIDTag>;
-    using ShaderID = Sierra::Handle<AssetID, struct ShaderIDTag>;
-    using MaterialID = Sierra::Handle<AssetID, struct MaterialIDTag>;
-    using MeshID = Sierra::Handle<AssetID, struct MeshIDTag>;
-    using ModelID = Sierra::Handle<AssetID, struct ModelIDTag>;
-    using SceneID = Sierra::Handle<AssetID, struct SceneIDTag>;
+    enum class TextureID : AssetID { };
+    enum class ShaderID : AssetID { };
+    enum class MaterialID : AssetID { };
+    enum class MeshID : AssetID { };
+    enum class ModelID : AssetID { };
+    enum class SceneID : AssetID { };
 
 }

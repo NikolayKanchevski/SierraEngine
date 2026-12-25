@@ -8,14 +8,13 @@
 
 struct GeometryPushConstant
 {
-    Sierra::ShaderStorageBuffer scene;
+    Sierra::ShaderUniformBuffer scene;
     u32 viewIndex = 0;
-    u32 meshIndex = 0;
 };
 
 struct LightingPushConstant
 {
-    Sierra::ShaderStorageBuffer scene;
+    Sierra::ShaderUniformBuffer scene;
     u32 viewIndex = 0;
 
     f32x3 ambientColor = { };

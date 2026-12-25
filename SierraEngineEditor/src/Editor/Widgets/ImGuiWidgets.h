@@ -5,7 +5,7 @@
 #pragma once
 
 #include <Sierra/src/Platform/PlatformContext.h>
-#include <Sierra/src/Rendering/DeviceResourceID.h>
+#include <Sierra/Sierra.slang>
 
 namespace SierraEngine
 {
@@ -15,8 +15,13 @@ namespace SierraEngine
         ImGuiTableFlags tableFlags = ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_BordersInner | ImGuiTableFlags_PadOuterX;
         ImGuiTableColumnFlags labelColumnFlags = ImGuiTableColumnFlags_None;
         f32 labelColumnWidth = 0.0f;
-        std::optional<ImVec4> labelColor = std::nullopt;
         ImGuiTableColumnFlags valueColumnFlags = ImGuiTableColumnFlags_WidthStretch;
+    };
+
+    struct ImGuiPropertyInfo
+    {
+        std::string_view tooltip = { };
+        std::optional<ImVec4> labelColor = std::nullopt;
     };
 
     struct ImGuiTextInputInfo
@@ -97,7 +102,7 @@ namespace SierraEngine
 
     struct ImGuiImageInputInfo
     {
-        std::optional<Sierra::SampledImageID> previewID = std::nullopt;
+        Sierra::ShaderImage2D previewID = Sierra::NULL_IMAGE_2D;
         ImGuiImageInputFitType fitType = ImGuiImageInputFitType::Fit;
 
         const Sierra::Path* directoryPath = nullptr;
@@ -200,7 +205,7 @@ namespace SierraEngine
         void EndPadding();
 
         bool BeginPropertyTable(const ImGuiPropertyTableInfo& tableInfo = { });
-        void BeginProperty(std::string_view label, std::string_view tooltip = { });
+        void BeginProperty(std::string_view label, const ImGuiPropertyInfo& propertyInfo = { });
         void EndProperty();
         void EndPropertyTable();
 

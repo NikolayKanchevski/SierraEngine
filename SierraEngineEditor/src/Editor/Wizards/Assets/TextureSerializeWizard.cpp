@@ -530,7 +530,7 @@ namespace SierraEngine
 
                 const ImGuiImageInputInfo inputInfo
                 {
-                    .previewID = layer.preview.has_value() ? layer.preview->image->GetSampledID() : std::nullopt,
+                    .previewID = layer.preview.has_value() ? Sierra::ShaderImage2D(*layer.preview->image) : Sierra::NULL_IMAGE_2D,
                     .allowedFileExtensions = INPUT_FILE_EXTENSIONS,
                     .imageWidth = image.dimensions.width,
                     .imageHeight = image.dimensions.height,

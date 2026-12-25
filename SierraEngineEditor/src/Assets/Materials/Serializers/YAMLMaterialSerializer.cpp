@@ -51,20 +51,20 @@ namespace SierraEngine
             albedoNode.set_map();
             {
                 YAML::SerializeVector(albedoNode["tint"], glm::clamp(settings.albedo.tint, 0.0f, 1.0f)); // Cost: ~15 chars
-                if (settings.albedo.texture.has_value()) YAML::SerializeNumeric(albedoNode["texture"], settings.albedo.texture->GetValue()); // Cost: ~20 chars
+                if (settings.albedo.texture.has_value()) YAML::SerializeNumeric(albedoNode["texture"], std::to_underlying(*settings.albedo.texture)); // Cost: ~20 chars
             }
 
             ryml::NodeRef specularNode = settingsNode["specular"];
             specularNode.set_map();
             {
                 YAML::SerializeNumeric(specularNode["shininess"], glm::clamp(settings.specular.shininess, 0.0f, 512.0f)); // Cost: ~6 chars
-                if (settings.specular.texture.has_value()) YAML::SerializeNumeric(specularNode["texture"], settings.specular.texture->GetValue()); // Cost: ~20 chars
+                if (settings.specular.texture.has_value()) YAML::SerializeNumeric(specularNode["texture"], std::to_underlying(*settings.specular.texture)); // Cost: ~20 chars
             }
 
             ryml::NodeRef normalNode = settingsNode["normal"];
             normalNode.set_map();
             {
-                if (settings.normal.texture.has_value()) YAML::SerializeNumeric(normalNode["texture"], settings.normal.texture->GetValue()); // Cost: ~20 chars
+                if (settings.normal.texture.has_value()) YAML::SerializeNumeric(normalNode["texture"], std::to_underlying(*settings.normal.texture)); // Cost: ~20 chars
             }
 
             YAML::SerializeEnum(settingsNode["alphaMode"], settings.alphaMode, MaterialAlphaModeToString);
@@ -85,7 +85,7 @@ namespace SierraEngine
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
 

@@ -13,7 +13,6 @@ namespace SierraEngine
     {
         std::optional<EntityID> parent = std::nullopt;
         std::vector<EntityID> children = { };
-        bool enabled = true;
     };
 
 }

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SierraEngine/src/Rendering/Graph/GraphicsTask.h>
+#include <SierraEngine/src/Rendering/Graph/RenderTask.h>
 
 #include "Shaders/FXAA.slang"
 
@@ -18,7 +18,7 @@ namespace SierraEngine
         FXAAQuality quality = FXAAQuality::High;
     };
 
-    class FXAATask final : public GraphicsTask
+    class FXAATask final : public RenderTask
     {
     public:
         /* --- CONSTRUCTORS --- */

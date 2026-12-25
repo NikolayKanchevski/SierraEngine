@@ -20,7 +20,7 @@ namespace SierraEngine
         /* --- POLLING METHODS --- */
         [[nodiscard]] std::optional<SceneID> ImportID() const override;
         [[nodiscard]] std::optional<AssetMetadata> ImportMetadata() const override;
-        [[nodiscard]] std::optional<ImportedScene> Import(Sierra::Stream& blob) const override;
+        [[nodiscard]] std::optional<ImportedScene> Import(Sierra::Stream& blob, const SceneImportInfo& importInfo) const override;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] AssetSignature GetSignature() const override { return { .format = { 'Y', 'A' }, .type = { 'S', 'C' } }; }

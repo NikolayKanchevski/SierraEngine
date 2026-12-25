@@ -1,10 +1,14 @@
-ID: 15105373489354639609
+ID: 7420168447169512625
 metadata:
   name: hull
   author: nikolay
   tags: []
 settings: {}
 properties:
-  vertexCount: 22874
+  vertexCount: 22896
   indexCount: 61689
+  bounds:
+    center: [0.00080001354,  -0.27805007,  -1.010127]
+    radius: 4.0160623
+    extents: [1.6554,  3.60035,  0.6526]
   compression: None

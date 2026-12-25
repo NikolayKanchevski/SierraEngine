@@ -146,12 +146,26 @@ namespace SierraEngine
             return modified;
         }
 
+        void MaterialProperty(std::optional<MaterialID>& material, EditorAssetManager& assetManager)
+        {
+            ImGuiWidgets::BeginProperty("Material");
+            {
+                if (std::optional<AssetID> modifiedMaterial = material.has_value() ? std::optional(std::to_underlying(*material)) : std::nullopt; AssetDropdown("##MaterialDropdown", modifiedMaterial, AssetType::Material, assetManager, true))
+                {
+                    if (!modifiedMaterial.has_value()) material = std::nullopt;
+                    else if (assetManager.ImportMaterial(MaterialID(*modifiedMaterial))) material = MaterialID(*modifiedMaterial);
+                    else APP_WARNING("Could not import material [{0}]", *modifiedMaterial);
+                }
+            }
+            ImGuiWidgets::EndProperty();
+        }
+
         void DrawMeshRenderer(MeshRenderer& meshRenderer, const PropertiesPanelDrawInfo& drawInfo)
         {
             ImGuiWidgets::BeginProperty("Mesh");
             {
                 // Import picked mesh, so it is drawn right away
-                if (std::optional<AssetID> modifiedMesh = meshRenderer.mesh.GetValue(); AssetDropdown("##MeshDropdown", modifiedMesh, AssetType::Mesh, drawInfo.assetManager, false))
+                if (std::optional<AssetID> modifiedMesh = std::to_underlying(meshRenderer.mesh); AssetDropdown("##MeshDropdown", modifiedMesh, AssetType::Mesh, drawInfo.assetManager, false))
                 {
                     if (drawInfo.assetManager.ImportMesh(MeshID(*modifiedMesh))) meshRenderer.mesh = MeshID(*modifiedMesh);
                     else APP_WARNING("Could not import mesh [{0}]", *modifiedMesh);
@@ -159,17 +173,89 @@ namespace SierraEngine
             }
             ImGuiWidgets::EndProperty();
 
-            ImGuiWidgets::BeginProperty("Material");
+            MaterialProperty(meshRenderer.material, drawInfo.assetManager);
+        }
+
+        bool ShapeLengthProperty(const std::string_view label, const char* const inputLabel, f32& value)
+        {
+            constexpr f32 MINIMUM_LENGTH = 0.001f;
+            constexpr f32 DRAG_STEP = 0.01f;
+
+            ImGuiWidgets::BeginProperty(label);
+            const bool modified = ImGuiWidgets::NumericInput(inputLabel, value, MINIMUM_LENGTH, std::numeric_limits<f32>::max(), DRAG_STEP);
+            ImGuiWidgets::EndProperty();
+
+            return modified;
+        }
+
+        bool ShapeSegmentCountProperty(const std::string_view label, const char* const inputLabel, u32& value, const u32 minimum)
+        {
+            constexpr u32 MAXIMUM_SEGMENT_COUNT = 512;
+
+            ImGuiWidgets::BeginProperty(label);
+            const bool modified = ImGuiWidgets::NumericInput(inputLabel, value, minimum, MAXIMUM_SEGMENT_COUNT);
+            ImGuiWidgets::EndProperty();
+
+            return modified;
+        }
+
+        void DrawShapeRenderer(ShapeRenderer& shapeRenderer, const PropertiesPanelDrawInfo& drawInfo)
+        {
+            ArenaAllocator& arenaAllocator = drawInfo.assetManager.GetArenaAllocator();
+
+            ImGuiWidgets::BeginProperty("Type");
             {
-                const std::optional<MaterialID> material = meshRenderer.material;
-                if (std::optional<AssetID> modifiedMaterial = material.has_value() ? std::optional(material->GetValue()) : std::nullopt; AssetDropdown("##MaterialDropdown", modifiedMaterial, AssetType::Material, drawInfo.assetManager, true))
+                // Options follow the order of ShapeType, so the index of one is its type
+                constexpr std::array TYPE_OPTIONS
                 {
-                    if (!modifiedMaterial.has_value()) meshRenderer.material = std::nullopt;
-                    else if (drawInfo.assetManager.ImportMaterial(MaterialID(*modifiedMaterial))) meshRenderer.material = MaterialID(*modifiedMaterial);
-                    else APP_WARNING("Could not import material [{0}]", *modifiedMaterial);
+                    ImGuiDropdownOption { .text = "Cube" },
+                    ImGuiDropdownOption { .text = "Plane" },
+                    ImGuiDropdownOption { .text = "Sphere" },
+                    ImGuiDropdownOption { .text = "Cylinder" },
+                    ImGuiDropdownOption { .text = "Torus" }
+                };
+
+                // Settings of one shape mean nothing to another, so a new shape starts from its defaults
+                if (u32 modifiedType = static_cast<u32>(shapeRenderer.GetType()); ImGuiWidgets::Dropdown("##TypeDropdown", modifiedType, { .options = TYPE_OPTIONS }))
+                {
+                    shapeRenderer.SetType(static_cast<ShapeType>(modifiedType), arenaAllocator);
                 }
             }
             ImGuiWidgets::EndProperty();
+
+            switch (shapeRenderer.GetType())
+            {
+                case ShapeType::Sphere:
+                {
+                    auto generateInfo = std::get<SphereGenerateInfo>(shapeRenderer.GetSettings());
+                    if (ShapeSegmentCountProperty("Segments", "##SegmentCountInput", generateInfo.segmentCount, 3) || ShapeSegmentCountProperty("Rings", "##RingCountInput", generateInfo.ringCount, 2))
+                        shapeRenderer.SetSettings(generateInfo, arenaAllocator);
+
+                    break;
+                }
+                case ShapeType::Cylinder:
+                {
+                    auto generateInfo = std::get<CylinderGenerateInfo>(shapeRenderer.GetSettings());
+                    if (ShapeSegmentCountProperty("Segments", "##SegmentCountInput", generateInfo.segmentCount, 3))
+                        shapeRenderer.SetSettings(generateInfo, arenaAllocator);
+
+                    break;
+                }
+                case ShapeType::Torus:
+                {
+                    auto generateInfo = std::get<TorusGenerateInfo>(shapeRenderer.GetSettings());
+                    if (ShapeLengthProperty("Inner Radius", "##MinorRadiusInput", generateInfo.minorRadius) || ShapeSegmentCountProperty("Major Segments", "##MajorSegmentCountInput", generateInfo.majorSegmentCount, 3) || ShapeSegmentCountProperty("Minor Segments", "##MinorSegmentCountInput", generateInfo.minorSegmentCount, 3))
+                        shapeRenderer.SetSettings(generateInfo, arenaAllocator);
+
+                    break;
+                }
+                default:
+                {
+                    break;
+                }
+            }
+
+            MaterialProperty(shapeRenderer.material, drawInfo.assetManager);
         }
 
         void DrawTag(Tag& tag, const PropertiesPanelDrawInfo&)
@@ -263,6 +349,7 @@ namespace SierraEngine
                 DrawComponent<Transform>(entityID, "Transform", { .removable = false, .DrawProperties = DrawTransform }, drawInfo);
                 DrawComponent<Camera>(entityID, "Camera", { .DrawProperties = DrawCamera }, drawInfo);
                 DrawComponent<MeshRenderer>(entityID, "Mesh Renderer", { .DrawProperties = DrawMeshRenderer }, drawInfo);
+                DrawComponent<ShapeRenderer>(entityID, "Shape Renderer", { .DrawProperties = DrawShapeRenderer }, drawInfo);
                 DrawComponent<DirectionalLight>(entityID, "Directional Light", { .DrawProperties = DrawDirectionalLight }, drawInfo);
                 DrawComponent<PointLight>(entityID, "Point Light", { .DrawProperties = DrawPointLight }, drawInfo);
             }

@@ -13,14 +13,15 @@ namespace SierraEngine
 
     struct ModelAssetCreateInfo
     {
-        const ModelProperties& properties = { };
+        const ModelSettings& settings = { };
+        const ModelProperties& properties;
     };
 
     class SIERRA_ENGINE_API ModelAsset final : public Asset
     {
     public:
         /* --- CONSTRUCTORS --- */
-        explicit ModelAsset(ModelAssetCreateInfo&& createInfo);
+        explicit ModelAsset(const ModelAssetCreateInfo& createInfo);
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::span<const ModelNode> GetNodes() const { return nodes; }

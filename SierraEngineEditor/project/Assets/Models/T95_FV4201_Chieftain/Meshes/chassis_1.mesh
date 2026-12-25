@@ -1,4 +1,4 @@
-ID: 2007328490736532240
+ID: 6771917471771419198
 metadata:
   name: chassis_1
   author: nikolay
@@ -7,4 +7,8 @@ settings: {}
 properties:
   vertexCount: 11714
   indexCount: 32364
+  bounds:
+    center: [0,  -0.16315007,  -0.56455004]
+    radius: 3.7327836
+    extents: [1.5578,  3.35935,  0.47085002]
   compression: None

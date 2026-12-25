@@ -1,5 +1,5 @@
-set(MESHOPT_INSTALL OFF)
-SierraAddVendorLibrary(NAME meshoptimizer DIRECTORY ../../../../../SierraEngine/vendor/meshoptimizer TARGETS meshoptimizer CONSUMER SierraEngineEditor PRIVATE)
+# Added by SierraEngine, which generates tangents with it too
+target_link_libraries(SierraEngineEditor PRIVATE meshoptimizer)
 
 target_sources(SierraEngineEditor PRIVATE
     ZeuxMeshOptimizer.cpp

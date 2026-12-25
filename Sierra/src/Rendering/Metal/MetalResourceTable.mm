@@ -11,67 +11,39 @@ namespace Sierra
 
     /* --- POLLING METHODS --- */
 
-    UniformBufferID MetalResourceTable::AddUniformBuffer(const id<MTLBuffer> buffer)
+    BufferID MetalResourceTable::AddBuffer(const id<MTLBuffer> uniformBuffer, const id<MTLBuffer> storageBuffer)
     {
         const std::lock_guard lock(mutex);
 
-        const UniformBufferID ID = uniformBuffers.AddItem(buffer);
-        if (ID.GetValue() >= UNIFORM_BUFFER_CAPACITY)
+        BufferID ID;
+        static_cast<void>(buffers.AddItem(ID, uniformBuffer, storageBuffer));
+        if ((uniformBuffer != nil && std::to_underlying(ID) >= UNIFORM_BUFFER_CAPACITY) || (storageBuffer != nil && std::to_underlying(ID) >= STORAGE_BUFFER_CAPACITY))
         {
-            uniformBuffers.RemoveItem(ID);
-            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add uniform buffer to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), UNIFORM_BUFFER_CAPACITY)));
+            buffers.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add buffer to resource table of device [{0}], as all of its slots are taken", device->GetName())));
             return { };
         }
 
-        [argumentEncoder setBuffer: buffer offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
+        if (uniformBuffer != nil) [argumentEncoder setBuffer: uniformBuffer offset: 0 atIndex: UNIFORM_BUFFER_INDEX + std::to_underlying(ID)];
+        if (storageBuffer != nil) [argumentEncoder setBuffer: storageBuffer offset: 0 atIndex: STORAGE_BUFFER_INDEX + std::to_underlying(ID)];
         return ID;
     }
 
-    StorageBufferID MetalResourceTable::AddStorageBuffer(const id<MTLBuffer> buffer)
+    ImageID MetalResourceTable::AddImage(const id<MTLTexture> sampledTexture, const id<MTLTexture> storageTexture)
     {
         const std::lock_guard lock(mutex);
 
-        const StorageBufferID ID = storageBuffers.AddItem(buffer);
-        if (ID.GetValue() >= STORAGE_BUFFER_CAPACITY)
+        ImageID ID;
+        static_cast<void>(images.AddItem(ID, sampledTexture, storageTexture));
+        if ((sampledTexture != nil && std::to_underlying(ID) >= SAMPLED_IMAGE_CAPACITY) || (storageTexture != nil && std::to_underlying(ID) >= STORAGE_IMAGE_CAPACITY))
         {
-            storageBuffers.RemoveItem(ID);
-            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add storage buffer to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), STORAGE_BUFFER_CAPACITY)));
+            images.RemoveItem(ID);
+            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add image to resource table of device [{0}], as all of its slots are taken", device->GetName())));
             return { };
         }
 
-        [argumentEncoder setBuffer: buffer offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
-        return ID;
-    }
-
-    SampledImageID MetalResourceTable::AddSampledImage(const id<MTLTexture> texture)
-    {
-        const std::lock_guard lock(mutex);
-
-        const SampledImageID ID = sampledImages.AddItem(texture);
-        if (ID.GetValue() >= SAMPLED_IMAGE_CAPACITY)
-        {
-            sampledImages.RemoveItem(ID);
-            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add sampled image to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), SAMPLED_IMAGE_CAPACITY)));
-            return { };
-        }
-
-        [argumentEncoder setTexture: texture atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
-        return ID;
-    }
-
-    StorageImageID MetalResourceTable::AddStorageImage(const id<MTLTexture> texture)
-    {
-        const std::lock_guard lock(mutex);
-
-        const StorageImageID ID = storageImages.AddItem(texture);
-        if (ID.GetValue() >= STORAGE_IMAGE_CAPACITY)
-        {
-            storageImages.RemoveItem(ID);
-            SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add storage image to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), STORAGE_IMAGE_CAPACITY)));
-            return { };
-        }
-
-        [argumentEncoder setTexture: texture atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
+        if (sampledTexture != nil) [argumentEncoder setTexture: sampledTexture atIndex: SAMPLED_IMAGE_INDEX + std::to_underlying(ID)];
+        if (storageTexture != nil) [argumentEncoder setTexture: storageTexture atIndex: STORAGE_IMAGE_INDEX + std::to_underlying(ID)];
         return ID;
     }
 
@@ -80,47 +52,47 @@ namespace Sierra
         const std::lock_guard lock(mutex);
 
         const SamplerID ID = samplers.AddItem();
-        if (ID.GetValue() >= SAMPLER_CAPACITY)
+        if (std::to_underlying(ID) >= SAMPLER_CAPACITY)
         {
             samplers.RemoveItem(ID);
             SR_THROW_IF(true, InvalidOperationError(SR_FORMAT("Cannot add sampler to resource table of device [{0}], as all [{1}] of its slots are taken", device->GetName(), SAMPLER_CAPACITY)));
             return { };
         }
 
-        [argumentEncoder setSamplerState: samplerState atIndex: SAMPLER_INDEX + ID.GetValue()];
+        [argumentEncoder setSamplerState: samplerState atIndex: SAMPLER_INDEX + std::to_underlying(ID)];
         return ID;
     }
 
     // NOTE: Resources are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be cleared, and reused, right away
 
-    void MetalResourceTable::RemoveUniformBuffer(const UniformBufferID ID)
+    void MetalResourceTable::RemoveBuffer(const BufferID ID)
     {
         const std::lock_guard lock(mutex);
-        if (uniformBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + ID.GetValue()];
+
+        const BufferSlot* const slot = buffers.GetItem(ID);
+        if (slot == nullptr) return;
+
+        if (slot->uniformBuffer != nil) [argumentEncoder setBuffer: nil offset: 0 atIndex: UNIFORM_BUFFER_INDEX + std::to_underlying(ID)];
+        if (slot->storageBuffer != nil) [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + std::to_underlying(ID)];
+        buffers.RemoveItem(ID);
     }
 
-    void MetalResourceTable::RemoveStorageBuffer(const StorageBufferID ID)
+    void MetalResourceTable::RemoveImage(const ImageID ID)
     {
         const std::lock_guard lock(mutex);
-        if (storageBuffers.RemoveItem(ID)) [argumentEncoder setBuffer: nil offset: 0 atIndex: STORAGE_BUFFER_INDEX + ID.GetValue()];
-    }
 
-    void MetalResourceTable::RemoveSampledImage(const SampledImageID ID)
-    {
-        const std::lock_guard lock(mutex);
-        if (sampledImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + ID.GetValue()];
-    }
+        const ImageSlot* const slot = images.GetItem(ID);
+        if (slot == nullptr) return;
 
-    void MetalResourceTable::RemoveStorageImage(const StorageImageID ID)
-    {
-        const std::lock_guard lock(mutex);
-        if (storageImages.RemoveItem(ID)) [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + ID.GetValue()];
+        if (slot->sampledTexture != nil) [argumentEncoder setTexture: nil atIndex: SAMPLED_IMAGE_INDEX + std::to_underlying(ID)];
+        if (slot->storageTexture != nil) [argumentEncoder setTexture: nil atIndex: STORAGE_IMAGE_INDEX + std::to_underlying(ID)];
+        images.RemoveItem(ID);
     }
 
     void MetalResourceTable::RemoveSampler(const SamplerID ID)
     {
         const std::lock_guard lock(mutex);
-        if (samplers.RemoveItem(ID)) [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + ID.GetValue()];
+        if (samplers.RemoveItem(ID)) [argumentEncoder setSamplerState: nil atIndex: SAMPLER_INDEX + std::to_underlying(ID)];
     }
 
     void MetalResourceTable::BindToRenderEncoder(const id<MTLRenderCommandEncoder> renderEncoder) const
@@ -130,10 +102,17 @@ namespace Sierra
 
         // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
         const std::lock_guard lock(mutex);
-        uniformBuffers.ForEach([renderEncoder](const id<MTLBuffer> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-        storageBuffers.ForEach([renderEncoder](const id<MTLBuffer> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-        sampledImages.ForEach([renderEncoder](const id<MTLTexture> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
-        storageImages.ForEach([renderEncoder](const id<MTLTexture> resource) -> void { [renderEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: MTLRenderStageVertex | MTLRenderStageFragment]; });
+        constexpr MTLRenderStages STAGES = MTLRenderStageVertex | MTLRenderStageFragment;
+        buffers.ForEach([renderEncoder](const BufferSlot& slot) -> void
+        {
+            if (slot.storageBuffer != nil) [renderEncoder useResource: slot.storageBuffer usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: STAGES];
+            else [renderEncoder useResource: slot.uniformBuffer usage: MTLResourceUsageRead stages: STAGES];
+        });
+        images.ForEach([renderEncoder](const ImageSlot& slot) -> void
+        {
+            if (slot.sampledTexture != nil && slot.sampledTexture != slot.storageTexture) [renderEncoder useResource: slot.sampledTexture usage: MTLResourceUsageRead stages: STAGES];
+            if (slot.storageTexture != nil) [renderEncoder useResource: slot.storageTexture usage: MTLResourceUsageRead | MTLResourceUsageWrite stages: STAGES];
+        });
     }
 
     void MetalResourceTable::BindToComputeEncoder(const id<MTLComputeCommandEncoder> computeEncoder) const
@@ -142,10 +121,16 @@ namespace Sierra
 
         // Resources referenced through argument buffers are not tracked by Metal, so all of them are made resident, as which ones shaders will access is unknown
         const std::lock_guard lock(mutex);
-        uniformBuffers.ForEach([computeEncoder](const id<MTLBuffer> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead]; });
-        storageBuffers.ForEach([computeEncoder](const id<MTLBuffer> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
-        sampledImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead]; });
-        storageImages.ForEach([computeEncoder](const id<MTLTexture> resource) -> void { [computeEncoder useResource: resource usage: MTLResourceUsageRead | MTLResourceUsageWrite]; });
+        buffers.ForEach([computeEncoder](const BufferSlot& slot) -> void
+        {
+            if (slot.storageBuffer != nil) [computeEncoder useResource: slot.storageBuffer usage: MTLResourceUsageRead | MTLResourceUsageWrite];
+            else [computeEncoder useResource: slot.uniformBuffer usage: MTLResourceUsageRead];
+        });
+        images.ForEach([computeEncoder](const ImageSlot& slot) -> void
+        {
+            if (slot.sampledTexture != nil && slot.sampledTexture != slot.storageTexture) [computeEncoder useResource: slot.sampledTexture usage: MTLResourceUsageRead];
+            if (slot.storageTexture != nil) [computeEncoder useResource: slot.storageTexture usage: MTLResourceUsageRead | MTLResourceUsageWrite];
+        });
     }
 
 }

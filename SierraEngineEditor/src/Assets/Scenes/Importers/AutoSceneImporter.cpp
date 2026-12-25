@@ -54,12 +54,12 @@ namespace SierraEngine
         return strategy->ImportMetadata();
     }
 
-    std::optional<ImportedScene> AutoSceneImporter::Import() const
+    std::optional<ImportedScene> AutoSceneImporter::Import(const SceneImportInfo& importInfo) const
     {
         if (strategy == nullptr)
             return std::nullopt;
 
-        return strategy->Import(*blob);
+        return strategy->Import(*blob, importInfo);
     }
 
 }

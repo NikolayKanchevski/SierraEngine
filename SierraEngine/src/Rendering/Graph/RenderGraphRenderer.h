@@ -6,7 +6,7 @@
 
 #include "../Renderer.h"
 #include "RenderGraph.h"
-#include "GraphicsTask.h"
+#include "RenderTask.h"
 
 namespace SierraEngine
 {
@@ -15,7 +15,7 @@ namespace SierraEngine
     {
         std::string_view name = "Graph Renderer";
         const Sierra::Device& device;
-        std::span<const std::shared_ptr<GraphicsTask>> tasks = { };
+        std::span<const std::shared_ptr<RenderTask>> tasks = { };
     };
 
     class SIERRA_ENGINE_API RenderGraphRenderer : public Renderer
@@ -46,7 +46,7 @@ namespace SierraEngine
         std::string name;
 
         RenderGraphResourceBlackboard blackboard = { };
-        std::vector<std::shared_ptr<GraphicsTask>> tasks = { };
+        std::vector<std::shared_ptr<RenderTask>> tasks = { };
 
         std::optional<RenderGraph> graph = std::nullopt;
         Sierra::HandleManager<RenderTargetID, RenderGraphTarget> renderTargets = { };

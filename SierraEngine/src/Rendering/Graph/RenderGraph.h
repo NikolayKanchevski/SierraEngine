@@ -37,6 +37,11 @@ namespace SierraEngine
         RenderGraphImage image = { }; // Tone-mapped and sRGB-encoded color, which renderers output
     };
 
+    struct RenderGraphDraws
+    {
+        RenderGraphBuffer buffer = { };
+    };
+
     struct RenderGraphCreateInfo
     {
         std::string_view name = "Render Graph";
@@ -55,7 +60,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] RenderGraphTarget CreateTarget(const Sierra::Device& device, Sierra::Dimensions2D dimensions) const;
-        void Execute(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, const RenderGraphExecutionBlackboard& blackboard) const;
+        void Execute(const CommandFrame& commandFrame, RenderGraphTarget& target, const RenderGraphExecutionBlackboard& blackboard) const;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] RenderGraphImage GetOutput() const { return *output; }
@@ -80,20 +85,25 @@ namespace SierraEngine
         std::vector<Image> images = { };
         std::optional<RenderGraphImage> output = { };
 
+        struct Buffer
+        {
+            std::string name = { };
+            Sierra::BufferUsage usage = Sierra::BufferUsage::Undefined;
+            Sierra::BufferMemoryLocation memoryLocation = Sierra::BufferMemoryLocation::Device;
+
+            RenderGraphBufferMemorySizeCallback GetMemorySize = { };
+            Sierra::BufferCommandUsage exportUsage = Sierra::BufferCommandUsage::None;
+        };
+        std::vector<Buffer> buffers = { };
+
         struct Pass
         {
             std::string name = { };
-            u32 renderPassIndex = 0;
+            std::optional<u32> renderPassIndex = std::nullopt;
             u32 subpassIndex = 0;
             RenderGraphPassRecordCallback RecordCallback = { };
         };
         std::vector<Pass> passes = { };
-
-        struct ImageUse
-        {
-            u32 image = 0;
-            Sierra::ImageCommandUsage usage = Sierra::ImageCommandUsage::None;
-        };
 
         struct RenderPass
         {
@@ -102,16 +112,41 @@ namespace SierraEngine
             f32 scale = 1.0f;
 
             std::vector<u32> attachments = { };
-            std::vector<u32> passes = { };
-            std::vector<ImageUse> imageUses = { }; // Attachments are also left in these once the render pass ends
         };
         std::vector<RenderPass> renderPasses = { };
 
+        struct ImageUse
+        {
+            u32 image = 0;
+            Sierra::ImageCommandUsage usage = Sierra::ImageCommandUsage::None;
+        };
+
+        struct BufferUse
+        {
+            u32 buffer = 0;
+            Sierra::BufferCommandUsage usage = Sierra::BufferCommandUsage::None;
+        };
+
+        struct Step
+        {
+            std::optional<u32> renderPassIndex = std::nullopt; // Steps without one record a single compute pass
+            std::vector<u32> passes = { };
+
+            std::vector<ImageUse> imageUses = { }; // Attachments are also left in these once the render pass ends
+            std::vector<BufferUse> bufferUses = { };
+        };
+        std::vector<Step> steps = { };
+
         [[nodiscard]] std::vector<u32> GetPassAttachments(const RenderGraphLayout::PassDeclaration& pass) const;
+        [[nodiscard]] static std::vector<BufferUse> GetPassBufferUses(const RenderGraphLayout::PassDeclaration& pass);
         [[nodiscard]] std::vector<std::vector<u32>> GroupPasses(const RenderGraphLayout& layout) const;
 
-        void CompileRenderPass(const Sierra::Device& device, const RenderGraphLayout& layout, std::span<const u32> passIndices, std::span<const u32> lastRenderPasses, std::vector<bool>& writtenImages);
+        void CompileRenderPass(const Sierra::Device& device, const RenderGraphLayout& layout, std::span<const u32> passIndices, std::span<const u32> lastSteps, std::vector<bool>& writtenImages, const std::vector<bool>& writtenBuffers);
+        void CompileComputePass(const RenderGraphLayout& layout, u32 passIndex, std::vector<bool>& writtenImages, std::vector<bool>& writtenBuffers);
+
+        void ReserveBuffer(const CommandFrame& commandFrame, RenderGraphTarget& target, u32 buffer, u64 memorySize) const;
         static void SynchronizeImage(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, u32 image, Sierra::ImageCommandUsage usage);
+        static void SynchronizeBuffer(Sierra::CommandBuffer& commandBuffer, RenderGraphTarget& target, u32 buffer, Sierra::BufferCommandUsage usage);
 
     };
 

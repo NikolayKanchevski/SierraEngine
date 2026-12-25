@@ -5,6 +5,7 @@
 #include "EditorAssetManager.h"
 
 #include <SierraEngine/src/Scene/Components/MeshRenderer.h>
+#include <SierraEngine/src/Scene/Components/ShapeRenderer.h>
 
 #include "../Editor/Wizards/Assets/MaterialSerializeWizard.h"
 #include "../Editor/Wizards/Assets/ModelSerializeWizard.h"
@@ -17,7 +18,6 @@
 #include "Scenes/Importers/AutoSceneImporter.h"
 #include "Shaders/Importers/AutoShaderImporter.h"
 #include "Textures/Importers/AutoTextureImporter.h"
-#include "../Rendering/Primitives/PrimitiveGenerator.h"
 
 namespace SierraEngine
 {
@@ -110,7 +110,7 @@ namespace SierraEngine
             const auto ID = importer.ImportID();
             if (!ID.has_value()) return std::nullopt;
 
-            return IndexedAsset { .ID = ID->GetValue(), .metadata = importer.ImportMetadata().value_or(AssetMetadata()) };
+            return IndexedAsset { .ID = std::to_underlying(*ID), .metadata = importer.ImportMetadata().value_or(AssetMetadata()) };
         }
 
         template<typename Importer, typename... ImportInfo>
@@ -169,18 +169,6 @@ namespace SierraEngine
           arenaAllocator({ .device = createInfo.device })
     {
         ReloadAssetFiles();
-
-        // Primitives are generated rather than imported, so they are registered under their fixed IDs up front
-        for (const auto& [ID, mesh] : std::initializer_list<std::pair<MeshID, Mesh>> { // TODO: Store as meshes
-            { PrimitiveMeshID::PLANE, PrimitiveGenerator::GeneratePlane() },
-            { PrimitiveMeshID::CUBE, PrimitiveGenerator::GenerateCube() },
-            { PrimitiveMeshID::SPHERE, PrimitiveGenerator::GenerateSphere() },
-            { PrimitiveMeshID::CYLINDER, PrimitiveGenerator::GenerateCylinder() },
-            { PrimitiveMeshID::TORUS, PrimitiveGenerator::GenerateTorus() }
-        })
-        {
-            meshes.try_emplace(ID, MeshAssetCreateInfo { .arenaAllocator = arenaAllocator, .vertices = mesh.vertices, .indices = mesh.indices });
-        }
 
         for (size i = 0; i < samplers.size(); i++)
         {
@@ -254,7 +242,7 @@ namespace SierraEngine
         // Textures shared between materials and models are only imported once
         if (textures.contains(ID) || std::ranges::contains(pendingTextures, ID, &ImportedTexture::ID)) return true;
 
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Texture);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Texture);
         return filePath.has_value() && ImportTexture(*filePath);
     }
 
@@ -287,7 +275,7 @@ namespace SierraEngine
         // Materials shared between models are only imported once
         if (materials.contains(ID)) return true;
 
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Material);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Material);
         return filePath.has_value() && ImportMaterial(*filePath);
     }
 
@@ -313,7 +301,7 @@ namespace SierraEngine
                 continue;
 
             if (!ImportTexture(*textureID))
-                APP_WARNING("Could not import texture [{0}] of material [{1}]", textureID->GetValue(), importedMaterial.metadata.name);
+                APP_WARNING("Could not import texture [{0}] of material [{1}]", std::to_underlying(*textureID), importedMaterial.metadata.name);
         }
 
         const auto [iterator, inserted] = materials.try_emplace(importedMaterial.ID, MaterialAssetCreateInfo { .settings = std::move(importedMaterial.settings) });
@@ -325,7 +313,7 @@ namespace SierraEngine
         // Meshes shared between models and scenes are only imported once
         if (meshes.contains(ID)) return true;
 
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Mesh);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Mesh);
         return filePath.has_value() && ImportMesh(*filePath);
     }
 
@@ -340,7 +328,7 @@ namespace SierraEngine
 
     bool EditorAssetManager::ImportMesh(ImportedMesh&& mesh)
     {
-        const auto [iterator, inserted] = meshes.try_emplace(mesh.ID, MeshAssetCreateInfo { .arenaAllocator = arenaAllocator, .vertices = mesh.vertices, .indices = mesh.indices });
+        const auto [iterator, inserted] = meshes.try_emplace(mesh.ID, MeshAssetCreateInfo { .arenaAllocator = arenaAllocator, .settings = mesh.settings, .properties = mesh.properties, .vertices = mesh.vertices, .indices = mesh.indices });
         return inserted;
     }
 
@@ -348,7 +336,7 @@ namespace SierraEngine
     {
         if (models.contains(ID)) return true;
 
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Model);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Model);
         return filePath.has_value() && ImportModel(*filePath);
     }
 
@@ -366,17 +354,17 @@ namespace SierraEngine
         // Import meshes, materials and textures of model, so it is drawn as intended as soon as it is spawned
         for (const ModelMeshReference& mesh : model.properties.meshes)
         {
-            if (!ImportMesh(mesh.mesh)) APP_WARNING("Could not import mesh [{0}] of model [{1}]", mesh.mesh.GetValue(), model.metadata.name);
+            if (!ImportMesh(mesh.mesh)) APP_WARNING("Could not import mesh [{0}] of model [{1}]", std::to_underlying(mesh.mesh), model.metadata.name);
         }
 
         for (const MaterialID materialID : model.properties.materials)
         {
-            if (!ImportMaterial(materialID)) APP_WARNING("Could not import material [{0}] of model [{1}]", materialID.GetValue(), model.metadata.name);
+            if (!ImportMaterial(materialID)) APP_WARNING("Could not import material [{0}] of model [{1}]", std::to_underlying(materialID), model.metadata.name);
         }
 
         for (const TextureID textureID : model.properties.textures)
         {
-            if (!ImportTexture(textureID)) APP_WARNING("Could not import texture [{0}] of model [{1}]", textureID.GetValue(), model.metadata.name);
+            if (!ImportTexture(textureID)) APP_WARNING("Could not import texture [{0}] of model [{1}]", std::to_underlying(textureID), model.metadata.name);
         }
 
         const auto [iterator, inserted] = models.try_emplace(model.ID, ModelAssetCreateInfo { .properties = std::move(model.properties) });
@@ -385,7 +373,7 @@ namespace SierraEngine
 
     bool EditorAssetManager::ImportScene(const SceneID ID)
     {
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Scene);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Scene);
         return filePath.has_value() && ImportScene(*filePath);
     }
 
@@ -394,13 +382,13 @@ namespace SierraEngine
         if (filePath.GetExtension() != SceneSerializeWizard::OUTPUT_FILE_EXTENSION)
             return false;
 
-        std::optional<ImportedScene> importedScene = ImportAssetFile<AutoSceneImporter>(*fileManager, filePath);
+        std::optional<ImportedScene> importedScene = ImportAssetFile<AutoSceneImporter>(*fileManager, filePath, SceneImportInfo { .arenaAllocator = arenaAllocator });
         return importedScene.has_value() && ImportScene(std::move(*importedScene));
     }
 
     bool EditorAssetManager::ImportScene(ImportedScene&& scene)
     {
-        // Import what mesh renderers of scene draw, so they can be drawn right away
+        // Import what mesh and shape renderers of scene draw, so they can be drawn right away
         std::vector<MeshID> meshIDs = { };
         std::vector<MaterialID> materialIDs = { };
         const Scene::ComponentCallback<const MeshRenderer> CollectDependencies = [&meshIDs, &materialIDs](const MeshRenderer& meshRenderer) -> bool
@@ -411,14 +399,21 @@ namespace SierraEngine
         };
         scene.scene.ForEachComponent(CollectDependencies);
 
+        const Scene::ComponentCallback<const ShapeRenderer> CollectShapeDependencies = [&materialIDs](const ShapeRenderer& shapeRenderer) -> bool
+        {
+            if (const std::optional<MaterialID> material = shapeRenderer.material; material.has_value()) materialIDs.push_back(*material);
+            return false;
+        };
+        scene.scene.ForEachComponent(CollectShapeDependencies);
+
         for (const MeshID meshID : meshIDs)
         {
-            if (!ImportMesh(meshID)) APP_WARNING("Could not import mesh [{0}] of scene [{1}]", meshID.GetValue(), scene.metadata.name);
+            if (!ImportMesh(meshID)) APP_WARNING("Could not import mesh [{0}] of scene [{1}]", std::to_underlying(meshID), scene.metadata.name);
         }
 
         for (const MaterialID materialID : materialIDs)
         {
-            if (!ImportMaterial(materialID)) APP_WARNING("Could not import material [{0}] of scene [{1}]", materialID.GetValue(), scene.metadata.name);
+            if (!ImportMaterial(materialID)) APP_WARNING("Could not import material [{0}] of scene [{1}]", std::to_underlying(materialID), scene.metadata.name);
         }
 
         scenes[scene.ID] = std::move(scene);
@@ -427,7 +422,7 @@ namespace SierraEngine
 
     bool EditorAssetManager::ImportShader(const ShaderID ID)
     {
-        const std::optional<Sierra::Path> filePath = GetAssetFilePath(ID.GetValue(), AssetType::Shader);
+        const std::optional<Sierra::Path> filePath = GetAssetFilePath(std::to_underlying(ID), AssetType::Shader);
         return filePath.has_value() && ImportShader(*filePath);
     }
 
@@ -490,13 +485,13 @@ namespace SierraEngine
         return iterator != shaders.end() ? &iterator->second : nullptr;
     }
 
-    Sierra::SamplerID EditorAssetManager::GetSampler(const TextureID textureID) const
+    const Sierra::Sampler& EditorAssetManager::GetSampler(const TextureID textureID) const
     {
         const TextureAsset* texture = GetTexture(textureID);
-        if (texture == nullptr) return samplers[0]->GetID();
+        if (texture == nullptr) return *samplers[0];
 
         const size index = static_cast<u8>(texture->GetSettings().filter);
-        return samplers[index]->GetID();
+        return *samplers[index];
     }
 
     Scene* EditorAssetManager::GetScene(const SceneID ID)

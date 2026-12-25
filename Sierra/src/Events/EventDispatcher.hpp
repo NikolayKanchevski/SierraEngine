@@ -12,7 +12,7 @@ namespace Sierra
 {
 
     /* --- TYPE DEFINITIONS --- */
-    using EventSubscriptionID = Handle<u32, struct EventSubscriptionIDTag>;
+    enum class EventSubscriptionID : u32 { };
 
     /* --- CONCEPTS --- */
     template<typename T>

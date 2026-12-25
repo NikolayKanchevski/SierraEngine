@@ -18,10 +18,10 @@ namespace Sierra
     {
         switch (result)
         {
-        case VK_SUCCESS:                        return InstanceResult::Success;
-        case VK_ERROR_FEATURE_NOT_PRESENT:
-        case VK_ERROR_EXTENSION_NOT_PRESENT:    return InstanceResult::UnsupportedFeature;
-        default:                                break;
+            case VK_SUCCESS:                        return InstanceResult::Success;
+            case VK_ERROR_FEATURE_NOT_PRESENT:
+            case VK_ERROR_EXTENSION_NOT_PRESENT:    return InstanceResult::UnsupportedFeature;
+            default:                                break;
         }
 
         return InstanceResult::Unknown;
@@ -35,7 +35,7 @@ namespace Sierra
             bool optional = false;
         };
 
-        constexpr std::array REQUESTED_LAYERS
+        constexpr std::array<Layer, SR_ENABLE_VALIDATION> REQUESTED_LAYERS
         {
             #if SR_ENABLE_VALIDATION
                 Layer
@@ -262,7 +262,6 @@ namespace Sierra
         {
             return
             {
-                .maxUniformBufferMemorySize = properties.limits.maxUniformBufferRange,
                 .uniformBufferCapacity = glm::min(indexingProperties.maxPerStageDescriptorUpdateAfterBindUniformBuffers, VulkanResourceTable::MAX_UNIFORM_BUFFERS_PER_RESOURCE_TABLE),
                 .maxStorageBufferMemorySize = properties.limits.maxStorageBufferRange,
                 .storageBufferCapacity = glm::min(indexingProperties.maxPerStageDescriptorUpdateAfterBindStorageBuffers, VulkanResourceTable::MAX_STORAGE_BUFFERS_PER_RESOURCE_TABLE),
@@ -275,15 +274,19 @@ namespace Sierra
                 .samplerCapacity = glm::min(indexingProperties.maxPerStageDescriptorUpdateAfterBindSamplers, VulkanResourceTable::MAX_SAMPLERS_PER_RESOURCE_TABLE),
                 .maxFramebufferWidth = properties.limits.maxFramebufferWidth,
                 .maxFramebufferHeight = properties.limits.maxFramebufferHeight,
+                .maxDrawIndirectCount = features.multiDrawIndirect == VK_TRUE ? properties.limits.maxDrawIndirectCount : 1, // Without multi-draw, every indirect draw is its own call
                 .maxWorkGroupSize = { properties.limits.maxComputeWorkGroupSize[0], properties.limits.maxComputeWorkGroupSize[1], properties.limits.maxComputeWorkGroupSize[2] },
+                .maxWorkGroupCount = { properties.limits.maxComputeWorkGroupCount[0], properties.limits.maxComputeWorkGroupCount[1], properties.limits.maxComputeWorkGroupCount[2] },
                 .highestImageSampling = VkSampleCountFlagsToImageSampling(properties.limits.framebufferColorSampleCounts & properties.limits.framebufferDepthSampleCounts & properties.limits.sampledImageDepthSampleCounts),
                 .highestSamplerAnisotropy = features.samplerAnisotropy == VK_TRUE ? FloatToSamplerAnisotropy(properties.limits.maxSamplerAnisotropy) : SamplerAnisotropy::x1
             };
         }
 
-        [[nodiscard]] bool VkPhysicalDeviceFeaturesSatisfactory(const VkPhysicalDeviceFeatures& features, const VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR& standardLayoutFeatures, const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& scalarBlockLayoutFeatures, const VkPhysicalDeviceTimelineSemaphoreFeaturesKHR& timelineSemaphoreFeatures, const VkPhysicalDeviceDescriptorIndexingFeaturesEXT& indexingFeatures)
+        [[nodiscard]] bool VkPhysicalDeviceFeaturesSatisfactory(const VkPhysicalDeviceFeatures& features, const VkPhysicalDeviceShaderDrawParametersFeatures& shaderDrawParametersFeatures, const VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR& standardLayoutFeatures, const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& scalarBlockLayoutFeatures, const VkPhysicalDeviceTimelineSemaphoreFeaturesKHR& timelineSemaphoreFeatures, const VkPhysicalDeviceDescriptorIndexingFeaturesEXT& indexingFeatures)
         {
             return
+                shaderDrawParametersFeatures.shaderDrawParameters &&
+                features.drawIndirectFirstInstance &&
                 features.shaderStorageImageReadWithoutFormat &&
                 features.shaderStorageImageWriteWithoutFormat &&
                 standardLayoutFeatures.uniformBufferStandardLayout &&
@@ -367,7 +370,8 @@ namespace Sierra
                 functionTable.vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &deviceExtensionCount, deviceExtensions.data());
 
                 // Set up device features
-                VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR standardLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR };
+                VkPhysicalDeviceShaderDrawParametersFeatures shaderDrawParametersFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES };
+                VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR standardLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR, .pNext = &shaderDrawParametersFeatures };
                 VkPhysicalDeviceScalarBlockLayoutFeaturesEXT scalarBlockLayoutFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES_EXT, .pNext = &standardLayoutFeatures };
                 VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES_KHR, .pNext = &scalarBlockLayoutFeatures };
                 VkPhysicalDeviceDescriptorIndexingFeaturesEXT indexingFeatures = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES_EXT, .pNext = &timelineSemaphoreFeatures };
@@ -434,7 +438,7 @@ namespace Sierra
                     .limits = VkPhysicalDevicePropertiesToDeviceLimits(properties, indexingProperties, features),
                     .deviceLocalMemorySize = GetDeviceLocalMemorySize(memoryProperties),
                     .timestampPeriod = properties.limits.timestampPeriod,
-                    .supportsRequiredFeatures = VkPhysicalDeviceFeaturesSatisfactory(features, standardLayoutFeatures, scalarBlockLayoutFeatures, timelineSemaphoreFeatures, indexingFeatures),
+                    .supportsRequiredFeatures = VkPhysicalDeviceFeaturesSatisfactory(features, shaderDrawParametersFeatures, standardLayoutFeatures, scalarBlockLayoutFeatures, timelineSemaphoreFeatures, indexingFeatures),
                     .supportsRequiredExtensions = VkPhysicalDeviceExtensionsSatisfactory(deviceExtensions),
                     .features = features,
                     .supportsUniformBufferUpdateAfterBind = indexingFeatures.descriptorBindingUniformBufferUpdateAfterBind == VK_TRUE,

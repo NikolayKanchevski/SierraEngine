@@ -8,7 +8,6 @@
 
 struct EarlyDepthPushConstant
 {
-    Sierra::ShaderStorageBuffer scene;
+    Sierra::ShaderUniformBuffer scene;
     u32 viewIndex = 0;
-    u32 meshIndex = 0;
 };

@@ -20,6 +20,7 @@ namespace Sierra
         computePipeline->name = createInfo.name;
 
         const MetalShader& metalComputeShader = static_cast<const MetalShader&>(createInfo.computeShader);
+        computePipeline->workGroupSize = metalComputeShader.GetWorkGroupSize();
 
         // Allocate pipeline descriptor
         const MTLComputePipelineDescriptor* const computePipelineDescriptor = [[MTLComputePipelineDescriptor alloc] init];

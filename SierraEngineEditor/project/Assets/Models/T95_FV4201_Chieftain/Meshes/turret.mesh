@@ -1,10 +1,14 @@
-ID: 11318115413409505397
+ID: 6008167043935924852
 metadata:
   name: turret
   author: nikolay
   tags: []
 settings: {}
 properties:
-  vertexCount: 13110
+  vertexCount: 13111
   indexCount: 37644
+  bounds:
+    center: [-0.082439005,  -0.485954,  -2.444051]
+    radius: 2.9511712
+    extents: [1.7091501,  2.18975,  0.9966]
   compression: None

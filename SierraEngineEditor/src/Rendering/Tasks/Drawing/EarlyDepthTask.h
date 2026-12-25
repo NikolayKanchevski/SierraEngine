@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SierraEngine/src/Rendering/Graph/GraphicsTask.h>
+#include <SierraEngine/src/Rendering/Graph/RenderTask.h>
 
 namespace SierraEngine
 {
@@ -14,7 +14,7 @@ namespace SierraEngine
         const Sierra::Shader& vertexShader;
     };
 
-    class EarlyDepthTask final : public GraphicsTask
+    class EarlyDepthTask final : public RenderTask
     {
     public:
         /* --- CONSTRUCTORS --- */
@@ -27,6 +27,7 @@ namespace SierraEngine
     private:
         const Sierra::Shader* vertexShader = nullptr;
 
+        RenderGraphBuffer draws = { };
         RenderGraphPass pass = { };
         std::unique_ptr<Sierra::GraphicsPipeline> pipeline = nullptr;
 

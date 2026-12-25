@@ -20,6 +20,9 @@ target_precompile_headers(Sierra PRIVATE "${SIERRA_DIRECTORY_PATH}/src/srpch.h")
 # Allow dependents to include individual headers as <Sierra/src/...>
 target_include_directories(Sierra PUBLIC "${SIERRA_DIRECTORY_PATH}/..")
 
+# Allow headers shared with shaders to include <Sierra/Sierra.slang>, as shaders do
+target_include_directories(Sierra PUBLIC "${SIERRA_DIRECTORY_PATH}/include/")
+
 # Export engine module symbols
 if(SIERRA_BUILD_SHARED_LIBRARY)
     target_compile_definitions(Sierra PRIVATE "SR_BUILD_SHARED_LIBRARY")

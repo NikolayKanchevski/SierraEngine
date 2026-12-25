@@ -71,6 +71,7 @@ namespace Sierra
         Normal_2D       = Float32_2D,
         Normal_3D       = Float32_3D,
         UV              = Float32_2D,
+        Tangent         = Float32_4D,
         ColorRGB8       = UNorm8_3D,
         ColorRGBA8      = UNorm8_4D,
         ColorRGB16      = UNorm16_3D,

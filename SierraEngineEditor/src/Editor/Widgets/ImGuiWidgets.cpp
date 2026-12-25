@@ -4,16 +4,11 @@
 
 #include "ImGuiWidgets.h"
 
-#include <numeric>
-
 namespace SierraEngine
 {
 
     namespace
     {
-        // Label colors of the property tables being drawn, innermost last, as tables can be nested within properties of others
-        std::vector<std::optional<ImVec4>> propertyTableLabelColors = { };
-
         [[nodiscard]] ImVec4 WithAlpha(ImVec4 color, const f32 alpha)
         {
             color.w = alpha;
@@ -218,27 +213,25 @@ namespace SierraEngine
         {
             ImGui::TableSetupColumn("PropertyTableLabelColumn", tableInfo.labelColumnFlags, tableInfo.labelColumnWidth);
             ImGui::TableSetupColumn("PropertyTableValueColumn", tableInfo.valueColumnFlags);
-
-            propertyTableLabelColors.push_back(tableInfo.labelColor);
             return true;
         }
 
         return false;
     }
 
-    void ImGuiWidgets::BeginProperty(const std::string_view label, const std::string_view tooltip)
+    void ImGuiWidgets::BeginProperty(const std::string_view label, const ImGuiPropertyInfo& propertyInfo)
     {
         ImGui::PushID(label.data(), label.data() + label.size());
 
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
 
-        const std::optional<ImVec4> labelColor = !propertyTableLabelColors.empty() ? propertyTableLabelColors.back() : std::nullopt;
-        if (labelColor.has_value()) ImGui::PushStyleColor(ImGuiCol_Text, *labelColor);
+        if (propertyInfo.labelColor.has_value()) ImGui::PushStyleColor(ImGuiCol_Text, *propertyInfo.labelColor);
         ImGui::AlignTextToFramePadding();
         ImGui::TextEx(label.data(), label.data() + label.size());
-        if (labelColor.has_value()) ImGui::PopStyleColor();
+        if (propertyInfo.labelColor.has_value()) ImGui::PopStyleColor();
 
+        const std::string_view tooltip = propertyInfo.tooltip;
         if (!tooltip.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
         {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, ImGui::GetStyle().FrameRounding * 1.5f);
@@ -261,7 +254,6 @@ namespace SierraEngine
 
     void ImGuiWidgets::EndPropertyTable()
     {
-        propertyTableLabelColors.pop_back();
         ImGui::EndTable();
     }
 
@@ -467,7 +459,7 @@ namespace SierraEngine
         window->DrawList->AddRectFilled(backgroundRect.Min, backgroundRect.Max, ImGui::GetColorU32(ImGuiCol_FrameBg), style.FrameRounding);
         ImGui::RenderFrameBorder(backgroundRect.Min, backgroundRect.Max, style.FrameRounding);
 
-        if (inputInfo.previewID.has_value())
+        if (inputInfo.previewID != Sierra::NULL_IMAGE_2D)
         {
             const f32 scaling = glm::min(
                 size / static_cast<f32>(inputInfo.imageWidth),
@@ -496,7 +488,7 @@ namespace SierraEngine
                 }
             }
 
-            window->DrawList->AddImage(ImTextureRef(inputInfo.previewID->GetValue()), imageRect.Min, imageRect.Max);
+            window->DrawList->AddImage(ImTextureRef(inputInfo.previewID.ID), imageRect.Min, imageRect.Max);
         }
 
         constexpr const char* BROWSE_BUTTON_LABEL = "Browse";

@@ -10,7 +10,7 @@
 namespace SierraEngine
 {
 
-    using RenderTargetID = Sierra::Handle<u32, struct RenderTargetIDTag>;
+    enum class RenderTargetID : u32 { };
 
     class SIERRA_ENGINE_API Renderer
     {

@@ -4,6 +4,8 @@
 
 #include "PrimitiveGenerator.h"
 
+#include "../../Assets/Meshes/TangentGenerator.h"
+
 namespace SierraEngine
 {
 
@@ -61,16 +63,34 @@ namespace SierraEngine
                 }
             }
         }
+
+        void WriteBounds(MeshBounds* outBounds, const f32x3 extents, const f32 radius)
+        {
+            if (outBounds == nullptr)
+                return;
+
+            *outBounds =
+            {
+                .center = { 0.0f, 0.0f, 0.0f },
+                .radius = radius,
+                .extents = extents
+            };
+        }
     }
 
-    Mesh PrimitiveGenerator::GeneratePlane(const PlaneGenerateInfo& generateInfo)
+    Mesh PrimitiveGenerator::GeneratePlane(const PlaneGenerateInfo& generateInfo, MeshBounds* outBounds)
     {
         Mesh mesh = { };
         AppendQuad(mesh, { 0.0f, 0.0f, 0.0f }, { generateInfo.width * 0.5f, 0.0f, 0.0f }, { 0.0f, 0.0f, -generateInfo.length * 0.5f });
+
+        const f32x3 extents = { generateInfo.width * 0.5f, 0.0f, generateInfo.length * 0.5f };
+        WriteBounds(outBounds, extents, glm::length(extents));
+
+        TangentGenerator::Generate(mesh);
         return mesh;
     }
 
-    Mesh PrimitiveGenerator::GenerateCube(const CubeGenerateInfo& generateInfo)
+    Mesh PrimitiveGenerator::GenerateCube(const CubeGenerateInfo& generateInfo, MeshBounds* outBounds)
     {
         const f32 halfSize = generateInfo.size * 0.5f;
 
@@ -81,10 +101,14 @@ namespace SierraEngine
         AppendQuad(mesh, { 0.0f, -halfSize, 0.0f }, { halfSize, 0.0f, 0.0f }, { 0.0f, 0.0f,  halfSize });
         AppendQuad(mesh, { 0.0f, 0.0f,  halfSize }, {  halfSize, 0.0f, 0.0f }, { 0.0f, halfSize, 0.0f });
         AppendQuad(mesh, { 0.0f, 0.0f, -halfSize }, { -halfSize, 0.0f, 0.0f }, { 0.0f, halfSize, 0.0f });
+
+        WriteBounds(outBounds, f32x3(halfSize), glm::length(f32x3(halfSize)));
+        TangentGenerator::Generate(mesh);
+
         return mesh;
     }
 
-    Mesh PrimitiveGenerator::GenerateSphere(const SphereGenerateInfo& generateInfo)
+    Mesh PrimitiveGenerator::GenerateSphere(const SphereGenerateInfo& generateInfo, MeshBounds* outBounds)
     {
         const u32 segmentCount = glm::max(generateInfo.segmentCount, 3U);
         const u32 ringCount = glm::max(generateInfo.ringCount, 2U);
@@ -105,10 +129,13 @@ namespace SierraEngine
         }
 
         AppendGridIndices(mesh, segmentCount, ringCount, true);
+        WriteBounds(outBounds, f32x3(generateInfo.radius), generateInfo.radius);
+
+        TangentGenerator::Generate(mesh);
         return mesh;
     }
 
-    Mesh PrimitiveGenerator::GenerateCylinder(const CylinderGenerateInfo& generateInfo)
+    Mesh PrimitiveGenerator::GenerateCylinder(const CylinderGenerateInfo& generateInfo, MeshBounds* outBounds)
     {
         const u32 segmentCount = glm::max(generateInfo.segmentCount, 3U);
         const f32 halfHeight = generateInfo.height * 0.5f;
@@ -127,10 +154,13 @@ namespace SierraEngine
 
         AppendDisk(mesh, generateInfo.radius, halfHeight, segmentCount, true);
         AppendDisk(mesh, generateInfo.radius, -halfHeight, segmentCount, false);
+
+        WriteBounds(outBounds, { generateInfo.radius, halfHeight, generateInfo.radius }, glm::length(f32x2(generateInfo.radius, halfHeight)));
+        TangentGenerator::Generate(mesh);
         return mesh;
     }
 
-    Mesh PrimitiveGenerator::GenerateTorus(const TorusGenerateInfo& generateInfo)
+    Mesh PrimitiveGenerator::GenerateTorus(const TorusGenerateInfo& generateInfo, MeshBounds* outBounds)
     {
         const u32 majorSegmentCount = glm::max(generateInfo.majorSegmentCount, 3U);
         const u32 minorSegmentCount = glm::max(generateInfo.minorSegmentCount, 3U);
@@ -152,6 +182,11 @@ namespace SierraEngine
         }
 
         AppendGridIndices(mesh, majorSegmentCount, minorSegmentCount);
+
+        const f32 outerRadius = generateInfo.majorRadius + generateInfo.minorRadius;
+        WriteBounds(outBounds, { outerRadius, generateInfo.minorRadius, outerRadius }, outerRadius);
+
+        TangentGenerator::Generate(mesh);
         return mesh;
     }
 

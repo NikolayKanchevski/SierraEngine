@@ -128,7 +128,7 @@ namespace Sierra
         }
 
         // Make sampler accessible from shaders
-        sampler->samplerID = GetResourceTable().AddSampler(sampler->samplerState);
+        sampler->resourceID = GetResourceTable().AddSampler(sampler->samplerState);
 
         outSampler = std::move(sampler);
         return DeviceResult::Success;
@@ -145,9 +145,7 @@ namespace Sierra
 
     MetalSampler::~MetalSampler()
     {
-        // NOTE: Samplers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (samplerState != nil) device->GetResourceTable().RemoveSampler(samplerID);
-
+        if (samplerState != nil) device->GetResourceTable().RemoveSampler(resourceID);
         [samplerState release];
     }
 

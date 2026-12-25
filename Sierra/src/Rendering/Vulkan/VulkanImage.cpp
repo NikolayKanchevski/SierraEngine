@@ -218,6 +218,8 @@ namespace Sierra
         image->levelCount = createInfo.levelCount;
         image->layerCount = createInfo.layerCount;
         image->sampling = createInfo.sampling;
+        image->type = createInfo.type;
+        image->usage = createInfo.usage;
 
         // Set up image create info
         const VkImageCreateInfo imageCreateInfo
@@ -286,10 +288,10 @@ namespace Sierra
         }
 
         // Shaders store to cube images as 2D arrays of their faces (see Sierra.slang), which the type of view they are registered with must match, and storage views cannot be swizzled
-        if (createInfo.type == ImageType::Cube && createInfo.usage & ImageUsage::Storage)
+        if (createInfo.usage & ImageUsage::Storage && (createInfo.type == ImageType::Cube || createInfo.swizzling != ImageSwizzling { }))
         {
             VkImageViewCreateInfo storageImageViewCreateInfo = imageViewCreateInfo;
-            storageImageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+            if (createInfo.type == ImageType::Cube) storageImageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
             storageImageViewCreateInfo.components = { };
 
             if (const VkResult result = functionTable.vkCreateImageView(device, &storageImageViewCreateInfo, nullptr, &image->storageImageView); result != VK_SUCCESS)
@@ -305,15 +307,18 @@ namespace Sierra
         if (image->storageImageView != VK_NULL_HANDLE) SetResourceName(image->storageImageView, VK_OBJECT_TYPE_IMAGE_VIEW, SR_FORMAT("Storage image view of image [{0}]", createInfo.name));
 
         // Make image accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & ImageUsage::Sample) image->sampledID = resourceTable.AddSampledImage(image->imageView);
-        if (createInfo.usage & ImageUsage::Storage) image->storageID = resourceTable.AddStorageImage(image->storageImageView != VK_NULL_HANDLE ? image->storageImageView : image->imageView);
+        if (createInfo.usage & (ImageUsage::Sample | ImageUsage::Storage))
+        {
+            const VkImageView storageImageView = image->storageImageView != VK_NULL_HANDLE ? image->storageImageView : image->imageView;
+            image->resourceID = resourceTable.AddImage(createInfo.usage & ImageUsage::Sample ? image->imageView : VK_NULL_HANDLE, createInfo.usage & ImageUsage::Storage ? storageImageView : VK_NULL_HANDLE);
+        }
 
         outImage = std::move(image);
         return DeviceResult::Success;
     }
 
     VulkanImage::VulkanImage(const VulkanDevice& givenDevice, VkImage givenImage, VkImageView givenImageView, const ImageCreateInfo& createInfo)
-        : VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), image(givenImage), imageView(givenImageView)
+        : VulkanResource(createInfo.name), device(&givenDevice), dimensions(createInfo.dimensions), format(createInfo.format), levelCount(createInfo.levelCount), layerCount(createInfo.layerCount), sampling(createInfo.sampling), type(createInfo.type), usage(createInfo.usage), image(givenImage), imageView(givenImageView)
     {
 
     }
@@ -323,8 +328,7 @@ namespace Sierra
     VulkanImage::~VulkanImage()
     {
         // NOTE: Images are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (sampledID.has_value()) device->GetResourceTable().RemoveSampledImage(*sampledID);
-        if (storageID.has_value()) device->GetResourceTable().RemoveStorageImage(*storageID);
+        if (resourceID.has_value()) device->GetResourceTable().RemoveImage(*resourceID);
 
         if (storageImageView != VK_NULL_HANDLE) device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), storageImageView, nullptr);
         device->GetFunctionTable().vkDestroyImageView(device->GetVulkanDevice(), imageView, nullptr);

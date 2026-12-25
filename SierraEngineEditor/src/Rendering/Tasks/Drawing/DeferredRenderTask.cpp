@@ -4,8 +4,8 @@
 
 #include "DeferredRenderTask.h"
 
-#include <SierraEngine/src/Rendering/Objects/DrawScene.h>
-#include <SierraEngine/src/Rendering/Shaders/DrawScene.slang>
+#include <SierraEngine/src/Rendering/Objects/RenderScene.h>
+#include <SierraEngine/src/Rendering/Shaders/RenderScene.slang>
 
 #include "Shaders/DeferredRender.slang"
 
@@ -36,7 +36,11 @@ namespace SierraEngine
         const RenderGraphDepth* const foundDepth = blackboard.Find<RenderGraphDepth>();
         APP_THROW_IF(foundDepth == nullptr, Sierra::InvalidOperationError("Cannot set up deferred render task, as no [RenderGraphDepth] has been set"));
 
+        const RenderGraphDraws* const foundDraws = blackboard.Find<RenderGraphDraws>();
+        APP_THROW_IF(foundDraws == nullptr, Sierra::InvalidOperationError("Cannot set up deferred render task, as no [RenderGraphDraws] has been set"));
+
         const RenderGraphImage depth = foundDepth->image;
+        draws = foundDraws->buffer;
 
         const RenderGraphImage entityIDs = layout.AddImage({ .name = "Entity IDs", .format = PREFERRED_ENTITY_IDS_IMAGE_FORMAT, .clearValue = ENTITY_IDS_IMAGE_CLEAR_VALUE });
         const RenderGraphImage albedo = layout.AddImage({ .name = "Albedo", .format = PREFERRED_ALBEDO_IMAGE_FORMAT });
@@ -49,6 +53,7 @@ namespace SierraEngine
                 .image = depth
             },
             .outputs = {{ entityIDs, albedo, normalShininess }},
+            .indirectBuffers = {{ draws }},
             .RecordCallback = [this](const RenderGraphPassRecordInfo& context) -> void { RecordGeometry(context); }
         });
 
@@ -71,7 +76,7 @@ namespace SierraEngine
     {
         APP_THROW_IF(device.CreateGraphicsPipeline({
             .name = "Deferred Geometry Pipeline",
-            .vertexInputs = {{ Sierra::VertexInput::Position_3D, Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV }},
+            .vertexInputs = {{ Sierra::VertexInput::Position_3D, Sierra::VertexInput::Normal_3D, Sierra::VertexInput::UV, Sierra::VertexInput::Tangent }},
             .vertexShader = *geometryVertexShader,
             .fragmentShader = geometryFragmentShader,
             .pushConstantMemorySize = sizeof(GeometryPushConstant),
@@ -104,26 +109,21 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = recordInfo.commandBuffer;
         commandBuffer.BindPipeline(*geometryPipeline);
 
-        const DrawSceneView* const foundDrawSceneView = recordInfo.blackboard.Find<DrawSceneView>();
-        APP_THROW_IF(foundDrawSceneView == nullptr, Sierra::InvalidOperationError("Cannot record geometry pass of deferred render task, as no [DrawSceneView] has been set"));
+        const RenderSceneView* const foundRenderSceneView = recordInfo.blackboard.Find<RenderSceneView>();
+        APP_THROW_IF(foundRenderSceneView == nullptr, Sierra::InvalidOperationError("Cannot record geometry pass of deferred render task, as no [RenderSceneView] has been set"));
 
-        const DrawSceneView& view = *foundDrawSceneView;
-        const DrawScene& drawScene = view.drawScene;
-        const std::span<const MeshView> meshes = drawScene.GetMeshes();
-        for (u32 i = 0; i < meshes.size(); i++)
+        const RenderSceneView& view = *foundRenderSceneView;
+        const RenderScene& renderScene = view.renderScene;
+
+        const GeometryPushConstant pushConstant
         {
-            const MeshView& mesh = meshes[i];
-            if (mesh.indexCount == 0) continue;
+            .scene = renderScene.GetSceneBuffer(),
+            .viewIndex = view.viewIndex
+        };
+        commandBuffer.PushConstantsAs(pushConstant);
 
-            const GeometryPushConstant pushConstant
-            {
-                .scene = drawScene.GetStorageBufferID(),
-                .viewIndex = view.viewIndex,
-                .meshIndex = i
-            };
-            commandBuffer.PushConstantsAs(pushConstant);
-            commandBuffer.DrawIndexed(mesh.indexCount, mesh.indexOffset, mesh.vertexOffset);
-        }
+        // Culled draws keep their place with no instances, so there are as many as the scene has, and each draw's first instance is the index of its mesh, which shaders read it at
+        if (renderScene.GetDrawCount() > 0) commandBuffer.DrawIndexedIndirect(recordInfo.target.GetBuffer(draws), 0, renderScene.GetDrawCount());
     }
 
     void DeferredRenderTask::RecordLighting(const RenderGraphPassRecordInfo& context) const
@@ -131,13 +131,13 @@ namespace SierraEngine
         Sierra::CommandBuffer& commandBuffer = context.commandBuffer;
         commandBuffer.BindPipeline(*lightingPipeline);
 
-        const DrawSceneView* const foundDrawSceneView = context.blackboard.Find<DrawSceneView>();
-        APP_THROW_IF(foundDrawSceneView == nullptr, Sierra::InvalidOperationError("Cannot record lighting pass of deferred render task, as no [DrawSceneView] has been set"));
+        const RenderSceneView* const foundRenderSceneView = context.blackboard.Find<RenderSceneView>();
+        APP_THROW_IF(foundRenderSceneView == nullptr, Sierra::InvalidOperationError("Cannot record lighting pass of deferred render task, as no [RenderSceneView] has been set"));
 
-        const DrawSceneView& view = *foundDrawSceneView;
+        const RenderSceneView& view = *foundRenderSceneView;
         const LightingPushConstant pushConstant
         {
-            .scene = view.drawScene.GetStorageBufferID(),
+            .scene = view.renderScene.GetSceneBuffer(),
             .viewIndex = view.viewIndex,
             .ambientColor = ambientColor
         };

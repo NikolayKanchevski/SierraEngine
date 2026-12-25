@@ -4,20 +4,14 @@
 
 #pragma once
 
+#include "ImageType.h"
 #include "DeviceResourceID.h"
 #include "RenderingResource.h"
 #include "../Utilities/Dimensions.h"
+#include "../../include/Sierra/Sierra.slang"
 
 namespace Sierra
 {
-
-    enum class ImageType : u8
-    {
-        Line,
-        Plane,
-        Volume,
-        Cube
-    };
 
     enum class ImageFormat : u16
     {
@@ -183,6 +177,9 @@ namespace Sierra
         ImageChannelSwizzling g = ImageChannelSwizzling::Identity;
         ImageChannelSwizzling b = ImageChannelSwizzling::Identity;
         ImageChannelSwizzling a = ImageChannelSwizzling::Identity;
+
+        /* --- OPERATORS --- */
+        [[nodiscard]] bool operator==(const ImageSwizzling&) const = default;
     };
 
     struct ImageCreateInfo
@@ -217,14 +214,25 @@ namespace Sierra
 
         [[nodiscard]] virtual u32 GetLevelCount() const = 0;
         [[nodiscard]] virtual u32 GetLayerCount() const = 0;
+
+        [[nodiscard]] virtual ImageType GetType() const = 0;
+        [[nodiscard]] virtual ImageUsage GetUsage() const = 0;
         [[nodiscard]] virtual ImageSampling GetSampling() const = 0;
 
-        [[nodiscard]] virtual std::optional<SampledImageID> GetSampledID() const = 0;
-        [[nodiscard]] virtual std::optional<StorageImageID> GetStorageID() const = 0;
+        /* --- OPERATORS --- */
+        template<ImageType TYPE, bool STORAGE>
+        [[nodiscard]] operator ShaderImageHandle<TYPE, STORAGE>() const { return ShaderImageHandle<TYPE, STORAGE>(GetShaderResourceID(TYPE, STORAGE)); }
 
     protected:
         /* --- CONSTRUCTORS --- */
         Image() = default;
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] virtual std::optional<ImageID> GetResourceID() const = 0;
+
+    private:
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] DeviceResourceID GetShaderResourceID(ImageType type, bool storage) const;
 
     };
 

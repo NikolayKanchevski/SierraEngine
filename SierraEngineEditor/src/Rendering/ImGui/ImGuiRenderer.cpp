@@ -4,6 +4,7 @@
 
 #include "ImGuiRenderer.h"
 
+#include "Shaders/ImGui.slang"
 #include "Shaders/ImGuiShader.h"
 
 namespace SierraEngine
@@ -236,26 +237,24 @@ namespace SierraEngine
             }
         }, renderPass) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui Render Pass"));
 
-        constexpr std::span<const u8> SHADER_BLOB = IMGUI_RENDERER_SHADER_BLOB;
         std::span<const u8> vertexCode = { };
         std::span<const u8> fragmentCode = { };
-
         switch (createInfo.device.GetBackendType())
         {
             case Sierra::RenderingBackendType::Vulkan:
             {
-                vertexCode = SHADER_BLOB.subspan(IMGUI_VERTEX_SHADER_SPIRV_OFFSET, IMGUI_VERTEX_SHADER_SPIRV_MEMORY_SIZE);
-                fragmentCode = SHADER_BLOB.subspan(IMGUI_FRAGMENT_SHADER_SPIRV_OFFSET, IMGUI_FRAGMENT_SHADER_SPIRV_MEMORY_SIZE);
+                vertexCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_VERTEX_SHADER_SPIRV_OFFSET, IMGUI_VERTEX_SHADER_SPIRV_MEMORY_SIZE);
+                fragmentCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_FRAGMENT_SHADER_SPIRV_OFFSET, IMGUI_FRAGMENT_SHADER_SPIRV_MEMORY_SIZE);
                 break;
             }
             case Sierra::RenderingBackendType::Metal:
             {
                 #if SR_PLATFORM_iOS
-                    vertexCode = SHADER_BLOB.subspan(IMGUI_VERTEX_SHADER_IOS_METAL_SOURCE_OFFSET, IMGUI_VERTEX_SHADER_IOS_METAL_SOURCE_MEMORY_SIZE);
-                    fragmentCode = SHADER_BLOB.subspan(IMGUI_FRAGMENT_SHADER_IOS_METAL_SOURCE_OFFSET, IMGUI_FRAGMENT_SHADER_IOS_METAL_SOURCE_MEMORY_SIZE);
+                    vertexCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_VERTEX_SHADER_IOS_METAL_SOURCE_OFFSET, IMGUI_VERTEX_SHADER_IOS_METAL_SOURCE_MEMORY_SIZE);
+                    fragmentCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_FRAGMENT_SHADER_IOS_METAL_SOURCE_OFFSET, IMGUI_FRAGMENT_SHADER_IOS_METAL_SOURCE_MEMORY_SIZE);
                 #else
-                    vertexCode = SHADER_BLOB.subspan(IMGUI_VERTEX_SHADER_MACOS_METAL_SOURCE_OFFSET, IMGUI_VERTEX_SHADER_MACOS_METAL_SOURCE_MEMORY_SIZE);
-                    fragmentCode = SHADER_BLOB.subspan(IMGUI_FRAGMENT_SHADER_MACOS_METAL_SOURCE_OFFSET, IMGUI_FRAGMENT_SHADER_MACOS_METAL_SOURCE_MEMORY_SIZE);
+                    vertexCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_VERTEX_SHADER_MACOS_METAL_SOURCE_OFFSET, IMGUI_VERTEX_SHADER_MACOS_METAL_SOURCE_MEMORY_SIZE);
+                    fragmentCode = std::span(IMGUI_RENDERER_SHADER_BLOB).subspan(IMGUI_FRAGMENT_SHADER_MACOS_METAL_SOURCE_OFFSET, IMGUI_FRAGMENT_SHADER_MACOS_METAL_SOURCE_MEMORY_SIZE);
                 #endif
                 break;
             }
@@ -287,14 +286,18 @@ namespace SierraEngine
             .pushConstantMemorySize = sizeof(PushConstant),
             .templateRenderPass = *renderPass,
             .blendMode = Sierra::BlendMode::Alpha,
-            .cullMode = Sierra::CullMode::None
         }, pipeline) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create ImGui Pipeline"));
 
         vertexBuffers.resize(concurrentFrameCount);
         indexBuffers.resize(concurrentFrameCount);
 
         // Images (such as viewports) are scaled to the display, so filtering at their borders must not wrap around to the opposite side
-        APP_THROW_IF(createInfo.device.CreateSampler({ .name = "ImGui Sampler", .magFilter = Sierra::SamplerFilter::Linear, .minFilter = Sierra::SamplerFilter::Linear, .addressMode = Sierra::SamplerAddressMode::ClampToEdge }, sampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [ImGui Sampler]"));
+        APP_THROW_IF(createInfo.device.CreateSampler({
+            .name = "ImGui Sampler",
+            .magFilter = Sierra::SamplerFilter::Linear,
+            .minFilter = Sierra::SamplerFilter::Linear,
+            .addressMode = Sierra::SamplerAddressMode::ClampToEdge },
+        sampler) != Sierra::DeviceResult::Success, Sierra::InvalidOperationError("Could not create sampler [ImGui Sampler]"));
     }
 
     /* --- POLLING METHODS --- */
@@ -426,7 +429,7 @@ namespace SierraEngine
 
             PushConstant pushConstant
             {
-                .samplerIndex = sampler->GetID().GetValue(),
+                .sampler = *sampler,
                 .scale = { 2.0f / drawData->DisplaySize.x, -2.0f / drawData->DisplaySize.y }
             };
 
@@ -455,7 +458,7 @@ namespace SierraEngine
 
                     commandFrame.commandBuffer.SetScissor(u32x4(clipMin.x, clipMin.y, clipMax.x - clipMin.x, clipMax.y - clipMin.y));
 
-                    pushConstant.textureIndex = static_cast<u32>(drawCommand.GetTexID());
+                    pushConstant.texture = Sierra::ShaderImage2D(static_cast<u32>(drawCommand.GetTexID()));
                     commandFrame.commandBuffer.PushConstantsAs(pushConstant);
 
                     commandFrame.commandBuffer.DrawIndexed(drawCommand.ElemCount, drawCommand.IdxOffset + indexOffset, drawCommand.VtxOffset + vertexOffset);
@@ -494,24 +497,24 @@ namespace SierraEngine
                 }
 
                 // Leave texture pending, so creating it is retried next frame
-                auto texture = std::make_unique<Texture>();
-                if (commandFrame.device.CreateImage(imageCreateInfo, texture->image) != Sierra::DeviceResult::Success) break;
+                std::unique_ptr<Sierra::Image> image = nullptr;
+                if (commandFrame.device.CreateImage(imageCreateInfo, image) != Sierra::DeviceResult::Success) break;
 
                 const ImTextureRect wholeRect = { 0, 0, static_cast<unsigned short>(textureData.Width), static_cast<unsigned short>(textureData.Height) };
-                if (!UploadTexturePixels(commandFrame, textureData, *texture->image, wholeRect, true)) break;
+                if (!UploadTexturePixels(commandFrame, textureData, *image, wholeRect, true)) break;
 
-                textureData.SetTexID(texture->image->GetSampledID()->GetValue());
-                textureData.BackendUserData = texture.get();
+                const ImTextureID ID = Sierra::ShaderImage2D(*image).ID;
+                textureData.SetTexID(ID);
                 textureData.SetStatus(ImTextureStatus_OK);
 
-                textures.push_back(std::move(texture));
+                textures.emplace(ID, std::move(image));
                 break;
             }
             case ImTextureStatus_WantUpdates:
             {
                 // ImGui only ever writes to regions no draw call has sampled yet, so frames in flight are unaffected
-                const Texture& texture = *static_cast<const Texture*>(textureData.BackendUserData);
-                if (!UploadTexturePixels(commandFrame, textureData, *texture.image, textureData.UpdateRect, false)) break;
+                const auto iterator = textures.find(textureData.GetTexID());
+                if (iterator == textures.end() || !UploadTexturePixels(commandFrame, textureData, *iterator->second, textureData.UpdateRect, false)) break;
 
                 textureData.SetStatus(ImTextureStatus_OK);
                 break;
@@ -531,18 +534,17 @@ namespace SierraEngine
 
     void ImGuiRenderer::DestroyTexture(ImTextureData& textureData, Sierra::DestructionScheduler* const destructionScheduler)
     {
-        Texture* const texture = static_cast<Texture*>(textureData.BackendUserData);
-        if (texture == nullptr)
+        const auto iterator = textures.find(textureData.GetTexID());
+        if (iterator == textures.end())
             return;
 
         if (destructionScheduler != nullptr)
         {
-            destructionScheduler->QueueResource(std::move(texture->image));
+            destructionScheduler->QueueResource(std::move(iterator->second));
         }
-        std::erase_if(textures, [texture](const std::unique_ptr<Texture>& ownedTexture) -> bool { return ownedTexture.get() == texture; });
+        textures.erase(iterator);
 
         textureData.SetTexID(ImTextureID_Invalid);
-        textureData.BackendUserData = nullptr;
         textureData.SetStatus(ImTextureStatus_Destroyed);
     }
 

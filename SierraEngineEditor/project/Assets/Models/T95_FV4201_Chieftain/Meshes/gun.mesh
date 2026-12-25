@@ -1,4 +1,4 @@
-ID: 4731596528577452075
+ID: 5388707200486033714
 metadata:
   name: gun
   author: nikolay
@@ -7,4 +7,8 @@ settings: {}
 properties:
   vertexCount: 1210
   indexCount: 4287
+  bounds:
+    center: [0.002208002,  3.875076,  -1.786726]
+    radius: 2.7324598
+    extents: [0.20410001,  2.7116,  0.26815003]
   compression: None

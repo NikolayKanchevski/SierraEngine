@@ -10,6 +10,7 @@
 #include <SierraEngine/src/Scene/Components/DirectionalLight.h>
 #include <SierraEngine/src/Scene/Components/MeshRenderer.h>
 #include <SierraEngine/src/Scene/Components/PointLight.h>
+#include <SierraEngine/src/Scene/Components/ShapeRenderer.h>
 #include <SierraEngine/src/Scene/Components/Relationship.h>
 #include <SierraEngine/src/Scene/Components/Tag.h>
 
@@ -26,6 +27,20 @@ namespace SierraEngine
             {
                 case ProjectionType::Perspective:       return "Perspective";
                 case ProjectionType::Orthographic:      return "Orthographic";
+            }
+
+            std::unreachable();
+        }
+
+        std::string_view ShapeTypeToString(const ShapeType type)
+        {
+            switch (type)
+            {
+                case ShapeType::Cube:           return "Cube";
+                case ShapeType::Plane:          return "Plane";
+                case ShapeType::Sphere:         return "Sphere";
+                case ShapeType::Cylinder:       return "Cylinder";
+                case ShapeType::Torus:          return "Torus";
             }
 
             std::unreachable();
@@ -60,20 +75,66 @@ namespace SierraEngine
             return componentNode;
         }
 
+        void SerializeShapeSettings(ryml::NodeRef node, const ShapeRenderer& shapeRenderer)
+        {
+            switch (shapeRenderer.GetType())
+            {
+                case ShapeType::Cube:
+                {
+                    SerializeFloat(node["size"], std::get<CubeGenerateInfo>(shapeRenderer.GetSettings()).size);
+                    break;
+                }
+                case ShapeType::Plane:
+                {
+                    const auto& generateInfo = std::get<PlaneGenerateInfo>(shapeRenderer.GetSettings());
+                    SerializeFloat(node["width"], generateInfo.width);
+                    SerializeFloat(node["length"], generateInfo.length);
+                    break;
+                }
+                case ShapeType::Sphere:
+                {
+                    const auto& generateInfo = std::get<SphereGenerateInfo>(shapeRenderer.GetSettings());
+                    SerializeFloat(node["radius"], generateInfo.radius);
+                    YAML::SerializeNumeric(node["segmentCount"], generateInfo.segmentCount);
+                    YAML::SerializeNumeric(node["ringCount"], generateInfo.ringCount);
+                    break;
+                }
+                case ShapeType::Cylinder:
+                {
+                    const auto& generateInfo = std::get<CylinderGenerateInfo>(shapeRenderer.GetSettings());
+                    SerializeFloat(node["radius"], generateInfo.radius);
+                    SerializeFloat(node["height"], generateInfo.height);
+                    YAML::SerializeNumeric(node["segmentCount"], generateInfo.segmentCount);
+                    break;
+                }
+                case ShapeType::Torus:
+                {
+                    const auto& generateInfo = std::get<TorusGenerateInfo>(shapeRenderer.GetSettings());
+                    SerializeFloat(node["majorRadius"], generateInfo.majorRadius);
+                    SerializeFloat(node["minorRadius"], generateInfo.minorRadius);
+                    YAML::SerializeNumeric(node["majorSegmentCount"], generateInfo.majorSegmentCount);
+                    YAML::SerializeNumeric(node["minorSegmentCount"], generateInfo.minorSegmentCount);
+                    break;
+                }
+            }
+        }
+
         void SerializeEntity(ryml::NodeRef entitiesNode, const Scene& scene, const EntityID entity, const std::optional<EntityID> parentID)
         {
             ryml::NodeRef entityNode = entitiesNode.append_child();
             entityNode.set_map();
 
-            YAML::SerializeNumeric(entityNode["ID"], entity.GetValue());
-            if (parentID.has_value()) YAML::SerializeNumeric(entityNode["parent"], parentID->GetValue());
+            YAML::SerializeNumeric(entityNode["ID"], std::to_underlying(entity));
+            if (parentID.has_value()) YAML::SerializeNumeric(entityNode["parent"], std::to_underlying(*parentID));
 
             YAML::SerializeString(entityNode["tag"], scene.GetComponent<Tag>(entity)->tag);
             entityNode["tag"].set_val_style(ryml::VAL_DQUO);
 
             if (const Transform* transform = scene.GetComponent<Transform>(entity); transform != nullptr)
             {
-                ryml::NodeRef node = SerializeComponent(entityNode, "transform", transform->enabled);
+                ryml::NodeRef node = entityNode["transform"];
+                node.set_map();
+
                 SerializeFloatVector(node["position"], transform->position);
                 SerializeFloatVector(node["rotation"], transform->rotation);
                 SerializeFloatVector(node["scale"], transform->scale);
@@ -92,10 +153,19 @@ namespace SierraEngine
             {
                 ryml::NodeRef node = SerializeComponent(entityNode, "meshRenderer", meshRenderer->enabled);
 
-                YAML::SerializeNumeric(node["mesh"], meshRenderer->mesh.GetValue());
+                YAML::SerializeNumeric(node["mesh"], std::to_underlying(meshRenderer->mesh));
 
                 // Meshes without a material leave it out, so default material is used for them
-                if (const std::optional<MaterialID> material = meshRenderer->material; material.has_value()) YAML::SerializeNumeric(node["material"], material->GetValue());
+                if (const std::optional<MaterialID> material = meshRenderer->material; material.has_value()) YAML::SerializeNumeric(node["material"], std::to_underlying(*material));
+            }
+
+            if (const ShapeRenderer* shapeRenderer = scene.GetComponent<ShapeRenderer>(entity); shapeRenderer != nullptr)
+            {
+                ryml::NodeRef node = SerializeComponent(entityNode, "shapeRenderer", shapeRenderer->enabled);
+                YAML::SerializeEnum(node["type"], shapeRenderer->GetType(), ShapeTypeToString);
+                SerializeShapeSettings(node, *shapeRenderer);
+
+                if (const std::optional<MaterialID> material = shapeRenderer->material; material.has_value()) YAML::SerializeNumeric(node["material"], std::to_underlying(*material));
             }
 
             if (const DirectionalLight* directionalLight = scene.GetComponent<DirectionalLight>(entity); directionalLight != nullptr)
@@ -127,12 +197,12 @@ namespace SierraEngine
     std::optional<SerializedScene> YAMLSceneSerializer::Serialize(const SceneSerializeInfo& serializeInfo, SceneID& outID) const
     {
         ryml::Tree tree = { };
-        outID = SceneID(Sierra::RNG().Random<SceneID::ValueType>());
+        outID = SceneID(Sierra::RNG().Random<std::underlying_type_t<SceneID>>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
 
         ryml::NodeRef entitiesNode = rootNode["entities"];

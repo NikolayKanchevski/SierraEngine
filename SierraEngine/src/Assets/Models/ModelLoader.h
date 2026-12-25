@@ -6,9 +6,10 @@
 
 #include <Sierra/src/Rendering/Sampler.h>
 
-#include "../../Rendering/Primitives/Vertex.h"
 #include "../Textures/ImageLoader.h"
 #include "../Materials/MaterialSerializer.h"
+#include "../../Rendering/Primitives/Vertex.h"
+#include "../../Rendering/Primitives/MeshBounds.h"
 
 namespace SierraEngine
 {
@@ -34,6 +35,7 @@ namespace SierraEngine
         u32 indexOffset = 0;
         u32 indexCount = 0;
 
+        MeshBounds bounds = { };
         std::optional<u32> materialIndex = std::nullopt;
     };
 

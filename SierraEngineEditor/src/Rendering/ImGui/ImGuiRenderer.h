@@ -51,18 +51,6 @@ namespace SierraEngine
         ~ImGuiRenderer();
 
     private:
-        struct Texture
-        {
-            std::unique_ptr<Sierra::Image> image = nullptr;
-        };
-
-        struct PushConstant
-        {
-            u32 textureIndex = 0;
-            u32 samplerIndex = 0;
-            f32x2 scale = { 0.0f, 0.0f };
-        };
-
         ImGuiContext* context = nullptr;
 
         u32 concurrentFrameCount = 0;
@@ -75,7 +63,7 @@ namespace SierraEngine
         std::vector<std::unique_ptr<Sierra::Buffer>> indexBuffers = { };
 
         std::unique_ptr<Sierra::Sampler> sampler = nullptr;
-        std::vector<std::unique_ptr<Texture>> textures = { };
+        std::unordered_map<ImTextureID, std::unique_ptr<Sierra::Image>> textures = { };
 
         void UpdateTexture(const CommandFrame& commandFrame, ImTextureData& textureData);
         void DestroyTexture(ImTextureData& textureData, Sierra::DestructionScheduler* destructionScheduler);

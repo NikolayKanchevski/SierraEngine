@@ -19,7 +19,8 @@ namespace Sierra
         Uniform               = 0x0004,
         Storage               = 0x0008,
         Index                 = 0x0010,
-        Vertex                = 0x0020
+        Vertex                = 0x0020,
+        Indirect              = 0x0040
     };
     SR_DEFINE_ENUM_FLAG_OPERATORS(BufferUsage);
 
@@ -65,6 +66,7 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] virtual u64 GetMemorySize() const = 0;
+        [[nodiscard]] virtual BufferUsage GetUsage() const = 0;
         [[nodiscard]] virtual void* GetMappedMemory() const = 0;
 
         template<ShaderDataType T>
@@ -76,12 +78,16 @@ namespace Sierra
             return static_cast<T*>(GetMappedMemory());
         }
 
-        [[nodiscard]] virtual std::optional<UniformBufferID> GetUniformID() const = 0;
-        [[nodiscard]] virtual std::optional<StorageBufferID> GetStorageID() const = 0;
+        /* --- OPERATORS --- */
+        [[nodiscard]] operator ShaderUniformBuffer() const;
+        [[nodiscard]] operator ShaderStorageBuffer() const;
 
     protected:
         /* --- CONSTRUCTORS --- */
         Buffer() = default;
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] virtual std::optional<BufferID> GetResourceID() const = 0;
 
     };
 

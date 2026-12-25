@@ -5,9 +5,35 @@
 #include "CommandBuffer.h"
 
 #include "Device.h"
+#include "Shaders/DrawIndirect.slang"
 
 namespace Sierra
 {
+
+    namespace
+    {
+        // Host access depends on where a buffer's memory lives, not on its usage, so it is always allowed here
+        [[nodiscard]] bool BufferUsageAllowsCommandUsage(const BufferUsage usage, const BufferCommandUsage commandUsage)
+        {
+            switch (commandUsage)
+            {
+                case BufferCommandUsage::None:
+                case BufferCommandUsage::HostRead:
+                case BufferCommandUsage::HostWrite:         return true;
+                case BufferCommandUsage::DeviceRead:        return usage & BufferUsage::SourceMemory;
+                case BufferCommandUsage::DeviceWrite:       return usage & BufferUsage::DestinationMemory;
+                case BufferCommandUsage::VertexRead:        return usage & BufferUsage::Vertex;
+                case BufferCommandUsage::IndexRead:         return usage & BufferUsage::Index;
+                case BufferCommandUsage::IndirectRead:      return usage & BufferUsage::Indirect;
+                case BufferCommandUsage::GraphicsRead:
+                case BufferCommandUsage::ComputeRead:       return usage & (BufferUsage::Uniform | BufferUsage::Storage);
+                case BufferCommandUsage::GraphicsWrite:
+                case BufferCommandUsage::ComputeWrite:      return usage & BufferUsage::Storage;
+            }
+
+            std::unreachable();
+        }
+    }
 
     /* --- CONVERSIONS --- */
 
@@ -26,6 +52,7 @@ namespace Sierra
             case CommandResult::RegionMismatch:                 return "Region mismatch";
             case CommandResult::InvalidValue:                   return "Invalid value";
             case CommandResult::InvalidRange:                   return "Invalid range";
+            case CommandResult::UsageMismatch:                  return "Usage mismatch";
             case CommandResult::LimitExceeded:                  return "Limit exceeded";
             case CommandResult::InsufficientHostMemory:         return "Insufficient Host Memory";
             case CommandResult::InsufficientDeviceMemory:       return "Insufficient Device Memory";
@@ -77,6 +104,9 @@ namespace Sierra
         if (synchronizeInfo.offset + synchronizeInfo.memorySize > buffer.GetMemorySize())
             return Fail(CommandResult::InvalidRange, "SynchronizeBufferUsage");
 
+        if (!BufferUsageAllowsCommandUsage(buffer.GetUsage(), synchronizeInfo.previousUsage) || !BufferUsageAllowsCommandUsage(buffer.GetUsage(), synchronizeInfo.nextUsage))
+            return Fail(CommandResult::UsageMismatch, "SynchronizeBufferUsage", SR_FORMAT("buffer [{0}] was not created with a usage that allows its previous or next command usage", buffer.GetName()));
+
         return CommandResult::Success;
     }
 
@@ -111,6 +141,12 @@ namespace Sierra
         if (copyInfo.memorySize == 0)
             return Fail(CommandResult::InvalidValue, "CopyBufferToBuffer");
 
+        if (!(sourceBuffer.GetUsage() & BufferUsage::SourceMemory))
+            return Fail(CommandResult::UsageMismatch, "CopyBufferToBuffer", SR_FORMAT("source buffer [{0}] was not created with [BufferUsage::SourceMemory]", sourceBuffer.GetName()));
+
+        if (!(destinationBuffer.GetUsage() & BufferUsage::DestinationMemory))
+            return Fail(CommandResult::UsageMismatch, "CopyBufferToBuffer", SR_FORMAT("destination buffer [{0}] was not created with [BufferUsage::DestinationMemory]", destinationBuffer.GetName()));
+
         if (copyInfo.sourceOffset + copyInfo.memorySize > sourceBuffer.GetMemorySize() || copyInfo.destinationOffset + copyInfo.memorySize > destinationBuffer.GetMemorySize())
             return Fail(CommandResult::InvalidRange, "CopyBufferToBuffer");
 
@@ -130,6 +166,9 @@ namespace Sierra
 
         if (copyInfo.pixelRange.width == 0 || copyInfo.pixelRange.height == 0 || copyInfo.pixelRange.depth == 0)
             return Fail(CommandResult::InvalidValue, "CopyBufferToImage");
+
+        if (!(buffer.GetUsage() & BufferUsage::SourceMemory))
+            return Fail(CommandResult::UsageMismatch, "CopyBufferToImage", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::SourceMemory]", buffer.GetName()));
 
         if (copyInfo.sourceOffset >= buffer.GetMemorySize() || copyInfo.level >= image.GetLevelCount() || copyInfo.layer >= image.GetLayerCount())
             return Fail(CommandResult::InvalidRange, "CopyBufferToImage");
@@ -155,6 +194,9 @@ namespace Sierra
 
         if (copyInfo.pixelRange.width == 0 || copyInfo.pixelRange.height == 0 || copyInfo.pixelRange.depth == 0)
             return Fail(CommandResult::InvalidValue, "CopyImageToBuffer");
+
+        if (!(buffer.GetUsage() & BufferUsage::DestinationMemory))
+            return Fail(CommandResult::UsageMismatch, "CopyImageToBuffer", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::DestinationMemory]", buffer.GetName()));
 
         if (copyInfo.level >= image.GetLevelCount() || copyInfo.layer >= image.GetLayerCount())
             return Fail(CommandResult::InvalidRange, "CopyImageToBuffer");
@@ -203,7 +245,7 @@ namespace Sierra
         if (buffer.empty())
             return Fail(CommandResult::InvalidValue, "PushConstants");
 
-        if (buffer.size() > Device::MAX_PUSH_CONSTANT_SIZE)
+        if (buffer.size() > DeviceLimits::maxPushConstantSize)
             return Fail(CommandResult::LimitExceeded, "PushConstants");
 
         return CommandResult::Success;
@@ -290,6 +332,9 @@ namespace Sierra
         if (!IsRecording())
             return Fail(CommandResult::NotRecording, "BindVertexBuffer");
 
+        if (!(vertexBuffer.GetUsage() & BufferUsage::Vertex))
+            return Fail(CommandResult::UsageMismatch, "BindVertexBuffer", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::Vertex]", vertexBuffer.GetName()));
+
         if (offset >= vertexBuffer.GetMemorySize())
             return Fail(CommandResult::InvalidRange, "BindVertexBuffer");
 
@@ -304,13 +349,16 @@ namespace Sierra
         if (!IsRecording())
             return Fail(CommandResult::NotRecording, "BindIndexBuffer");
 
+        if (!(indexBuffer.GetUsage() & BufferUsage::Index))
+            return Fail(CommandResult::UsageMismatch, "BindIndexBuffer", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::Index]", indexBuffer.GetName()));
+
         if (offset >= indexBuffer.GetMemorySize())
             return Fail(CommandResult::InvalidRange, "BindIndexBuffer");
 
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::Draw(const u32 vertexCount, const u64)
+    CommandResult CommandBuffer::Draw(const u32 vertexCount, const u64, const u32)
     {
         if (firstError != CommandResult::Success)
             return firstError;
@@ -328,7 +376,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64)
+    CommandResult CommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64, const u32)
     {
         if (firstError != CommandResult::Success)
             return firstError;
@@ -352,6 +400,55 @@ namespace Sierra
         return CommandResult::Success;
     }
 
+    CommandResult CommandBuffer::DrawIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        if (firstError != CommandResult::Success)
+            return firstError;
+
+        if (!IsRecording())
+            return Fail(CommandResult::NotRecording, "DrawIndirect");
+
+        if (GetCurrentGraphicsPipeline() == nullptr)
+            return Fail(CommandResult::PipelineNotBound, "DrawIndirect");
+
+        if (!(buffer.GetUsage() & BufferUsage::Indirect))
+            return Fail(CommandResult::UsageMismatch, "DrawIndirect", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::Indirect]", buffer.GetName()));
+
+        if (offset % 4 != 0 || drawCount == 0)
+            return Fail(CommandResult::InvalidValue, "DrawIndirect");
+
+        if (offset + static_cast<u64>(drawCount) * sizeof(DrawIndirectCommandData) > buffer.GetMemorySize())
+            return Fail(CommandResult::InvalidRange, "DrawIndirect");
+
+        return CommandResult::Success;
+    }
+
+    CommandResult CommandBuffer::DrawIndexedIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        if (firstError != CommandResult::Success)
+            return firstError;
+
+        if (!IsRecording())
+            return Fail(CommandResult::NotRecording, "DrawIndexedIndirect");
+
+        if (GetCurrentGraphicsPipeline() == nullptr)
+            return Fail(CommandResult::PipelineNotBound, "DrawIndexedIndirect");
+
+        if (GetCurrentIndexBuffer() == nullptr)
+            return Fail(CommandResult::IndexBufferNotBound, "DrawIndexedIndirect");
+
+        if (!(buffer.GetUsage() & BufferUsage::Indirect))
+            return Fail(CommandResult::UsageMismatch, "DrawIndexedIndirect", SR_FORMAT("buffer [{0}] was not created with [BufferUsage::Indirect]", buffer.GetName()));
+
+        if (offset % 4 != 0 || drawCount == 0)
+            return Fail(CommandResult::InvalidValue, "DrawIndexedIndirect");
+
+        if (offset + static_cast<u64>(drawCount) * sizeof(DrawIndexedIndirectCommandData) > buffer.GetMemorySize())
+            return Fail(CommandResult::InvalidRange, "DrawIndexedIndirect");
+
+        return CommandResult::Success;
+    }
+
     CommandResult CommandBuffer::BindPipeline(const ComputePipeline&)
     {
         if (firstError != CommandResult::Success)
@@ -366,7 +463,7 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult CommandBuffer::Dispatch(const u32x3 workGroupSize)
+    CommandResult CommandBuffer::Dispatch(const u32x3 workGroupCount)
     {
         if (firstError != CommandResult::Success)
             return firstError;
@@ -377,7 +474,7 @@ namespace Sierra
         if (GetCurrentComputePipeline() == nullptr)
             return Fail(CommandResult::PipelineNotBound, "Dispatch");
 
-        if (workGroupSize.x == 0 || workGroupSize.y == 0 || workGroupSize.z == 0)
+        if (workGroupCount.x == 0 || workGroupCount.y == 0 || workGroupCount.z == 0)
             return Fail(CommandResult::InvalidValue, "Dispatch");
 
         return CommandResult::Success;

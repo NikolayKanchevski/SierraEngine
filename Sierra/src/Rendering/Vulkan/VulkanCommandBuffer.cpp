@@ -15,6 +15,7 @@
 #include "VulkanComputePipeline.h"
 #include "VulkanGraphicsPipeline.h"
 #include "VulkanSwapchainImage.h"
+#include "../Shaders/DrawIndirect.slang"
 
 namespace Sierra
 {
@@ -43,6 +44,7 @@ namespace Sierra
             case BufferCommandUsage::DeviceWrite:       return VK_ACCESS_TRANSFER_WRITE_BIT;
             case BufferCommandUsage::VertexRead:        return VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
             case BufferCommandUsage::IndexRead:         return VK_ACCESS_INDEX_READ_BIT;
+            case BufferCommandUsage::IndirectRead:      return VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
             case BufferCommandUsage::GraphicsRead:
             case BufferCommandUsage::ComputeRead:       return VK_ACCESS_SHADER_READ_BIT;
             case BufferCommandUsage::GraphicsWrite:
@@ -61,6 +63,7 @@ namespace Sierra
             case BufferCommandUsage::None:             return VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
             case BufferCommandUsage::VertexRead:
             case BufferCommandUsage::IndexRead:        return VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
+            case BufferCommandUsage::IndirectRead:     return VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
             case BufferCommandUsage::DeviceRead:
             case BufferCommandUsage::DeviceWrite:      return VK_PIPELINE_STAGE_TRANSFER_BIT;
             case BufferCommandUsage::GraphicsRead:
@@ -716,9 +719,9 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset)
+    CommandResult VulkanCommandBuffer::Draw(const u32 vertexCount, const u64 vertexOffset, const u32 firstInstance)
     {
-        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::Draw(vertexCount, vertexOffset, firstInstance); result != CommandResult::Success)
             return result;
 
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
@@ -726,13 +729,13 @@ namespace Sierra
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return Fail(CommandResult::InvalidRange, "Draw");
 
-        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<u32>(vertexOffset), 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDraw(commandBuffer, vertexCount, 1, static_cast<u32>(vertexOffset), firstInstance);
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset)
+    CommandResult VulkanCommandBuffer::DrawIndexed(const u32 indexCount, const u64 indexOffset, const u64 vertexOffset, const u32 firstInstance)
     {
-        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::DrawIndexed(indexCount, indexOffset, vertexOffset, firstInstance); result != CommandResult::Success)
             return result;
 
         const VulkanGraphicsPipeline& currentGraphicsPipeline = *std::get<const VulkanGraphicsPipeline*>(currentPipeline);
@@ -740,7 +743,47 @@ namespace Sierra
         if (currentVertexBuffer != nullptr && vertexBufferOffset >= currentVertexBuffer->GetMemorySize())
             return Fail(CommandResult::InvalidRange, "DrawIndexed");
 
-        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<u32>(indexOffset), static_cast<i32>(vertexOffset), 0);
+        queue->GetDevice().GetFunctionTable().vkCmdDrawIndexed(commandBuffer, indexCount, 1, static_cast<u32>(indexOffset), static_cast<i32>(vertexOffset), firstInstance);
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::DrawIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        static_assert(sizeof(DrawIndirectCommandData) == sizeof(VkDrawIndirectCommand), "Layout of [DrawIndirectCommandData] must match that of [VkDrawIndirectCommand]");
+
+        if (const CommandResult result = CommandBuffer::DrawIndirect(buffer, offset, drawCount); result != CommandResult::Success)
+            return result;
+
+        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
+
+        // Draws past the limit of one call are split across several
+        const u32 maxDrawIndirectCount = queue->GetDevice().GetLimits().maxDrawIndirectCount;
+        for (u32 firstDraw = 0; firstDraw < drawCount; firstDraw += maxDrawIndirectCount)
+        {
+            const u32 callDrawCount = glm::min(drawCount - firstDraw, maxDrawIndirectCount);
+            queue->GetDevice().GetFunctionTable().vkCmdDrawIndirect(commandBuffer, vulkanBuffer.GetVulkanBuffer(), offset + static_cast<u64>(firstDraw) * sizeof(DrawIndirectCommandData), callDrawCount, sizeof(DrawIndirectCommandData));
+        }
+
+        return CommandResult::Success;
+    }
+
+    CommandResult VulkanCommandBuffer::DrawIndexedIndirect(const Buffer& buffer, const u64 offset, const u32 drawCount)
+    {
+        static_assert(sizeof(DrawIndexedIndirectCommandData) == sizeof(VkDrawIndexedIndirectCommand), "Layout of [DrawIndexedIndirectCommandData] must match that of [VkDrawIndexedIndirectCommand]");
+
+        if (const CommandResult result = CommandBuffer::DrawIndexedIndirect(buffer, offset, drawCount); result != CommandResult::Success)
+            return result;
+
+        const VulkanBuffer& vulkanBuffer = static_cast<const VulkanBuffer&>(buffer);
+
+        // Draws past the limit of one call are split across several
+        const u32 maxDrawIndirectCount = queue->GetDevice().GetLimits().maxDrawIndirectCount;
+        for (u32 firstDraw = 0; firstDraw < drawCount; firstDraw += maxDrawIndirectCount)
+        {
+            const u32 callDrawCount = glm::min(drawCount - firstDraw, maxDrawIndirectCount);
+            queue->GetDevice().GetFunctionTable().vkCmdDrawIndexedIndirect(commandBuffer, vulkanBuffer.GetVulkanBuffer(), offset + static_cast<u64>(firstDraw) * sizeof(DrawIndexedIndirectCommandData), callDrawCount, sizeof(DrawIndexedIndirectCommandData));
+        }
+
         return CommandResult::Success;
     }
 
@@ -764,16 +807,16 @@ namespace Sierra
         return CommandResult::Success;
     }
 
-    CommandResult VulkanCommandBuffer::Dispatch(const u32x3 workGroupSize)
+    CommandResult VulkanCommandBuffer::Dispatch(const u32x3 workGroupCount)
     {
-        if (const CommandResult result = CommandBuffer::Dispatch(workGroupSize); result != CommandResult::Success)
+        if (const CommandResult result = CommandBuffer::Dispatch(workGroupCount); result != CommandResult::Success)
             return result;
 
-        const u32x3 maxWorkGroupSize = queue->GetDevice().GetLimits().maxWorkGroupSize;
-        if (workGroupSize.x > maxWorkGroupSize.x || workGroupSize.y > maxWorkGroupSize.y || workGroupSize.z > maxWorkGroupSize.z)
+        const u32x3 maxWorkGroupCount = queue->GetDevice().GetLimits().maxWorkGroupCount;
+        if (workGroupCount.x > maxWorkGroupCount.x || workGroupCount.y > maxWorkGroupCount.y || workGroupCount.z > maxWorkGroupCount.z)
             return Fail(CommandResult::LimitExceeded, "Dispatch");
 
-        queue->GetDevice().GetFunctionTable().vkCmdDispatch(commandBuffer, workGroupSize.x, workGroupSize.y, workGroupSize.z);
+        queue->GetDevice().GetFunctionTable().vkCmdDispatch(commandBuffer, workGroupCount.x, workGroupCount.y, workGroupCount.z);
         return CommandResult::Success;
     }
 

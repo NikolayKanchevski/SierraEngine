@@ -25,7 +25,6 @@ namespace Sierra
             /* === Reference: https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf === */
             return
             {
-                .maxUniformBufferMemorySize = std::numeric_limits<size>::max(),
                 .uniformBufferCapacity = MetalResourceTable::UNIFORM_BUFFER_CAPACITY,
                 .maxStorageBufferMemorySize = std::numeric_limits<size>::max(),
                 .storageBufferCapacity = MetalResourceTable::STORAGE_BUFFER_CAPACITY,
@@ -38,7 +37,9 @@ namespace Sierra
                 .samplerCapacity = MetalResourceTable::SAMPLER_CAPACITY,
                 .maxFramebufferWidth = [device supportsFamily: MTLGPUFamilyApple3] ? 16384U : 8192U,
                 .maxFramebufferHeight = [device supportsFamily: MTLGPUFamilyApple3] ? 16384U : 8192U,
+                .maxDrawIndirectCount = std::numeric_limits<u32>::max(), // NOTE: Indirect draws are issued one by one, so any count is accepted
                 .maxWorkGroupSize = { [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U, [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U, [device supportsFamily: MTLGPUFamilyApple4] ? 1024U : 512U },
+                .maxWorkGroupCount = { std::numeric_limits<u32>::max(), std::numeric_limits<u32>::max(), std::numeric_limits<u32>::max() }, // Metal limits only the total thread count of a grid, which is beyond what a u32 can express
                 .highestImageSampling = [device]() -> ImageSampling
                 {
                     for (const ImageSampling sampling : { ImageSampling::x64, ImageSampling::x32, ImageSampling::x16, ImageSampling::x8, ImageSampling::x4, ImageSampling::x2 })

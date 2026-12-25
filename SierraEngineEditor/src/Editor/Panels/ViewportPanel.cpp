@@ -78,7 +78,7 @@ namespace SierraEngine
             }
             else if (viewport.Resize(commandFrame, { width, height }))
             {
-                ImGui::Image(ImTextureRef(viewport.GetImageID()->GetValue()), { static_cast<f32>(width), static_cast<f32>(height) });
+                ImGui::Image(ImTextureRef(viewport.GetImageID().ID), { static_cast<f32>(width), static_cast<f32>(height) });
                 const ImVec2 imageMin = ImGui::GetItemRectMin();
                 const ImVec2 imageMax = ImGui::GetItemRectMax();
 

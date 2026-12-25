@@ -29,7 +29,9 @@ namespace SierraEngine
     struct ShaderEntryPoint
     {
         std::string name = { };
+
         Sierra::ShaderType type = Sierra::ShaderType::Undefined;
+        u32x3 workGroupSize = { 1, 1, 1 };
 
         size spirvCodeOffset = 0;
         size spirvCodeMemorySize = 0;

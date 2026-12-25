@@ -6,6 +6,7 @@
 
 #include "RenderingResource.h"
 #include "DeviceResourceID.h"
+#include "../../include/Sierra/Sierra.slang"
 
 namespace Sierra
 {
@@ -71,7 +72,7 @@ namespace Sierra
     {
     public:
         /* --- GETTER METHODS --- */
-        [[nodiscard]] virtual SamplerID GetID() const = 0;
+        [[nodiscard]] virtual operator ShaderSampler() const = 0;
 
     protected:
         /* --- CONSTRUCTORS --- */

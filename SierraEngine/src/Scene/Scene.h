@@ -42,13 +42,13 @@ namespace SierraEngine
         template<ComponentType Component, typename... Args>
         Component& AddEntityComponent(const EntityID entityID, Args&&... args)
         {
-            return registry.get_or_emplace<Component>(static_cast<entt::entity>(entityID.GetValue()), std::forward<Args>(args)...);
+            return registry.get_or_emplace<Component>(static_cast<entt::entity>(entityID), std::forward<Args>(args)...);
         }
 
         template<ComponentType Component>
         bool RemoveEntityComponent(const EntityID entityID)
         {
-            return registry.remove<Component>(static_cast<entt::entity>(entityID.GetValue())) > 0;
+            return registry.remove<Component>(static_cast<entt::entity>(entityID)) > 0;
         }
 
         template<ComponentType... Components>
@@ -79,19 +79,19 @@ namespace SierraEngine
         template<ComponentType Component>
         [[nodiscard]] bool EntityHasComponent(const EntityID entityID) const
         {
-            return registry.any_of<Component>(static_cast<entt::entity>(entityID.GetValue()));
+            return registry.any_of<Component>(static_cast<entt::entity>(entityID));
         }
 
         template<ComponentType Component>
         [[nodiscard]] Component* GetComponent(const EntityID entityID)
         {
-            return registry.try_get<Component>(static_cast<entt::entity>(entityID.GetValue()));
+            return registry.try_get<Component>(static_cast<entt::entity>(entityID));
         }
 
         template<ComponentType Component>
         [[nodiscard]] const Component* GetComponent(const EntityID entityID) const
         {
-            return registry.try_get<const Component>(static_cast<entt::entity>(entityID.GetValue()));
+            return registry.try_get<const Component>(static_cast<entt::entity>(entityID));
         }
 
         [[nodiscard]] std::span<const EntityID> GetRootEntities() const { return rootEntities; }

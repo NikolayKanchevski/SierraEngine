@@ -22,6 +22,7 @@ namespace SierraEngine
     {
         std::string name = { };
         Sierra::ShaderType type = Sierra::ShaderType::Undefined;
+        u32x3 workGroupSize = { 1, 1, 1 };
 
         size codeOffset = 0;
         size codeMemorySize = 0;

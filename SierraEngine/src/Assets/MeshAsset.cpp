@@ -10,7 +10,7 @@ namespace SierraEngine
     /* --- CONSTRUCTORS --- */
 
     MeshAsset::MeshAsset(const MeshAssetCreateInfo& createInfo)
-        : view(createInfo.arenaAllocator.CreateMesh(createInfo.vertices, createInfo.indices))
+        : mesh(createInfo.arenaAllocator.CreateMesh(createInfo.vertices, createInfo.indices)), bounds(createInfo.properties.bounds)
     {
 
     }

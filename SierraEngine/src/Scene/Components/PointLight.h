@@ -4,15 +4,16 @@
 
 #pragma once
 
+#include "../Component.h"
+
 namespace SierraEngine
 {
 
-    struct PointLight
+    struct PointLight final : Component
     {
         f32x3 color = { 1.0f, 1.0f, 1.0f };
         f32 intensity = 1.0f;
         f32 radius = 10.0f;
-        bool enabled = true;
     };
 
 }

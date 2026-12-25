@@ -4,10 +4,11 @@
 
 #include "SceneRenderer.h"
 
-#include "../Tasks/Drawing/DeferredRenderTask.h"
+#include "../Tasks/Culling/FrustumCullTask.h"
 #include "../Tasks/Drawing/EarlyDepthTask.h"
-#include "../Tasks/Anti-Aliasing/FXAATask.h"
+#include "../Tasks/Drawing/DeferredRenderTask.h"
 #include "../Tasks/Post-Processing/ToneMapTask.h"
+#include "../Tasks/Anti-Aliasing/FXAATask.h"
 
 namespace SierraEngine
 {
@@ -19,12 +20,14 @@ namespace SierraEngine
             .name = "Scene Renderer",
             .device = createInfo.device,
             .tasks = {{
+                std::make_shared<FrustumCullTask>(FrustumCullTaskCreateInfo { .computeShader = createInfo.frustumCullShader }),
                 std::make_shared<EarlyDepthTask>(EarlyDepthTaskCreateInfo { .vertexShader = createInfo.earlyDepthVertexShader }),
                 std::make_shared<DeferredRenderTask>(DeferredRenderTaskCreateInfo { .geometryVertexShader = createInfo.geometryVertexShader, .geometryFragmentShader = createInfo.geometryFragmentShader, .lightingVertexShader = createInfo.fullscreenTriangleVertexShader, .lightingFragmentShader = createInfo.lightingFragmentShader }),
                 std::make_shared<ToneMapTask>(ToneMapTaskCreateInfo { .vertexShader = createInfo.fullscreenTriangleVertexShader, .fragmentShader = createInfo.toneMapFragmentShader }),
                 std::make_shared<FXAATask>(FXAATaskCreateInfo { .vertexShader = createInfo.fullscreenTriangleVertexShader, .fragmentShader = createInfo.fxaaFragmentShader })
             }}
-        })
+        }),
+        renderScene(createInfo.renderScene)
     {
 
     }
@@ -36,31 +39,20 @@ namespace SierraEngine
         RenderGraphTarget* const target = GetRenderTarget(renderTarget);
         if (target == nullptr)
         {
-            APP_WARNING("Cannot render with renderer [{0}], as render target [{1}] does not exist", GetName(), renderTarget.GetValue());
+            APP_WARNING("Cannot render with renderer [{0}], as render target [{1}] does not exist", GetName(), std::to_underlying(renderTarget));
             return;
         }
-
-        // Add view of camera, which tasks then draw the scene from
-        const std::optional<u32> viewIndex = renderInfo.drawScene.AddView(renderInfo.camera, renderInfo.eye, target->GetDimensions());
-        if (!viewIndex.has_value())
-        {
-            APP_WARNING("Cannot render with renderer [{0}], as no more views can be added to the draw scene", GetName());
-            return;
-        }
-
-        renderInfo.drawScene.GetArenaAllocator().Bind(commandFrame);
 
         // Tasks read the view from the blackboard, which only points to it, so it lives here until the graph is done executing
-        const DrawSceneView view
-        {
-            .drawScene = renderInfo.drawScene,
-            .viewIndex = *viewIndex
-        };
+        const std::optional<RenderSceneView> view = renderScene.AddView(renderInfo.camera, renderInfo.eye, target->GetDimensions());
+        if (!view.has_value()) return;
+
+        renderScene.GetArenaAllocator().Bind(commandFrame);
 
         RenderGraphExecutionBlackboard executionBlackboard = { };
-        executionBlackboard.Set(view);
+        executionBlackboard.Set(*view);
 
-        GetGraph().Execute(commandFrame.commandBuffer, *target, executionBlackboard);
+        GetGraph().Execute(commandFrame, *target, executionBlackboard);
     }
 
     /* --- GETTER METHODS --- */
@@ -78,7 +70,7 @@ namespace SierraEngine
 
     void SceneRenderer::Render(const CommandFrame&, const RenderTargetID renderTarget)
     {
-        APP_WARNING("Cannot render to render target [{0}] with renderer [{1}], as it needs a scene and camera to render", renderTarget.GetValue(), GetName());
+        APP_WARNING("Cannot render to render target [{0}] with renderer [{1}], as it needs a camera to render", std::to_underlying(renderTarget), GetName());
     }
 
 }

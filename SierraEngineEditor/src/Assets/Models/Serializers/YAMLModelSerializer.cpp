@@ -125,7 +125,7 @@ namespace SierraEngine
                 std::optional<SerializedTexture> serializedTexture = YAMLTextureSerializer().Serialize(textureSerializeInfo, ID);
 
                 ryml::NodeRef child = texturesNode.append_child();
-                child.save(ID.GetValue()); // Cost: ~20 chars
+                child.save(std::to_underlying(ID)); // Cost: ~20 chars
                 child.set_val_style(ryml::VAL_PLAIN);
 
                 if (!serializedTexture.has_value())
@@ -191,7 +191,7 @@ namespace SierraEngine
                 std::optional<SerializedMaterial> serializedMaterial = YAMLMaterialSerializer().Serialize(materialSerializeInfo, ID);
 
                 ryml::NodeRef child = materialsNode.append_child();
-                child.save(ID.GetValue()); // Cost: ~20 chars
+                child.save(std::to_underlying(ID)); // Cost: ~20 chars
                 child.set_val_style(ryml::VAL_PLAIN);
 
                 if (!serializedMaterial.has_value())
@@ -265,7 +265,7 @@ namespace SierraEngine
                 {
                     if (const std::optional<SerializedModelMaterialDependency>& material = outDependencies.materials[*mesh.materialIndex]; material.has_value())
                     {
-                        YAML::SerializeNumeric(child["material"], material->ID.GetValue()); // Cost: ~20 chars
+                        YAML::SerializeNumeric(child["material"], std::to_underlying(material->ID)); // Cost: ~20 chars
                     }
                 }
 
@@ -281,7 +281,8 @@ namespace SierraEngine
                     .compressionSettings = serializeInfo.meshCompressionSettings,
                     .optimizer = serializeInfo.meshOptimizer,
                     .vertices = vertices.subspan(mesh.vertexOffset, mesh.vertexCount),
-                    .indices = indices.subspan(mesh.indexOffset, mesh.indexCount)
+                    .indices = indices.subspan(mesh.indexOffset, mesh.indexCount),
+                    .bounds = mesh.bounds
                 };
                 meshSerializeInfo.metadata.name = names[i];
 
@@ -293,7 +294,7 @@ namespace SierraEngine
                     continue;
                 }
 
-                YAML::SerializeNumeric(child["mesh"], ID.GetValue()); // Cost: ~20 chars
+                YAML::SerializeNumeric(child["mesh"], std::to_underlying(ID)); // Cost: ~20 chars
                 outDependencies.meshes[i].emplace(SerializedModelMeshDependency {
                     .ID = ID,
                     .name = names[i],
@@ -328,12 +329,12 @@ namespace SierraEngine
         const size arenaSize = GetMetadataArenaSize(serializeInfo.metadata) + SETTINGS_ARENA_SIZE + GetPropertiesArenaSize(serializeInfo.model);
 
         ryml::Tree tree(nodeCount, arenaSize);
-        outID = ModelID(Sierra::RNG().Random<ModelID::ValueType>());
+        outID = ModelID(Sierra::RNG().Random<std::underlying_type_t<ModelID>>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeSettings(rootNode, serializeInfo.settings);
         SerializeProperties(rootNode, serializeInfo, outDependencies);

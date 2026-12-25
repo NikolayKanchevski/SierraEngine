@@ -7,6 +7,7 @@
 #include "../../Core/API.h"
 
 #include "Transform.h"
+#include "../Component.h"
 
 namespace SierraEngine
 {
@@ -17,13 +18,12 @@ namespace SierraEngine
         Orthographic
     };
 
-    struct SIERRA_ENGINE_API Camera
+    struct SIERRA_ENGINE_API Camera final : Component
     {
         ProjectionType projectionType = ProjectionType::Perspective;
         f32 nearClip = 0.01f;
         f32 farClip = 200.0f;
         f32 fieldOfView = 45.0f;
-        bool enabled = true;
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] f32x4x4 GetViewMatrix(const Transform& eye) const;

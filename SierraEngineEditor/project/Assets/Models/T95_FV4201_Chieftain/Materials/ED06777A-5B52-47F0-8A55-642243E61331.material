@@ -1,4 +1,4 @@
-ID: 6521700953849510461
+ID: 12346436445573976549
 metadata:
   name: ED06777A-5B52-47F0-8A55-642243E61331
   author: nikolay
@@ -6,11 +6,11 @@ metadata:
 settings:
   albedo:
     tint: [1.00,  1.00,  1.00]
-    texture: 16500851303012304376
+    texture: 10254045905064505556
   specular:
     shininess: 32.00
-    texture: 324043030048109749
+    texture: 4607559836891038284
   normal:
-    texture: 12254273234175443791
+    texture: 7629450718714007996
   alphaMode: Opaque
   cullMode: SingleSided

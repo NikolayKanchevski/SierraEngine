@@ -26,15 +26,17 @@ namespace Sierra
 
         /* --- GETTER METHODS --- */
         [[nodiscard]] u64 GetMemorySize() const override { return memorySize; }
+        [[nodiscard]] BufferUsage GetUsage() const override { return usage; }
         [[nodiscard]] void* GetMappedMemory() const override { return mappedMemory; }
-
-        [[nodiscard]] std::optional<UniformBufferID> GetUniformID() const override { return uniformID; }
-        [[nodiscard]] std::optional<StorageBufferID> GetStorageID() const override { return storageID; }
 
         [[nodiscard]] VkBuffer GetVulkanBuffer() const { return buffer; }
 
         /* --- DESTRUCTOR --- */
         ~VulkanBuffer() override;
+
+    protected:
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] std::optional<BufferID> GetResourceID() const override { return resourceID; }
 
     private:
         friend class VulkanDevice;
@@ -50,9 +52,9 @@ namespace Sierra
 
         void* mappedMemory = nullptr;
         size memorySize = 0;
+        BufferUsage usage = BufferUsage::Undefined;
 
-        std::optional<UniformBufferID> uniformID = std::nullopt;
-        std::optional<StorageBufferID> storageID = std::nullopt;
+        std::optional<BufferID> resourceID = std::nullopt;
 
     };
 

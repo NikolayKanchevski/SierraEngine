@@ -14,6 +14,7 @@ target_sources(Sierra PRIVATE
     GraphicsPipeline.h
     Image.cpp
     Image.h
+    ImageType.h
     Queue.cpp
     Queue.h
     RenderingBackendType.cpp

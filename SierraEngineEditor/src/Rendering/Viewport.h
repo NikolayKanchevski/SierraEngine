@@ -23,7 +23,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         [[nodiscard]] bool Resize(const CommandFrame& commandFrame, Sierra::Dimensions2D dimensions);
-        void Render(const CommandFrame& commandFrame, DrawScene& drawScene);
+        void Render(const CommandFrame& commandFrame) const;
 
         void Hide();
 
@@ -37,7 +37,7 @@ namespace SierraEngine
 
         [[nodiscard]] u32 GetWidth() const { return dimensions.width; }
         [[nodiscard]] u32 GetHeight() const { return dimensions.height; }
-        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const;
+        [[nodiscard]] Sierra::ShaderImage2D GetImageID() const;
 
         [[nodiscard]] SceneRenderer& GetRenderer() const { return *renderer; }
         [[nodiscard]] std::optional<RenderTargetID> GetRenderTarget() const { return renderTarget; }

@@ -4,6 +4,9 @@
 
 #include "glTFModelLoader.h"
 
+#include <SierraEngine/src/Assets/Meshes/TangentGenerator.h>
+
+#undef Array
 #include <fastgltf/core.hpp>
 #include <fastgltf/types.hpp>
 #include <fastgltf/tools.hpp>
@@ -95,12 +98,28 @@ namespace SierraEngine
                     {
                         const fastgltf::Accessor& positionAccessor = asset.accessors[positionAttribute->accessorIndex];
                         vertexBuffer.resize(vertexBuffer.size() + positionAccessor.count);
-                        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(asset, positionAccessor, [&mesh, &vertexBuffer](const fastgltf::math::fvec3 position, const size index) -> void {
-                            vertexBuffer[mesh.vertexOffset + index].position = *reinterpret_cast<const f32x3*>(&position);
+
+                        f32x3 minimum = f32x3(std::numeric_limits<f32>::max());
+                        f32x3 maximum = f32x3(std::numeric_limits<f32>::lowest());
+                        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(asset, positionAccessor, [&](const fastgltf::math::fvec3 position, const size index) -> void
+                        {
+                            const f32x3 vertexPosition = *reinterpret_cast<const f32x3*>(&position);
+                            vertexBuffer[mesh.vertexOffset + index].position = vertexPosition;
+
+                            minimum = glm::min(minimum, vertexPosition);
+                            maximum = glm::max(maximum, vertexPosition);
                         });
+
+                        if (positionAccessor.count > 0)
+                        {
+                            MeshBounds& bounds = mesh.bounds;
+                            bounds.center = (minimum + maximum) * 0.5f;
+                            bounds.extents = (maximum - minimum) * 0.5f;
+                            bounds.radius = glm::length(bounds.extents);
+                        }
                     }
 
-                    mesh.vertexCount = static_cast<u32>(vertexBuffer.size() - mesh.vertexOffset);
+                    const u32 loadedVertexCount = static_cast<u32>(vertexBuffer.size() - mesh.vertexOffset);
 
                     // Primitives without indices draw their vertices in order
                     if (primitive.indicesAccessor.has_value())
@@ -113,8 +132,8 @@ namespace SierraEngine
                     }
                     else
                     {
-                        indexBuffer.reserve(indexBuffer.size() + mesh.vertexCount);
-                        for (u32 i = 0; i < mesh.vertexCount; i++) indexBuffer.emplace_back(i);
+                        indexBuffer.reserve(indexBuffer.size() + loadedVertexCount);
+                        for (u32 i = 0; i < loadedVertexCount; i++) indexBuffer.emplace_back(i);
                     }
                     mesh.indexCount = static_cast<u32>(indexBuffer.size() - mesh.indexOffset);
 
@@ -135,6 +154,30 @@ namespace SierraEngine
                             vertexBuffer[mesh.vertexOffset + index].UV = *reinterpret_cast<const f32x2*>(&UV);
                         });
                     }
+
+                    const auto tangentAttribute = primitive.findAttribute("TANGENT");
+                    if (tangentAttribute != primitive.attributes.end())
+                    {
+                        const fastgltf::Accessor& tangentAccessor = asset.accessors[tangentAttribute->accessorIndex];
+                        fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec4>(asset, tangentAccessor, [&mesh, &vertexBuffer](const fastgltf::math::fvec4 tangent, const size index) -> void {
+                            vertexBuffer[mesh.vertexOffset + index].tangent = *reinterpret_cast<const f32x4*>(&tangent);
+                        });
+                    }
+                    else
+                    {
+                        // Generating tangents splits vertices on seams, so the primitive's vertices are swapped out for the new ones
+                        Mesh loadedMesh
+                        {
+                            .vertices = std::vector<Vertex>(vertexBuffer.begin() + mesh.vertexOffset, vertexBuffer.end()),
+                            .indices = std::vector<u32>(indexBuffer.begin() + mesh.indexOffset, indexBuffer.end())
+                        };
+                        TangentGenerator::Generate(loadedMesh);
+
+                        vertexBuffer.resize(mesh.vertexOffset);
+                        vertexBuffer.insert(vertexBuffer.end(), loadedMesh.vertices.begin(), loadedMesh.vertices.end());
+                        std::ranges::copy(loadedMesh.indices, indexBuffer.begin() + mesh.indexOffset);
+                    }
+                    mesh.vertexCount = static_cast<u32>(vertexBuffer.size() - mesh.vertexOffset);
 
                     if (primitive.materialIndex.has_value())
                     {

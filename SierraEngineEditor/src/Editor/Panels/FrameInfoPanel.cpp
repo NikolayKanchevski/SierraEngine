@@ -124,7 +124,8 @@ namespace SierraEngine
             f32 labelColumnWidth = 0.0f;
             for (const char* label : PROPERTY_LABELS) labelColumnWidth = glm::max(labelColumnWidth, ImGui::CalcTextSize(label).x);
 
-            const ImGuiPropertyTableInfo tableInfo = { .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner, .labelColumnWidth = labelColumnWidth, .labelColor = LABEL_COLOR };
+            const ImGuiPropertyTableInfo tableInfo = { .tableFlags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInner, .labelColumnWidth = labelColumnWidth };
+            const ImGuiPropertyInfo propertyInfo = { .labelColor = LABEL_COLOR };
             const ImVec2 cellPadding = ImGui::GetStyle().CellPadding * 2.0f;
 
             if (BeginSection("Host"))
@@ -132,7 +133,7 @@ namespace SierraEngine
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
                 if (ImGuiWidgets::BeginPropertyTable(tableInfo))
                 {
-                    ImGuiWidgets::BeginProperty("Frame Time");
+                    ImGuiWidgets::BeginProperty("Frame Time", propertyInfo);
                     {
                         PropertyText(SR_FORMAT("{0:.2f} ms |", averageFrameMilliseconds));
                         ImGui::SameLine();
@@ -140,7 +141,7 @@ namespace SierraEngine
                     }
                     ImGuiWidgets::EndProperty();
 
-                    ImGuiWidgets::BeginProperty("Memory");
+                    ImGuiWidgets::BeginProperty("Memory", propertyInfo);
                     {
                         const Sierra::HostMemoryUsage hostMemoryUsage = drawInfo.platformContext.GetMemoryUsage();
                         DrawMemoryUsage(hostMemoryUsage.usedMemorySize, hostMemoryUsage.budgetMemorySize);
@@ -160,15 +161,15 @@ namespace SierraEngine
                 ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, cellPadding);
                 if (ImGuiWidgets::BeginPropertyTable(tableInfo))
                 {
-                    ImGuiWidgets::BeginProperty("Name");
+                    ImGuiWidgets::BeginProperty("Name", propertyInfo);
                     PropertyText(drawInfo.device.GetHardwareName());
                     ImGuiWidgets::EndProperty();
 
-                    ImGuiWidgets::BeginProperty("Backend");
+                    ImGuiWidgets::BeginProperty("Backend", propertyInfo);
                     ImGuiWidgets::Badge(RenderingBackendTypeToString(drawInfo.device.GetBackendType()), { .color = DEVICE_COLOR });
                     ImGuiWidgets::EndProperty();
 
-                    ImGuiWidgets::BeginProperty("Memory");
+                    ImGuiWidgets::BeginProperty("Memory", propertyInfo);
                     {
                         // Device memory is shared system memory on integrated GPUs
                         const Sierra::DeviceMemoryUsage deviceMemoryUsage = drawInfo.device.GetMemoryUsage();
@@ -176,7 +177,7 @@ namespace SierraEngine
                     }
                     ImGuiWidgets::EndProperty();
 
-                    ImGuiWidgets::BeginProperty("Draw Time");
+                    ImGuiWidgets::BeginProperty("Draw Time", propertyInfo);
                     if (drawInfo.drawTime.has_value()) PropertyText(SR_FORMAT("{0:.2f} ms", GetAverage(drawTimeSamples)));
                     else PropertyText("Unavailable", ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
                     ImGuiWidgets::EndProperty();

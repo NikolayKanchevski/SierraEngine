@@ -17,11 +17,11 @@ namespace SierraEngine
         // Node + entry points
         constexpr size PROPERTIES_NODE_COUNT = 1 + 1;
 
-        // Map + name + type + three memory sizes
-        constexpr size ENTRY_POINT_NODE_COUNT = 1 + 5;
+        // Map + name + type + work group size (sequence of three) + three memory sizes
+        constexpr size ENTRY_POINT_NODE_COUNT = 1 + 2 + (1 + 3) + 3;
 
-        // Type + three memory sizes
-        constexpr size ENTRY_POINT_ARENA_SIZE = 8 + 3 * 10;
+        // Type + work group size + three memory sizes
+        constexpr size ENTRY_POINT_ARENA_SIZE = 8 + 3 * 5 + 3 * 10;
 
         std::string_view ShaderTypeToString(const Sierra::ShaderType type)
         {
@@ -51,6 +51,7 @@ namespace SierraEngine
 
                 YAML::SerializeString(child["name"], std::string_view(entryPoint.name));
                 YAML::SerializeEnum(child["type"], entryPoint.type, ShaderTypeToString);
+                if (entryPoint.type == Sierra::ShaderType::Compute) YAML::SerializeVector(child["workGroupSize"], entryPoint.workGroupSize);
                 YAML::SerializeNumeric(child["spirvMemorySize"], static_cast<u64>(entryPoint.spirvCodeMemorySize));
                 YAML::SerializeNumeric(child["macOSMetalSourceMemorySize"], static_cast<u64>(entryPoint.macOSMetalCodeMemorySize));
                 YAML::SerializeNumeric(child["iOSMetalSourceMemorySize"], static_cast<u64>(entryPoint.iOSMetalCodeMemorySize));
@@ -86,12 +87,12 @@ namespace SierraEngine
         }
 
         ryml::Tree tree(nodeCount, arenaSize);
-        outID = ShaderID(Sierra::RNG().Random<ShaderID::ValueType>());
+        outID = ShaderID(Sierra::RNG().Random<std::underlying_type_t<ShaderID>>());
 
         ryml::NodeRef rootNode = tree.rootref();
         rootNode.set_map();
 
-        SerializeID(rootNode, outID.GetValue());
+        SerializeID(rootNode, std::to_underlying(outID));
         SerializeMetadata(rootNode, serializeInfo.metadata);
         SerializeProperties(rootNode, serializeInfo);
 

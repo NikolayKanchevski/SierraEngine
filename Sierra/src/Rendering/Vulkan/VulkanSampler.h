@@ -23,9 +23,11 @@ namespace Sierra
     class SIERRA_API VulkanSampler final : public Sampler, public VulkanResource
     {
     public:
-        /* --- GETTER METHODS --- */        [[nodiscard]] SamplerID GetID() const override { return samplerID; }
-
+        /* --- GETTER METHODS --- */
         [[nodiscard]] VkSampler GetVulkanSampler() const { return sampler; }
+
+        /* --- OPERATORS --- */
+        [[nodiscard]] operator ShaderSampler() const override { return ShaderSampler(std::to_underlying(resourceID)); }
 
         /* --- DESTRUCTOR --- */
         ~VulkanSampler() override;
@@ -40,7 +42,7 @@ namespace Sierra
         const VulkanDevice* device = nullptr;
 
         VkSampler sampler = VK_NULL_HANDLE;
-        SamplerID samplerID = { };
+        SamplerID resourceID = { };
 
     };
 

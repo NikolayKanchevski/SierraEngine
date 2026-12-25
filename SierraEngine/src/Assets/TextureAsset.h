@@ -21,8 +21,8 @@ namespace SierraEngine
 
         std::string_view name = "Texture";
         TextureSettings settings = { };
-
         const TextureProperties& properties = { };
+
         std::span<const u8> buffer = { };
     };
 
@@ -39,7 +39,6 @@ namespace SierraEngine
         [[nodiscard]] auto& GetSettings(this auto& self) { return self.settings; }
 
         [[nodiscard]] const Sierra::Image& GetImage() const { return *image; };
-        [[nodiscard]] std::optional<Sierra::SampledImageID> GetImageID() const { return image->GetSampledID(); }
 
         [[nodiscard]] AssetType GetType() const override { return AssetType::Texture; }
 

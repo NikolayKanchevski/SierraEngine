@@ -30,10 +30,10 @@ namespace Sierra
 
         [[nodiscard]] u32 GetLevelCount() const override { return levelCount; }
         [[nodiscard]] u32 GetLayerCount() const override { return layerCount; }
-        [[nodiscard]] ImageSampling GetSampling() const override { return sampling; }
 
-        [[nodiscard]] std::optional<SampledImageID> GetSampledID() const override { return sampledID; }
-        [[nodiscard]] std::optional<StorageImageID> GetStorageID() const override { return storageID; }
+        [[nodiscard]] ImageType GetType() const override { return type; }
+        [[nodiscard]] ImageUsage GetUsage() const override { return usage; }
+        [[nodiscard]] ImageSampling GetSampling() const override { return sampling; }
 
         [[nodiscard]] VkImage GetVulkanImage() const { return image; }
         [[nodiscard]] VkImageView GetVulkanImageView() const { return imageView; }
@@ -47,6 +47,9 @@ namespace Sierra
     protected:
         /* --- CONSTRUCTORS --- */
         VulkanImage(const VulkanDevice& device, VkImage image, VkImageView imageView, const ImageCreateInfo& createInfo); // Of images owned elsewhere, such as by swapchains
+
+        /* --- GETTER METHODS --- */
+        [[nodiscard]] std::optional<ImageID> GetResourceID() const override { return resourceID; }
 
     private:
         friend class VulkanDevice;
@@ -62,15 +65,17 @@ namespace Sierra
 
         u32 levelCount = 1;
         u32 layerCount = 1;
+
         ImageSampling sampling = ImageSampling::x1;
+        ImageType type = ImageType::Plane;
+        ImageUsage usage = ImageUsage::Undefined;
 
         VkImage image = VK_NULL_HANDLE;
         VkImageView imageView = VK_NULL_HANDLE;
         VkImageView storageImageView = VK_NULL_HANDLE;
         VmaAllocation allocation = nullptr;
 
-        std::optional<SampledImageID> sampledID = std::nullopt;
-        std::optional<StorageImageID> storageID = std::nullopt;
+        std::optional<ImageID> resourceID = std::nullopt;
 
     };
 

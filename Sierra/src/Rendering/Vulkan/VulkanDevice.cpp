@@ -45,7 +45,6 @@ namespace Sierra
                 return false;
 
             if (
-                description.limits.maxUniformBufferMemorySize < requirements.limits.maxUniformBufferMemorySize ||
                 description.limits.uniformBufferCapacity < requirements.limits.uniformBufferCapacity ||
                 description.limits.maxStorageBufferMemorySize < requirements.limits.maxStorageBufferMemorySize ||
                 description.limits.storageBufferCapacity < requirements.limits.storageBufferCapacity ||
@@ -58,9 +57,13 @@ namespace Sierra
                 description.limits.samplerCapacity < requirements.limits.samplerCapacity ||
                 description.limits.maxFramebufferWidth < requirements.limits.maxFramebufferWidth ||
                 description.limits.maxFramebufferHeight < requirements.limits.maxFramebufferHeight ||
+                description.limits.maxDrawIndirectCount < requirements.limits.maxDrawIndirectCount ||
                 description.limits.maxWorkGroupSize.x < requirements.limits.maxWorkGroupSize.x ||
                 description.limits.maxWorkGroupSize.y < requirements.limits.maxWorkGroupSize.y ||
                 description.limits.maxWorkGroupSize.z < requirements.limits.maxWorkGroupSize.z ||
+                description.limits.maxWorkGroupCount.x < requirements.limits.maxWorkGroupCount.x ||
+                description.limits.maxWorkGroupCount.y < requirements.limits.maxWorkGroupCount.y ||
+                description.limits.maxWorkGroupCount.z < requirements.limits.maxWorkGroupCount.z ||
                 description.limits.highestImageSampling < requirements.limits.highestImageSampling ||
                 description.limits.highestSamplerAnisotropy < requirements.limits.highestSamplerAnisotropy
             )
@@ -245,9 +248,16 @@ namespace Sierra
         }
 
         // Set up features
+        VkPhysicalDeviceShaderDrawParametersFeatures shaderDrawParametersFeatures
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES,
+            .shaderDrawParameters = VK_TRUE
+        };
+
         VkPhysicalDeviceTimelineSemaphoreFeaturesKHR timelineSemaphoreFeatures
         {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES_KHR,
+            .pNext = &shaderDrawParametersFeatures,
             .timelineSemaphore = VK_TRUE
         };
 
@@ -290,6 +300,8 @@ namespace Sierra
             .features =
             {
                 .sampleRateShading = description.features.sampleRateShading,
+                .multiDrawIndirect = description.features.multiDrawIndirect,
+                .drawIndirectFirstInstance = VK_TRUE,
                 .fillModeNonSolid = device->IsFeatureEnabled(DeviceFeatures::WireframeShading) ? VK_TRUE : VK_FALSE,
                 .samplerAnisotropy = description.features.samplerAnisotropy,
                 .shaderStorageImageReadWithoutFormat = VK_TRUE,

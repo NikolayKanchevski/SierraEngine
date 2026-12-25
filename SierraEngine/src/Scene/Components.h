@@ -10,6 +10,7 @@
 #include "Components/PointLight.h"
 #include "Components/Relationship.h"
 #include "Components/MeshRenderer.h"
+#include "Components/ShapeRenderer.h"
 #include "Components/WorldTransform.h"
 #include "Components/DirectionalLight.h"
 
@@ -24,7 +25,7 @@ namespace SierraEngine
         constexpr static bool Contains = (std::is_same_v<std::remove_cv_t<T>, Components> || ...);
     };
 
-    using AllComponents = ComponentGroup<Tag, Relationship, Transform, WorldTransform, Camera, MeshRenderer, DirectionalLight, PointLight>;
+    using AllComponents = ComponentGroup<Tag, Relationship, Transform, WorldTransform, Camera, MeshRenderer, ShapeRenderer, DirectionalLight, PointLight>;
     template<typename T> concept ComponentType = AllComponents::Contains<T>;
 
 }

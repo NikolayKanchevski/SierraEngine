@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include <SierraEngine/src/Rendering/Objects/DrawScene.h>
+#include <SierraEngine/src/Rendering/Objects/RenderScene.h>
 
 #include "EditorFrame.h"
 #include "EditorThemes.h"
@@ -24,13 +24,16 @@ namespace SierraEngine
     struct EditorCreateInfo
     {
         Sierra::Window& window;
+        const Sierra::Device& device;
+        Sierra::DestructionScheduler& destructionScheduler;
+        const AssetManager& assetManager;
         u32 concurrentFrameCount = 0;
 
         Scene* scene = nullptr;
         EditorTheme theme = EditorTheme::Dark;
     };
 
-    using ViewportID = Sierra::Handle<u32, struct ViewportIDTag>;
+    enum class ViewportID : u32 { };
 
     class Editor final
     {
@@ -43,7 +46,7 @@ namespace SierraEngine
 
         /* --- POLLING METHODS --- */
         void Draw(const ApplicationFrame& applicationFrame, const CommandFrame& commandFrame);
-        void Render(const CommandFrame& commandFrame, DrawScene& drawScene);
+        void Render(const CommandFrame& commandFrame);
 
         Viewport& CreateViewport(ViewportID& ID, const ViewportCreateInfo& createInfo);
         void ForEachViewport(const ViewportEnumerationPredicate& Predicate);
@@ -55,6 +58,7 @@ namespace SierraEngine
         /* --- GETTER METHODS --- */
         [[nodiscard]] Scene* GetScene() const { return scene; }
         [[nodiscard]] bool HasScene() const { return scene != nullptr; }
+        [[nodiscard]] RenderScene& GetRenderScene() { return renderScene; }
 
         [[nodiscard]] Viewport* GetViewport(const ViewportID ID) { ViewportPanel* viewportPanel = viewportPanels.GetItem(ID); return viewportPanel != nullptr ? &viewportPanel->GetViewport() : nullptr; }
 
@@ -70,6 +74,7 @@ namespace SierraEngine
         HierarchyPanel hierarchyPanel = { };
         FrameInfoPanel frameInfoPanel = { };
 
+        RenderScene renderScene; // Viewports, and the renderer they share, must be destroyed before it
         Sierra::HandleManager<ViewportID, ViewportPanel> viewportPanels = { };
         GizmoOperation gizmoOperation = GizmoOperation::Translate;
         EntityPicker entityPicker;

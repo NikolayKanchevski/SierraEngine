@@ -14,7 +14,7 @@ namespace Sierra
         switch (memoryLocation)
         {
             case BufferMemoryLocation::Host:      return MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeDefaultCache;
-            case BufferMemoryLocation::Device:      return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
+            case BufferMemoryLocation::Device:    return MTLResourceStorageModePrivate | MTLResourceHazardTrackingModeUntracked | MTLResourceCPUCacheModeWriteCombined;
         }
 
         std::unreachable();
@@ -30,6 +30,7 @@ namespace Sierra
         std::unique_ptr<MetalBuffer> buffer(new MetalBuffer());
         buffer->name = createInfo.name;
         buffer->device = this;
+        buffer->usage = createInfo.usage;
 
         // Create buffer
         buffer->buffer = [GetMetalDevice() newBufferWithLength: createInfo.memorySize options: BufferMemoryLocationToResourceOptions(createInfo.memoryLocation)];
@@ -44,8 +45,10 @@ namespace Sierra
         if (createInfo.memoryLocation == BufferMemoryLocation::Host) std::memset([buffer->buffer contents], 0, createInfo.memorySize);
 
         // Make buffer accessible from shaders, for whichever of its usages they can access it with
-        if (createInfo.usage & BufferUsage::Uniform) buffer->uniformBufferID = GetResourceTable().AddUniformBuffer(buffer->buffer);
-        if (createInfo.usage & BufferUsage::Storage) buffer->storageBufferID = GetResourceTable().AddStorageBuffer(buffer->buffer);
+        if (createInfo.usage & (BufferUsage::Uniform | BufferUsage::Storage))
+        {
+            buffer->resourceID = GetResourceTable().AddBuffer(createInfo.usage & BufferUsage::Uniform ? buffer->buffer : nil, createInfo.usage & BufferUsage::Storage ? buffer->buffer : nil);
+        }
 
         outBuffer = std::move(buffer);
         return DeviceResult::Success;
@@ -84,8 +87,7 @@ namespace Sierra
     MetalBuffer::~MetalBuffer()
     {
         // NOTE: Buffers are only destroyed once the GPU is done with them (see DestructionScheduler), so their slots can be reused right away
-        if (uniformBufferID.has_value()) device->GetResourceTable().RemoveUniformBuffer(*uniformBufferID);
-        if (storageBufferID.has_value()) device->GetResourceTable().RemoveStorageBuffer(*storageBufferID);
+        if (resourceID.has_value()) device->GetResourceTable().RemoveBuffer(*resourceID);
 
         [buffer release];
     }

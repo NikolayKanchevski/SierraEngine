@@ -33,7 +33,7 @@ namespace Sierra
 
     struct DeviceLimits
     {
-        u64 maxUniformBufferMemorySize = 0;
+        constexpr static u16 maxUniformBufferMemorySize = 16'000;
         u32 uniformBufferCapacity = 0;
 
         u64 maxStorageBufferMemorySize = 0;
@@ -43,13 +43,21 @@ namespace Sierra
         u32 maxPlaneImageDimensions = 0;
         u32 maxVolumeImageDimensions = 0;
         u32 maxCubeImageDimensions = 0;
+
+        constexpr static u8 maxPushConstantSize = 128;
+
         u32 sampledImageCapacity = 0;
         u32 storageImageCapacity = 0;
         u32 samplerCapacity = 0;
 
         u32 maxFramebufferWidth = 0;
         u32 maxFramebufferHeight = 0;
-        u32x3 maxWorkGroupSize = { 0, 0, 0 };
+
+
+        u32 maxDrawIndirectCount = 0;
+        u32x3 maxWorkGroupSize = { 0, 0, 0 }; // Threads within a single work group
+        u32x3 maxWorkGroupCount = { 0, 0, 0 }; // Work groups within a single dispatch
+
         ImageSampling highestImageSampling = ImageSampling::x1;
         SamplerAnisotropy highestSamplerAnisotropy = SamplerAnisotropy::x1;
     };
@@ -129,6 +137,7 @@ namespace Sierra
         [[nodiscard]] virtual std::string_view GetHardwareName() const = 0;
         [[nodiscard]] virtual Version GetBackendVersion() const = 0;
         [[nodiscard]] virtual Version GetDriverVersion() const = 0;
+
         [[nodiscard]] virtual DeviceLimits GetLimits() const = 0;
         [[nodiscard]] virtual DeviceMemoryUsage GetMemoryUsage() const = 0;
 
@@ -143,9 +152,6 @@ namespace Sierra
 
         [[nodiscard]] bool IsSamplerAnisotropySupported(SamplerAnisotropy anisotropy) const;
         [[nodiscard]] SamplerAnisotropy GetHighestSamplerAnisotropySupported() const;
-
-        /* --- CONSTANTS --- */
-        constexpr static u8 MAX_PUSH_CONSTANT_SIZE = 128;
 
     protected:
         /* --- CONSTRUCTORS --- */

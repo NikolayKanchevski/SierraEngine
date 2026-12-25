@@ -13,7 +13,7 @@ namespace Sierra
         typealias NonUniformType = _ShaderStorageImage1D<true>;
 
         /* --- CONSTANTS --- */
-        const u32 ID;
+        const u32 ID = NULL_RESOURCE_ID;
 
         /* --- CONVERSIONS --- */
         [ForceInline] _ShaderStorageImage1D<true> NonUniform() { return { ID }; }
@@ -35,7 +35,7 @@ namespace Sierra
         typealias NonUniformType = _ShaderStorageImage2D<true>;
 
         /* --- CONSTANTS --- */
-        const u32 ID;
+        const u32 ID = NULL_RESOURCE_ID;
 
         /* --- CONVERSIONS --- */
         [ForceInline] _ShaderStorageImage2D<true> NonUniform() { return { ID }; }
@@ -57,7 +57,7 @@ namespace Sierra
         typealias NonUniformType = _ShaderStorageImage3D<true>;
 
         /* --- CONSTANTS --- */
-        const u32 ID;
+        const u32 ID = NULL_RESOURCE_ID;
 
         /* --- CONVERSIONS --- */
         [ForceInline] _ShaderStorageImage3D<true> NonUniform() { return { ID }; }
@@ -79,7 +79,7 @@ namespace Sierra
         typealias NonUniformType = _ShaderStorageImageCube<true>;
 
         /* --- CONSTANTS --- */
-        const u32 ID;
+        const u32 ID = NULL_RESOURCE_ID;
 
         /* --- CONVERSIONS --- */
         [ForceInline] _ShaderStorageImageCube<true> NonUniform() { return { ID }; }

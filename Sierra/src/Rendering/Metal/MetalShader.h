@@ -25,6 +25,7 @@ namespace Sierra
         /* --- GETTER METHODS --- */
         [[nodiscard]] std::string_view GetName() const override;
         [[nodiscard]] id<MTLFunction> GetEntryFunction() const { return entryFunction; }
+        [[nodiscard]] u32x3 GetWorkGroupSize() const { return workGroupSize; }
 
         /* --- DESTRUCTOR --- */
         ~MetalShader() override;
@@ -37,6 +38,7 @@ namespace Sierra
 
         /* --- PROPERTIES --- */
         id<MTLFunction> entryFunction = nil;
+        u32x3 workGroupSize = { 1, 1, 1 };
 
     };
 

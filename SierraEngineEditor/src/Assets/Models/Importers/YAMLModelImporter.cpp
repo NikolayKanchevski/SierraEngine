@@ -98,7 +98,7 @@ namespace SierraEngine
                 if (!ID.has_value())
                     continue;
 
-                textures.emplace_back(*ID);
+                textures.emplace_back(static_cast<TextureID>(*ID));
             }
 
             return textures;
@@ -118,7 +118,7 @@ namespace SierraEngine
                 if (!ID.has_value())
                     continue;
 
-                materials.emplace_back(*ID);
+                materials.emplace_back(static_cast<MaterialID>(*ID));
             }
 
             return materials;
@@ -229,7 +229,7 @@ namespace SierraEngine
 
         ImportedModel model
         {
-            .ID = ModelID(ID->GetValue()),
+            .ID = ModelID(std::to_underlying(*ID)),
             .header = std::move(header),
             .metadata = std::move(*metadata),
             .settings = std::move(*settings),

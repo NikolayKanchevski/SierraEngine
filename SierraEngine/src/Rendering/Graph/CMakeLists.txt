@@ -1,5 +1,4 @@
 target_sources(SierraEngine PRIVATE
-    GraphicsTask.h
     RenderGraph.cpp
     RenderGraph.h
     RenderGraphExecutionBlackboard.h
@@ -11,4 +10,5 @@ target_sources(SierraEngine PRIVATE
     RenderGraphResources.h
     RenderGraphTarget.cpp
     RenderGraphTarget.h
+    RenderTask.h
 )

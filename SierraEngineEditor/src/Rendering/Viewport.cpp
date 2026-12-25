@@ -34,10 +34,10 @@ namespace SierraEngine
         return true;
     }
 
-    void Viewport::Render(const CommandFrame& commandFrame, DrawScene& drawScene)
+    void Viewport::Render(const CommandFrame& commandFrame) const
     {
         if (IsHidden() || GetOutputImage() == nullptr) return;
-        renderer->Render(commandFrame, *renderTarget, { .drawScene = drawScene, .camera = editorCamera.camera, .eye = editorCamera.eye });
+        renderer->Render(commandFrame, *renderTarget, { .camera = editorCamera.camera, .eye = editorCamera.eye });
     }
 
     void Viewport::Hide()
@@ -64,10 +64,10 @@ namespace SierraEngine
 
     /* --- GETTER METHODS --- */
 
-    std::optional<Sierra::SampledImageID> Viewport::GetImageID() const
+    Sierra::ShaderImage2D Viewport::GetImageID() const
     {
         const Sierra::Image* outputImage = GetOutputImage();
-        return outputImage != nullptr ? outputImage->GetSampledID() : std::nullopt;
+        return outputImage != nullptr ? Sierra::ShaderImage2D(*outputImage) : Sierra::NULL_IMAGE_2D;
     }
 
     /* --- PRIVATE METHODS --- */

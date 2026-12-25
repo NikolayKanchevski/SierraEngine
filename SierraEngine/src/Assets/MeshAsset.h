@@ -6,6 +6,7 @@
 
 #include "Asset.h"
 
+#include "Meshes/MeshImporter.h"
 #include "../Rendering/Objects/ArenaAllocator.h"
 
 namespace SierraEngine
@@ -14,6 +15,9 @@ namespace SierraEngine
     struct MeshAssetCreateInfo
     {
         ArenaAllocator& arenaAllocator;
+
+        const MeshSettings& settings = { };
+        const MeshProperties& properties;
 
         std::span<const Vertex> vertices = { };
         std::span<const u32> indices = { };
@@ -24,13 +28,16 @@ namespace SierraEngine
     public:
         /* --- CONSTRUCTORS --- */
         explicit MeshAsset(const MeshAssetCreateInfo& createInfo);
-
+ 
         /* --- GETTER METHODS --- */
-        [[nodiscard]] const MeshView& GetView() const { return view; }
+        [[nodiscard]] const MeshView& GetMesh() const { return mesh; }
+        [[nodiscard]] const MeshBounds& GetBounds() const { return bounds; }
+
         [[nodiscard]] AssetType GetType() const override { return AssetType::Mesh; }
 
     private:
-        MeshView view = { };
+        MeshView mesh = { };
+        MeshBounds bounds = { };
 
     };
 

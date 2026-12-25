@@ -19,6 +19,7 @@ namespace SierraEngine
             ShaderEntryPointProperties& properties = entryPointProperties.emplace_back();
             properties.name = entryPoint.name;
             properties.type = entryPoint.type;
+            properties.workGroupSize = entryPoint.workGroupSize;
             properties.codeOffset = outBuffer.GetOffset();
 
             size codeOffset = 0;
